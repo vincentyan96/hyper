@@ -41,6 +41,8 @@ class FinMindClient:
     timeout_s: float = 60.0
     max_retries: int = 5
     quota_wait_s: float = 300.0
+    # cache only: never call the API (used by build.py)
+    offline: bool = False
     _last_request_at: float = 0.0
     _client: httpx.Client | None = None
 
@@ -72,6 +74,8 @@ class FinMindClient:
         if path.exists() and not refresh:
             return json.loads(path.read_text(encoding="utf-8"))["data"]
 
+        if self.offline:
+            raise FinMindError(f"{params}: not in cache (offline mode)")
         rows = self._request(params)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"params": params, "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "data": rows}

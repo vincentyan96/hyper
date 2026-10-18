@@ -1,0 +1,221 @@
+"""Build the static site data: cached FinMind data -> health check + valuation -> JSON.
+
+Usage (from pipeline/):
+    uv run python build.py              # every stock in config/universe.yaml
+    uv run python build.py 2330 2327    # only these codes
+
+Reads the local cache only (run fetch.py first). Writes
+web/public/data/{code}.json, index.json and copy.json, and a build report with
+the reason for every stock that could not be built.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import yaml
+
+from compute.health import fmt_pct, health_check, metrics_from_statements, overview, render_text
+from compute.valuation import daily_per_share, valuation
+from fetch import EVENTS_START, PRICES_START, STATEMENTS_START, load_universe
+from sources.finmind import FinMindClient, FinMindError
+from transform.adjust import (
+    ShareEvent,
+    reduction_events,
+    resolve_reductions,
+    split_events,
+    stock_dividend_events,
+    to_current_basis,
+)
+from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
+
+PIPELINE = Path(__file__).resolve().parent
+OUT_DIR = PIPELINE.parent / "web" / "public" / "data"
+REPORT = PIPELINE / ".cache" / "build_report.json"
+
+log = logging.getLogger("build")
+
+
+def load_config() -> tuple[dict, dict]:
+    th = yaml.safe_load((PIPELINE / "config" / "thresholds.yaml").read_text(encoding="utf-8"))
+    copy = yaml.safe_load((PIPELINE / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
+    return th, copy
+
+
+def series(rows: list[dict], value: str, positive_only: bool = False) -> pd.Series:
+    if not rows:
+        return pd.Series(dtype=float)
+    df = pd.DataFrame(rows)
+    s = pd.Series(df[value].astype(float).values, index=pd.to_datetime(df["date"])).sort_index()
+    s = s[~s.index.duplicated(keep="last")]
+    return s[s > 0] if positive_only else s
+
+
+def share_events(client: FinMindClient, code: str, splits_all: list[dict], ordinary_share: pd.Series) -> tuple[list[ShareEvent], list[dict]]:
+    splits = split_events(splits_all, code)
+    reductions, unresolved = reduction_events(client.capital_reductions(code, EVENTS_START))
+    derived, unresolved = resolve_reductions(unresolved, ordinary_share)
+    dividends = stock_dividend_events(client.dividends(code, EVENTS_START), splits)
+    return sorted(splits + reductions + derived + dividends, key=lambda e: e.date), unresolved
+
+
+def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
+    vc = copy["valuation"]
+    if not v.get("available"):
+        return {"summary": vc["unavailable"], "notes": []}
+    metric_name = vc["metric_name"][v["metric"]]
+    years = v["years"] if v["short_history"] else th["valuation"]["years"]
+    summary = vc["summary"].format(
+        metric=metric_name, current=f"{v['current']:,.1f}", years=years,
+        percentile=fmt_pct(v["percentile"]), label=vc["labels"][v["label"]],
+    )
+    notes = []
+    if v["metric"] == "pb":
+        notes.append(vc["pb_note"])
+    if v["short_history"]:
+        notes.append(vc["short_history"].format(years=v["years"]))
+    notes.append(vc["band_note"].format(metric=metric_name, per_share=vc["per_share"][v["metric"]]))
+    return {"summary": summary, "notes": notes}
+
+
+def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], th: dict, copy: dict) -> dict[str, Any]:
+    code = stock["code"]
+    income = pivot_statements(client.income_statements(code, STATEMENTS_START))
+    balance = pivot_statements(client.balance_sheets(code, STATEMENTS_START))
+    cash = ytd_to_quarterly(pivot_statements(client.cash_flows(code, STATEMENTS_START), ["CashFlowsFromOperatingActivities"]))
+    price_rows = client.prices(code, PRICES_START)
+    val_rows = client.valuation(code, PRICES_START)
+    if income.empty or "EPS" not in income.columns:
+        raise ValueError("沒有損益表資料")
+    if not price_rows:
+        raise ValueError("沒有股價資料")
+
+    events, unresolved = share_events(client, code, splits_all, balance.get("OrdinaryShare", pd.Series(dtype=float)))
+    eps_q = to_current_basis(income["EPS"].dropna(), events)
+    prices = to_current_basis(series(price_rows, "close", positive_only=True), events)
+
+    doc: dict[str, Any] = {
+        "code": code,
+        "name": stock["name"],
+        "industry": stock["industry"],
+        "market": stock["market"],
+        "index": stock["index"],
+        "as_of": prices.index[-1].strftime("%Y-%m-%d"),
+        "supported": not stock["is_financial"],
+    }
+
+    # health -----------------------------------------------------------------
+    m = metrics_from_statements(
+        eps_q,
+        income.get("Revenue", pd.Series(dtype=float)),
+        income.get("IncomeAfterTaxes", pd.Series(dtype=float)),
+        cash.get("CashFlowsFromOperatingActivities", pd.Series(dtype=float)),
+        balance,
+    )
+    doc["financials_period"] = m["period"]
+    if doc["supported"]:
+        results = health_check(m, th)
+        counts = overview(results)
+        doc["health"] = [
+            {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "light": r.light,
+             "light_label": copy["lights"][r.light], "values": r.values, "text": render_text(r, copy)}
+            for r in results
+        ]
+        text = copy["overview"].format(**counts)
+        doc["overview"] = {**counts, "text": text + (copy["overview_na"].format(na=counts["na"]) if counts["na"] else "")}
+    else:
+        doc["health"] = []
+        doc["unsupported_reason"] = copy["unsupported"]["financial"]
+
+    # valuation --------------------------------------------------------------
+    eps_ttm_daily = daily_per_share(ttm(eps_q), pd.DatetimeIndex(prices.index))
+    pbr = series(val_rows, "PBR")
+    v = valuation(prices, eps_ttm_daily, pbr, th["valuation"])
+    yields = series(val_rows, "dividend_yield")
+    dividend_yield = float(yields.iloc[-1]) / 100 if len(yields) else None
+    texts = valuation_text(v, th, copy)
+    if dividend_yield is not None:
+        texts["dividend_yield_text"] = copy["valuation"]["dividend_yield"].format(dividend_yield=fmt_pct(dividend_yield))
+    doc["valuation"] = {
+        "available": v.get("available", False),
+        "metric": v.get("metric"),
+        "metric_name": copy["valuation"]["metric_name"].get(v.get("metric"), ""),
+        "current": v.get("current"),
+        "percentile": v.get("percentile"),
+        "label": copy["valuation"]["labels"][v["label"]] if v.get("available") else None,
+        "years": v.get("years"),
+        "short_history": v.get("short_history"),
+        "dividend_yield": dividend_yield,
+        "band_percentiles": th["valuation"]["band_percentiles"],
+        "band_levels": v.get("band_levels"),
+        "series": v.get("series", []),
+        **texts,
+    }
+
+    doc["share_events"] = [
+        {"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events
+    ]
+    doc["warnings"] = [f"減資（{r['date']}）無法推算換股比例，股價與 EPS 未就此事件還原" for r in unresolved]
+    doc["sources"] = copy["sources"]
+    doc["disclaimer"] = copy["disclaimer"]
+    doc["generated_at"] = date.today().isoformat()
+    return doc
+
+
+def to_json(obj: Any) -> Any:
+    if isinstance(obj, float) and pd.isna(obj):
+        return None
+    if isinstance(obj, dict):
+        return {k: to_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [to_json(v) for v in obj]
+    return obj
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("codes", nargs="*")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+
+    th, copy = load_config()
+    client = FinMindClient(offline=True)
+    splits_all = client.splits(EVENTS_START)
+    universe = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    built, failed = [], {}
+    for stock in universe:
+        try:
+            doc = build_stock(stock, client, splits_all, th, copy)
+        except (FinMindError, ValueError, KeyError) as exc:
+            reason = "資料尚未抓取（快取中沒有）" if isinstance(exc, FinMindError) else str(exc)
+            failed[stock["code"]] = reason
+            log.warning("%s %s: %s", stock["code"], stock["name"], reason)
+            continue
+        (OUT_DIR / f"{stock['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
+        built.append({"code": doc["code"], "name": doc["name"], "industry": doc["industry"], "supported": doc["supported"]})
+
+    # keep stocks built in earlier runs when only some codes were rebuilt
+    index_path = OUT_DIR / "index.json"
+    if args.codes and index_path.exists():
+        previous = {s["code"]: s for s in json.loads(index_path.read_text(encoding="utf-8"))["stocks"]}
+        previous.update({s["code"]: s for s in built})
+        built = sorted(previous.values(), key=lambda s: s["code"])
+    index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
+    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported")}
+    (OUT_DIR / "copy.json").write_text(json.dumps(ui, ensure_ascii=False), encoding="utf-8")
+
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(json.dumps({"built": len(built), "failed": failed}, ensure_ascii=False, indent=1), encoding="utf-8")
+    log.info("built %d stocks, failed %d", len(built), len(failed))
+
+
+if __name__ == "__main__":
+    main()
