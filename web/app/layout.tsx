@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f8fafc",
+  themeColor: "#f7f6f3",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -32,17 +32,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-dvh antialiased">
         <Splash alt={t(copy, "splash_alt")} skipLabel={t(copy, "splash_skip")} />
-        <header className="border-b border-gray-200 bg-white">
-          <nav className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-            <Link href="/" className="text-lg font-bold text-gray-900">
-              {t(copy, "site_name")}
+        <header className="border-b border-rule">
+          <nav className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3">
+            <Link href="/" className="flex items-center gap-2.5 text-ink">
+              {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimizer */}
+              <img src="/brand/hy-mark.png" alt="" width={29} height={24} />
+              <span className="text-[15px] font-semibold tracking-wide">{t(copy, "site_name")}</span>
             </Link>
-            <Link href="/about/" className="text-sm font-medium text-blue-700 underline-offset-4 hover:underline">
+            <Link href="/about/" className="text-sm text-muted hover:text-ink">
               {t(copy, "about_link")}
             </Link>
           </nav>
         </header>
-        <main className="mx-auto max-w-2xl px-4 pb-16 pt-6">{children}</main>
+        <main className="mx-auto max-w-2xl px-5 pb-20 pt-8">{children}</main>
       </body>
     </html>
   );
