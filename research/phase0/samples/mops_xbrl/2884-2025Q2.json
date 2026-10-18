@@ -1,0 +1,61 @@
+{
+  "file": "tifrs-fr1-m1-fh-cr-2884-2025Q2.html",
+  "fields": {
+    "revenue": null,
+    "gross_profit": null,
+    "operating_income": null,
+    "net_income": {
+      "tag": "ifrs-full:ProfitLoss",
+      "by_context": {
+        "From20250401To20250630": 7965811000.0,
+        "From20240401To20240630": 6456560000.0,
+        "From20250101To20250630": 16775818000.0,
+        "From20240101To20240630": 12710827000.0
+      }
+    },
+    "net_income_parent": {
+      "tag": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+      "by_context": {
+        "From20250401To20250630": 7960948000.0,
+        "From20240401To20240630": 6452354000.0,
+        "From20250101To20250630": 16770432000.0,
+        "From20240101To20240630": 12703323000.0
+      }
+    },
+    "eps": {
+      "tag": "ifrs-full:BasicEarningsLossPerShare",
+      "by_context": {
+        "From20250401To20250630": 0.49,
+        "From20240401To20240630": 0.4,
+        "From20250101To20250630": 1.04,
+        "From20240101To20240630": 0.79
+      }
+    },
+    "operating_cash_flow": {
+      "tag": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+      "by_context": {
+        "From20250101To20250630": 2969273000.0,
+        "From20240101To20240630": 29113706000.0
+      }
+    },
+    "capex": null,
+    "total_assets": {
+      "tag": "ifrs-full:Assets",
+      "by_context": {
+        "AsOf20250630": 4166759335000.0,
+        "AsOf20241231": 4068237577000.0,
+        "AsOf20240630": 3911417526000.0
+      }
+    },
+    "total_liabilities": {
+      "tag": "ifrs-full:Liabilities",
+      "by_context": {
+        "AsOf20250630": 3918322797000.0,
+        "AsOf20241231": 3814763220000.0,
+        "AsOf20240630": 3674683172000.0
+      }
+    },
+    "current_assets": null,
+    "current_liabilities": null
+  }
+}

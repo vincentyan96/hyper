@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "msg": "success",
+  "data": [
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "ReceivableIncrease",
+      "value": -186469000.0,
+      "origin_name": "應收帳款（增加）減少"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "OtherInvestingActivities",
+      "value": 183484000.0,
+      "origin_name": "其他投資活動"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "NetIncomeBeforeTax",
+      "value": 266543204000.0,
+      "origin_name": "本期稅前淨利（淨損）"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "RedemptionOfBonds",
+      "value": 0.0,
+      "origin_name": "償還公司債"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "InterestExpense",
+      "value": 2698255000.0,
+      "origin_name": "利息費用"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "PropertyAndPlantAndEquipment",
+      "value": -181304802000.0,
+      "origin_name": "取得不動產、廠房及設備"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "CashFlowsFromOperatingActivities",
+      "value": 436311108000.0,
+      "origin_name": "營業活動之淨現金流入（流出）"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "HedgingFinancialLiabilities",
+      "value": 8585000.0,
+      "origin_name": "除列避險之金融負債"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "InventoryIncrease",
+      "value": -16126251000.0,
+      "origin_name": "存貨（增加）減少"
+    },
+    {
+      "date": "2024-03-31",
+      "stock_id": "2330",
+      "type": "CashProvidedByInvestingActivities",
+      "value": -159806991000.0,
+      "origin_name": "投資活動之淨現金流入（流出）"
+    }
+  ],
+  "total_rows": 280
+}

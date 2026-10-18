@@ -1,0 +1,50 @@
+{
+  "total_rows": 885,
+  "sample": [
+    {
+      "Date": "1151016",
+      "SecuritiesCompanyCode": "1240",
+      "CompanyName": "茂生農經",
+      "PriceEarningRatio": "10.06",
+      "DividendPerShare": "0.50000000",
+      "YieldRatio": "0.92",
+      "PriceBookRatio": "1.60"
+    },
+    {
+      "Date": "1151016",
+      "SecuritiesCompanyCode": "1259",
+      "CompanyName": "安心",
+      "PriceEarningRatio": "18.53",
+      "DividendPerShare": "1.20000000",
+      "YieldRatio": "1.83",
+      "PriceBookRatio": "0.76"
+    },
+    {
+      "Date": "1151016",
+      "SecuritiesCompanyCode": "1264",
+      "CompanyName": "德麥",
+      "PriceEarningRatio": "11.63",
+      "DividendPerShare": "15.00000000",
+      "YieldRatio": "6.09",
+      "PriceBookRatio": "2.57"
+    },
+    {
+      "Date": "1151016",
+      "SecuritiesCompanyCode": "1268",
+      "CompanyName": "漢來美食",
+      "PriceEarningRatio": "13.66",
+      "DividendPerShare": "8.00000000",
+      "YieldRatio": "4.44",
+      "PriceBookRatio": "3.17"
+    },
+    {
+      "Date": "1151016",
+      "SecuritiesCompanyCode": "1294",
+      "CompanyName": "漢田生技",
+      "PriceEarningRatio": "10.11",
+      "DividendPerShare": "5.00000000",
+      "YieldRatio": "10.13",
+      "PriceBookRatio": "1.82"
+    }
+  ]
+}

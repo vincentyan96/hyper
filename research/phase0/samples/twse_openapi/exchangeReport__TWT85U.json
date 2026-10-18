@@ -1,0 +1,30 @@
+{
+  "total_rows": 10,
+  "sample": [
+    {
+      "Code": "1213",
+      "Name": "大飲",
+      "PeriodicCallAuctionTrading": "  "
+    },
+    {
+      "Code": "1538",
+      "Name": "正峰",
+      "PeriodicCallAuctionTrading": "  "
+    },
+    {
+      "Code": "2314",
+      "Name": "台揚",
+      "PeriodicCallAuctionTrading": "**"
+    },
+    {
+      "Code": "2321",
+      "Name": "東訊",
+      "PeriodicCallAuctionTrading": "  "
+    },
+    {
+      "Code": "2424",
+      "Name": "隴華",
+      "PeriodicCallAuctionTrading": "  "
+    }
+  ]
+}

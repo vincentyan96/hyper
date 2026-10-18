@@ -1,0 +1,89 @@
+{
+  "file": "tifrs-fr1-m1-ci-cr-2330-2024Q4.html",
+  "fields": {
+    "revenue": {
+      "tag": "ifrs-full:Revenue",
+      "by_context": {
+        "From20240101To20241231": 2894307699000.0,
+        "From20230101To20231231": 2161735841000.0
+      }
+    },
+    "gross_profit": {
+      "tag": "ifrs-full:GrossProfit",
+      "by_context": {
+        "From20240101To20241231": 1624353564000.0,
+        "From20230101To20231231": 1175110628000.0
+      }
+    },
+    "operating_income": {
+      "tag": "ifrs-full:ProfitLossFromOperatingActivities",
+      "by_context": {
+        "From20240101To20241231": 1322053050000.0,
+        "From20230101To20231231": 921465606000.0
+      }
+    },
+    "net_income": {
+      "tag": "ifrs-full:ProfitLoss",
+      "by_context": {
+        "From20240101To20241231": 1172431759000.0,
+        "From20230101To20231231": 837767517000.0
+      }
+    },
+    "net_income_parent": {
+      "tag": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+      "by_context": {
+        "From20240101To20241231": 1173267703000.0,
+        "From20230101To20231231": 838497664000.0
+      }
+    },
+    "eps": {
+      "tag": "ifrs-full:BasicEarningsLossPerShare",
+      "by_context": {
+        "From20240101To20241231": 45.25,
+        "From20230101To20231231": 32.34
+      }
+    },
+    "operating_cash_flow": {
+      "tag": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+      "by_context": {
+        "From20240101To20241231": 1826177068000.0,
+        "From20230101To20231231": 1241967347000.0
+      }
+    },
+    "capex": {
+      "tag": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+      "by_context": {
+        "From20240101To20241231": -956006536000.0,
+        "From20230101To20231231": -949816825000.0
+      }
+    },
+    "total_assets": {
+      "tag": "ifrs-full:Assets",
+      "by_context": {
+        "AsOf20241231": 6691938000000.0,
+        "AsOf20231231": 5532371215000.0
+      }
+    },
+    "total_liabilities": {
+      "tag": "ifrs-full:Liabilities",
+      "by_context": {
+        "AsOf20241231": 2368362135000.0,
+        "AsOf20231231": 2049108368000.0
+      }
+    },
+    "current_assets": {
+      "tag": "ifrs-full:CurrentAssets",
+      "by_context": {
+        "AsOf20241231": 3088352120000.0,
+        "AsOf20231231": 2194032910000.0
+      }
+    },
+    "current_liabilities": {
+      "tag": "ifrs-full:CurrentLiabilities",
+      "by_context": {
+        "AsOf20241231": 1264524964000.0,
+        "AsOf20231231": 913583316000.0
+      }
+    }
+  }
+}

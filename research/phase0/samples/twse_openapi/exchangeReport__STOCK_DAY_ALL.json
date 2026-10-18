@@ -1,0 +1,70 @@
+{
+  "total_rows": 1380,
+  "sample": [
+    {
+      "Date": "1151016",
+      "Code": "00400A",
+      "Name": "主動國泰動能高息",
+      "TradeVolume": "27595457",
+      "TradeValue": "415025661",
+      "OpeningPrice": "15.05",
+      "HighestPrice": "15.16",
+      "LowestPrice": "14.90",
+      "ClosingPrice": "15.01",
+      "Change": "0.0700",
+      "Transaction": "7336"
+    },
+    {
+      "Date": "1151016",
+      "Code": "00401A",
+      "Name": "主動摩根台灣鑫收",
+      "TradeVolume": "7615915",
+      "TradeValue": "105093286",
+      "OpeningPrice": "13.79",
+      "HighestPrice": "13.89",
+      "LowestPrice": "13.74",
+      "ClosingPrice": "13.82",
+      "Change": "0.1400",
+      "Transaction": "1161"
+    },
+    {
+      "Date": "1151016",
+      "Code": "00402A",
+      "Name": "主動安聯美國科技",
+      "TradeVolume": "894724",
+      "TradeValue": "8791651",
+      "OpeningPrice": "9.75",
+      "HighestPrice": "9.86",
+      "LowestPrice": "9.75",
+      "ClosingPrice": "9.85",
+      "Change": "0.1200",
+      "Transaction": "582"
+    },
+    {
+      "Date": "1151016",
+      "Code": "00403A",
+      "Name": "主動統一升級50",
+      "TradeVolume": "116689159",
+      "TradeValue": "1220510376",
+      "OpeningPrice": "10.45",
+      "HighestPrice": "10.56",
+      "LowestPrice": "10.35",
+      "ClosingPrice": "10.41",
+      "Change": "0.0300",
+      "Transaction": "17817"
+    },
+    {
+      "Date": "1151016",
+      "Code": "00404A",
+      "Name": "主動聯博動能50",
+      "TradeVolume": "6926237",
+      "TradeValue": "66864735",
+      "OpeningPrice": "9.65",
+      "HighestPrice": "9.71",
+      "LowestPrice": "9.60",
+      "ClosingPrice": "9.62",
+      "Change": "0.0400",
+      "Transaction": "1281"
+    }
+  ]
+}

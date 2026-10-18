@@ -1,0 +1,45 @@
+{
+  "total_rows": 1082,
+  "sample": [
+    {
+      "Date": "1151016",
+      "Code": "1101",
+      "Name": "台泥",
+      "PEratio": "",
+      "DividendYield": "2.93",
+      "PBratio": "0.88"
+    },
+    {
+      "Date": "1151016",
+      "Code": "1102",
+      "Name": "亞泥",
+      "PEratio": "10.55",
+      "DividendYield": "6.02",
+      "PBratio": "0.73"
+    },
+    {
+      "Date": "1151016",
+      "Code": "1103",
+      "Name": "嘉泥",
+      "PEratio": "9.93",
+      "DividendYield": "3.91",
+      "PBratio": "0.50"
+    },
+    {
+      "Date": "1151016",
+      "Code": "1104",
+      "Name": "環泥",
+      "PEratio": "10.06",
+      "DividendYield": "6.81",
+      "PBratio": "0.76"
+    },
+    {
+      "Date": "1151016",
+      "Code": "1108",
+      "Name": "幸福",
+      "PEratio": "16.25",
+      "DividendYield": "9.05",
+      "PBratio": "0.82"
+    }
+  ]
+}

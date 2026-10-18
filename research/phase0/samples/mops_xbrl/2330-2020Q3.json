@@ -1,0 +1,105 @@
+{
+  "file": "tifrs-fr1-m1-ci-cr-2330-2020Q3.html",
+  "fields": {
+    "revenue": {
+      "tag": "ifrs-full:Revenue",
+      "by_context": {
+        "From20200701To20200930": 356426204000.0,
+        "From20190701To20190930": 293045439000.0,
+        "From20200101To20200930": 977721754000.0,
+        "From20190101To20190930": 752748383000.0
+      }
+    },
+    "gross_profit": {
+      "tag": "ifrs-full:GrossProfit",
+      "by_context": {
+        "From20200701To20200930": 190493496000.0,
+        "From20190701To20190930": 139412434000.0,
+        "From20200101To20200930": 515893795000.0,
+        "From20190101To20190930": 333500051000.0
+      }
+    },
+    "operating_income": {
+      "tag": "ifrs-full:ProfitLossFromOperatingActivities",
+      "by_context": {
+        "From20200701To20200930": 150047349000.0,
+        "From20190701To20190930": 107887292000.0,
+        "From20200101To20200930": 409663524000.0,
+        "From20190101To20190930": 248457368000.0
+      }
+    },
+    "net_income": {
+      "tag": "ifrs-full:ProfitLoss",
+      "by_context": {
+        "From20200701To20200930": 137378151000.0,
+        "From20190701To20190930": 101102454000.0,
+        "From20200101To20200930": 375333558000.0,
+        "From20190101To20190930": 229265615000.0
+      }
+    },
+    "net_income_parent": {
+      "tag": "ifrs-full:ProfitLossAttributableToOwnersOfParent",
+      "by_context": {
+        "From20200701To20200930": 137310040000.0,
+        "From20190701To20190930": 101069886000.0,
+        "From20200101To20200930": 375118953000.0,
+        "From20190101To20190930": 229228587000.0
+      }
+    },
+    "eps": {
+      "tag": "ifrs-full:BasicEarningsLossPerShare",
+      "by_context": {
+        "From20200701To20200930": 5.3,
+        "From20190701To20190930": 3.9,
+        "From20200101To20200930": 14.47,
+        "From20190101To20190930": 8.84
+      }
+    },
+    "operating_cash_flow": {
+      "tag": "ifrs-full:CashFlowsFromUsedInOperatingActivities",
+      "by_context": {
+        "From20200101To20200930": 563535628000.0,
+        "From20190101To20190930": 412184327000.0
+      }
+    },
+    "capex": {
+      "tag": "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+      "by_context": {
+        "From20200101To20200930": -418563711000.0,
+        "From20190101To20190930": -290412611000.0
+      }
+    },
+    "total_assets": {
+      "tag": "ifrs-full:Assets",
+      "by_context": {
+        "AsOf20200930": 2635572214000.0,
+        "AsOf20191231": 2264805032000.0,
+        "AsOf20190930": 2134234450000.0
+      }
+    },
+    "total_liabilities": {
+      "tag": "ifrs-full:Liabilities",
+      "by_context": {
+        "AsOf20200930": 847305839000.0,
+        "AsOf20191231": 642709606000.0,
+        "AsOf20190930": 546737449000.0
+      }
+    },
+    "current_assets": {
+      "tag": "ifrs-full:CurrentAssets",
+      "by_context": {
+        "AsOf20200930": 1029673918000.0,
+        "AsOf20191231": 822613914000.0,
+        "AsOf20190930": 849427436000.0
+      }
+    },
+    "current_liabilities": {
+      "tag": "ifrs-full:CurrentLiabilities",
+      "by_context": {
+        "AsOf20200930": 588241723000.0,
+        "AsOf20191231": 590735701000.0,
+        "AsOf20190930": 494781125000.0
+      }
+    }
+  }
+}
