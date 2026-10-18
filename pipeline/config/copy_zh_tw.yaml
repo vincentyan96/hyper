@@ -133,8 +133,9 @@ ui:
   tile_etfs_stat: 定期定額人數前 {count} 名
   etfs_title: ETF 分析
   etfs_hint: 證交所定期定額交易戶數排行前 {count} 名的 ETF
-  etf_table_yield: 近 12 月殖利率
-  etf_table_return: 近 1 年含息
+  etf_table_yield: 殖利率
+  etf_table_return: 1 年含息
+  etf_table_note: 殖利率為近 12 個月現金配息 ÷ 目前價格；1 年含息為近 1 年含息報酬。
   etf_table_frequency: 配息
   etf_index: 追蹤指數
   etf_index_active: 主動式，無追蹤指數

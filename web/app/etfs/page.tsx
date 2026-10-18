@@ -9,7 +9,7 @@ const copy = getCopy();
 export const metadata: Metadata = { title: t(copy, "etfs_title") };
 
 // code | name + index | trailing yield | 1-year total return
-const ROW_GRID = "grid grid-cols-[4.25rem_1fr_4rem_4.5rem] items-start gap-x-3";
+const ROW_GRID = "grid grid-cols-[3.75rem_1fr_3.25rem_4.25rem] items-start gap-x-3";
 
 function signed(v: number | null) {
   return v === null ? "—" : `${v > 0 ? "+" : ""}${formatPercent(v)}`;
@@ -47,7 +47,10 @@ export default function EtfsPage() {
           ))}
         </ul>
       </div>
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "etf_return_note")}</p>
+      <p className="text-xs leading-relaxed text-muted">
+        {t(copy, "etf_table_note")}
+        {t(copy, "etf_return_note")}
+      </p>
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </div>
   );
