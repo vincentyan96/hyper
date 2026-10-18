@@ -1,0 +1,68 @@
+import math
+
+import pandas as pd
+import pytest
+
+from transform.quarterly import pivot_statements, quarter_of, ttm, ytd_to_quarterly
+
+# TSMC operating cash flow, year-to-date, NTD. 2024 values are from FinMind and
+# match MOPS XBRL; the 2025-03-31 value is illustrative, used to test the year boundary.
+TSMC_OCF_YTD = {
+    "2024-03-31": 436_311_108_000.0,
+    "2024-06-30": 813_979_318_000.0,
+    "2024-09-30": 1_205_971_785_000.0,
+    "2024-12-31": 1_826_177_068_000.0,
+    "2025-03-31": 625_573_000_000.0,
+}
+
+
+def rows(values: dict[str, float], type_: str = "CashFlowsFromOperatingActivities") -> list[dict]:
+    return [{"date": d, "type": type_, "value": v, "stock_id": "2330"} for d, v in values.items()]
+
+
+def test_quarter_of():
+    assert quarter_of(pd.Timestamp("2025-06-30")) == (2025, 2)
+    assert quarter_of(pd.Timestamp("2024-12-31")) == (2024, 4)
+    with pytest.raises(ValueError):
+        quarter_of(pd.Timestamp("2025-06-29"))
+
+
+def test_ytd_to_quarterly_including_q4_and_new_year():
+    q = ytd_to_quarterly(pivot_statements(rows(TSMC_OCF_YTD)))["CashFlowsFromOperatingActivities"]
+    assert q[pd.Timestamp("2024-03-31")] == 436_311_108_000.0
+    assert q[pd.Timestamp("2024-06-30")] == 813_979_318_000.0 - 436_311_108_000.0
+    assert q[pd.Timestamp("2024-12-31")] == 1_826_177_068_000.0 - 1_205_971_785_000.0
+    # a new year's Q1 must not subtract the previous year's Q4
+    assert q[pd.Timestamp("2025-03-31")] == 625_573_000_000.0
+    # four quarters add back up to the full-year figure
+    assert q[q.index.year == 2024].sum() == 1_826_177_068_000.0
+
+
+def test_ytd_to_quarterly_missing_previous_quarter_gives_nan():
+    data = {k: v for k, v in TSMC_OCF_YTD.items() if k != "2024-06-30"}
+    q = ytd_to_quarterly(pivot_statements(rows(data)))["CashFlowsFromOperatingActivities"]
+    assert math.isnan(q[pd.Timestamp("2024-09-30")])
+    assert q[pd.Timestamp("2024-12-31")] == 1_826_177_068_000.0 - 1_205_971_785_000.0
+
+
+def test_pivot_filters_types_and_sorts():
+    raw = rows({"2025-06-30": 2.0, "2025-03-31": 1.0}, "EPS") + rows({"2025-03-31": 9.0}, "Revenue")
+    df = pivot_statements(raw, types=["EPS"])
+    assert list(df.columns) == ["EPS"]
+    assert list(df.index) == [pd.Timestamp("2025-03-31"), pd.Timestamp("2025-06-30")]
+
+
+def test_ttm_requires_four_consecutive_quarters():
+    idx = pd.to_datetime(["2024-03-31", "2024-06-30", "2024-09-30", "2024-12-31", "2025-06-30"])
+    s = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0], index=idx)
+    out = ttm(s)
+    assert math.isnan(out.iloc[2])
+    assert out.iloc[3] == 10.0
+    # 2025Q1 missing -> window is not consecutive
+    assert math.isnan(out.iloc[4])
+
+
+def test_ttm_nan_inside_window():
+    idx = pd.to_datetime(["2024-03-31", "2024-06-30", "2024-09-30", "2024-12-31"])
+    out = ttm(pd.Series([1.0, float("nan"), 3.0, 4.0], index=idx))
+    assert math.isnan(out.iloc[3])
