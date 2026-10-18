@@ -1,0 +1,94 @@
+"""Fetch FinMind data for every stock in config/universe.yaml into the local cache.
+
+Usage:
+    uv run python fetch.py                 # all stocks, resumes from cache
+    uv run python fetch.py 2330 2327       # only these codes
+    uv run python fetch.py --refresh       # ignore cache
+
+One request per dataset per stock (date range does not change the cost), so
+statements are fetched from STATEMENTS_START: 5 years of P/E history needs
+TTM EPS going back 5 years plus 3 quarters, more than the plan's 3 years.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import time
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+from sources.finmind import FinMindClient, FinMindError
+
+ROOT = Path(__file__).resolve().parent.parent
+UNIVERSE = ROOT / "config" / "universe.yaml"
+REPORT = Path(__file__).resolve().parent / ".cache" / "fetch_report.json"
+
+PRICES_START = "2021-01-01"
+STATEMENTS_START = "2020-01-01"
+EVENTS_START = "2020-01-01"
+
+log = logging.getLogger("fetch")
+
+
+def load_universe() -> list[dict]:
+    return yaml.safe_load(UNIVERSE.read_text(encoding="utf-8"))["stocks"]
+
+
+def summarize(rows: list[dict]) -> dict:
+    dates = sorted({r["date"] for r in rows})
+    return {"rows": len(rows), "first": dates[0] if dates else None, "last": dates[-1] if dates else None}
+
+
+def fetch_stock(client: FinMindClient, code: str, refresh: bool) -> dict:
+    jobs = {
+        "prices": lambda: client.prices(code, PRICES_START, refresh=refresh),
+        "valuation": lambda: client.valuation(code, PRICES_START, refresh=refresh),
+        "income": lambda: client.income_statements(code, STATEMENTS_START, refresh=refresh),
+        "balance": lambda: client.balance_sheets(code, STATEMENTS_START, refresh=refresh),
+        "cash_flow": lambda: client.cash_flows(code, STATEMENTS_START, refresh=refresh),
+        "reductions": lambda: client.capital_reductions(code, EVENTS_START, refresh=refresh),
+        "dividends": lambda: client.dividends(code, EVENTS_START, refresh=refresh),
+    }
+    result = {}
+    for name, job in jobs.items():
+        try:
+            result[name] = summarize(job())
+        except FinMindError as exc:
+            log.error("%s %s: %s", code, name, exc)
+            result[name] = {"error": str(exc)}
+    return result
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("codes", nargs="*")
+    parser.add_argument("--refresh", action="store_true")
+    args = parser.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    client = FinMindClient()
+    log.info("token=%s, min interval %.1f s", "yes" if client.token else "anonymous", client.min_interval_s)
+
+    stocks = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
+    report = {"run_date": date.today().isoformat(), "stocks": {}}
+    report["splits"] = summarize(client.splits(EVENTS_START, refresh=args.refresh))
+
+    t0 = time.monotonic()
+    for i, stock in enumerate(stocks, 1):
+        report["stocks"][stock["code"]] = fetch_stock(client, stock["code"], args.refresh)
+        log.info("[%d/%d] %s %s done (%.0f min elapsed)", i, len(stocks), stock["code"], stock["name"], (time.monotonic() - t0) / 60)
+        REPORT.parent.mkdir(parents=True, exist_ok=True)
+        REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    failed = {c: [k for k, v in r.items() if "error" in v] for c, r in report["stocks"].items()}
+    failed = {c: ks for c, ks in failed.items() if ks}
+    log.info("finished: %d stocks, %d with errors %s", len(stocks), len(failed), failed)
+
+
+if __name__ == "__main__":
+    main()
