@@ -22,8 +22,9 @@ import pandas as pd
 import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
+from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.market import index_summary, industry_overview, thermometer
-from compute.health import fmt_pct, health_check, metrics_from_statements, overview, render_text
+from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_universe
 from sources.exchange import load_ex_dividend_preview
@@ -239,6 +240,36 @@ def about_copy(th: dict, copy: dict) -> dict[str, Any]:
     return {**about, "sections": [{"title": s["title"], "body": s["body"].format(**fields)} for s in about["sections"]]}
 
 
+PEER_FORMAT = {
+    "revenue_yoy": fmt_pct, "eps_ttm_yoy": fmt_pct, "debt_ratio": fmt_pct, "current_ratio": fmt_pct,
+    "ratio": fmt_times, "eps_ttm": lambda x: f"{x:,.2f} 元", "positive_quarters": lambda x: f"{x:g} 季",
+}
+
+
+def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
+    """Attach industry median and rank to each health item (PLAN.md 4.2)."""
+    for doc in docs:
+        if not doc["supported"]:
+            continue
+        industry_values = peers.get(doc["industry"], {})
+        for item in doc["health"]:
+            item["peers"] = {
+                metric: c for metric in item["values"]
+                if metric in PEER_FORMAT and (c := compare(doc["code"], industry_values.get(metric, {}))) is not None
+            }
+            for metric, c in item["peers"].items():
+                c["median_text"] = PEER_FORMAT[metric](c["median"])
+            primary = item["peers"].get(PRIMARY_METRIC[item["dimension"]])
+            if primary is None:
+                item["peer_text"] = copy["ui"]["peer_insufficient"]
+            elif primary["equal_share"] >= TIED_SHARE:
+                item["peer_text"] = copy["ui"]["peer_line_tied"].format(
+                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["equal_share"]))
+            else:
+                item["peer_text"] = copy["ui"]["peer_line"].format(
+                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["above_share"]))
+
+
 def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
     """market.json: index facts, valuation thermometer and industry overview from the built stocks."""
     doc: dict[str, Any] = {"generated_at": date.today().isoformat()}
@@ -288,17 +319,27 @@ def main() -> None:
     universe = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    built, failed = [], {}
+    docs, failed = {}, {}
     for stock in universe:
         try:
-            doc = build_stock(stock, client, splits_all, preview, th, copy)
+            docs[stock["code"]] = build_stock(stock, client, splits_all, preview, th, copy)
         except (FinMindError, ValueError, KeyError) as exc:
             reason = "資料尚未抓取（快取中沒有）" if isinstance(exc, FinMindError) else str(exc)
             failed[stock["code"]] = reason
             log.warning("%s %s: %s", stock["code"], stock["name"], reason)
-            continue
-        (DCA_DIR / f"{stock['code']}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
-        (OUT_DIR / f"{stock['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
+
+    # peers need every stock: include documents written by earlier runs for codes not rebuilt now
+    population = dict(docs)
+    for s in load_universe():
+        path = OUT_DIR / f"{s['code']}.json"
+        if s["code"] not in population and path.exists():
+            population[s["code"]] = json.loads(path.read_text(encoding="utf-8"))
+    add_peer_comparison(docs.values(), peer_values(population.values()), copy)
+
+    built = []
+    for code, doc in docs.items():
+        (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
+        (OUT_DIR / f"{code}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
         v = doc["valuation"]
         built.append({
             "code": doc["code"], "name": doc["name"], "industry": doc["industry"], "index": doc["index"],

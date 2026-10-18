@@ -119,6 +119,10 @@ ui:
     current_ratio: 流動比率
     positive_quarters: EPS 為正的季數
   feedback: 意見回饋
+  peer_line: 同業 {count} 檔中位數 {median}，高於其中 {share} 的公司。
+  peer_line_tied: 同業 {count} 檔中位數 {median}，有 {share} 的公司與它相同。
+  peer_insufficient: 同產業樣本不足，不做比較。
+  peer_median: 同業中位數
   splash_alt: HUGO & YCL 標誌動畫
   nav_portfolio: 我的持股
   nav_market: 大盤
@@ -199,6 +203,8 @@ about:
       body: 負債比低於 {safety_green_debt} 且流動比率高於 {safety_green_current} 為綠燈；負債比高於 {safety_red_debt} 或流動比率低於 {safety_red_current} 為紅燈。
     - title: 獲利穩定度
       body: 近 8 季單季 EPS 為正的季數。8 季為綠燈，6–7 季為黃燈，5 季以下為紅燈。
+    - title: 同業比較
+      body: 比較對象為本站收錄、同一官方產業別的股票（不含金融業），同業少於 5 家時不比較。「高於其中 X% 的公司」只描述排序位置，不代表好壞；例如負債比較高不一定較差。
     - title: 估值位置
       body: 每日股價 ÷ 當時近四季 EPS 得到歷史本益比，再看目前本益比在近 {valuation_years} 年的百分位。低於 {valuation_low}% 為歷史相對低檔，高於 {valuation_high}% 為歷史相對高檔。近四季 EPS 非正數時改用股價淨值比。
     - title: 資料處理
