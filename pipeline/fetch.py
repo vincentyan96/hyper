@@ -21,6 +21,7 @@ from pathlib import Path
 
 import yaml
 
+from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,6 +31,9 @@ REPORT = Path(__file__).resolve().parent / ".cache" / "fetch_report.json"
 PRICES_START = "2021-01-01"
 STATEMENTS_START = "2020-01-01"
 EVENTS_START = "2020-01-01"
+
+# Benchmarks for the DCA backtest; not part of the universe (no health check)
+BENCHMARKS = {"0050": "元大台灣50"}
 
 log = logging.getLogger("fetch")
 
@@ -77,6 +81,16 @@ def main() -> None:
     stocks = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
     report = {"run_date": date.today().isoformat(), "stocks": {}}
     report["splits"] = summarize(client.splits(EVENTS_START, refresh=args.refresh))
+
+    report["ex_dividend_preview"] = len(fetch_ex_dividend_preview())
+    for code in BENCHMARKS:
+        try:
+            report.setdefault("benchmarks", {})[code] = {
+                "prices": summarize(client.prices(code, PRICES_START, refresh=args.refresh)),
+                "dividends": summarize(client.dividends(code, EVENTS_START, refresh=args.refresh)),
+            }
+        except FinMindError as exc:
+            log.error("benchmark %s: %s", code, exc)
 
     t0 = time.monotonic()
     for i, stock in enumerate(stocks, 1):

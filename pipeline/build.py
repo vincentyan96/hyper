@@ -21,9 +21,11 @@ from typing import Any
 import pandas as pd
 import yaml
 
+from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
 from compute.health import fmt_pct, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
-from fetch import EVENTS_START, PRICES_START, STATEMENTS_START, load_universe
+from fetch import BENCHMARKS, EVENTS_START, PRICES_START, STATEMENTS_START, load_universe
+from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
 from transform.adjust import (
     ShareEvent,
@@ -37,6 +39,8 @@ from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
 
 PIPELINE = Path(__file__).resolve().parent
 OUT_DIR = PIPELINE.parent / "web" / "public" / "data"
+DCA_DIR = OUT_DIR / "dca"
+DIVIDEND_HISTORY_YEARS = 6
 REPORT = PIPELINE / ".cache" / "build_report.json"
 
 log = logging.getLogger("build")
@@ -65,6 +69,35 @@ def share_events(client: FinMindClient, code: str, splits_all: list[dict], ordin
     return sorted(splits + reductions + derived + dividends, key=lambda e: e.date), unresolved
 
 
+def dca_payload(code: str, name: str, prices: pd.Series, dividend_rows: list[dict], events: list[ShareEvent]) -> dict[str, Any]:
+    """Daily close and cash dividends per share, both on the current share basis.
+
+    With everything on one basis the browser-side backtest needs no event logic:
+    a stock dividend or split shows up as cheaper earlier shares. Cash refunds
+    from capital reductions are not included.
+    """
+    cash = pd.Series(
+        {pd.Timestamp(r["CashExDividendTradingDate"]): cash_per_share(r) for r in dividend_rows
+         if r.get("CashExDividendTradingDate") and cash_per_share(r) > 0},
+        dtype=float,
+    )
+    cash = to_current_basis(cash, events) if len(cash) else cash
+    return {
+        "code": code,
+        "name": name,
+        "as_of": prices.index[-1].strftime("%Y-%m-%d"),
+        "dates": [d.strftime("%Y-%m-%d") for d in prices.index],
+        "close": [round(float(v), 4) for v in prices.values],
+        "dividends": [[d.strftime("%Y-%m-%d"), round(float(v), 6)] for d, v in cash.sort_index().items()],
+    }
+
+
+def build_benchmark(code: str, name: str, client: FinMindClient, splits_all: list[dict]) -> dict[str, Any]:
+    events = split_events(splits_all, code)
+    prices = to_current_basis(series(client.prices(code, PRICES_START), "close", positive_only=True), events)
+    return dca_payload(code, name, prices, client.dividends(code, EVENTS_START), events)
+
+
 def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
     vc = copy["valuation"]
     if not v.get("available"):
@@ -84,7 +117,7 @@ def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
     return {"summary": summary, "notes": notes}
 
 
-def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], th: dict, copy: dict) -> dict[str, Any]:
+def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
     code = stock["code"]
     income = pivot_statements(client.income_statements(code, STATEMENTS_START))
     balance = pivot_statements(client.balance_sheets(code, STATEMENTS_START))
@@ -161,6 +194,18 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], th: 
         **texts,
     }
 
+    # dividends -------------------------------------------------------------
+    dividend_rows = client.dividends(code, EVENTS_START)
+    as_of = prices.index[-1]
+    position = yield_position(yields, th["valuation"])
+    doc["dividends"] = {
+        "history": history_by_year(dividend_rows, DIVIDEND_HISTORY_YEARS, as_of),
+        "yield": {**position, "label": copy["valuation"]["labels"][position["zone"]]} if position else None,
+        "next": next_ex_dividend(preview, code, as_of),
+    }
+    doc["latest_close"] = float(series(price_rows, "close", positive_only=True).iloc[-1])
+    doc["_dca"] = dca_payload(code, stock["name"], prices, dividend_rows, events)
+
     doc["share_events"] = [
         {"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events
     ]
@@ -212,23 +257,33 @@ def main() -> None:
     th, copy = load_config()
     client = FinMindClient(offline=True)
     splits_all = client.splits(EVENTS_START)
+    _, preview = load_ex_dividend_preview()
+    DCA_DIR.mkdir(parents=True, exist_ok=True)
+    for code, name in BENCHMARKS.items():
+        try:
+            (DCA_DIR / f"{code}.json").write_text(json.dumps(build_benchmark(code, name, client, splits_all), ensure_ascii=False), encoding="utf-8")
+        except FinMindError as exc:
+            log.warning("benchmark %s not built: %s", code, exc)
     universe = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     built, failed = [], {}
     for stock in universe:
         try:
-            doc = build_stock(stock, client, splits_all, th, copy)
+            doc = build_stock(stock, client, splits_all, preview, th, copy)
         except (FinMindError, ValueError, KeyError) as exc:
             reason = "資料尚未抓取（快取中沒有）" if isinstance(exc, FinMindError) else str(exc)
             failed[stock["code"]] = reason
             log.warning("%s %s: %s", stock["code"], stock["name"], reason)
             continue
+        (DCA_DIR / f"{stock['code']}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
         (OUT_DIR / f"{stock['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
         v = doc["valuation"]
         built.append({
             "code": doc["code"], "name": doc["name"], "industry": doc["industry"], "index": doc["index"],
             "supported": doc["supported"],
+            "close": doc["latest_close"],
+            "dividend_yield": v["dividend_yield"],
             "lights": [h["light"] for h in doc["health"]],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
         })

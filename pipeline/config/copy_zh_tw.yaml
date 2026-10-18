@@ -117,6 +117,49 @@ ui:
     positive_quarters: EPS 為正的季數
   feedback: 意見回饋
   splash_alt: HUGO & YCL 標誌動畫
+  nav_portfolio: 我的持股
+  dividends_title: 配息紀錄
+  dividends_year: 年度
+  dividends_cash: 現金股利
+  dividends_stock: 股票股利
+  dividends_times: 次數
+  dividends_none: 近年沒有配息紀錄。
+  dividends_yield: 殖利率 {yield}，高於近 {years} 年 {percentile} 的交易日（{label}）。
+  dividends_next: 下次除息 {date}{cash}
+  dividends_next_cash: ，現金 {cash} 元
+  dividends_next_none: 下次除息日尚未公告。
+  dividends_note: 金額為當年公告的每股股利，未依之後的分割調整。
+  dca_title: 存股回測
+  dca_amount: 每月投入
+  dca_years: 期間
+  dca_years_option: "{years} 年"
+  dca_day: 扣款日
+  dca_day_option: 每月 {day} 日
+  dca_reinvest: 股利再投入
+  dca_this: 本股
+  dca_invested: 總投入
+  dca_value: 目前市值
+  dca_dividends: 累計股利
+  dca_return: 報酬率
+  dca_xirr: 年化報酬
+  dca_loading: 載入中
+  dca_error: 回測資料載入失敗。
+  dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
+  dca_note: 歷史回測，不代表未來報酬。每月指定日買進（遇休市順延），以零股計算，手續費 0.1425%（最低 1 元）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
+  portfolio_title: 我的持股
+  portfolio_intro: 持股只存在這個瀏覽器，不會上傳。
+  portfolio_add: 加入
+  portfolio_code: 代號
+  portfolio_shares: 股數
+  portfolio_empty: 尚未加入持股。輸入代號與股數即可開始。
+  portfolio_unknown: 查無「{code}」，目前收錄臺灣 50 與中型 100 成分股。
+  portfolio_value: 市值
+  portfolio_total: 合計
+  portfolio_yield: 加權殖利率
+  portfolio_income: 預估年股利
+  portfolio_lights: 持股燈號
+  portfolio_remove: 移除
+  portfolio_price_date: 以 {date} 收盤價計算；預估年股利為市值乘以目前殖利率。
 
 about:
   title: 計算方式
