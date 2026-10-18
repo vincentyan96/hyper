@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
+import Splash, { SPLASH_SEEN_KEY } from "@/components/Splash";
 import { getCopy, t } from "@/lib/data";
 
 import "./globals.css";
@@ -20,8 +21,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-Hant-TW">
+    <html lang="zh-Hant-TW" suppressHydrationWarning>
+      <head>
+        {/* runs before paint so the splash does not flash on later page loads in the session */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem("${SPLASH_SEEN_KEY}"))document.documentElement.classList.add("${SPLASH_SEEN_KEY}")}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-dvh antialiased">
+        <Splash alt={t(copy, "splash_alt")} skipLabel={t(copy, "splash_skip")} />
         <header className="border-b border-gray-200 bg-white">
           <nav className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
             <Link href="/" className="text-lg font-bold text-gray-900">

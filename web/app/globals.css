@@ -12,3 +12,8 @@ body {
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
 }
+
+/* Splash already shown in this session: hide it before first paint (set by an inline script in layout) */
+.splash-seen #splash {
+  display: none;
+}
