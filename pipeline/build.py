@@ -149,10 +149,13 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], th: 
         "current": v.get("current"),
         "percentile": v.get("percentile"),
         "label": copy["valuation"]["labels"][v["label"]] if v.get("available") else None,
+        "zone": v.get("label"),
         "years": v.get("years"),
         "short_history": v.get("short_history"),
         "dividend_yield": dividend_yield,
         "band_percentiles": th["valuation"]["band_percentiles"],
+        "low_below": th["valuation"]["low_below"],
+        "high_above": th["valuation"]["high_above"],
         "band_levels": v.get("band_levels"),
         "series": v.get("series", []),
         **texts,
@@ -222,7 +225,13 @@ def main() -> None:
             log.warning("%s %s: %s", stock["code"], stock["name"], reason)
             continue
         (OUT_DIR / f"{stock['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
-        built.append({"code": doc["code"], "name": doc["name"], "industry": doc["industry"], "supported": doc["supported"]})
+        v = doc["valuation"]
+        built.append({
+            "code": doc["code"], "name": doc["name"], "industry": doc["industry"], "index": doc["index"],
+            "supported": doc["supported"],
+            "lights": [h["light"] for h in doc["health"]],
+            "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
+        })
 
     # keep stocks built in earlier runs when only some codes were rebuilt
     index_path = OUT_DIR / "index.json"
