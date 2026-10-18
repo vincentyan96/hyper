@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
 
-import PortfolioView from "@/components/PortfolioView";
-import { getCopy, getIndex, getStock, t, uiStrings } from "@/lib/data";
+import PortfolioView, { type Holdable } from "@/components/PortfolioView";
+import { getCopy, getEtfs, getIndex, getStock, t, uiStrings } from "@/lib/data";
 
 const copy = getCopy();
 
 export const metadata: Metadata = { title: t(copy, "portfolio_title") };
 
 export default function PortfolioPage() {
-  const stocks = getIndex();
-  const priceDate = stocks.length ? getStock(stocks[0].code).as_of : "";
+  const etfGroup = t(copy, "portfolio_etf_group");
+  const stocks: Holdable[] = [
+    ...getIndex().map((s) => ({ ...s, kind: "stock" as const })),
+    ...getEtfs().map((e) => ({
+      code: e.code, name: e.name, industry: etfGroup, index: etfGroup, supported: false,
+      close: e.close, dividend_yield: e.trailing_yield, lights: [], valuation: null, kind: "etf" as const,
+    })),
+  ];
+  const firstStock = getIndex()[0];
+  const priceDate = firstStock ? getStock(firstStock.code).as_of : "";
   return (
     <article className="space-y-8">
       <header className="space-y-1">

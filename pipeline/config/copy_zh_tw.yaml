@@ -224,7 +224,13 @@ ui:
   portfolio_code: 代號
   portfolio_shares: 股數
   portfolio_empty: 尚未加入持股。輸入代號與股數即可開始。
-  portfolio_unknown: 查無「{code}」，目前收錄臺灣 50 與中型 100 成分股。
+  portfolio_unknown: 查無「{code}」，目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
+  portfolio_pie_title: 配置分析
+  portfolio_by_holding: 依持股
+  portfolio_by_industry: 依產業
+  portfolio_other: 其他
+  portfolio_pie_center: 總市值
+  portfolio_etf_group: ETF
   portfolio_value: 市值
   portfolio_total: 合計
   portfolio_yield: 加權殖利率
