@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import HealthCard from "@/components/HealthCard";
+import HealthRow from "@/components/HealthRow";
+import LightMark from "@/components/LightMark";
+import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
-import { fill, getCopy, getIndex, getStock, t } from "@/lib/data";
+import { getCopy, getIndex, getStock, t } from "@/lib/data";
+import { formatOneDecimal } from "@/lib/format";
 import type { Copy, Stock } from "@/lib/types";
 
 // Only stocks in index.json exist; any other code is a 404.
@@ -27,17 +30,22 @@ export default async function StockPage({ params }: Params) {
   const copy = getCopy();
 
   return (
-    <article className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-sm text-gray-600">
-          <span className="font-mono">{stock.code}</span>
-          <span aria-hidden="true"> · </span>
-          {stock.industry}
-          <span aria-hidden="true"> · </span>
-          {stock.market === "twse" ? "上市" : "上櫃"}
+    <article className="space-y-12">
+      <header>
+        <p className="text-sm tabular-nums text-muted">
+          {stock.code}　{stock.industry}　{stock.market === "twse" ? "上市" : "上櫃"}
         </p>
-        <h1 className="text-3xl font-bold text-gray-900">{stock.name}</h1>
-        {stock.overview && <p className="text-lg font-semibold text-gray-800">{stock.overview.text}</p>}
+        <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-tight text-ink">{stock.name}</h1>
+        {stock.overview && (
+          <div className="mt-3 flex items-center gap-3">
+            <span className="flex gap-1.5">
+              {stock.health.map((h) => (
+                <LightMark key={h.dimension} light={h.light} label={h.light_label} size={11} />
+              ))}
+            </span>
+            <span className="text-sm text-ink-soft">{stock.overview.text}</span>
+          </div>
+        )}
       </header>
 
       <HealthSection stock={stock} copy={copy} />
@@ -48,23 +56,29 @@ export default async function StockPage({ params }: Params) {
   );
 }
 
+function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string | null }) {
+  return (
+    <div className="flex items-baseline justify-between border-b border-ink pb-2">
+      <h2 id={id} className="text-sm font-semibold tracking-wider text-ink">
+        {title}
+      </h2>
+      {aside && <span className="text-xs tabular-nums text-muted">{aside}</span>}
+    </div>
+  );
+}
+
 function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
-    <section aria-labelledby="health" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="health" className="text-xl font-bold text-gray-900">
-          {t(copy, "health_title")}
-        </h2>
-        {stock.financials_period && <p className="text-sm text-gray-600">{t(copy, "health_period", { period: stock.financials_period })}</p>}
-      </div>
+    <section aria-labelledby="health">
+      <SectionTitle id="health" title={t(copy, "health_title")} aside={stock.financials_period && t(copy, "health_period", { period: stock.financials_period })} />
       {stock.supported ? (
-        <div className="space-y-3">
+        <div>
           {stock.health.map((item) => (
-            <HealthCard key={item.dimension} item={item} labels={copy.ui.value_labels} detailsLabel={t(copy, "show_details")} />
+            <HealthRow key={item.dimension} item={item} labels={copy.ui.value_labels} detailsLabel={t(copy, "show_details")} />
           ))}
         </div>
       ) : (
-        <p className="rounded-2xl border border-gray-200 bg-white p-4 text-gray-700">{stock.unsupported_reason}</p>
+        <p className="py-4 text-ink-soft">{stock.unsupported_reason}</p>
       )}
     </section>
   );
@@ -73,34 +87,51 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
 function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
   return (
-    <section aria-labelledby="valuation" className="space-y-3">
-      <h2 id="valuation" className="text-xl font-bold text-gray-900">
-        {t(copy, "valuation_title")}
-      </h2>
-      <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-        <p className="text-[17px] font-semibold leading-relaxed text-gray-900">{v.summary}</p>
-        {v.dividend_yield_text && <p className="text-gray-700">{v.dividend_yield_text}</p>}
-        {v.available && v.series.length > 0 && (
-          <figure aria-label={t(copy, "chart_aria", { years: v.years ?? "", metric: v.metric_name })}>
-            <RiverChartLazy
-              series={v.series}
-              labels={{
-                price: t(copy, "chart_price"),
-                inner: t(copy, "chart_band_inner"),
-                outer: t(copy, "chart_band_outer"),
-                median: t(copy, "chart_median"),
-              }}
-            />
-          </figure>
-        )}
-        {v.notes.length > 0 && (
-          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-gray-600">
-            {v.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        )}
-      </div>
+    <section aria-labelledby="valuation" className="space-y-5">
+      <SectionTitle id="valuation" title={t(copy, "valuation_title")} aside={v.dividend_yield_text} />
+      {v.available && v.current !== null && v.percentile !== null ? (
+        <>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs text-muted">{v.metric_name}</p>
+              <p className="text-[40px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+                {formatOneDecimal(v.current)}
+                <span className="ml-1 text-lg font-normal text-muted">倍</span>
+              </p>
+            </div>
+            <p className="pb-1 text-right text-base font-semibold text-accent">{v.label}</p>
+          </div>
+          <PercentileBar
+            percentile={v.percentile}
+            lowBelow={v.low_below}
+            highAbove={v.high_above}
+            labels={{ low: t(copy, "percentile_low"), mid: t(copy, "percentile_mid"), high: t(copy, "percentile_high") }}
+          />
+          <p className="text-[15px] text-ink-soft">{v.summary}</p>
+          {v.series.length > 0 && (
+            <figure aria-label={t(copy, "chart_aria", { years: v.years ?? "", metric: v.metric_name })} className="pt-2">
+              <RiverChartLazy
+                series={v.series}
+                labels={{
+                  price: t(copy, "chart_price"),
+                  inner: t(copy, "chart_band_inner"),
+                  outer: t(copy, "chart_band_outer"),
+                  median: t(copy, "chart_median"),
+                }}
+              />
+            </figure>
+          )}
+          {v.notes.length > 0 && (
+            <ul className="space-y-1 text-xs leading-relaxed text-muted">
+              {v.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="text-ink-soft">{v.summary}</p>
+      )}
     </section>
   );
 }
@@ -108,49 +139,42 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
 function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
   if (stock.share_events.length === 0 && stock.warnings.length === 0) return null;
   return (
-    <section aria-labelledby="events" className="space-y-2 text-sm text-gray-600">
-      <h2 id="events" className="font-semibold text-gray-800">
-        {t(copy, "share_events_title")}
-      </h2>
-      <p>{t(copy, "share_events_body")}</p>
-      <ul className="list-disc space-y-1 pl-5">
-        {stock.share_events.map((e) => (
-          <li key={`${e.date}-${e.kind}`}>
-            {e.date} {copy.ui.share_event_kinds[e.kind]}（1 股換算 {e.ratio} 股）
-          </li>
-        ))}
-        {stock.warnings.map((w) => (
-          <li key={w}>{w}</li>
-        ))}
-      </ul>
+    <section aria-labelledby="events" className="space-y-3">
+      <SectionTitle id="events" title={t(copy, "share_events_title")} />
+      <p className="text-xs text-muted">{t(copy, "share_events_body")}</p>
+      <table className="w-full text-sm">
+        <tbody>
+          {stock.share_events.map((e) => (
+            <tr key={`${e.date}-${e.kind}`} className="border-b border-rule last:border-b-0">
+              <td className="py-1.5 pr-4 tabular-nums text-muted">{e.date}</td>
+              <td className="py-1.5 pr-4 text-ink-soft">{copy.ui.share_event_kinds[e.kind]}</td>
+              <td className="py-1.5 text-right tabular-nums text-ink-soft">1 : {e.ratio}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {stock.warnings.map((w) => (
+        <p key={w} className="text-xs text-muted">
+          {w}
+        </p>
+      ))}
     </section>
   );
 }
 
 function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
-    <footer className="space-y-3 border-t border-gray-200 pt-6 text-sm leading-relaxed text-gray-600">
-      <p>
+    <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
+      <p className="tabular-nums">
         {t(copy, "data_date", { date: stock.as_of })}
-        {stock.financials_period && (
-          <>
-            <span aria-hidden="true">　</span>
-            {fill(t(copy, "financials_date"), { period: stock.financials_period })}
-          </>
-        )}
+        {stock.financials_period && `　${t(copy, "financials_date", { period: stock.financials_period })}`}
+        {`　${t(copy, "sources_title")}：${stock.sources.join("；")}`}
       </p>
-      <div>
-        <p className="font-semibold text-gray-700">{t(copy, "sources_title")}</p>
-        <ul className="list-disc pl-5">
-          {stock.sources.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
-      </div>
-      <p className="rounded-xl bg-gray-100 p-3 text-gray-700">{stock.disclaimer}</p>
-      <Link href="/" className="inline-block font-medium text-blue-700 underline-offset-4 hover:underline">
+      <p>{stock.disclaimer}</p>
+      <Link href="/" className="inline-block text-ink-soft hover:text-ink">
         ← {t(copy, "home_link")}
       </Link>
     </footer>
   );
 }
+
