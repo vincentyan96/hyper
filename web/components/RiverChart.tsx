@@ -34,47 +34,46 @@ function toRows(series: SeriesPoint[]): Row[] {
   });
 }
 
-const COLORS = { outer: "#bfdbfe", inner: "#60a5fa", median: "#1d4ed8", price: "#111827" };
+// Muted blue-grey bands, ink price line: reads as data, not decoration.
+const COLORS = { outer: "#dfe5ec", inner: "#c3cfdb", median: "#7d8fa3", price: "#1a1a1a", grid: "#ebe9e4", axis: "#6b6a66" };
 
 export default function RiverChart({ series, labels }: { series: SeriesPoint[]; labels: RiverLabels }) {
   const rows = toRows(series);
+  const axisTick = { fontSize: 11, fill: COLORS.axis };
   return (
     <div>
-      <div className="h-72 w-full sm:h-80">
+      <div className="h-64 w-full sm:h-80">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke="#e5e7eb" vertical={false} />
+          <ComposedChart data={rows} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+            <CartesianGrid stroke={COLORS.grid} vertical={false} />
             <XAxis
               dataKey="date"
               tickFormatter={(d: string) => d.slice(0, 4)}
               interval="preserveStartEnd"
-              minTickGap={40}
-              tick={{ fontSize: 12, fill: "#4b5563" }}
+              minTickGap={48}
+              tick={axisTick}
+              tickLine={false}
+              axisLine={{ stroke: COLORS.grid }}
             />
-            <YAxis
-              width={56}
-              tickFormatter={(v: number) => formatNumber(v, 0)}
-              tick={{ fontSize: 12, fill: "#4b5563" }}
-              domain={["auto", "auto"]}
-            />
+            <YAxis orientation="right" width={48} tickFormatter={(v: number) => formatNumber(v, 0)} tick={axisTick} tickLine={false} axisLine={false} domain={["auto", "auto"]} />
             <Tooltip
+              contentStyle={{ border: `1px solid ${COLORS.grid}`, borderRadius: 2, fontSize: 12, boxShadow: "none" }}
               formatter={(value: number | [number, number], name: string) =>
                 Array.isArray(value) ? [`${formatPrice(value[0])} – ${formatPrice(value[1])}`, name] : [formatPrice(value), name]
               }
-              labelFormatter={(d: string) => d}
             />
-            <Area dataKey="outer" name={labels.outer} stroke="none" fill={COLORS.outer} fillOpacity={0.6} isAnimationActive={false} connectNulls={false} />
-            <Area dataKey="inner" name={labels.inner} stroke="none" fill={COLORS.inner} fillOpacity={0.45} isAnimationActive={false} connectNulls={false} />
-            <Line dataKey="median" name={labels.median} stroke={COLORS.median} strokeDasharray="5 4" dot={false} strokeWidth={1.5} isAnimationActive={false} />
-            <Line dataKey="price" name={labels.price} stroke={COLORS.price} dot={false} strokeWidth={2} isAnimationActive={false} />
+            <Area dataKey="outer" name={labels.outer} stroke="none" fill={COLORS.outer} fillOpacity={1} isAnimationActive={false} />
+            <Area dataKey="inner" name={labels.inner} stroke="none" fill={COLORS.inner} fillOpacity={1} isAnimationActive={false} />
+            <Line dataKey="median" name={labels.median} stroke={COLORS.median} strokeDasharray="4 3" dot={false} strokeWidth={1} isAnimationActive={false} />
+            <Line dataKey="price" name={labels.price} stroke={COLORS.price} dot={false} strokeWidth={1.5} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-700">
-        <LegendItem swatch={<span className="block h-0.5 w-5 bg-gray-900" />} text={labels.price} />
-        <LegendItem swatch={<span className="block h-0 w-5 border-t-2 border-dashed border-blue-700" />} text={labels.median} />
-        <LegendItem swatch={<span className="block h-3 w-5 rounded-sm bg-blue-400/60" />} text={labels.inner} />
-        <LegendItem swatch={<span className="block h-3 w-5 rounded-sm bg-blue-200" />} text={labels.outer} />
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+        <LegendItem swatch={<span className="block h-[1.5px] w-4 bg-ink" />} text={labels.price} />
+        <LegendItem swatch={<span className="block w-4 border-t border-dashed" style={{ borderColor: COLORS.median }} />} text={labels.median} />
+        <LegendItem swatch={<span className="block h-2.5 w-4" style={{ background: COLORS.inner }} />} text={labels.inner} />
+        <LegendItem swatch={<span className="block h-2.5 w-4" style={{ background: COLORS.outer }} />} text={labels.outer} />
       </ul>
     </div>
   );
@@ -82,7 +81,7 @@ export default function RiverChart({ series, labels }: { series: SeriesPoint[]; 
 
 function LegendItem({ swatch, text }: { swatch: React.ReactNode; text: string }) {
   return (
-    <li className="flex items-center gap-2">
+    <li className="flex items-center gap-1.5">
       <span aria-hidden="true">{swatch}</span>
       {text}
     </li>

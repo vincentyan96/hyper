@@ -1,6 +1,7 @@
 // Shapes of the JSON written by pipeline/build.py
 
 export type Light = "green" | "yellow" | "red" | "na";
+export type Zone = "low" | "mid" | "high";
 
 export interface HealthItem {
   dimension: "growth" | "quality" | "safety" | "stability";
@@ -24,11 +25,14 @@ export interface Valuation {
   current: number | null;
   percentile: number | null;
   label: string | null;
+  zone: Zone | null;
   years: number | null;
   short_history: boolean | null;
   dividend_yield: number | null;
   dividend_yield_text?: string;
   band_percentiles: number[];
+  low_below: number;
+  high_above: number;
   band_levels: number[] | null;
   series: SeriesPoint[];
   summary: string;
@@ -66,7 +70,10 @@ export interface IndexEntry {
   code: string;
   name: string;
   industry: string;
+  index: string;
   supported: boolean;
+  lights: Light[];
+  valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;
 }
 
 export interface Copy {
