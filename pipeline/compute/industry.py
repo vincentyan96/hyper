@@ -1,0 +1,51 @@
+"""Industry peer comparison (PLAN.md 4.2). Pure functions.
+
+For each health metric: the industry median and the share of peers whose value
+is lower than this company's. Financials are excluded by the caller; industries
+with fewer than MIN_PEERS companies get no comparison.
+
+The rank is reported as "higher than X% of peers", without saying whether
+higher is better: for some metrics (debt ratio) it is not.
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+MIN_PEERS = 5
+# at or above this share of ties, describe the company as "same as most peers" instead of ranking it
+TIED_SHARE = 0.5
+
+# metric shown on each health card, plus the other values compared in its details
+PRIMARY_METRIC = {"growth": "revenue_yoy", "quality": "ratio", "safety": "debt_ratio", "stability": "positive_quarters"}
+
+
+def peer_values(docs: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, float]]]:
+    """industry -> metric -> {code: value}, from built stock documents (supported stocks only)."""
+    out: dict[str, dict[str, dict[str, float]]] = {}
+    for doc in docs:
+        if not doc.get("supported"):
+            continue
+        for item in doc.get("health", []):
+            for metric, value in item["values"].items():
+                if value is None:
+                    continue
+                out.setdefault(doc["industry"], {}).setdefault(metric, {})[doc["code"]] = float(value)
+    return out
+
+
+def compare(code: str, metric_values: Mapping[str, float]) -> dict[str, Any] | None:
+    """Median of the industry and this company's rank; None when it has no value or too few peers."""
+    if code not in metric_values or len(metric_values) < MIN_PEERS:
+        return None
+    mine = metric_values[code]
+    others = [v for c, v in metric_values.items() if c != code]
+    return {
+        "count": len(metric_values),
+        "median": statistics.median(metric_values.values()),
+        "above_share": sum(1 for v in others if v < mine) / len(others),
+        # discrete metrics (positive quarters) tie a lot; "higher than 0%" would read as last place
+        "equal_share": sum(1 for v in others if v == mine) / len(others),
+    }
