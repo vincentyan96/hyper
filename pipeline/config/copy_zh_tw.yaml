@@ -109,6 +109,8 @@ ui:
     current_ratio: 流動比率
     positive_quarters: 近 8 季 EPS 為正的季數
   feedback: 意見回饋
+  splash_alt: HUGO & YCL 標誌動畫
+  splash_skip: 略過
 
 about:
   title: 燈號與估值怎麼看
