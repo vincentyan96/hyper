@@ -134,3 +134,38 @@ export interface MarketDoc {
   low_below: number;
   high_above: number;
 }
+
+export type EtfReturns = { ytd: number | null; one_year: number | null; three_year: number | null; five_year: number | null };
+
+export interface EtfEntry {
+  code: string;
+  name: string;
+  index: string | null;
+  saving_rank: number | null;
+  close: number;
+  trailing_yield: number | null;
+  frequency: string;
+  payouts_12m: number;
+  one_year: number | null;
+}
+
+export interface EtfDoc {
+  code: string;
+  name: string;
+  index: string | null;
+  fund_type: string | null;
+  saving_rank: number | null;
+  saving_accounts: number | null;
+  as_of: string;
+  close: number;
+  listed_since: string;
+  returns: EtfReturns;
+  trailing_yield: number | null;
+  payouts_12m: number;
+  frequency: string;
+  series: { date: string; close: number }[];
+  dividends: Dividends;
+  share_events: ShareEvent[];
+  sources: string[];
+  disclaimer: string;
+}

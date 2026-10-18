@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Copy, IndexEntry, MarketDoc, Stock } from "./types";
+import type { Copy, EtfDoc, EtfEntry, IndexEntry, MarketDoc, Stock } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 
@@ -16,6 +16,14 @@ export function getIndex(): IndexEntry[] {
 
 export function getStock(code: string): Stock {
   return readJson<Stock>(`${code}.json`);
+}
+
+export function getEtfs(): EtfEntry[] {
+  return readJson<{ etfs: EtfEntry[] }>("etfs.json").etfs;
+}
+
+export function getEtf(code: string): EtfDoc {
+  return readJson<EtfDoc>(`etf/${code}.json`);
 }
 
 export function getMarket(): MarketDoc {

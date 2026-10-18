@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { ChevronRight, MarketIcon, PortfolioIcon, StockIcon } from "@/components/Icons";
-import { getCopy, getIndex, getMarket, t } from "@/lib/data";
+import { ChevronRight, EtfIcon, MarketIcon, PortfolioIcon, StockIcon } from "@/components/Icons";
+import { getCopy, getEtfs, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 
 export default function Home() {
@@ -26,6 +26,13 @@ export default function Home() {
       Icon: StockIcon,
     },
     {
+      href: "/etfs/",
+      title: t(copy, "nav_etfs"),
+      desc: t(copy, "tile_etfs_desc"),
+      stat: t(copy, "tile_etfs_stat", { count: getEtfs().length }),
+      Icon: EtfIcon,
+    },
+    {
       href: "/portfolio/",
       title: t(copy, "nav_portfolio"),
       desc: t(copy, "tile_portfolio_desc"),
@@ -41,7 +48,7 @@ export default function Home() {
         <p className="text-base leading-relaxed text-ink-soft">{t(copy, "home_intro")}</p>
       </header>
 
-      <nav aria-label={t(copy, "site_name")} className="grid gap-3 sm:grid-cols-3">
+      <nav aria-label={t(copy, "site_name")} className="grid gap-3 sm:grid-cols-2">
         {tiles.map(({ href, title, desc, stat, Icon }) => (
           <Link
             key={href}
