@@ -22,6 +22,9 @@ interface Props {
   };
 }
 
+// code | name | lights | valuation zone
+const ROW_GRID = "grid grid-cols-[3.25rem_1fr_4.75rem_3.5rem] items-start gap-x-3";
+
 function matches(stock: IndexEntry, q: string): number {
   if (!q) return 0;
   if (stock.code === q) return 0;
@@ -81,26 +84,25 @@ export default function StockTable({ stocks, lightLabels, text }: Props) {
       {rows.length === 0 ? (
         <p className="py-8 text-muted">{text.empty.replace("{query}", q)}</p>
       ) : (
-        <table className="mt-6 w-full text-left">
-          <thead>
-            <tr className="border-b border-rule text-xs text-muted">
-              <th scope="col" className="py-2 pr-3 font-normal">{text.code}</th>
-              <th scope="col" className="py-2 pr-3 font-normal">{text.name}</th>
-              <th scope="col" className="py-2 pr-3 font-normal">{text.health}</th>
-              <th scope="col" className="py-2 text-right font-normal">{text.valuation}</th>
-            </tr>
-          </thead>
-          <tbody>
+        // Each row is one link laid out on a grid. (An overlay link inside a <table>
+        // relies on position: relative on <tr>, which Safari ignores: every overlay
+        // then covered the whole table and all clicks went to the last row.)
+        <div className="mt-6">
+          <div aria-hidden="true" className={`${ROW_GRID} border-b border-rule py-2 text-xs text-muted`}>
+            <span>{text.code}</span>
+            <span>{text.name}</span>
+            <span>{text.health}</span>
+            <span className="text-right">{text.valuation}</span>
+          </div>
+          <ul>
             {rows.map((s) => (
-              <tr key={s.code} className="relative border-b border-rule hover:bg-surface">
-                <td className="py-3 pr-3 align-top text-sm tabular-nums text-muted">{s.code}</td>
-                <td className="py-3 pr-3 align-top">
-                  <Link href={`/stock/${s.code}/`} className="font-medium text-ink after:absolute after:inset-0 hover:text-accent">
-                    {s.name}
-                  </Link>
-                  <div className="text-xs text-muted">{s.industry}</div>
-                </td>
-                <td className="py-3 pr-3 align-top">
+              <li key={s.code} className="border-b border-rule">
+                <Link href={`/stock/${s.code}/`} className={`${ROW_GRID} group py-3 hover:bg-surface focus-visible:bg-surface focus-visible:outline-none`}>
+                  <span className="text-sm tabular-nums text-muted">{s.code}</span>
+                  <span className="min-w-0">
+                    <span className="block font-medium text-ink group-hover:text-accent">{s.name}</span>
+                    <span className="block text-xs text-muted">{s.industry}</span>
+                  </span>
                   {s.lights.length > 0 ? (
                     <span className="flex gap-1.5 pt-1">
                       {s.lights.map((l, i) => (
@@ -110,14 +112,12 @@ export default function StockTable({ stocks, lightLabels, text }: Props) {
                   ) : (
                     <span className="text-xs text-muted">—</span>
                   )}
-                </td>
-                <td className="py-3 text-right align-top text-sm text-ink-soft">
-                  {s.valuation ? text.zones[s.valuation.zone] : "—"}
-                </td>
-              </tr>
+                  <span className="text-right text-sm text-ink-soft">{s.valuation ? text.zones[s.valuation.zone] : "—"}</span>
+                </Link>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </div>
       )}
     </div>
   );
