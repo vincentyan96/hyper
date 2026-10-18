@@ -1,6 +1,9 @@
 # CLAUDE.md
 
-台股散戶財報 App（免費版＋基本版）。主計畫在 `PLAN.md`，依 Phase 順序執行。
+台股散戶財報 App。目前進行的是 `BASIC_APP_PLAN.md`（第一個可用版本：搜尋、健檢、估值的靜態網站）；`PLAN.md` 是長期的完整計畫（會員、訂閱、AI 摘要）。兩份都依 Phase 順序執行，計算邏輯、設定檔格式和資料夾命名要一致。
+
+@PLAN.md
+@BASIC_APP_PLAN.md
 
 ## 工作方式
 
