@@ -1,0 +1,39 @@
+# Health check and valuation thresholds (BASIC_APP_PLAN.md 4.1, 4.2).
+# Ratios are fractions: 0.05 = 5%.
+
+health:
+  growth:
+    green:
+      revenue_yoy_above: 0.05
+      eps_ttm_yoy_above: 0.0
+    red:
+      revenue_yoy_below: -0.10
+      eps_ttm_yoy_below: -0.20
+      # TTM EPS below this is red regardless of growth
+      eps_ttm_below: 0.0
+
+  quality:
+    # TTM operating cash flow / TTM net income
+    green_at_least: 0.8
+    yellow_at_least: 0.5
+
+  safety:
+    green:
+      debt_ratio_below: 0.50
+      current_ratio_above: 1.50
+    red:
+      debt_ratio_above: 0.70
+      current_ratio_below: 1.00
+
+  stability:
+    quarters: 8
+    green_positive_quarters: 8
+    yellow_positive_quarters_at_least: 6
+
+valuation:
+  years: 5
+  band_percentiles: [10, 25, 50, 75, 90]
+  low_below: 0.25
+  high_above: 0.75
+  # need at least this many daily points to compute percentiles
+  min_history_days: 120

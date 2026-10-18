@@ -1,0 +1,70 @@
+# 介面與白話解釋文案（BASIC_APP_PLAN.md 第 2 節：只描述事實與歷史位置，不給行動指令）
+# 模板變數由 pipeline 帶入，已經格式化成字串（例如 "12.3%"、"1.25 倍"）。
+
+dimensions:
+  growth: 獲利成長
+  quality: 獲利品質
+  safety: 財務安全
+  stability: 獲利穩定度
+
+lights:
+  green: 綠燈
+  yellow: 黃燈
+  red: 紅燈
+  na: 不適用
+
+health:
+  growth:
+    green: 最近一季營收比去年同期成長 {revenue_yoy}，近四季 EPS 也比一年前成長 {eps_ttm_yoy}，獲利處於成長狀態。
+    yellow: 最近一季營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}，成長沒有明顯的方向。
+    red: 最近一季營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}，獲利出現明顯衰退。
+    red_loss: 公司近四季 EPS 合計為 {eps_ttm} 元，目前處於虧損。
+    na: 財報資料不足，無法判斷獲利成長。
+  quality:
+    green: 公司帳上賺的錢，有 {ratio} 倍實際收進現金，獲利含金量高。
+    yellow: 公司帳上賺的錢，有 {ratio} 倍實際收進現金，含金量在中間水準。
+    red: 公司帳上有賺錢，但實際收到的現金只有獲利的 {ratio} 倍，要留意錢卡在哪裡。
+    red_negative_cash: 公司帳上有賺錢，但近四季營業活動的現金是淨流出，要留意錢卡在哪裡。
+    na: 公司目前虧損，此指標不適用。
+    na_missing: 現金流量資料不足，無法判斷獲利品質。
+  safety:
+    green: 公司負債占總資產 {debt_ratio}，流動資產是流動負債的 {current_ratio}，短期償債的空間充足。
+    yellow: 公司負債占總資產 {debt_ratio}，流動比率 {current_ratio}，財務結構在中間水準。
+    red: 公司負債占總資產 {debt_ratio}，借錢比例偏高。
+    red_liquidity: 公司流動資產只有流動負債的 {current_ratio}，短期償債的空間較小。
+    na: 資產負債資料不足，無法判斷財務安全。
+  stability:
+    green: 近 8 季每一季 EPS 都是正數，獲利穩定。
+    yellow: 近 8 季中有 {positive_quarters} 季 EPS 是正數，偶有虧損的季度。
+    red: 近 8 季中只有 {positive_quarters} 季 EPS 是正數，獲利起伏大。
+    na: 財報不足 8 季，無法判斷獲利穩定度。
+
+overview: 4 項中 {green} 綠、{yellow} 黃、{red} 紅
+overview_na: （{na} 項不適用）
+
+valuation:
+  metric_name:
+    pe: 本益比
+    pb: 股價淨值比
+  labels:
+    low: 歷史相對低檔
+    mid: 歷史中間區間
+    high: 歷史相對高檔
+  summary: 目前{metric} {current} 倍，位於近 {years} 年的 {percentile} 位置（{label}）。
+  pb_note: 公司近四季 EPS 不是正數，本益比沒有意義，改用股價淨值比呈現。
+  short_history: 可用資料只有 {years} 年，以全部資料計算。
+  unavailable: 歷史資料不足，無法計算估值位置。
+  dividend_yield: 目前殖利率 {dividend_yield}
+  band_note: 河流圖的五條線是歷史{metric}的 10、25、50、75、90 百分位，乘上當時的{per_share}。
+  per_share:
+    pe: 近四季 EPS
+    pb: 每股淨值
+
+unsupported:
+  financial: 此類股票（銀行、保險、證券）的財報結構不同，暫不支援健檢。
+
+disclaimer: 本資訊僅供參考，不構成任何投資建議。資料來源為公開資訊，可能有延遲或錯誤，投資前請自行判斷。
+
+sources:
+  - FinMind（股價、本益比、財務報表、股利與公司行動）
+  - 原始資料來自臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站
