@@ -107,6 +107,10 @@ class FinMindClient:
         """Dividend policy rows; stock dividends need share-basis adjustment."""
         return self.fetch("TaiwanStockDividend", code, start, end, **kw)
 
+    def total_return_index(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Index level including reinvested dividends (e.g. TAIEX)."""
+        return self.fetch("TaiwanStockTotalReturnIndex", code, start, end, **kw)
+
     def capital_reductions(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
         return self.fetch("TaiwanStockCapitalReductionReferencePrice", code, start, end, **kw)
 
