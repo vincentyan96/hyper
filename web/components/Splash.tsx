@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SPLASH_SEEN_KEY } from "@/lib/splash";
+
 // Splash animation shown once per browser session when the site is opened.
 // The overlay is in the server HTML so the page never flashes before it; an
 // inline script in <head> adds "splash-seen" to <html> to hide it on later
 // page loads in the same session (see layout.tsx and globals.css).
 
-export const SPLASH_SEEN_KEY = "splash-seen";
 const ANIMATION_MS = 2630; // length of /splash/hy.webp
 const REDUCED_MOTION_MS = 1000;
 const FADE_MS = 400;

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
-import Splash, { SPLASH_SEEN_KEY } from "@/components/Splash";
+import Splash from "@/components/Splash";
 import { getCopy, t } from "@/lib/data";
+import { SPLASH_SEEN_KEY } from "@/lib/splash";
 
 import "./globals.css";
 
@@ -38,9 +39,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimizer */}
               <img src="/brand/hy-mark.png" alt="" width={34} height={29} />
             </Link>
-            <Link href="/about/" className="text-sm text-muted hover:text-ink">
-              {t(copy, "about_link")}
-            </Link>
+            <div className="flex items-center gap-5 text-sm">
+              <Link href="/portfolio/" className="text-muted hover:text-ink">
+                {t(copy, "nav_portfolio")}
+              </Link>
+              <Link href="/about/" className="text-muted hover:text-ink">
+                {t(copy, "about_link")}
+              </Link>
+            </div>
           </nav>
         </header>
         <main className="mx-auto max-w-2xl px-5 pb-20 pt-8">{children}</main>
