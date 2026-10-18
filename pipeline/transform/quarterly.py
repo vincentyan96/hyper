@@ -65,12 +65,12 @@ def ttm(quarterly: pd.Series) -> pd.Series:
             values.append(float("nan"))
             continue
         window = periods[i - 3 : i + 1]
-        consecutive = all(_next_quarter(window[j]) == window[j + 1] for j in range(3))
+        consecutive = all(next_quarter(window[j]) == window[j + 1] for j in range(3))
         chunk = s.iloc[i - 3 : i + 1]
         values.append(float(chunk.sum()) if consecutive and chunk.notna().all() else float("nan"))
     return pd.Series(values, index=s.index, name=s.name)
 
 
-def _next_quarter(period: tuple[int, int]) -> tuple[int, int]:
+def next_quarter(period: tuple[int, int]) -> tuple[int, int]:
     year, q = period
     return (year + 1, 1) if q == 4 else (year, q + 1)
