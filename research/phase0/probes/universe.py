@@ -21,6 +21,9 @@ from _common import get
 ROOT = Path(__file__).resolve().parents[3]
 EXTRACTOR = Path(__file__).resolve().parent.parent / "tools" / "nuxt_extract.js"
 ETFS = {"0050": "臺灣50", "0051": "臺灣中型100"}
+# Both indexes are TWSE-only; add TPEx stocks so OTC handling gets exercised.
+EXTRA = {"6488": "環球晶"}
+EXTRA_LABEL = "測試用（上櫃）"
 # Report formats from docs/data-sources.md; industry name is used because the
 # basic-plan universe has no financial statements format field yet.
 FINANCIAL_INDUSTRY = "金融保險業"
@@ -62,6 +65,16 @@ def main() -> None:
                 "industry": meta.get("industry"),
                 "is_financial": meta.get("industry") == FINANCIAL_INDUSTRY,
             })
+    for code, name in EXTRA.items():
+        meta = info.get(code, {})
+        stocks.append({
+            "code": code,
+            "name": name,
+            "index": EXTRA_LABEL,
+            "market": meta.get("market"),
+            "industry": meta.get("industry"),
+            "is_financial": meta.get("industry") == FINANCIAL_INDUSTRY,
+        })
     missing = [s["code"] for s in stocks if s["market"] is None]
     print(f"stocks={len(stocks)} financial={sum(s['is_financial'] for s in stocks)} missing_meta={missing}")
 
