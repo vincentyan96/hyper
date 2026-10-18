@@ -168,6 +168,28 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], th: 
     return doc
 
 
+def about_copy(th: dict, copy: dict) -> dict[str, Any]:
+    """Fill the about page with the thresholds actually in use."""
+    h, v = th["health"], th["valuation"]
+    pct = lambda x: f"{abs(x) * 100:g}%"  # noqa: E731
+    fields = {
+        "growth_green_revenue": pct(h["growth"]["green"]["revenue_yoy_above"]),
+        "growth_red_revenue": pct(h["growth"]["red"]["revenue_yoy_below"]),
+        "growth_red_eps": pct(h["growth"]["red"]["eps_ttm_yoy_below"]),
+        "quality_green": f"{h['quality']['green_at_least']:g}",
+        "quality_yellow": f"{h['quality']['yellow_at_least']:g}",
+        "safety_green_debt": pct(h["safety"]["green"]["debt_ratio_below"]),
+        "safety_green_current": pct(h["safety"]["green"]["current_ratio_above"]),
+        "safety_red_debt": pct(h["safety"]["red"]["debt_ratio_above"]),
+        "safety_red_current": pct(h["safety"]["red"]["current_ratio_below"]),
+        "valuation_years": v["years"],
+        "valuation_low": f"{v['low_below'] * 100:g}",
+        "valuation_high": f"{v['high_above'] * 100:g}",
+    }
+    about = copy["about"]
+    return {**about, "sections": [{"title": s["title"], "body": s["body"].format(**fields)} for s in about["sections"]]}
+
+
 def to_json(obj: Any) -> Any:
     if isinstance(obj, float) and pd.isna(obj):
         return None
@@ -209,7 +231,8 @@ def main() -> None:
         previous.update({s["code"]: s for s in built})
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
-    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported")}
+    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui")}
+    ui["about"] = about_copy(th, copy)
     (OUT_DIR / "copy.json").write_text(json.dumps(ui, ensure_ascii=False), encoding="utf-8")
 
     REPORT.parent.mkdir(parents=True, exist_ok=True)
