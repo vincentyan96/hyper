@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import DcaCalculator from "@/components/DcaCalculator";
+import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
 import LightMark from "@/components/LightMark";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
-import { getCopy, getIndex, getStock, t } from "@/lib/data";
+import { getCopy, getIndex, getStock, t, uiStrings } from "@/lib/data";
 import { formatOneDecimal } from "@/lib/format";
 import type { Copy, Stock } from "@/lib/types";
 
@@ -50,6 +52,14 @@ export default async function StockPage({ params }: Params) {
 
       <HealthSection stock={stock} copy={copy} />
       <ValuationSection stock={stock} copy={copy} />
+      <section aria-labelledby="dividends" className="space-y-4">
+        <SectionTitle id="dividends" title={t(copy, "dividends_title")} />
+        <DividendSection dividends={stock.dividends} years={stock.valuation.years ?? 5} text={uiStrings(copy)} />
+      </section>
+      <section aria-labelledby="dca" className="space-y-4">
+        <SectionTitle id="dca" title={t(copy, "dca_title")} />
+        <DcaCalculator code={stock.code} name={stock.name} text={uiStrings(copy)} />
+      </section>
       <ShareEvents stock={stock} copy={copy} />
       <Footer stock={stock} copy={copy} />
     </article>

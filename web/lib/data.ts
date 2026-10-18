@@ -29,6 +29,11 @@ export function t(copy: Copy, key: string, values?: Record<string, string | numb
   return values ? fill(value, values) : value;
 }
 
+/** All plain-string UI copy, for passing to client components. */
+export function uiStrings(copy: Copy): Record<string, string> {
+  return Object.fromEntries(Object.entries(copy.ui).filter((e): e is [string, string] => typeof e[1] === "string"));
+}
+
 /** Fill "{name}" placeholders in a copy template. */
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));

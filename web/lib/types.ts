@@ -46,6 +46,20 @@ export interface ShareEvent {
   source: string;
 }
 
+export interface DividendYear {
+  year: number;
+  cash: number;
+  stock: number;
+  times: number;
+  ex_dates: string[];
+}
+
+export interface Dividends {
+  history: DividendYear[];
+  yield: { current: number; percentile: number; zone: Zone; label: string } | null;
+  next: { ex_date: string; cash: number | null; kind: string } | null;
+}
+
 export interface Stock {
   code: string;
   name: string;
@@ -59,6 +73,8 @@ export interface Stock {
   health: HealthItem[];
   overview?: { green: number; yellow: number; red: number; na: number; text: string };
   valuation: Valuation;
+  dividends: Dividends;
+  latest_close: number;
   share_events: ShareEvent[];
   warnings: string[];
   sources: string[];
@@ -72,6 +88,8 @@ export interface IndexEntry {
   industry: string;
   index: string;
   supported: boolean;
+  close: number;
+  dividend_yield: number | null;
   lights: Light[];
   valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;
 }
