@@ -28,6 +28,21 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Avoid a single CJK character dangling on the last line on narrow screens.
+   text-wrap-style (not the text-wrap shorthand, which would also reset
+   text-wrap-mode and override whitespace-nowrap). */
+p,
+dd,
+li,
+span {
+  text-wrap-style: pretty;
+}
+h1,
+h2,
+h3 {
+  text-wrap-style: balance;
+}
+
 /* Splash already shown in this session: hide it before first paint (set by an inline script in layout) */
 .splash-seen #splash {
   display: none;

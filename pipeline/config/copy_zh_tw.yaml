@@ -125,8 +125,22 @@ ui:
   peer_median: 同業中位數
   splash_alt: HUGO & YCL 標誌動畫
   nav_portfolio: 我的持股
-  nav_market: 大盤
-  market_title: 大盤
+  nav_market: 大盤分析
+  nav_stocks: 個股分析
+  nav_about: 計算方式
+  home_button: 回首頁
+  home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
+  tile_market_desc: 加權指數、估值溫度計、產業概況
+  tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較
+  tile_portfolio_desc: 持股市值、殖利率、燈號
+  tile_stocks_stat: 收錄 {count} 檔
+  tile_portfolio_stat: 資料只存在這台裝置
+  snapshot_title: 市場概況
+  snapshot_index: 加權指數
+  snapshot_thermo: 估值百分位中位數
+  snapshot_date: 資料日期 {date}
+  stocks_title: 個股分析
+  market_title: 大盤分析
   market_index_title: 加權指數
   market_change: 今日
   market_ytd: 今年以來
