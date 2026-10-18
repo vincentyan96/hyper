@@ -1,0 +1,144 @@
+"""Put per-share figures (prices, EPS) on the current share basis.
+
+FinMind prices and EPS are not adjusted for splits, capital reductions or
+stock dividends (docs/data-sources.md A.3); EPS stays as originally reported. A ShareEvent says: from `date` on, one old share
+became `ratio` new shares (1-for-4 split -> 4.0, 20% reduction -> 0.8).
+
+Rule: a value dated strictly before the event is on the old basis and is
+divided by the ratio. For quarterly EPS the date is the period end, so the
+quarter that contains the event counts as new basis (IAS 33 restates EPS
+retrospectively for splits).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any
+
+import pandas as pd
+
+log = logging.getLogger(__name__)
+
+# ReasonforCapitalReduction mixes languages: "彌補虧損" (8080) vs "Cash refund" (2505).
+# Verified: 8080 on 2021-01-11, 3.9 / 9.75 = 0.4, matching TPEx's 400 new per 1,000 old shares.
+REDUCTION_NO_REFUND_REASONS = {"彌補虧損"}
+
+
+@dataclass(frozen=True)
+class ShareEvent:
+    date: pd.Timestamp
+    ratio: float
+    kind: str
+    source: str
+
+
+def split_events(rows: Iterable[dict[str, Any]], code: str) -> list[ShareEvent]:
+    """Par value changes / ETF splits from TaiwanStockSplitPrice.
+
+    The ratio is not published; it is derived as before_price / after_price
+    and rounded to 2 decimals (prices are tick-rounded, e.g. 546 / 136.5 = 4.0).
+    """
+    events = []
+    for r in rows:
+        if r["stock_id"] != code:
+            continue
+        before, after = float(r["before_price"]), float(r["after_price"])
+        if before <= 0 or after <= 0:
+            log.warning("%s split on %s has non-positive prices; skipped", code, r["date"])
+            continue
+        events.append(ShareEvent(pd.Timestamp(r["date"]), round(before / after, 2), "split", "finmind:TaiwanStockSplitPrice"))
+    return events
+
+
+def reduction_events(rows: Iterable[dict[str, Any]]) -> tuple[list[ShareEvent], list[dict[str, Any]]]:
+    """Capital reductions. Returns (usable events, unresolved rows).
+
+    Without a cash refund, ref = close / ratio, so ratio = close / ref.
+    With a cash refund the ratio cannot be separated from the refund using
+    this dataset, so those rows are returned as unresolved.
+    """
+    events, unresolved = [], []
+    for r in rows:
+        close = float(r["ClosingPriceonTheLastTradingDay"])
+        ref = float(r["PostReductionReferencePrice"])
+        if r.get("ReasonforCapitalReduction") in REDUCTION_NO_REFUND_REASONS and close > 0 and ref > 0:
+            events.append(ShareEvent(pd.Timestamp(r["date"]), round(close / ref, 4), "reduction", "finmind:TaiwanStockCapitalReductionReferencePrice"))
+        else:
+            unresolved.append(r)
+    return events, unresolved
+
+
+def reduction_ratio_from_share_capital(
+    share_capital: pd.Series, event_date: pd.Timestamp, months_before: int = 9, months_after: int = 3
+) -> float | None:
+    """Estimate a cash-refund reduction's share ratio from quarterly ordinary share capital.
+
+    The capital drop shows up at the quarter end after the record date, which can be
+    before trading resumes (2327: capital fell by 2022-09-30, trading resumed 2022-10-31).
+    So the largest quarter-to-quarter drop inside a window around the event is used.
+    Returns None when no drop is found.
+    """
+    s = share_capital.dropna().sort_index()
+    window = s[(s.index >= event_date - pd.DateOffset(months=months_before)) & (s.index <= event_date + pd.DateOffset(months=months_after))]
+    # include the quarter before the window so a drop at its first point is visible
+    before = s[s.index < window.index.min()].tail(1) if not window.empty else s.iloc[0:0]
+    seq = pd.concat([before, window])
+    ratios = (seq / seq.shift(1)).dropna()
+    drops = ratios[ratios < 1.0]
+    return round(float(drops.min()), 4) if not drops.empty else None
+
+
+def resolve_reductions(unresolved: Iterable[dict[str, Any]], share_capital: pd.Series) -> tuple[list[ShareEvent], list[dict[str, Any]]]:
+    """Turn cash-refund reductions into events using the share capital drop."""
+    events, still_unresolved = [], []
+    for r in unresolved:
+        ratio = reduction_ratio_from_share_capital(share_capital, pd.Timestamp(r["date"]))
+        if ratio is None:
+            still_unresolved.append(r)
+        else:
+            events.append(ShareEvent(pd.Timestamp(r["date"]), ratio, "reduction", "derived:share_capital"))
+    return events, still_unresolved
+
+
+DEFAULT_PAR_VALUE = 10.0
+
+
+def stock_dividend_events(rows: Iterable[dict[str, Any]], splits: Iterable[ShareEvent] = ()) -> list[ShareEvent]:
+    """Stock dividends (除權) from TaiwanStockDividend.
+
+    The dividend is quoted in NTD per share at par, so one old share becomes
+    1 + stock_dividend / par shares. Par starts at NT$10 and is divided by every
+    split dated before the ex-rights date (2327: 10 -> 2.5 in 2025).
+    Verified on 2327 (2024-08-15): 1.948 / 10 -> ratio 1.1948; restated 2024Q2
+    EPS in the 2025Q2 report is 10.81 vs 13.02 / 1.1948 = 10.90.
+    """
+    splits = sorted(splits, key=lambda e: e.date)
+    events = []
+    for r in rows:
+        per_share = float(r.get("StockEarningsDistribution") or 0) + float(r.get("StockStatutorySurplus") or 0)
+        ex_date = r.get("StockExDividendTradingDate") or ""
+        if per_share <= 0 or not ex_date:
+            continue
+        ts = pd.Timestamp(ex_date)
+        par = DEFAULT_PAR_VALUE
+        for s in splits:
+            if s.date <= ts:
+                par /= s.ratio
+        events.append(ShareEvent(ts, round(1 + per_share / par, 6), "stock_dividend", "finmind:TaiwanStockDividend"))
+    return events
+
+
+def cumulative_factor(index: pd.DatetimeIndex, events: Iterable[ShareEvent]) -> pd.Series:
+    """Divisor per date that converts old-basis values to the current basis."""
+    factor = pd.Series(1.0, index=index)
+    for ev in events:
+        factor[index < ev.date] *= ev.ratio
+    return factor
+
+
+def to_current_basis(values: pd.Series, events: Iterable[ShareEvent]) -> pd.Series:
+    """Divide per-share values dated before each event by that event's ratio."""
+    values = values.sort_index()
+    return values / cumulative_factor(pd.DatetimeIndex(values.index), list(events))
