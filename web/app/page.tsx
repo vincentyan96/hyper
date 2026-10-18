@@ -43,10 +43,7 @@ export default function Home() {
 
   return (
     <div className="space-y-10">
-      <header className="space-y-3">
-        <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-ink sm:text-[36px]">{t(copy, "tagline")}</h1>
-        <p className="text-base leading-relaxed text-ink-soft">{t(copy, "home_intro")}</p>
-      </header>
+      <h1 className="sr-only">{t(copy, "site_name")}</h1>
 
       <nav aria-label={t(copy, "site_name")} className="grid gap-3 sm:grid-cols-2">
         {tiles.map(({ href, title, desc, stat, Icon }) => (
