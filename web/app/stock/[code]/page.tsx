@@ -34,6 +34,15 @@ export default async function StockPage({ params }: Params) {
   return (
     <article className="space-y-12">
       <header>
+        <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
+          <Link href="/stocks/" className="hover:text-ink">
+            {t(copy, "nav_stocks")}
+          </Link>
+          <span aria-hidden="true" className="mx-2">
+            /
+          </span>
+          <span className="text-ink-soft">{stock.name}</span>
+        </nav>
         <p className="text-sm tabular-nums text-muted">
           {stock.code}　{stock.industry}　{stock.market === "twse" ? "上市" : "上櫃"}
         </p>
@@ -187,8 +196,8 @@ function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
         {`　${t(copy, "sources_title")}：${stock.sources.join("；")}`}
       </p>
       <p>{stock.disclaimer}</p>
-      <Link href="/" className="inline-block text-ink-soft hover:text-ink">
-        ← {t(copy, "home_link")}
+      <Link href="/stocks/" className="inline-block text-ink-soft hover:text-ink">
+        ← {t(copy, "nav_stocks")}
       </Link>
     </footer>
   );
