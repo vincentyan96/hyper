@@ -109,3 +109,26 @@ export interface UiCopy {
   value_labels: Record<string, string>;
   [key: string]: string | Record<string, string>;
 }
+
+export interface MarketDoc {
+  generated_at: string;
+  index: {
+    as_of: string;
+    close: number;
+    change: number | null;
+    change_pct: number | null;
+    ytd: number | null;
+    one_year: number | null;
+    high_52w: number;
+    low_52w: number;
+    from_high_52w: number;
+    from_low_52w: number;
+    total_return_years: number | null;
+    years: number;
+    series: { date: string; close: number }[];
+  } | null;
+  thermometer: { count: number; median: number; zone: Zone; zones: Record<Zone, number>; histogram: number[] } | null;
+  industries: { industry: string; count: number; median: number | null; zone: Zone | null; zones: Record<Zone, number> }[];
+  low_below: number;
+  high_above: number;
+}

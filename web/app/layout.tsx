@@ -40,6 +40,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <img src="/brand/hy-mark.png" alt="" width={34} height={29} />
             </Link>
             <div className="flex items-center gap-5 text-sm">
+              <Link href="/market/" className="text-muted hover:text-ink">
+                {t(copy, "nav_market")}
+              </Link>
               <Link href="/portfolio/" className="text-muted hover:text-ink">
                 {t(copy, "nav_portfolio")}
               </Link>

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Copy, IndexEntry, Stock } from "./types";
+import type { Copy, IndexEntry, MarketDoc, Stock } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 
@@ -16,6 +16,10 @@ export function getIndex(): IndexEntry[] {
 
 export function getStock(code: string): Stock {
   return readJson<Stock>(`${code}.json`);
+}
+
+export function getMarket(): MarketDoc {
+  return readJson<MarketDoc>("market.json");
 }
 
 export function getCopy(): Copy {
