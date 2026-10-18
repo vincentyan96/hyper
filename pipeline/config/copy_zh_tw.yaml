@@ -70,7 +70,7 @@ sources:
   - 臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站
 
 ui:
-  site_name: 財報紅綠燈
+  site_name: HYPER
   tagline: 台股財報體質與估值位置
   search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票

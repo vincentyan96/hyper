@@ -1,4 +1,4 @@
-# 財報紅綠燈
+# HYPER
 
 輸入一檔台股，用白話看懂公司體質（財報紅綠燈）與目前股價在歷史上的位置（本益比河流圖）。
 計畫見 [BASIC_APP_PLAN.md](BASIC_APP_PLAN.md)（目前版本）與 [PLAN.md](PLAN.md)（長期完整版）。
