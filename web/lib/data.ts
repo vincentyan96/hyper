@@ -1,0 +1,35 @@
+// Build-time data access: reads the JSON produced by pipeline/build.py.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import type { Copy, IndexEntry, Stock } from "./types";
+
+const DATA_DIR = path.join(process.cwd(), "public", "data");
+
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(path.join(DATA_DIR, file), "utf-8")) as T;
+}
+
+export function getIndex(): IndexEntry[] {
+  return readJson<{ stocks: IndexEntry[] }>("index.json").stocks;
+}
+
+export function getStock(code: string): Stock {
+  return readJson<Stock>(`${code}.json`);
+}
+
+export function getCopy(): Copy {
+  return readJson<Copy>("copy.json");
+}
+
+/** A plain UI string from copy_zh_tw.yaml (ui section). */
+export function t(copy: Copy, key: string, values?: Record<string, string | number>): string {
+  const value = copy.ui[key];
+  if (typeof value !== "string") throw new Error(`copy.ui.${key} is not a string`);
+  return values ? fill(value, values) : value;
+}
+
+/** Fill "{name}" placeholders in a copy template. */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));
+}

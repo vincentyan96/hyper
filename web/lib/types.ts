@@ -1,0 +1,86 @@
+// Shapes of the JSON written by pipeline/build.py
+
+export type Light = "green" | "yellow" | "red" | "na";
+
+export interface HealthItem {
+  dimension: "growth" | "quality" | "safety" | "stability";
+  title: string;
+  light: Light;
+  light_label: string;
+  values: Record<string, number | null>;
+  text: string;
+}
+
+export interface SeriesPoint {
+  date: string;
+  price: number;
+  bands: (number | null)[];
+}
+
+export interface Valuation {
+  available: boolean;
+  metric: "pe" | "pb" | null;
+  metric_name: string;
+  current: number | null;
+  percentile: number | null;
+  label: string | null;
+  years: number | null;
+  short_history: boolean | null;
+  dividend_yield: number | null;
+  dividend_yield_text?: string;
+  band_percentiles: number[];
+  band_levels: number[] | null;
+  series: SeriesPoint[];
+  summary: string;
+  notes: string[];
+}
+
+export interface ShareEvent {
+  date: string;
+  kind: "split" | "reduction" | "stock_dividend";
+  ratio: number;
+  source: string;
+}
+
+export interface Stock {
+  code: string;
+  name: string;
+  industry: string;
+  market: "twse" | "tpex";
+  index: string;
+  as_of: string;
+  financials_period: string | null;
+  supported: boolean;
+  unsupported_reason?: string;
+  health: HealthItem[];
+  overview?: { green: number; yellow: number; red: number; na: number; text: string };
+  valuation: Valuation;
+  share_events: ShareEvent[];
+  warnings: string[];
+  sources: string[];
+  disclaimer: string;
+  generated_at: string;
+}
+
+export interface IndexEntry {
+  code: string;
+  name: string;
+  industry: string;
+  supported: boolean;
+}
+
+export interface Copy {
+  dimensions: Record<string, string>;
+  lights: Record<Light, string>;
+  disclaimer: string;
+  sources: string[];
+  unsupported: Record<string, string>;
+  ui: UiCopy;
+  about: { title: string; intro: string; sections: { title: string; body: string }[] };
+}
+
+export interface UiCopy {
+  share_event_kinds: Record<string, string>;
+  value_labels: Record<string, string>;
+  [key: string]: string | Record<string, string>;
+}
