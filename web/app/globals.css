@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  /* System CJK fonts: no web font download, fast on mobile */
+  --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+body {
+  background: #f8fafc;
+  color: #111827;
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
