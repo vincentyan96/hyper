@@ -107,7 +107,7 @@ def test_safety_boundaries(debt, current, light, key):
 
 def test_safety_text_has_formatted_percent():
     r = safety_light(safety_m(0.723, 1.2), S)
-    assert render_text(r, COPY) == "公司負債占總資產 72.3%，借錢比例偏高。"
+    assert render_text(r, COPY) == "負債比 72.3%，借錢比例偏高。"
 
 
 # stability ---------------------------------------------------------------------

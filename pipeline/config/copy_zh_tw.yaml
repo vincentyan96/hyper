@@ -1,5 +1,5 @@
 # 介面與白話解釋文案（BASIC_APP_PLAN.md 第 2 節：只描述事實與歷史位置，不給行動指令）
-# 模板變數由 pipeline 帶入，已經格式化成字串（例如 "12.3%"、"1.25 倍"）。
+# 風格：一句話、只講事實，不加形容詞。模板變數由 pipeline 帶入，已格式化（例如 "12.3%"）。
 
 dimensions:
   growth: 獲利成長
@@ -15,32 +15,32 @@ lights:
 
 health:
   growth:
-    green: 最近一季營收比去年同期成長 {revenue_yoy}，近四季 EPS 也比一年前成長 {eps_ttm_yoy}，獲利處於成長狀態。
-    yellow: 最近一季營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}，成長沒有明顯的方向。
-    red: 最近一季營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}，獲利出現明顯衰退。
-    red_loss: 公司近四季 EPS 合計為 {eps_ttm} 元，目前處於虧損。
-    na: 財報資料不足，無法判斷獲利成長。
+    green: 營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}。
+    yellow: 營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}。
+    red: 營收年增 {revenue_yoy}，近四季 EPS 年增 {eps_ttm_yoy}。
+    red_loss: 近四季 EPS 合計 {eps_ttm} 元，處於虧損。
+    na: 財報資料不足。
   quality:
-    green: 公司帳上賺的錢，有 {ratio} 倍實際收進現金，獲利含金量高。
-    yellow: 公司帳上賺的錢，有 {ratio} 倍實際收進現金，含金量在中間水準。
-    red: 公司帳上有賺錢，但實際收到的現金只有獲利的 {ratio} 倍，要留意錢卡在哪裡。
-    red_negative_cash: 公司帳上有賺錢，但近四季營業活動的現金是淨流出，要留意錢卡在哪裡。
+    green: 帳上獲利有 {ratio} 倍收進現金。
+    yellow: 帳上獲利有 {ratio} 倍收進現金。
+    red: 帳上獲利只有 {ratio} 倍收進現金。
+    red_negative_cash: 有獲利，但營業現金流為淨流出。
     na: 公司目前虧損，此指標不適用。
-    na_missing: 現金流量資料不足，無法判斷獲利品質。
+    na_missing: 現金流量資料不足。
   safety:
-    green: 公司負債占總資產 {debt_ratio}，流動資產是流動負債的 {current_ratio}，短期償債的空間充足。
-    yellow: 公司負債占總資產 {debt_ratio}，流動比率 {current_ratio}，財務結構在中間水準。
-    red: 公司負債占總資產 {debt_ratio}，借錢比例偏高。
-    red_liquidity: 公司流動資產只有流動負債的 {current_ratio}，短期償債的空間較小。
-    na: 資產負債資料不足，無法判斷財務安全。
+    green: 負債比 {debt_ratio}，流動比率 {current_ratio}。
+    yellow: 負債比 {debt_ratio}，流動比率 {current_ratio}。
+    red: 負債比 {debt_ratio}，借錢比例偏高。
+    red_liquidity: 流動比率 {current_ratio}，短期償債空間小。
+    na: 資產負債資料不足。
   stability:
-    green: 近 8 季每一季 EPS 都是正數，獲利穩定。
-    yellow: 近 8 季中有 {positive_quarters} 季 EPS 是正數，偶有虧損的季度。
-    red: 近 8 季中只有 {positive_quarters} 季 EPS 是正數，獲利起伏大。
-    na: 財報不足 8 季，無法判斷獲利穩定度。
+    green: 近 8 季 EPS 皆為正。
+    yellow: 近 8 季有 {positive_quarters} 季 EPS 為正。
+    red: 近 8 季僅 {positive_quarters} 季 EPS 為正。
+    na: 財報不足 8 季。
 
 overview: 4 項中 {green} 綠、{yellow} 黃、{red} 紅
-overview_na: （{na} 項不適用）
+overview_na: ，{na} 項不適用
 
 valuation:
   metric_name:
@@ -50,56 +50,63 @@ valuation:
     low: 歷史相對低檔
     mid: 歷史中間區間
     high: 歷史相對高檔
-  summary: 目前{metric} {current} 倍，位於近 {years} 年的 {percentile} 位置（{label}）。
-  pb_note: 公司近四季 EPS 不是正數，本益比沒有意義，改用股價淨值比呈現。
-  short_history: 可用資料只有 {years} 年，以全部資料計算。
-  unavailable: 歷史資料不足，無法計算估值位置。
-  dividend_yield: 目前殖利率 {dividend_yield}
-  band_note: 河流圖的五條線是歷史{metric}的 10、25、50、75、90 百分位，乘上當時的{per_share}。
+  summary: 目前{metric} {current} 倍，高於近 {years} 年 {percentile} 的交易日。
+  pb_note: 近四季 EPS 非正數，改用股價淨值比。
+  short_history: 可用資料僅 {years} 年。
+  unavailable: 歷史資料不足，無法計算。
+  dividend_yield: 殖利率 {dividend_yield}
+  band_note: 色帶為歷史{metric}的百分位乘以當時的{per_share}。
   per_share:
     pe: 近四季 EPS
     pb: 每股淨值
 
 unsupported:
-  financial: 此類股票（銀行、保險、證券）的財報結構不同，暫不支援健檢。
+  financial: 銀行、保險、證券業的財報結構不同，暫不提供健檢。
 
 disclaimer: 本資訊僅供參考，不構成任何投資建議。資料來源為公開資訊，可能有延遲或錯誤，投資前請自行判斷。
 
 sources:
-  - FinMind（股價、本益比、財務報表、股利與公司行動）
-  - 原始資料來自臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站
+  - FinMind
+  - 臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站
 
 ui:
   site_name: 財報紅綠燈
-  tagline: 輸入一檔台股，用白話看懂這家公司的體質，以及現在的股價在歷史上的位置。
-  search_placeholder: 代號或名稱，例如 2330
+  tagline: 台股財報體質與估值位置
+  search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票
-  search_empty: 找不到「{query}」。目前收錄臺灣 50 與臺灣中型 100 成分股，共 {count} 檔。
-  search_hint: 收錄臺灣 50 與臺灣中型 100 成分股，共 {count} 檔
-  health_title: 財報紅綠燈
-  health_period: 依據 {period} 財報
+  search_empty: 查無「{query}」
+  search_hint: 臺灣 50 與中型 100 成分股，共 {count} 檔
+  table_code: 代號
+  table_name: 名稱
+  table_health: 健檢
+  table_valuation: 估值位置
+  health_title: 財報健檢
+  health_period: "{period} 財報"
   valuation_title: 估值位置
+  percentile_low: 低檔
+  percentile_mid: 中間
+  percentile_high: 高檔
   chart_price: 股價
   chart_band_inner: 25–75 百分位
   chart_band_outer: 10–90 百分位
   chart_median: 中位數
   chart_aria: 近 {years} 年股價與{metric}河流圖
-  data_date: 股價資料日期 {date}
-  financials_date: 財報期間 {period}
+  data_date: 股價 {date}
+  financials_date: 財報 {period}
   sources_title: 資料來源
-  about_link: 燈號怎麼算？
+  about_link: 計算方式
   home_link: 回首頁
-  not_found_title: 找不到這檔股票
-  not_found_body: 目前收錄臺灣 50 與臺灣中型 100 成分股。可以回首頁重新搜尋。
-  share_events_title: 股本變動還原
-  share_events_body: 歷史股價與 EPS 已依下列事件換算成目前的股數基礎，讓不同時期可以互相比較。
+  not_found_title: 查無此股票
+  not_found_body: 目前收錄臺灣 50 與中型 100 成分股。
+  share_events_title: 股本調整
+  share_events_body: 歷史股價與 EPS 已依下列事件換算為目前股數。
   share_event_kinds:
-    split: 面額變更／分割
+    split: 面額變更
     reduction: 減資
     stock_dividend: 股票股利
-  show_details: 看數字
+  show_details: 數值
   value_labels:
-    revenue_yoy: 最近一季營收年增率
+    revenue_yoy: 營收年增率
     eps_ttm_yoy: 近四季 EPS 年增率
     eps_ttm: 近四季 EPS（元）
     ratio: 營業現金流 ÷ 稅後淨利
@@ -107,26 +114,24 @@ ui:
     net_income_ttm: 近四季稅後淨利
     debt_ratio: 負債比
     current_ratio: 流動比率
-    positive_quarters: 近 8 季 EPS 為正的季數
+    positive_quarters: EPS 為正的季數
   feedback: 意見回饋
   splash_alt: HUGO & YCL 標誌動畫
   splash_skip: 略過
 
 about:
-  title: 燈號與估值怎麼看
-  intro: 這個網站只把公開的財報數字整理成白話，不提供任何買賣建議。每一項都只說明「事實」與「歷史位置」。
+  title: 計算方式
+  intro: 所有數字來自公開財報，只描述事實與歷史位置，不提供買賣建議。
   sections:
     - title: 獲利成長
-      body: 看最近一季營收和去年同一季比，以及近四季 EPS 合計和一年前比。營收年增超過 {growth_green_revenue} 且 EPS 成長，是綠燈；營收年減超過 {growth_red_revenue}、近四季 EPS 衰退超過 {growth_red_eps}，或近四季 EPS 是負數，是紅燈；其他是黃燈。
+      body: 最近一季營收年增率，以及近四季 EPS 年增率。營收年增超過 {growth_green_revenue} 且 EPS 成長為綠燈；營收年減超過 {growth_red_revenue}、EPS 衰退超過 {growth_red_eps} 或近四季 EPS 為負為紅燈。
     - title: 獲利品質
-      body: 看近四季「營業活動現金流」除以「稅後淨利」，也就是帳上賺的錢有多少真的收進現金。{quality_green} 倍以上是綠燈，{quality_yellow} 到 {quality_green} 倍是黃燈，低於 {quality_yellow} 倍或現金淨流出是紅燈。公司虧損時這個比值沒有意義，顯示不適用。
+      body: 近四季營業現金流 ÷ 稅後淨利。{quality_green} 倍以上為綠燈，{quality_yellow}–{quality_green} 倍為黃燈，低於 {quality_yellow} 倍或現金淨流出為紅燈。虧損時不適用。
     - title: 財務安全
-      body: 看負債占總資產的比例（負債比），以及流動資產是流動負債的幾倍（流動比率）。負債比低於 {safety_green_debt} 且流動比率高於 {safety_green_current} 是綠燈；負債比高於 {safety_red_debt} 或流動比率低於 {safety_red_current} 是紅燈；其他是黃燈。
+      body: 負債比低於 {safety_green_debt} 且流動比率高於 {safety_green_current} 為綠燈；負債比高於 {safety_red_debt} 或流動比率低於 {safety_red_current} 為紅燈。
     - title: 獲利穩定度
-      body: 看最近 8 季每一季的 EPS 是不是正數。8 季都是正數是綠燈，6 到 7 季是黃燈，5 季以下是紅燈。
+      body: 近 8 季單季 EPS 為正的季數。8 季為綠燈，6–7 季為黃燈，5 季以下為紅燈。
     - title: 估值位置
-      body: 把過去 {valuation_years} 年每天的股價除以當時的近四季 EPS，得到每天的本益比，再看今天的本益比排在歷史的第幾個百分位。低於第 {valuation_low} 百分位是「歷史相對低檔」，高於第 {valuation_high} 百分位是「歷史相對高檔」，中間是「歷史中間區間」。歷史位置只描述過去，不代表未來會怎麼走。
-    - title: 河流圖
-      body: 五條線是歷史本益比的 10、25、50、75、90 百分位，各自乘上當時的近四季 EPS 換算成股價。股價線落在哪一條帶之間，就是當時的本益比在歷史上的位置。近四季 EPS 不是正數時，本益比沒有意義，改用股價淨值比。
+      body: 每日股價 ÷ 當時近四季 EPS 得到歷史本益比，再看目前本益比在近 {valuation_years} 年的百分位。低於 {valuation_low}% 為歷史相對低檔，高於 {valuation_high}% 為歷史相對高檔。近四季 EPS 非正數時改用股價淨值比。
     - title: 資料處理
-      body: 財報數字使用合併報表。EPS 依法定公告期限（第一季 5/15、第二季 8/14、第三季 11/14、年報 3/31）才計入，避免用到當時還不知道的數字。股票分割、減資、股票股利前的股價與 EPS，都換算成目前的股數基礎。銀行、保險、證券業的財報結構不同，暫不提供健檢。
+      body: 使用合併報表。EPS 於法定公告期限後才納入計算（Q1 5/15、Q2 8/14、Q3 11/14、年報 3/31）。分割、減資、股票股利前的股價與 EPS 均換算為目前股數。金融業暫不提供健檢。
