@@ -84,7 +84,13 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
       {stock.supported ? (
         <div>
           {stock.health.map((item) => (
-            <HealthRow key={item.dimension} item={item} labels={copy.ui.value_labels} detailsLabel={t(copy, "show_details")} />
+            <HealthRow
+              key={item.dimension}
+              item={item}
+              labels={copy.ui.value_labels}
+              detailsLabel={t(copy, "show_details")}
+              peerMedianLabel={t(copy, "peer_median")}
+            />
           ))}
         </div>
       ) : (

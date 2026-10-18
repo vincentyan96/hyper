@@ -18,9 +18,10 @@ interface Props {
   item: HealthItem;
   labels: Record<string, string>;
   detailsLabel: string;
+  peerMedianLabel: string;
 }
 
-export default function HealthRow({ item, labels, detailsLabel }: Props) {
+export default function HealthRow({ item, labels, detailsLabel, peerMedianLabel }: Props) {
   const values = Object.entries(item.values).filter(([key]) => key in VALUE_FORMAT && key in labels);
   return (
     <details className="group border-b border-rule last:border-b-0">
@@ -28,6 +29,7 @@ export default function HealthRow({ item, labels, detailsLabel }: Props) {
         <div className="min-w-0">
           <h3 className="font-semibold text-ink">{item.title}</h3>
           <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">{item.text}</p>
+          {item.peer_text && <p className="mt-1 text-xs leading-relaxed text-muted">{item.peer_text}</p>}
         </div>
         <div className="flex items-center gap-3 pt-0.5">
           <LightMark light={item.light} label={item.light_label} showLabel size={11} />
@@ -43,7 +45,14 @@ export default function HealthRow({ item, labels, detailsLabel }: Props) {
           {values.map(([key, value]) => (
             <div key={key} className="flex items-baseline justify-between gap-3 border-t border-dashed border-rule py-2 text-sm">
               <dt className="text-muted">{labels[key]}</dt>
-              <dd className="font-medium tabular-nums text-ink">{VALUE_FORMAT[key](value)}</dd>
+              <dd className="text-right">
+                <span className="font-medium tabular-nums text-ink">{VALUE_FORMAT[key](value)}</span>
+                {item.peers?.[key] && (
+                  <span className="block text-xs tabular-nums text-muted">
+                    {peerMedianLabel} {item.peers[key].median_text}
+                  </span>
+                )}
+              </dd>
             </div>
           ))}
         </dl>

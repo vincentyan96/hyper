@@ -10,6 +10,8 @@ export interface HealthItem {
   light_label: string;
   values: Record<string, number | null>;
   text: string;
+  peers?: Record<string, { count: number; median: number; median_text: string; above_share: number; equal_share: number }>;
+  peer_text?: string;
 }
 
 export interface SeriesPoint {
