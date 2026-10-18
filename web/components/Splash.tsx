@@ -27,7 +27,7 @@ function markSeen() {
   }
 }
 
-export default function Splash({ alt, skipLabel }: { alt: string; skipLabel: string }) {
+export default function Splash({ alt }: { alt: string }) {
   const [phase, setPhase] = useState<Phase>("showing");
   const [reducedMotion, setReducedMotion] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -80,17 +80,6 @@ export default function Splash({ alt, skipLabel }: { alt: string; skipLabel: str
         fetchPriority="high"
         className="h-auto max-h-dvh w-full max-w-[450px] object-contain"
       />
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          skip();
-        }}
-        className="absolute right-4 top-4 rounded-full px-4 py-2 text-sm font-medium text-gray-600 ring-1 ring-gray-300 hover:bg-gray-50"
-        style={{ marginTop: "env(safe-area-inset-top)" }}
-      >
-        {skipLabel}
-      </button>
     </div>
   );
 }

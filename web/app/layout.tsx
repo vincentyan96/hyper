@@ -31,13 +31,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className="min-h-dvh antialiased">
-        <Splash alt={t(copy, "splash_alt")} skipLabel={t(copy, "splash_skip")} />
+        <Splash alt={t(copy, "splash_alt")} />
         <header className="border-b border-rule">
           <nav className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3">
-            <Link href="/" className="flex items-center gap-2.5 text-ink">
+            <Link href="/" aria-label={t(copy, "site_name")} className="flex items-center text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimizer */}
-              <img src="/brand/hy-mark.png" alt="" width={29} height={24} />
-              <span className="text-[15px] font-semibold tracking-wide">{t(copy, "site_name")}</span>
+              <img src="/brand/hy-mark.png" alt="" width={34} height={29} />
             </Link>
             <Link href="/about/" className="text-sm text-muted hover:text-ink">
               {t(copy, "about_link")}
