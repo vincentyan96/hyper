@@ -128,6 +128,33 @@ ui:
   nav_market: 大盤分析
   nav_stocks: 個股分析
   nav_about: 計算方式
+  nav_etfs: ETF 分析
+  tile_etfs_desc: 含息報酬、配息紀錄、存股回測
+  tile_etfs_stat: 定期定額人數前 {count} 名
+  etfs_title: ETF 分析
+  etfs_hint: 證交所定期定額交易戶數排行前 {count} 名的 ETF
+  etf_table_yield: 近 12 月殖利率
+  etf_table_return: 近 1 年含息
+  etf_table_frequency: 配息
+  etf_index: 追蹤指數
+  etf_index_active: 主動式，無追蹤指數
+  etf_saving_rank: 定期定額戶數排行第 {rank} 名（{accounts} 戶）
+  etf_return_title: 含息報酬
+  etf_return_ytd: 今年以來
+  etf_return_one_year: 近 1 年
+  etf_return_three_year: 近 3 年
+  etf_return_five_year: 近 5 年
+  etf_return_note: 含息報酬假設配息在除息日以收盤價再投入；價格已依分割調整。上市未滿期間顯示「—」。
+  etf_price: 價格
+  etf_chart_aria: 近 {years} 年價格走勢
+  etf_yield_line: 近 12 個月殖利率 {yield}，配息 {times} 次（{frequency}）。
+  etf_frequency:
+    monthly: 月配
+    quarterly: 季配
+    semiannual: 半年配
+    annual: 年配
+    none: 不配息
+    other: 不固定
   home_button: 回首頁
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況

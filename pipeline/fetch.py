@@ -26,6 +26,7 @@ from sources.finmind import FinMindClient, FinMindError
 
 ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE = ROOT / "config" / "universe.yaml"
+ETF_UNIVERSE = ROOT / "config" / "etfs.yaml"
 REPORT = Path(__file__).resolve().parent / ".cache" / "fetch_report.json"
 
 PRICES_START = "2021-01-01"
@@ -42,6 +43,10 @@ log = logging.getLogger("fetch")
 
 def load_universe() -> list[dict]:
     return yaml.safe_load(UNIVERSE.read_text(encoding="utf-8"))["stocks"]
+
+
+def load_etfs() -> list[dict]:
+    return yaml.safe_load(ETF_UNIVERSE.read_text(encoding="utf-8"))["etfs"] if ETF_UNIVERSE.exists() else []
 
 
 def summarize(rows: list[dict]) -> dict:
@@ -93,6 +98,15 @@ def main() -> None:
             }
         except FinMindError as exc:
             log.error("benchmark %s: %s", code, exc)
+
+    for etf in load_etfs() if not args.codes else []:
+        try:
+            report.setdefault("etfs", {})[etf["code"]] = {
+                "prices": summarize(client.prices(etf["code"], PRICES_START, refresh=args.refresh)),
+                "dividends": summarize(client.dividends(etf["code"], EVENTS_START, refresh=args.refresh)),
+            }
+        except FinMindError as exc:
+            log.error("etf %s: %s", etf["code"], exc)
 
     try:
         report["market_index"] = {

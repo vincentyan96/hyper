@@ -24,9 +24,10 @@ import yaml
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.market import index_summary, industry_overview, thermometer
+from compute.etf import etf_summary
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
-from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_universe
+from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
 from transform.adjust import (
@@ -41,6 +42,7 @@ from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
 
 PIPELINE = Path(__file__).resolve().parent
 OUT_DIR = PIPELINE.parent / "web" / "public" / "data"
+ETF_DIR = OUT_DIR / "etf"
 DCA_DIR = OUT_DIR / "dca"
 DIVIDEND_HISTORY_YEARS = 6
 REPORT = PIPELINE / ".cache" / "build_report.json"
@@ -71,6 +73,16 @@ def share_events(client: FinMindClient, code: str, splits_all: list[dict], ordin
     return sorted(splits + reductions + derived + dividends, key=lambda e: e.date), unresolved
 
 
+def cash_series(dividend_rows: list[dict], events: list[ShareEvent]) -> pd.Series:
+    """Cash dividend per share by ex-date, on the current share basis."""
+    cash = pd.Series(
+        {pd.Timestamp(r["CashExDividendTradingDate"]): cash_per_share(r) for r in dividend_rows
+         if r.get("CashExDividendTradingDate") and cash_per_share(r) > 0},
+        dtype=float,
+    )
+    return to_current_basis(cash, events) if len(cash) else cash
+
+
 def dca_payload(code: str, name: str, prices: pd.Series, dividend_rows: list[dict], events: list[ShareEvent]) -> dict[str, Any]:
     """Daily close and cash dividends per share, both on the current share basis.
 
@@ -78,12 +90,7 @@ def dca_payload(code: str, name: str, prices: pd.Series, dividend_rows: list[dic
     a stock dividend or split shows up as cheaper earlier shares. Cash refunds
     from capital reductions are not included.
     """
-    cash = pd.Series(
-        {pd.Timestamp(r["CashExDividendTradingDate"]): cash_per_share(r) for r in dividend_rows
-         if r.get("CashExDividendTradingDate") and cash_per_share(r) > 0},
-        dtype=float,
-    )
-    cash = to_current_basis(cash, events) if len(cash) else cash
+    cash = cash_series(dividend_rows, events)
     return {
         "code": code,
         "name": name,
@@ -270,6 +277,52 @@ def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
                     count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["above_share"]))
 
 
+def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
+    code = etf["code"]
+    events = split_events(splits_all, code)
+    prices = to_current_basis(series(client.prices(code, PRICES_START), "close", positive_only=True), events)
+    if prices.empty:
+        raise ValueError("沒有價格資料")
+    dividend_rows = client.dividends(code, EVENTS_START)
+    as_of = prices.index[-1]
+    summary = etf_summary(prices, cash_series(dividend_rows, events), th["valuation"]["years"])
+    return {
+        "code": code,
+        "name": etf["name"],
+        "index": etf.get("index"),
+        "fund_type": etf.get("fund_type"),
+        "saving_rank": etf.get("rank"),
+        "saving_accounts": etf.get("saving_accounts"),
+        **summary,
+        "dividends": {
+            "history": history_by_year(dividend_rows, DIVIDEND_HISTORY_YEARS, as_of),
+            "yield": None,
+            "next": next_ex_dividend(preview, code, as_of),
+        },
+        "share_events": [{"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events],
+        "sources": copy["sources"],
+        "disclaimer": copy["disclaimer"],
+        "_dca": dca_payload(code, etf["name"], prices, dividend_rows, events),
+    }
+
+
+def write_etfs(client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict, failed: dict) -> None:
+    ETF_DIR.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for etf in load_etfs():
+        try:
+            doc = build_etf(etf, client, splits_all, preview, th, copy)
+        except (FinMindError, ValueError, KeyError) as exc:
+            failed[etf["code"]] = "資料尚未抓取（快取中沒有）" if isinstance(exc, FinMindError) else str(exc)
+            log.warning("etf %s: %s", etf["code"], failed[etf["code"]])
+            continue
+        (DCA_DIR / f"{etf['code']}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
+        (ETF_DIR / f"{etf['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
+        rows.append({k: doc[k] for k in ("code", "name", "index", "saving_rank", "close", "trailing_yield", "frequency", "payouts_12m")}
+                    | {"one_year": doc["returns"]["one_year"]})
+    (OUT_DIR / "etfs.json").write_text(json.dumps(to_json({"generated_at": date.today().isoformat(), "etfs": rows}), ensure_ascii=False), encoding="utf-8")
+
+
 def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
     """market.json: index facts, valuation thermometer and industry overview from the built stocks."""
     doc: dict[str, Any] = {"generated_at": date.today().isoformat()}
@@ -358,6 +411,7 @@ def main() -> None:
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th)
+    write_etfs(client, splits_all, preview, th, copy, failed)
 
     ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui")}
     ui["about"] = about_copy(th, copy)
