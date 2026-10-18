@@ -22,9 +22,10 @@ import pandas as pd
 import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
+from compute.market import index_summary, industry_overview, thermometer
 from compute.health import fmt_pct, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
-from fetch import BENCHMARKS, EVENTS_START, PRICES_START, STATEMENTS_START, load_universe
+from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_universe
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
 from transform.adjust import (
@@ -238,6 +239,26 @@ def about_copy(th: dict, copy: dict) -> dict[str, Any]:
     return {**about, "sections": [{"title": s["title"], "body": s["body"].format(**fields)} for s in about["sections"]]}
 
 
+def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
+    """market.json: index facts, valuation thermometer and industry overview from the built stocks."""
+    doc: dict[str, Any] = {"generated_at": date.today().isoformat()}
+    try:
+        close = series(client.prices(MARKET_INDEX, PRICES_START), "close", positive_only=True)
+        tr = series(client.total_return_index(MARKET_INDEX, PRICES_START), "price", positive_only=True)
+        doc["index"] = index_summary(close, tr, th["valuation"]["years"])
+    except FinMindError as exc:
+        log.warning("market index not built: %s", exc)
+        doc["index"] = None
+    pct = [s["valuation"]["percentile"] if s.get("valuation") else None for s in stocks]
+    doc["thermometer"] = thermometer(pct, th["valuation"])
+    doc["industries"] = industry_overview(
+        ({"industry": s["industry"], "percentile": s["valuation"]["percentile"] if s.get("valuation") else None} for s in stocks),
+        th["valuation"],
+    )
+    doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
+    (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
+
+
 def to_json(obj: Any) -> Any:
     if isinstance(obj, float) and pd.isna(obj):
         return None
@@ -295,6 +316,8 @@ def main() -> None:
         previous.update({s["code"]: s for s in built})
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
+    write_market(client, built, th)
+
     ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui")}
     ui["about"] = about_copy(th, copy)
     (OUT_DIR / "copy.json").write_text(json.dumps(ui, ensure_ascii=False), encoding="utf-8")

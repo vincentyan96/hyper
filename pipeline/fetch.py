@@ -34,6 +34,8 @@ EVENTS_START = "2020-01-01"
 
 # Benchmarks for the DCA backtest; not part of the universe (no health check)
 BENCHMARKS = {"0050": "元大台灣50"}
+# Market index for the market overview page
+MARKET_INDEX = "TAIEX"
 
 log = logging.getLogger("fetch")
 
@@ -91,6 +93,14 @@ def main() -> None:
             }
         except FinMindError as exc:
             log.error("benchmark %s: %s", code, exc)
+
+    try:
+        report["market_index"] = {
+            "prices": summarize(client.prices(MARKET_INDEX, PRICES_START, refresh=args.refresh)),
+            "total_return": summarize(client.total_return_index(MARKET_INDEX, PRICES_START, refresh=args.refresh)),
+        }
+    except FinMindError as exc:
+        log.error("market index: %s", exc)
 
     t0 = time.monotonic()
     for i, stock in enumerate(stocks, 1):

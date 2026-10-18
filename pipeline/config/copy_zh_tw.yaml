@@ -86,6 +86,9 @@ ui:
   percentile_low: 低檔
   percentile_mid: 中間
   percentile_high: 高檔
+  zone_full_low: 歷史相對低檔
+  zone_full_mid: 歷史中間區間
+  zone_full_high: 歷史相對高檔
   chart_price: 股價
   chart_band_inner: 25–75 百分位
   chart_band_outer: 10–90 百分位
@@ -118,6 +121,29 @@ ui:
   feedback: 意見回饋
   splash_alt: HUGO & YCL 標誌動畫
   nav_portfolio: 我的持股
+  nav_market: 大盤
+  market_title: 大盤
+  market_index_title: 加權指數
+  market_change: 今日
+  market_ytd: 今年以來
+  market_one_year: 近 1 年
+  market_from_high: 距近 1 年高點
+  market_from_low: 距近 1 年低點
+  market_total_return: 含息報酬指數近 {years} 年
+  market_range: 近 1 年區間 {low} – {high}
+  market_chart_aria: 加權指數近 {years} 年走勢
+  market_thermo_title: 估值溫度計
+  market_thermo_summary: 收錄的 {count} 檔中，本益比在自身歷史的百分位中位數為 {median}（{label}）。
+  market_thermo_zones: 歷史相對低檔 {low} 檔、中間 {mid} 檔、高檔 {high} 檔
+  market_thermo_hist: 各股估值百分位分布
+  market_thermo_note: 每檔股票的本益比（虧損時為股價淨值比）只和自己過去 5 年比較，再統計所有股票的分布。
+  market_industry_title: 產業概況
+  market_industry_name: 產業
+  market_industry_count: 檔數
+  market_industry_median: 估值百分位中位數
+  market_industry_zones: 低／中／高
+  market_industry_note: 只含本站收錄的股票，檔數少的產業代表性有限。
+  market_date: 指數資料日期 {date}
   dividends_title: 配息紀錄
   dividends_year: 年度
   dividends_cash: 現金股利
