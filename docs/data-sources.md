@@ -1,0 +1,266 @@
+# 資料源驗證報告（Phase 0）
+
+> 驗證日期：2026-10-18（週日）。所有結論都來自實際呼叫，樣本存在 `research/phase0/samples/`，重跑方式見 `research/phase0/README.md`。
+> 「未驗證」代表這次沒有實測，不可當作事實。
+
+---
+
+## 0. 先講結論
+
+| 項目 | 狀態 | 一句話 |
+|---|---|---|
+| 每張資料表都有來源 | ✅ | 全部找到官方來源，FinMind 可當備案 |
+| 歷史回溯年限 | ✅ | 股價、估值、除權息、公司行動可回溯 5 年以上；財報 XBRL 整包可回溯到 2013Q1 |
+| 現金流量表 | ⚠️ | 證交所與櫃買的 OpenAPI **沒有現金流量表**，要改用觀測站 XBRL 整包 |
+| 0050 分割 | ✅ | 在證交所「ETF 分割」清單（TWTCAU），**不在**股票面額變更清單 |
+| ETF 配息完整度 | ✅ | 證交所除權息結果完整；FinMind 有錯誤資料 |
+| 上市公司歷史減資的換股率與退還股款 | ⚠️ | 證交所只提供未來的預告；櫃買有完整歷史 |
+| 重訊發布延遲 | ⏳ | 驗證當天是週日，**要在交易日補測** |
+| **資料授權** | 🛑 | 證交所與櫃買網站條款**禁止未經同意以程式自動下載**；需要先處理（第 4 節） |
+
+---
+
+## 1. 共通規則（所有來源）
+
+- **日期格式不一致**：民國 7 碼 `1151016`、民國斜線 `110/10/01`、`114年07月01日`、西元 `20211001`、`2021-01-01` 都有。Transform 層需要統一的解析器。
+- **時間格式**：重訊的「發言時間」是去掉前導零的 HMMSS，例如 `70003` = 07:00:03，`55041` = 05:50:41。
+- **金額單位（重要）**：
+
+  | 來源 | 單位 |
+  |---|---|
+  | OpenAPI 財報（t187ap06/07） | 千元 |
+  | 觀測站彙總表、個別現金流量表、月營收 | 千元（頁面標示「仟元」） |
+  | XBRL | 依 `scale` 屬性換算後為**元**（例如 `scale="3"` 就乘以 1000） |
+  | FinMind 財報 | 元 |
+  | 證交所個股日成交（STOCK_DAY） | 股、元 |
+  | 櫃買個股日成交（tradingStock） | **仟股、仟元** |
+  | 櫃買全市場日行情（dailyQuotes） | 股、元 |
+
+- **數字字串**：有千分位逗號、`--`、空字串、`N/A`。漲跌欄位含 HTML（`<p style='color:green'>-</p>`）。
+- **編碼**：觀測站月營收靜態頁是 **cp950（Big5）**，其他來源是 UTF-8。
+- **公司名稱**：櫃買的資料有尾端空白，也有全形空白（`　`），需要清理。
+- **頻率限制**：每次請求間隔 2–3 秒，整個驗證過程都沒有遇到限流或封鎖。唯一的問題是證交所 TWT49U 查整年範圍時逾時（超過 30 秒），改成按月查只要約 1 秒。官方沒有公布限流數字。
+
+---
+
+## 2. 各資料表的來源
+
+### 2.1 `stocks`
+
+| 來源 | 端點 | 欄位重點 |
+|---|---|---|
+| 證交所 OpenAPI | `/opendata/t187ap03_L` | `公司代號`、`公司簡稱`、`產業別`（代碼，例如 `01`）、`上市日期`（西元 8 碼） |
+| 櫃買 OpenAPI | `/mopsfin_t187ap03_O` | `SecuritiesCompanyCode`、`CompanyAbbreviation`、`SecuritiesIndustryCode`、`DateOfListing` |
+| ETF 清單 | 證交所 `/opendata/t187ap47_L`（基金基本資料，272 檔） | `基金代號`、`基金類型`、`上市日期` |
+
+- 上市 1,096 家、上櫃 893 家（2026-10-17）。**ETF 不在**公司基本資料裡，要從基金清單另外取得。
+- 產業別只給**代碼**，需要再建一張代碼對中文名稱的對照表。月營收資料的 `產業別` 欄有中文名稱，可以用來對照。
+- **判斷金融業**：XBRL 檔名和 OpenAPI 財報都依產業格式分開（`ci` 一般業、`basi` 銀行、`bd` 證券、`fh` 金控、`ins` 保險、`mim` 異業）。`is_financial` 可以用「財報格式是 basi/bd/fh/ins」判斷，比用產業別更準確。
+- 下市公司：OpenAPI 只有現存公司。證交所有 `/company/suspendListingCsvAndHtml`（終止上市），還沒測。
+
+### 2.2 `daily_prices`
+
+| 用途 | 上市 | 上櫃 |
+|---|---|---|
+| 每日增量 | OpenAPI `STOCK_DAY_ALL`（1,380 列，含 ETF） | OpenAPI `tpex_mainboard_daily_close_quotes`（12,587 列，**含權證、債券，要過濾**） |
+| 歷史回補（按日期抓全市場） | `rwd/zh/afterTrading/MI_INDEX?date=YYYYMMDD&type=ALLBUT0999`（1,139 檔，含本益比欄位） | `www/zh-tw/afterTrading/dailyQuotes?date=YYYY/MM/DD&type=EW` |
+| 歷史回補（按股票抓整月） | `rwd/zh/afterTrading/STOCK_DAY?date=&stockNo=` | `www/zh-tw/afterTrading/tradingStock?code=&date=` |
+
+- **建議按日期回補**：5 年約 1,250 個交易日 × 2 個市場 ≈ 2,500 次請求。按股票回補需要約 2,000 檔 × 60 個月 = 12 萬次。
+- OpenAPI 只提供最新一天的資料。
+- 價格是**未還原**的原始價，所以分割、減資要依 `corporate_actions` 自己調整（PLAN 原本就這樣規劃）。
+
+### 2.3 `daily_valuation`
+
+| 用途 | 上市 | 上櫃 |
+|---|---|---|
+| 每日增量 | OpenAPI `BWIBBU_ALL`：`PEratio`、`DividendYield`、`PBratio` | OpenAPI `tpex_mainboard_peratio_analysis` |
+| 歷史 | `rwd/zh/afterTrading/BWIBBU_d?date=&selectType=ALL`：多了 `股利年度`、`財報年/季` | `www/zh-tw/afterTrading/peQryDate?date=` |
+
+- **虧損公司的本益比是空字串**（例如台泥 2026-10-16），存成 NULL。
+- 本益比河流圖需要用**自己算的 TTM EPS**（PLAN 4.3），交易所提供的本益比只能拿來交叉檢查。
+
+### 2.4 `quarterly_financials`（最重要的發現）
+
+| 來源 | 涵蓋範圍 | 現金流量表 | 歷史 | 評估 |
+|---|---|---|---|---|
+| OpenAPI t187ap06（損益）/ t187ap07（資產負債） | 最新一季，全市場，依產業格式分表 | ❌ **沒有** | ❌ 只有最新一季 | 不夠用 |
+| 觀測站 `ajax_t163sb04` / `ajax_t163sb05` 彙總表 | 指定一季，全市場（上市 1,048 列） | ❌ 沒有彙總版 | ✅ | 可以用，但缺現金流量 |
+| 觀測站 `ajax_t164sb05` 個別公司 | 一家公司、一季 | ✅ | ✅ | 回補需要約 2.3 萬次請求 |
+| **觀測站 XBRL 季度整包**（推薦） | 一季、所有公司（2025Q2：2,679 個檔案） | ✅ | ✅ 2013Q1 起 | **推薦** |
+| FinMind | 單一公司 | ✅ | ✅ | 備案；商業使用需要付費（第 4 節） |
+
+**XBRL 整包細節**（`research/phase0/probes/mops_xbrl.py`）：
+- 網址：`https://mopsov.twse.com.tw/server-java/FileDownLoad?step=9&fileName=tifrs-{YYYYQn}.zip&filePath=/home/html/nas/ifrs/{YYYY}/`
+  - 只接受 GET（HEAD 會回 307）。一季 80–130 MB，下載需要 75–140 秒。
+- 一家公司一個 iXBRL 的 `.html`。檔名格式是 `tifrs-fr1-{m1|m2}-{產業格式}-{cr|ir|er}-{代號}-{YYYYQn}.html`
+  - `cr` = 合併、`ir` = 個別（沒有子公司的公司）、`er` = 個體（另外附的母公司報表）。**規則：有 cr 就用 cr，否則用 ir，永遠不用 er。**
+  - `m1`/`m2` 的意義**還不確定**。
+- 標準 IFRS 標籤，已驗證可以使用的對應：
+
+  | schema 欄位 | 標籤 |
+  |---|---|
+  | revenue | `ifrs-full:Revenue` |
+  | gross_profit | `ifrs-full:GrossProfit` |
+  | operating_income | `ifrs-full:ProfitLossFromOperatingActivities` |
+  | net_income | `ifrs-full:ProfitLoss`（另有歸屬母公司的 `ProfitLossAttributableToOwnersOfParent`） |
+  | eps | `ifrs-full:BasicEarningsLossPerShare` |
+  | operating_cash_flow | `ifrs-full:CashFlowsFromUsedInOperatingActivities` |
+  | capex | `ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities`（**負數**） |
+  | total_assets / total_liabilities | `ifrs-full:Assets` / `ifrs-full:Liabilities` |
+  | current_assets / current_liabilities | `ifrs-full:CurrentAssets` / `ifrs-full:CurrentLiabilities` |
+
+- **累計數與單季（已驗證）**：
+  - Q1–Q3 的損益表**同時有單季 context**（例如 `From20250401To20250630`）和累計 context（`From20250101To20250630`），可以直接取單季數。
+  - **Q4 只有全年數**（`From20240101To20241231`），所以 Q4 單季 = 全年 − Q3 累計。
+  - 現金流量表**一律只有累計數**，每一季都要相減換算。
+  - 資產負債表是時點數（`AsOf20250630`）。
+- 交叉驗證：台積電 2025Q2 單季營收 933,791,869 千元、EPS 15.36；台泥 2025H1 營收 70,310,678 千元，和觀測站彙總表一致。
+- 2020Q3 的格式相同，所以 5 年河流圖需要的 TTM EPS 可以取得。
+- 覆蓋率：上市櫃 1,989 家中有 1,975 家在整包裡。缺少的 14 家是 91xx 存託憑證（TDR）和最近才新上市的公司。
+- 金融業（例如 2884 玉山金）沒有營收、毛利、流動資產等欄位，這符合 PLAN「金融業不做健檢」的規劃。
+
+### 2.5 `monthly_revenue`
+
+| 用途 | 來源 |
+|---|---|
+| 最新月 | OpenAPI 證交所 `t187ap05_L`、櫃買 `mopsfin_t187ap05_O`：當月、上月、去年同月、年增率、累計年增率、`備註` |
+| 歷史 | 觀測站 `https://mopsov.twse.com.tw/nas/t21/{sii|otc}/t21sc03_{民國年}_{月}_0.html`（`_1` 是外國公司） |
+
+- 單位千元，存入前要乘以 1000。
+- 歷史頁面是 cp950 編碼，表格依產業分段，有「合計」列需要排除。
+- `ytd_yoy` 可以直接取用，不必自己算。
+- `備註` 欄有公司對營收變動的說明，可以存起來，月營收模板目前用不到。
+
+### 2.6 `dividends`
+
+| 用途 | 上市 | 上櫃 |
+|---|---|---|
+| 預告（未來） | OpenAPI `TWT48U_ALL`（55 列） | OpenAPI `tpex_exright_prepost` |
+| 結果（歷史） | `rwd/zh/exRight/TWT49U?startDate=&endDate=`（**按月查**） | `www/zh-tw/bulletin/exDailyQ?startDate=&endDate=`（有現金股利、每仟股無償配股） |
+
+- **ETF 配息完整度（已驗證）**：比對 2025 年的 0050（半年配）、0056 / 00878（季配）、00929（月配）。證交所的除權息結果**全部吻合**（00929 共 12 次）。
+- **FinMind 有錯誤資料**：0056 在 2025-01-17 的配息被記成 0.0，正確是 1.07。
+- **沒有股利發放日（`pay_date`）**：官方的除權息資料都沒有發放日。FinMind 的 `CashDividendPaymentDate` 有，但商業使用受限。PLAN 的報酬計算是用除息日入帳，所以影響不大，建議 `pay_date` 允許 NULL。
+- TWT49U 只有「權值+息值」合計。現金股利和股票股利要從「詳細資料」或櫃買的分欄取得。上市部分的拆分方式要在 Phase 1 確認。
+- 櫃買 OpenAPI 的 `mopsfin_t187ap39_O`（股利分派）**出表日期是 2021 年，資料已經停更**，不要使用。
+
+### 2.7 `corporate_actions`
+
+| 類型 | 上市 | 上櫃 |
+|---|---|---|
+| 股票面額變更（分割） | `rwd/zh/change/TWTB8U`（2021 年起 9 筆） | `www/zh-tw/bulletin/pvChgRslt`（13 筆，**明細有換股率**） |
+| ETF 分割 / 反分割 | `rwd/zh/split/TWTCAU`（11 筆，**含 0050**） | `bulletin/etfSplitRslt`、`bulletin/etfRvsRslt`（目前 0 筆） |
+| 減資 | `rwd/zh/reducation/TWTAUU`（128 筆） | `www/zh-tw/bulletin/revivt`（90 筆，**明細有換股率和退還股款**） |
+
+- **0050 分割**：恢復買賣日 114/06/18，停止前收盤 188.65，參考價 47.16，比例 4。FinMind 的 `TaiwanStockSplitPrice` 也有同一筆資料。
+- **上市的清單不直接給比例**，要用「停止前收盤 ÷ 恢復參考價」反推，結果需要四捨五入到合理的比例，有誤差風險。
+- **上市歷史減資的換股率與退還股款是缺口**：
+  - TWTAUU 只有參考價和「減資原因」。
+  - `reducation/TWTAVU`（減資預告表）有「減資換股率」和「每股退還股款」，但**只回傳即將發生的事件**，日期參數會被忽略。
+  - 對策：(1) 每天把 TWTAVU 存檔，從現在開始累積；(2) 過去 5 年約 128 筆，用觀測站重訊內文或人工補建一次。
+- 資料品質：TWTCAU 中 00631L（115/03/31）的「分割/反分割」欄位是空的。
+- **現金減資會退還現金**：持股報酬要把它當成一筆現金流入。schema 需要新增欄位（見第 5 節）。
+
+### 2.8 `announcements`（重大訊息）
+
+| 用途 | 來源 |
+|---|---|
+| 即時清單 | 觀測站 `POST /mops/web/ajax_t05sr01_1`（step=0, TYPEK=all） |
+| 內文 | 同一個端點，step=1，帶入該列的 `SEQ_NO`、`SPOKE_TIME`、`SPOKE_DATE`、`COMPANY_ID`、`skey` |
+| 公司歷史 | 觀測站 `POST /mops/web/ajax_t05st01`（co_id + 年度）。台積電 113 年有 272 則，可以做 Phase 3 的 50 則測試集 |
+| 每日彙總 | OpenAPI 證交所 `t187ap04_L`、櫃買 `mopsfin_t187ap04_O`（含完整 `說明` 內文和 `符合條款`） |
+
+- **內文是完整的**：OpenAPI 的 `說明` 欄位和觀測站明細頁都有全文。
+- **抓取頻率**：觀測站即時頁面本身每 **180 秒**自動刷新一次（`setInterval(..., 180000)`），建議以 3 分鐘為上限。
+- **發布延遲：還沒測**。驗證當天是週日，清單只有 4 則例行公告。要在交易日用 `research/phase0/probes/mops_announcements.py` 每 3 分鐘抓一次，記錄 `fetched_at` 減去發言時間的差值。
+- 唯一鍵建議用 `(code, spoke_date, spoke_time, seq_no)`。
+- GitHub Actions 的 cron 最短間隔 5 分鐘，而且常延遲，**撐不起 3 分鐘頻率**。Phase 1 需要討論替代方案（Supabase Cron + Edge Function，或一台常駐的小 worker）。
+
+### 2.9 交易日曆（schema 沒有這張表，建議新增）
+
+- 證交所 `rwd/zh/holidaySchedule/holidaySchedule?date=YYYY0101` 可以查歷年資料（2021 年 27 筆）。OpenAPI 版本只有當年度。
+- 櫃買 `bulletin/tradingDate` 會忽略年份參數，一律回傳當年度，而且是 HTML。兩個市場的休市日相同，**直接用證交所的資料**。
+- 有些休市日（例如颱風假）是臨時公告。實務上可以用「當天有沒有收盤資料」反推交易日，兩者互相校驗。
+
+### 2.10 FinMind（備案）
+
+- 匿名每小時 300 次，註冊後 600 次。付費方案：Backer 1,600 次、Sponsor 6,000 次、Sponsor Pro 20,000 次。
+- 這次用到的資料集（現金流量表、股利、分割參考價、減資參考價、股價）**免費方案都可以使用**。
+- 單位已換算成元，財報是累計數。
+- 已知錯誤：0056 2025-01-17 配息記成 0。
+- **商業使用的限制見第 4 節。**
+
+---
+
+## 3. 頻率與排程建議（給 Phase 1）
+
+| 工作 | 來源 | 頻率 |
+|---|---|---|
+| 每日股價、估值、除權息預告、減資預告存檔 | OpenAPI＋TWTAVU | 交易日 14:30 之後 |
+| 月營收 | OpenAPI＋觀測站 | 每月 1–15 日每天抓 |
+| 季報 | XBRL 整包（一季一次，約 110 MB）＋ OpenAPI 先行 | 財報公告月份每天檢查 |
+| 重訊 | 觀測站即時清單＋明細 | 交易日每 3 分鐘（需要 GitHub Actions 以外的排程） |
+| 歷史回補 | rwd / www 按日期查詢、XBRL 整包 | 一次性，每次請求間隔 3 秒以上 |
+
+---
+
+## 4. 🛑 資料授權（需要 Vincent 決定，Phase 1 前要處理）
+
+以下是條款原文的摘要，不構成法律意見。
+
+**證交所網站使用條款**（https://www.twse.com.tw/zh/page/terms/use.html）
+- 第 6 條：「非依臺灣證券交易所同意之方式或經臺灣證券交易所同意者，禁止透過包括但不限於自動化裝置、指令碼、自動程式、蜘蛛程式、爬蟲程式或擷取程式等方式下載本網站之軟體或資料。」
+- 第 8 條：未經事前書面同意，不得使用、重製、散布等，「但臺灣證券交易所已授權『政府資料開放平臺』提供公眾使用之本網站資料，不在此限。」
+- 頁面沒有說明如何申請同意。
+
+**櫃買中心網站使用條款**（https://www.tpex.org.tw/zh-tw/gtsm_disclaimer.html）
+- 第五條和第七條的內容同上，第七條還多列了「販售」。
+- 櫃買有付費的「資訊購買」服務（https://www.tpex.org.tw/zh-tw/service/data/overview.html），簽訂盤後資料訂購條款同意書後可以自動下載。
+
+**公開資訊觀測站**是證交所的網站，沒有另外的條款，適用證交所條款。
+
+**政府資料開放平臺**：證交所和櫃買在 data.gov.tw 的資料集採用「政府資料開放授權條款－第 1 版」，一般可以商業利用，但要註明出處。**還沒有逐一確認哪些 OpenAPI 端點列在 data.gov.tw 上。**
+
+**FinMind**（https://finmind.github.io/Pricing/、/Disclaimer/）
+- Free、Backer、Sponsor 方案僅限非商業用途。商業用途要用 **Sponsor Pro（NT$3,330／月，或 NT$29,620／年）**。
+- 所有方案都禁止「再散布原始資料、建立鏡像 API」和「將即時資料直接呈現於 web、App 等對外介面」。
+
+**目前的處境**
+- 每日增量資料大多可以用 OpenAPI。如果 OpenAPI 資料集確實列在 data.gov.tw 上，授權相對清楚。
+- **歷史回補（rwd / www 端點）、XBRL 整包、觀測站重訊和月營收歷史**都屬於網站內容，正式商業使用需要書面同意，或者改走付費管道。
+
+**建議的作法**（可以同時進行）
+1. 以公司名義寫信給證交所與櫃買，說明用途並申請書面同意，同時詢問付費的盤後資料方案和價格。
+2. 逐一確認我們使用的 OpenAPI 端點有哪些列在 data.gov.tw 上。
+3. 詢價授權的資訊廠商（證交所簽約資訊公司），作為比較基準。
+4. 請律師確認：衍生指標（燈號、百分位）的呈現方式算不算「散布」。
+5. 在取得授權前，Phase 1 可以先用這些來源**開發與測試**（低頻率、只存需要的資料），但**上線前一定要完成授權**。
+
+---
+
+## 5. Schema 修正建議（待確認後再寫 migration）
+
+| 資料表 | 修改 | 原因 |
+|---|---|---|
+| **新增 `trading_calendar`** | `date PK, is_open, note` | 匯入驗證、定期定額遇假日順延都需要 |
+| **新增 `industries`** | `code, market, name` | 官方只給產業代碼 |
+| `stocks` | 新增 `report_format`（ci/basi/bd/fh/ins/mim）、`delisted_date` | 用財報格式判斷 `is_financial`；歷史持股可能已下市 |
+| `quarterly_financials` | 新增 `net_income_parent`、`report_type`（consolidated/individual）、`source`、`fetched_at` | EPS 是以歸屬母公司淨利計算，健檢要決定用哪一個淨利；方便追溯來源 |
+| `corporate_actions` | 新增 `cash_refund_per_share`、`halt_date`、`ratio_source`（official/derived）、`source` | 現金減資會退現金；上市的比例是反推的 |
+| `dividends` | `pay_date` 允許 NULL；新增 `source` | 官方沒有發放日 |
+| `announcements` | 新增 `seq_no`、`spoke_time`、`rule_clause`、`fetched_at`；唯一鍵 `(code, published_at, seq_no)` | 去除重複、量測延遲 |
+| `daily_valuation` | `pe` 允許 NULL | 虧損公司沒有本益比 |
+
+**需要在 Phase 2 前決定的事**：獲利品質（營業現金流 ÷ 淨利）的分母要用合併淨利（`ProfitLoss`）還是歸屬母公司淨利？我建議用合併淨利，因為營業現金流也是合併數字。
+
+---
+
+## 6. 待辦（交易日補測與 Phase 1 早期確認）
+
+- [ ] 交易日量測重訊的發布延遲（每 3 分鐘抓一次，觀察一整天）
+- [ ] XBRL 檔名中 m1 / m2 的意義
+- [ ] 上市 TWT49U 的現金股利與股票股利拆分方式
+- [ ] 證交所終止上市清單的格式
+- [ ] 確認使用的 OpenAPI 端點是否列在 data.gov.tw
+- [ ] 5 年內上市減資約 128 筆的換股率與退還股款補建方式
