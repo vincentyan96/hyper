@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces } from "next/font/google";
 
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
@@ -9,6 +10,9 @@ import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import "./globals.css";
 
 const copy = getCopy();
+
+// Display face for headings and numbers; self-hosted at build time, Latin only (Chinese uses the system font)
+const fraunces = Fraunces({ subsets: ["latin"], weight: ["500", "600"], display: "swap", variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
   title: { default: t(copy, "site_name"), template: `%s｜${t(copy, "site_name")}` },
@@ -25,12 +29,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f3f5f9",
+  themeColor: "#0c2240",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-Hant-TW" suppressHydrationWarning>
+    <html lang="zh-Hant-TW" suppressHydrationWarning className={fraunces.variable}>
       <head>
         {/* runs before paint so the splash does not flash on later page loads in the session */}
         <script

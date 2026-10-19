@@ -5,19 +5,22 @@
   --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Cool neutral base + one brand blue; each section has its own hue for wayfinding.
-     Every text colour is >= 4.5:1 on both paper and surface (WCAG AA). */
-  --color-paper: #f3f5f9;
+  /* Warm ivory base, deep navy for hero panels, gold as the signature accent (decoration only),
+     brand blue for links and actions; each section keeps its own hue for wayfinding.
+     Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
+  --color-paper: #f6f4ef;
   --color-surface: #ffffff;
-  --color-ink: #101828;
-  --color-ink-soft: #344054;
-  --color-muted: #5d6b82;
-  --color-rule: #e4e8ef;
-  --color-accent: #2952cc;
-  --color-brand: #2952cc;
+  --color-ink: #14171f;
+  --color-ink-soft: #3b4150;
+  --color-muted: #646b7a;
+  --color-rule: #e8e4db;
+  --color-accent: #1f4fd1;
+  --color-brand: #1f4fd1;
+  --color-navy: #0c2240;
+  --color-gold: #e8b85a;
 
   /* section hues: market, stocks, ETFs, portfolio */
-  --color-market: #2952cc;
+  --color-market: #1f4fd1;
   --color-stock: #0b7a6f;
   --color-etf: #6941c6;
   --color-portfolio: #b45309;
@@ -27,7 +30,8 @@
   --color-fair: #a16207;
   --color-poor: #c0352b;
 
-  --radius-card: 1rem;
+  --radius-card: 1.375rem;
+  --font-display: var(--font-fraunces), "PingFang TC", "Noto Sans TC", serif;
 }
 
 html {
@@ -62,19 +66,94 @@ h3 {
   text-wrap-style: balance;
 }
 
-/* Every page section is a card. Nested sections (no aria-labelledby) stay flat. */
+/* Every page section is a card: no hairline box, a soft lift instead. Nested sections stay flat. */
 main section[aria-labelledby] {
   background: var(--color-surface);
-  border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
-  padding: 1.25rem;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  padding: 1.375rem;
+  box-shadow: 0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
   scroll-margin-top: 7.5rem; /* clear the sticky header and section chips */
 }
 @media (min-width: 640px) {
   main section[aria-labelledby] {
-    padding: 1.75rem;
+    padding: 1.875rem;
   }
+}
+
+/* Display face for headings and big numbers: Latin digits in Fraunces, Chinese falls back to the system font */
+main h1,
+.font-display,
+main [class*="text-[40px]"],
+main [class*="text-[34px]"],
+main [class*="text-[32px]"],
+main [class*="text-[28px]"] {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* Page hero: the first block of each page, a deep navy panel with a gold glow */
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  padding: 1.5rem 1.375rem 1.75rem;
+  color: #fff;
+  background:
+    radial-gradient(900px 320px at 100% -10%, rgb(232 184 90 / 0.28), transparent 60%),
+    radial-gradient(600px 300px at -10% 120%, rgb(31 79 209 / 0.45), transparent 60%),
+    linear-gradient(140deg, #0b1d36 0%, #0c2240 45%, #15396a 100%);
+  box-shadow: 0 18px 40px -22px rgb(12 34 64 / 0.7);
+}
+.page-hero::after {
+  /* faint chart grid */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent 85%);
+  pointer-events: none;
+}
+.page-hero > * {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 640px) {
+  .page-hero {
+    padding: 2.25rem 2.25rem 2.5rem;
+  }
+}
+.page-hero .text-ink,
+.page-hero h1 {
+  color: #fff;
+}
+.page-hero .text-ink-soft {
+  color: rgb(255 255 255 / 0.85);
+}
+.page-hero .text-muted {
+  color: rgb(255 255 255 / 0.68);
+}
+.page-hero a:hover {
+  color: var(--color-gold);
+}
+.page-hero .text-brand,
+.page-hero .text-accent {
+  color: var(--color-gold);
+}
+/* white panels inside the hero (search box, popovers) keep the normal text colours */
+.page-hero .not-hero .text-ink {
+  color: var(--color-ink);
+}
+.page-hero .not-hero .text-ink-soft,
+.page-hero .not-hero.text-ink-soft {
+  color: var(--color-ink-soft);
+}
+.page-hero .not-hero .text-muted {
+  color: var(--color-muted);
+}
+.page-hero .not-hero .text-brand {
+  color: var(--color-brand);
 }
 
 /* Section title: a short brand bar before the heading; anchors clear the sticky bars */
@@ -88,7 +167,7 @@ main section[aria-labelledby] {
   height: 1em;
   margin-right: 0.5rem;
   border-radius: 2px;
-  background: var(--color-brand);
+  background: linear-gradient(var(--color-gold), var(--color-brand));
   vertical-align: -0.12em;
 }
 

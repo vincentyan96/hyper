@@ -1,11 +1,11 @@
 // Hex values of the design tokens in app/globals.css, for chart libraries that need literal colours.
 export const THEME = {
-  ink: "#101828",
-  inkSoft: "#344054",
-  muted: "#5d6b82",
-  rule: "#e4e8ef",
-  grid: "#edf0f5",
-  brand: "#2952cc",
+  ink: "#14171f",
+  inkSoft: "#3b4150",
+  muted: "#646b7a",
+  rule: "#e8e4db",
+  grid: "#efece5",
+  brand: "#1f4fd1",
   brandSoft: "#c9d5f5",
   brandFaint: "#e5ebfb",
   stock: "#0b7a6f",
