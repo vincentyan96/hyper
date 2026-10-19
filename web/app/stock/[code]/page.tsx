@@ -47,6 +47,18 @@ export default async function StockPage({ params }: Params) {
           {stock.code}　{stock.industry}　{stock.market === "twse" ? "上市" : "上櫃"}
         </p>
         <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-tight text-ink">{stock.name}</h1>
+        <p className="mt-1 text-sm tabular-nums text-muted">
+          {t(copy, "close_as_of", { date: stock.as_of })}　
+          <a
+            href={realtimeQuoteUrl(stock)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-ink"
+          >
+            {t(copy, "realtime_quote_link")}
+            <span aria-hidden="true"> ↗</span>
+          </a>
+        </p>
         {stock.overview && (
           <div className="mt-3 flex items-center gap-3">
             <span className="flex gap-1.5">
@@ -73,6 +85,11 @@ export default async function StockPage({ params }: Params) {
       <Footer stock={stock} copy={copy} />
     </article>
   );
+}
+
+/** External real-time quote page; we only show daily closes (PLAN.md: no real-time quotes). */
+function realtimeQuoteUrl(stock: Stock): string {
+  return `https://tw.stock.yahoo.com/quote/${stock.code}.${stock.market === "twse" ? "TW" : "TWO"}`;
 }
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string | null }) {

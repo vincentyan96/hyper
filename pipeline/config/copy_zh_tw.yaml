@@ -95,6 +95,8 @@ ui:
   chart_median: 中位數
   chart_aria: 近 {years} 年股價與{metric}河流圖
   data_date: 股價 {date}
+  close_as_of: "{date} 收盤"
+  realtime_quote_link: 看即時報價（Yahoo 股市）
   financials_date: 財報 {period}
   sources_title: 資料來源
   about_link: 計算方式
