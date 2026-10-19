@@ -1,5 +1,6 @@
 """Daily refresh (run after the close): market-wide quotes, TAIEX, ex-dividend preview,
-and the TWSE index and company tables for the TAIEX change attribution.
+the TWSE index and company tables (TAIEX attribution, market valuation), listed-market
+margin and institutional totals, and the NDC business cycle signal.
 
 Usage (from pipeline/): uv run python daily.py [--if-new]
 Prints the trading date it saved; build.py then appends it to the history.
@@ -13,18 +14,46 @@ per-stock FinMind refresh would need.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import time
+from collections.abc import Callable
+from pathlib import Path
 
 from fetch import MARKET_INDEX, PRICES_START
-from sources.daily_quotes import fetch_daily_quotes, latest_saved_date
+from compute.market_valuation import full_market_day
+from compute.shares import shares_by_code
+from sources.daily_quotes import fetch_daily_quotes, latest_saved_date, load_day
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
-from sources.twse_market import fetch_companies, fetch_index
+from sources.ndc import fetch_business_cycle
+from sources.twse_market import fetch_companies, fetch_index, fetch_tpex_companies, load_companies
 
 log = logging.getLogger("daily")
 NOT_NEW = 3
+# full-market P/E and P/B, one row per trading day; history only exists from when this started
+MARKET_VALUATION_HISTORY = Path(__file__).resolve().parent / ".cache" / "exchange" / "market_valuation_history.json"
+
+
+def optional(label: str, step: Callable[[], object]) -> None:
+    """Run a secondary source; a failure is logged and the cached copy stays in use."""
+    try:
+        log.info("%s: %s", label, step())
+    except Exception as exc:  # noqa: BLE001 - any failure here must not stop the price update
+        log.warning("%s failed, keeping the cached copy: %s", label, exc)
+    time.sleep(3)
+
+
+def record_market_valuation(date: str) -> str:
+    """Append the day's TWSE-listed aggregate P/E and P/B to the history file."""
+    row = full_market_day(load_day(date), shares_by_code(load_companies(), []))
+    if row is None:
+        return "not computed (inputs not the same day)"
+    history = json.loads(MARKET_VALUATION_HISTORY.read_text(encoding="utf-8")) if MARKET_VALUATION_HISTORY.exists() else {}
+    history[row["date"]] = row
+    MARKET_VALUATION_HISTORY.write_text(json.dumps(dict(sorted(history.items())), ensure_ascii=False), encoding="utf-8")
+    return f"{row['date']} P/E {row['pe']:.2f}, P/B {row['pb']:.2f} ({len(history)} days recorded)"
 
 
 def main() -> None:
@@ -49,10 +78,16 @@ def main() -> None:
     log.info("daily quotes %s: %d codes; MI_INDEX %s", date, n, index_day)
     time.sleep(3)
     log.info("listed companies: %d", fetch_companies())
+    time.sleep(3)
+    optional("TPEx companies", fetch_tpex_companies)
+    optional("full-market valuation", lambda: record_market_valuation(date))
+    optional("NDC business cycle months", fetch_business_cycle)
     log.info("ex-dividend preview: %d rows", len(fetch_ex_dividend_preview()))
     client = FinMindClient()
     close = client.prices(MARKET_INDEX, PRICES_START, refresh=True)
     client.total_return_index(MARKET_INDEX, PRICES_START, refresh=True)
+    optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
+    optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
     log.info("TAIEX through %s", close[-1]["date"] if close else None)
     print(date)
 

@@ -23,8 +23,12 @@ import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
+from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
+from compute.market_flows import foreign_summary, margin_summary
+from compute.market_valuation import universe_valuation
+from compute.shares import shares_by_code
 from compute.etf import etf_summary
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
@@ -32,7 +36,8 @@ from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMEN
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
-from sources.twse_market import load_companies, load_index
+from sources.ndc import load_business_cycle
+from sources.twse_market import load_companies, load_index, load_tpex_companies
 from transform.adjust import (
     ShareEvent,
     reduction_events,
@@ -228,6 +233,8 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     }
     doc["latest_close"] = float(series(price_rows, "close", positive_only=True).iloc[-1])
     doc["_dca"] = dca_payload(code, stock["name"], prices, dividend_rows, events)
+    # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
+    doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}
 
     doc["share_events"] = [
         {"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events
@@ -337,8 +344,52 @@ def write_etfs(client: FinMindClient, splits_all: list[dict], preview: list[dict
     (OUT_DIR / "etfs.json").write_text(json.dumps(to_json({"generated_at": date.today().isoformat(), "etfs": rows}), ensure_ascii=False), encoding="utf-8")
 
 
-def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
-    """market.json: index facts, valuation thermometer and industry overview from the built stocks."""
+MARKET_VALUATION_HISTORY = PIPELINE / ".cache" / "exchange" / "market_valuation_history.json"
+
+
+def market_valuation(agg: list[dict] | None, th: dict) -> dict[str, Any] | None:
+    """Universe aggregate P/E and P/B position, plus the full-market days recorded so far.
+
+    agg is None when only some stocks were rebuilt: the previous result is kept then.
+    """
+    if agg is None:
+        path = OUT_DIR / "market.json"
+        return json.loads(path.read_text(encoding="utf-8")).get("valuation") if path.exists() else None
+    shares = shares_by_code(load_companies(), load_tpex_companies())
+    result = universe_valuation([{**a, "shares": shares.get(a["code"])} for a in agg], th["valuation"])
+    if result is None:
+        log.warning("universe valuation not built")
+        return None
+    missing = [a["code"] for a in agg if a["code"] not in shares]
+    if missing:
+        log.warning("universe valuation: no share count for %s", missing)
+    history = json.loads(MARKET_VALUATION_HISTORY.read_text(encoding="utf-8")) if MARKET_VALUATION_HISTORY.exists() else {}
+    days = sorted(history)
+    result["full_market"] = {"latest": history[days[-1]], "days": len(days), "first": days[0]} if days else None
+    log.info("universe valuation %s: P/E %s, P/B %s, %d of %d stocks, full-market days %d", result["as_of"],
+             result["pe"] and round(result["pe"]["current"], 2), result["pb"] and round(result["pb"]["current"], 2),
+             result["count"], result["universe_count"], len(days))
+    return result
+
+
+def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | None]:
+    m = th["market"]
+    try:
+        margin = margin_summary(client.total_margin(PRICES_START), m["margin_years"], m["recent_days"])
+    except FinMindError as exc:
+        log.warning("margin totals not built: %s", exc)
+        margin = None
+    try:
+        foreign = foreign_summary(client.total_institutional(PRICES_START), m["foreign_days"], tuple(m["foreign_sums"]))
+    except FinMindError as exc:
+        log.warning("institutional totals not built: %s", exc)
+        foreign = None
+    return margin, foreign
+
+
+def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None) -> None:
+    """market.json: index facts, valuation thermometer and industry overview from the built stocks,
+    plus the aggregate market valuation, margin and foreign flows, and the business cycle signal."""
     doc: dict[str, Any] = {"generated_at": date.today().isoformat()}
     try:
         close = series(client.prices(MARKET_INDEX, PRICES_START), "close", positive_only=True)
@@ -355,6 +406,9 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
     )
     doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
     doc["attribution"] = build_attribution(th)
+    doc["valuation"] = market_valuation(agg, th)
+    doc["margin"], doc["foreign"] = market_flows(client, th)
+    doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])
     (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
 
 
@@ -419,9 +473,10 @@ def main() -> None:
             population[s["code"]] = json.loads(path.read_text(encoding="utf-8"))
     add_peer_comparison(docs.values(), peer_values(population.values()), copy)
 
-    built = []
+    built, agg = [], []
     for code, doc in docs.items():
         (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
+        agg.append(doc.pop("_agg"))
         (OUT_DIR / f"{code}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
         v = doc["valuation"]
         built.append({
@@ -440,7 +495,7 @@ def main() -> None:
         previous.update({s["code"]: s for s in built})
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
-    write_market(client, built, th)
+    write_market(client, built, th, None if args.codes else agg)
     write_etfs(client, splits_all, preview, th, copy, failed)
 
     ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui")}
