@@ -30,3 +30,6 @@ web/public/data/
 
 # Vercel deploy staging folder (holds the project link)
 deploy/
+
+# update.sh logs
+logs/
