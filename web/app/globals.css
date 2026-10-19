@@ -25,6 +25,10 @@
   --color-etf: #6941c6;
   --color-portfolio: #b45309;
 
+  /* price change, Taiwan convention: red up, green down (with arrows) */
+  --color-up: #c62828;
+  --color-down: #11804f;
+
   /* Light colors, also distinguished by shape (LightMark) */
   --color-good: #15803d;
   --color-fair: #a16207;
@@ -142,6 +146,12 @@ main [class*="text-[28px]"] {
   color: var(--color-gold);
 }
 /* white panels inside the hero (search box, popovers) keep the normal text colours */
+.page-hero .text-up {
+  color: #ff8a80;
+}
+.page-hero .text-down {
+  color: #6fe0a8;
+}
 .page-hero .not-hero .text-ink {
   color: var(--color-ink);
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import Change from "@/components/Change";
 import HomeSearch from "@/components/HomeSearch";
 import { ChevronRight, EtfIcon, MarketIcon, PortfolioIcon, StockIcon } from "@/components/Icons";
 import { getCopy, getEtfs, getIndex, getMarket, t } from "@/lib/data";
@@ -87,10 +88,8 @@ export default function Home() {
             <div>
               <dt className="text-xs text-muted">{t(copy, "snapshot_index")}</dt>
               <dd className="font-display mt-1 text-[28px] font-semibold leading-none tabular-nums text-ink">{formatNumber(index.close)}</dd>
-              <dd className="mt-1 text-sm tabular-nums text-ink-soft">
-                {index.change !== null && index.change > 0 ? "+" : ""}
-                {formatNumber(index.change)}（{index.change_pct !== null && index.change_pct > 0 ? "+" : ""}
-                {formatPercent(index.change_pct)}）
+              <dd className="mt-1.5">
+                <Change value={index.change} text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`} />
               </dd>
             </div>
             <div>

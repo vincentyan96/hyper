@@ -141,7 +141,25 @@ ui:
   events_title: 本週事件
   events_none: 目前沒有可描述的事件。
   events_note: 由資料自動產生，只描述已發生的事與已公告的行程。
-  alert_title: 自訂提醒
+  alert_title: 歷史位置提醒
+  alert_count: "{on} / {total} 項符合"
+  alert_off: 目前未符合
+  view_summary: 看重點
+  view_analysis: 看分析
+  dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
+  move_title: 大盤漲跌與市場數據
+  move_events: 相關事件與數據變化
+  win_half_month: 半個月
+  win_one_month: 1 個月
+  win_one_year: 1 年
+  win_three_years: 3 年
+  win_five_years: 5 年
+  mv_window_lead: 目前大盤本益比 {pe} 倍，比過去{window}中 {pct} 的交易日都高。
+  mv_window_basis: 比較期間：{since} 起共 {count} 個交易日。
+  short_balance: 融券餘額
+  short_change_1d: 融券較前一日
+  short_ratio: 券資比（融券 ÷ 融資張數）
+  lots_unit: 張
   alert_intro: 自己設定條件，打開這一頁時，符合條件的提醒會顯示在這裡。本站不提供預設值或建議值。
   alert_metric: 指標
   alert_op: 條件
@@ -153,7 +171,7 @@ ui:
   alert_empty: 還沒有提醒。
   alert_hit: 符合：{metric}目前 {current}，{op} 你設定的 {value}。
   alert_wait: 未符合：{metric}目前 {current}，條件是{op} {value}。
-  alert_note: 提醒只存在這個瀏覽器，打開網站時才會檢查；推播通知需要會員功能，之後提供。
+  alert_note: 提醒條件由本站固定設定並公開（見指標說明書），只描述數字在歷史中的位置，不代表未來走勢，也不是買賣建議。融資維持率需要各股擔保品市值，公開資料沒有提供，暫不顯示。
   alert_pe: 大盤本益比（倍）
   alert_margin: 融資餘額（億元）
   alert_vix: 美國 VIX
@@ -614,6 +632,9 @@ guide:
     - name: 外資、投信買賣超
       data: 上市市場三大法人買賣金額（FinMind，整理自證交所）。外資為「外資及陸資（不含外資自營商）」加「外資自營商」。
       method: 買賣超 = 買進金額 − 賣出金額；顯示當日、近 5、20、60 日合計與今年以來合計。只描述金額變化，不推論法人意圖。
+    - name: 歷史位置提醒
+      data: 本頁的大盤估值、融資餘額、美國 VIX、外資買賣超、加權指數多期間漲跌。
+      method: 固定條件（本站設定、公開）：大盤本益比或股價淨值比高於近 5 年 90% 的交易日；融資餘額創近 5 年新高；美國 VIX 高於自 2025 年以來 90% 的交易日；外資連續 5 個交易日以上賣超；加權指數近 5 日漲跌幅屬於過去 10 年最大的 5%。條件符合只代表數字在歷史上的位置，不是買賣建議。
     - name: 臺股期貨未平倉
       data: 臺股期貨（TX）三大法人未平倉口數（FinMind，整理自臺灣期貨交易所）。
       method: 淨未平倉 = 多方未平倉口數 − 空方未平倉口數；正數稱淨多單、負數稱淨空單，只描述部位大小，不代表對未來漲跌的看法。
@@ -632,3 +653,20 @@ events:
   vix_week: "{range}，美國 VIX 從 {a} {direction}到 {b}（{pct}）。"
   foreign_streak: "外資及陸資連續 {days} 個交易日{side}上市股票（截至 {end}），合計 {amount} 億元。"
   calendar: "週{weekday}（{md}）{name}。"
+
+# 預設提醒（compute/market_facts.py preset_alerts）：條件固定公開，只描述歷史位置
+alerts:
+  buy: 買超
+  sell: 賣超
+  pe_high_rule: 大盤本益比高於近 5 年 {limit} 的交易日
+  pe_high_text: 大盤本益比 {value} 倍，高於近 5 年 {pct} 的交易日。
+  pb_high_rule: 大盤股價淨值比高於近 5 年 {limit} 的交易日
+  pb_high_text: 大盤股價淨值比 {value} 倍，高於近 5 年 {pct} 的交易日。
+  margin_high_rule: 融資餘額創近 {years} 年新高
+  margin_high_text: 融資餘額 {value} 億元；近 {years} 年最高為 {high} 億元（{date}）。
+  vix_high_rule: 美國 VIX 高於自 {since} 以來 {pct} 的交易日
+  vix_high_text: 美國 VIX 為 {value}；自 {since} 以來的 {pct} 分位數為 {limit}。
+  foreign_sell_rule: 外資連續 {limit} 個交易日以上賣超
+  foreign_sell_text: 外資目前連續 {days} 個交易日{side}。
+  fast_move_rule: 加權指數近 {days} 日漲跌幅，屬於過去 10 年最大的 {limit}（上漲或下跌）
+  fast_move_text: 加權指數近 {days} 日 {change}；過去 10 年有 {share} 的同長度期間變動得比這更多。

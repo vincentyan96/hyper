@@ -196,6 +196,8 @@ export interface MarketDoc {
     next: { date: string; weekday: string; time: string | null; name: string; source: string | null } | null;
   };
   events: string[];
+  alerts: { key: string; on: boolean; rule: string; text: string }[];
+  dates: Partial<Record<"quotes" | "valuation" | "margin" | "foreign" | "futures" | "us" | "periods", string>>;
   futures: {
     as_of: string;
     recent_days: number;
@@ -215,6 +217,7 @@ export interface ValuationPosition {
   low: number;
   high: number;
   series: { date: string; value: number }[];
+  windows: { key: string; percentile: number; low: number; high: number; count: number; since: string }[];
 }
 
 export interface MarketValuation {
@@ -235,6 +238,10 @@ export interface MarketValuation {
 
 export interface MarginSummary {
   as_of: string;
+  margin_lots: number | null;
+  short_lots: number | null;
+  short_change_1d: number | null;
+  short_ratio: number | null;
   balance: number;
   change_1d: number;
   change_recent: number;
