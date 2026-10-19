@@ -1,0 +1,50 @@
+"use client";
+
+import { Children, useId, useState } from "react";
+
+// One panel at a time. All panels are in the server HTML; inactive ones are hidden.
+export default function Tabs({
+  labels,
+  children,
+}: {
+  labels: string[];
+  children: React.ReactNode;
+}) {
+  const [active, setActive] = useState(0);
+  const id = useId();
+  const panels = Children.toArray(children);
+  return (
+    <div className="space-y-5">
+      <div
+        role="tablist"
+        className="flex gap-1 overflow-x-auto rounded-xl bg-paper p-1"
+      >
+        {labels.map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            id={`${id}-tab-${i}`}
+            aria-selected={active === i}
+            aria-controls={`${id}-panel-${i}`}
+            onClick={() => setActive(i)}
+            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors ${active === i ? "bg-surface font-semibold text-brand shadow-sm" : "text-ink-soft hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {panels.map((panel, i) => (
+        <div
+          key={i}
+          role="tabpanel"
+          id={`${id}-panel-${i}`}
+          aria-labelledby={`${id}-tab-${i}`}
+          hidden={active !== i}
+        >
+          {panel}
+        </div>
+      ))}
+    </div>
+  );
+}

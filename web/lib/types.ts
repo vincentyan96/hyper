@@ -166,6 +166,13 @@ export interface MarketDoc {
   valuation: MarketValuation | null;
   margin: MarginSummary | null;
   foreign: ForeignSummary | null;
+  trust: ForeignSummary | null;
+  futures: {
+    as_of: string;
+    recent_days: number;
+    investors: { key: "foreign" | "trust" | "dealer"; net: number; change_1d: number | null; change_recent: number | null }[];
+    series: { date: string; value: number }[];
+  } | null;
   cycle: CycleSummary | null;
 }
 

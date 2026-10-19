@@ -120,7 +120,31 @@ ui:
   mkt_dir_down: 下跌
   mkt_dir_flat: 持平
   mkt_lead_margin: 融資餘額 {value} 億元，比過去 {years} 年中 {pct} 的交易日都高。
-  mkt_lead_foreign: 外資及陸資近 {days} 個交易日合計{direction} {amount} 億元。
+  mkt_lead_foreign: "{who}近 {days} 個交易日合計{direction} {amount} 億元。"
+  mkt_position_title: 現在市場在什麼位置？
+  tab_valuation: 大盤估值
+  tab_thermo: 估值溫度計
+  tab_cycle: 景氣燈號
+  tab_vix: VIX 指數
+  vix_pending: 臺指選擇權波動率指數（VIX）的資料來源還在確認授權，暫不顯示數字。
+  footnote_label: 資料來源與定義
+  guide_title: 指標說明書
+  guide_data: 使用資料
+  guide_method: 計算方式
+  trust_title: 投信買賣超
+  futures_title: 臺股期貨未平倉（三大法人）
+  futures_lead: 外資臺股期貨淨{side} {net} 口，較前一日 {change} 口。
+  futures_long: 多單
+  futures_short: 空單
+  futures_col_who: 法人
+  futures_col_net: 淨未平倉（口）
+  futures_col_1d: 較前一日
+  futures_col_recent: 近 {days} 日變化
+  futures_foreign: 外資
+  futures_trust: 投信
+  futures_dealer: 自營商
+  futures_chart: 近 {days} 個交易日外資淨未平倉（口）
+  futures_note: 期貨未平倉來源：FinMind（整理自臺灣期貨交易所），臺股期貨（TX）各法人多方未平倉口數減空方未平倉口數；2026-10-16 已與期交所 OpenAPI「三大法人－區分各期貨契約」逐項核對一致。
   mkt_buy: 買超
   mkt_sell: 賣超
   term_expense_ratio: 內扣費用
@@ -142,6 +166,12 @@ ui:
     cycle_signal: 國發會用 9 項經濟數據打分數，像紅綠燈一樣標示景氣冷熱。
     percentile: 把過去每一天排成一列，看現在排在第幾 %；90% 代表比九成的日子都高。
     attribution: 指數漲跌是各家公司的漲跌依市值大小加總出來的，公司越大影響越大。
+    market_valuation: 把大型股合在一起看的本益比：整體股價相對於整體獲利有多高，再和過去幾年比。
+    thermometer: 每檔股票只和自己的過去比，統計有多少檔在自己的歷史高檔或低檔。
+    vix: 用選擇權價格推算的「市場預期波動程度」，數字越高，代表市場預期接下來漲跌幅度越大。
+    trust_net: 投信（例如 ETF、共同基金的發行公司）當天買進減掉賣出的金額。
+    futures_oi: 法人在臺股期貨上還沒平倉的部位，多單減空單的口數；只描述部位大小，不代表未來漲跌。
+    taiex: 所有上市股票依市值加權算出來的指數，台積電這種大公司影響最大。
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
   metric_green: 這一項在綠燈範圍
@@ -507,3 +537,32 @@ explain:
     pb: 股價淨值比
     percentile: 歷史百分位
     dividend_yield: 殖利率
+
+# 指標說明書（/market/guide）：每個指標用了哪些資料、怎麼計算
+guide:
+  intro: 這頁說明大盤分析每個指標用了哪些資料、怎麼計算。所有數字都是對公開資料的計算結果，不是預測，也不是投資建議。
+  items:
+    - name: 大盤估值（本益比、股價淨值比）
+      data: 臺灣 50 與中型 100 成分股的每日股價（FinMind，已還原分割與股票股利）、各季財報 EPS、每日股價淨值比；股數取自證交所、櫃買中心公司基本資料。
+      method: 本益比 = 近四季 EPS 為正的公司總市值 ÷ 這些公司近四季稅後淨利合計；股價淨值比 = 總市值 ÷ 淨值合計。EPS 在財報法定公告期限後才計入。再計算目前數值高於近 5 年多少比例的交易日。
+    - name: 估值溫度計
+      data: 每檔收錄股票自己的近 5 年本益比（虧損時用股價淨值比）。
+      method: 每檔股票只和自己的歷史比，算出目前在自身歷史的百分位，再統計所有股票的分布與中位數。
+    - name: 景氣對策信號
+      data: 國家發展委員會「景氣指標及燈號」（政府資料開放平臺），每月約 27 日公布上個月。
+      method: 直接顯示國發會公布的燈號與綜合判斷分數（9 項構成項目），以及領先、同時指標（不含趨勢）較上月的變化；本站不另做判斷。
+    - name: VIX 指數
+      data: 臺灣期貨交易所的臺指選擇權波動率指數。
+      method: 資料來源授權確認中，暫不顯示。
+    - name: 加權指數與漲跌來源
+      data: 證交所 OpenAPI 每日指數與類股指數（MI_INDEX）、全體上市股票收盤與漲跌（STOCK_DAY_ALL）、公司基本資料（股數、產業別）。
+      method: 每檔股票影響點數 = 前一日指數 × 該股占總市值比重 × 該股漲跌幅；加總後與證交所公布的漲跌比對，相差太大就不顯示。產業漲跌幅取自證交所類股指數。
+    - name: 融資餘額
+      data: 上市市場融資金額（FinMind，整理自證交所），已與證交所 OpenAPI 各股融資張數合計核對。
+      method: 顯示當日餘額、較前一日與近 20 個交易日的變化，以及目前高於近 5 年多少比例的交易日。
+    - name: 外資、投信買賣超
+      data: 上市市場三大法人買賣金額（FinMind，整理自證交所）。外資為「外資及陸資（不含外資自營商）」加「外資自營商」。
+      method: 買賣超 = 買進金額 − 賣出金額；顯示當日、近 5、20、60 日合計與今年以來合計。只描述金額變化，不推論法人意圖。
+    - name: 臺股期貨未平倉
+      data: 臺股期貨（TX）三大法人未平倉口數（FinMind，整理自臺灣期貨交易所）。
+      method: 淨未平倉 = 多方未平倉口數 − 空方未平倉口數；正數稱淨多單、負數稱淨空單，只描述部位大小，不代表對未來漲跌的看法。

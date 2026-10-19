@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 // A term with a "?" that opens a one-sentence everyday analogy. Closes on outside tap or Escape.
-export default function Term({ label, tip }: { label: string; tip: string }) {
+export default function Term({ label, tip, icon = "?" }: { label: string; tip: string; icon?: "?" | "!" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -26,11 +26,11 @@ export default function Term({ label, tip }: { label: string; tip: string }) {
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        aria-label={`${label}是什麼？`}
+        aria-label={icon === "!" ? `${label}代表什麼` : `${label}是什麼？`}
         onClick={() => setOpen((o) => !o)}
         className="flex size-[18px] items-center justify-center rounded-full border border-brand/40 text-[11px] font-semibold leading-none text-brand hover:bg-brand/10"
       >
-        ?
+        {icon}
       </button>
       {open && (
         <span
