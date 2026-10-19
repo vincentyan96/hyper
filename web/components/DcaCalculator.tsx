@@ -19,13 +19,12 @@ import { THEME } from "@/lib/theme";
 // Recharts loads after the numbers; fixed-height placeholder avoids layout shift.
 const DcaChart = dynamic(() => import("@/components/DcaChart"), { ssr: false, loading: () => <div className="h-60 w-full bg-rule/40 sm:h-72" /> });
 
-const DEFAULT_COMPARE = "0050";
 const YEAR_OPTIONS = [1, 3, 5];
 const DAY_OPTIONS = [1, 6, 16, 26];
 const SPREAD_HORIZONS = [1, 3];
 const PROJECTION_YEARS = [10, 20, 30];
 const DEFAULT_RATES = [0.03, 0.05, 0.07];
-const COLORS = { invested: THEME.neutral, stock: THEME.brand, compare: THEME.etf, rates: [THEME.neutral, THEME.stock, THEME.brand] };
+const COLORS = { invested: THEME.neutral, stock: THEME.brand, rates: [THEME.neutral, THEME.stock, THEME.brand] };
 // the discount set on the portfolio page, if any (localStorage key from PortfolioView)
 const PORTFOLIO_FEE_KEY = "portfolio-fee-settings";
 
@@ -51,9 +50,6 @@ interface Props {
 export default function DcaCalculator({ code, name, text }: Props) {
   const [tab, setTab] = useState<"backtest" | "projection">("backtest");
   const [stock, setStock] = useState<DcaSeries | null>(null);
-  const [compareCode, setCompareCode] = useState(code === DEFAULT_COMPARE ? "" : DEFAULT_COMPARE);
-  const [compare, setCompare] = useState<DcaSeries | null>(null);
-  const [etfs, setEtfs] = useState<{ code: string; name: string }[]>([]);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState<DcaParams>({ monthlyAmount: 5000, years: 5, day: 6, reinvest: true, fee: DEFAULT_FEE });
   const [discountText, setDiscountText] = useState("10");
@@ -64,7 +60,6 @@ export default function DcaCalculator({ code, name, text }: Props) {
   useEffect(() => {
     let cancelled = false;
     loadJson<DcaSeries>(`/data/dca/${code}.json`).then((s) => !cancelled && setStock(s)).catch(() => !cancelled && setFailed(true));
-    loadJson<{ etfs: { code: string; name: string }[] }>("/data/etfs.json").then((d) => !cancelled && setEtfs(d.etfs)).catch(() => {});
     try {
       const saved = JSON.parse(localStorage.getItem(PORTFOLIO_FEE_KEY) ?? "null") as FeeSettings | null;
       if (saved && saved.discount > 0 && saved.discount <= 1) {
@@ -79,25 +74,14 @@ export default function DcaCalculator({ code, name, text }: Props) {
     };
   }, [code]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setCompare(null);
-    if (compareCode) loadJson<DcaSeries>(`/data/dca/${compareCode}.json`).then((s) => !cancelled && setCompare(s)).catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [compareCode]);
 
   const results = useMemo(() => {
     if (!stock || !(params.monthlyAmount > 0)) return null;
     const reinvest = backtest(stock, { ...params, reinvest: true });
     const cash = backtest(stock, { ...params, reinvest: false });
-    // compare over the same window as the stock (which may be shorter than requested)
-    const cmpParams = { ...params, reinvest: true, years: reinvest?.shortHistory ? reinvest.years : params.years };
-    const cmp = compare ? backtest(compare, cmpParams) : null;
     const spreads = SPREAD_HORIZONS.map((h) => startSpread(stock, { ...params, reinvest: true }, h));
-    return { reinvest, cash, cmp, spreads };
-  }, [stock, compare, params]);
+    return { reinvest, cash, spreads };
+  }, [stock, params]);
 
   if (failed) return <p className="text-ink-soft">{text.dca_error}</p>;
 
@@ -106,7 +90,6 @@ export default function DcaCalculator({ code, name, text }: Props) {
     const next = { ...(params.fee ?? DEFAULT_FEE), ...fee };
     if (next.discount > 0 && next.discount <= 1 && next.minFee >= 0 && Number.isInteger(next.minFee)) set("fee", next);
   };
-  const compareName = etfs.find((e) => e.code === compareCode)?.name ?? compareCode;
 
   return (
     <div className="space-y-6">
@@ -140,7 +123,7 @@ export default function DcaCalculator({ code, name, text }: Props) {
 
       {tab === "backtest" ? (
         <BacktestView
-          {...{ text, name, params, set, setFee, discountText, setDiscountText, minFeeText, setMinFeeText, results, compareCode, setCompareCode, compareName, etfs, code }}
+          {...{ text, name, params, set, setFee, discountText, setDiscountText, minFeeText, setMinFeeText, results, code }}
         />
       ) : (
         <ProjectionView {...{ text, monthly: params.monthlyAmount, projYears, setProjYears, rateTexts, setRateTexts }} />
@@ -163,13 +146,8 @@ interface BacktestProps {
   results: {
     reinvest: DcaResult | null;
     cash: DcaResult | null;
-    cmp: DcaResult | null;
     spreads: (ReturnType<typeof startSpread>)[];
   } | null;
-  compareCode: string;
-  setCompareCode: (v: string) => void;
-  compareName: string;
-  etfs: { code: string; name: string }[];
 }
 
 function BacktestView(p: BacktestProps) {
@@ -179,7 +157,6 @@ function BacktestView(p: BacktestProps) {
     { label: fill(text.dca_reinvest_col, { name: p.name }), r },
     { label: fill(text.dca_cash_col, { name: p.name }), r: results?.cash },
   ];
-  if (p.compareCode) columns.push({ label: fill(text.dca_reinvest_col, { name: p.compareName }), r: results?.cmp });
   const rows: { label: string; value: (x: DcaResult) => string; strong?: boolean }[] = [
     { label: text.dca_invested, value: (x) => formatNumber(x.invested, 0) },
     { label: text.dca_value, value: (x) => formatNumber(x.value, 0) },
@@ -191,9 +168,8 @@ function BacktestView(p: BacktestProps) {
     { label: text.dca_below, value: (x) => formatNumber(x.monthsBelowCost, 0) },
   ];
 
-  // chart: one row per purchase date of the stock; the comparison's value on the same dates
-  const cmpByDate = new Map((results?.cmp?.timeline ?? []).map((t) => [t.date, t.value]));
-  const chart = (r?.timeline ?? []).map((t) => ({ date: t.date, invested: t.invested, stock: Math.round(t.value), ...(cmpByDate.has(t.date) ? { compare: Math.round(cmpByDate.get(t.date)!) } : {}) }));
+  // chart: one row per purchase date
+  const chart = (r?.timeline ?? []).map((t) => ({ date: t.date, invested: t.invested, stock: Math.round(t.value) }));
 
   return (
     <div className="space-y-6">
@@ -224,19 +200,6 @@ function BacktestView(p: BacktestProps) {
             ))}
           </div>
         </fieldset>
-        <label className="space-y-1">
-          <span className="block text-xs text-muted">{text.dca_compare}</span>
-          <select value={p.compareCode} onChange={(e) => p.setCompareCode(e.target.value)} className="w-full border-b border-ink bg-transparent py-1.5 text-ink outline-none">
-            <option value="">{text.dca_compare_none}</option>
-            {p.etfs
-              .filter((e) => e.code !== p.code)
-              .map((e) => (
-                <option key={e.code} value={e.code}>
-                  {e.code} {e.name}
-                </option>
-              ))}
-          </select>
-        </label>
         <fieldset className="space-y-1">
           <legend className="text-xs text-muted">{text.dca_fee}</legend>
           <div className="flex items-center gap-1.5 py-1 text-ink-soft">
@@ -283,7 +246,6 @@ function BacktestView(p: BacktestProps) {
             lines={[
               { key: "invested", label: text.dca_chart_invested, color: COLORS.invested, dashed: true },
               { key: "stock", label: p.name, color: COLORS.stock },
-              ...(p.compareCode && results?.cmp ? [{ key: "compare", label: p.compareName, color: COLORS.compare }] : []),
             ]}
           />
         </figure>
