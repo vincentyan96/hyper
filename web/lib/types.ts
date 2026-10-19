@@ -134,6 +134,81 @@ export interface MarketDoc {
   low_below: number;
   high_above: number;
   attribution: Attribution | null;
+  valuation: MarketValuation | null;
+  margin: MarginSummary | null;
+  foreign: ForeignSummary | null;
+  cycle: CycleSummary | null;
+}
+
+export interface ValuationPosition {
+  current: number;
+  percentile: number;
+  zone: Zone;
+  median: number;
+  p25: number;
+  p75: number;
+  low: number;
+  high: number;
+  series: { date: string; value: number }[];
+}
+
+export interface MarketValuation {
+  as_of: string;
+  years: number;
+  count: number;
+  universe_count: number;
+  value_share: number | null;
+  profitable: number;
+  pe: ValuationPosition | null;
+  pb: ValuationPosition | null;
+  full_market: {
+    latest: { date: string; pe: number; pb: number; count: number; count_pe: number; count_pb: number };
+    days: number;
+    first: string;
+  } | null;
+}
+
+export interface MarginSummary {
+  as_of: string;
+  balance: number;
+  change_1d: number;
+  change_recent: number;
+  change_recent_pct: number;
+  recent_days: number;
+  percentile: number;
+  high: number;
+  high_date: string;
+  low: number;
+  low_date: string;
+  years: number;
+  series: { date: string; value: number }[];
+}
+
+export interface ForeignSummary {
+  as_of: string;
+  net: number;
+  sums: { days: number; net: number }[];
+  ytd: number;
+  buy_days: number;
+  sell_days: number;
+  days: number;
+  series: { date: string; value: number }[];
+}
+
+export type CycleSignal = "藍" | "黃藍" | "綠" | "黃紅" | "紅";
+
+export interface CycleSummary {
+  month: string;
+  score: number;
+  signal: CycleSignal;
+  streak: number;
+  prev: { month: string; score: number; signal: CycleSignal } | null;
+  leading: number | null;
+  leading_mom: number | null;
+  coincident: number | null;
+  coincident_mom: number | null;
+  first_month: string;
+  history: { month: string; score: number; signal: CycleSignal }[];
 }
 
 export interface AttributionStock {

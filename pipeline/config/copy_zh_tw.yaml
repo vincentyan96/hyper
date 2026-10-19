@@ -194,6 +194,46 @@ ui:
   market_industry_zones: 低／中／高
   market_industry_note: 只含本站收錄的股票，檔數少的產業代表性有限。
   market_date: 指數資料日期 {date}
+  mv_title: 大盤估值位置
+  mv_date: 資料日期 {date}
+  mv_pe: 本益比
+  mv_pb: 股價淨值比
+  mv_position: 高於近 {years} 年 {percentile} 的交易日（{label}）。
+  mv_range: 近 {years} 年區間 {low} – {high}，中位數 {median}
+  mv_chart_aria: 成分股合計本益比近 {years} 年走勢
+  mv_chart_label: 本益比
+  mv_scope: 以臺灣 50 與中型 100 成分股中，具完整 {years} 年資料的 {count} 檔合計計算（占成分股市值 {share}）。這不是證交所公布的大盤本益比。
+  mv_definition: 本益比 = 近四季 EPS 為正的公司總市值 ÷ 這些公司近四季稅後淨利合計；股價淨值比 = 總市值 ÷ 淨值合計。市值為目前普通股股數 × 已還原分割與股票股利的股價；EPS 在財報法定公告期限後才計入，不使用當時還不知道的數字。
+  mv_full_market: 全體上市普通股 {date}：本益比 {pe}、股價淨值比 {pb}（{count} 檔；本益比只含 {count_pe} 檔近四季獲利公司）。全市場數字自 {first} 起每日累積，目前 {days} 個交易日，尚不足以計算歷史位置。
+  cycle_title: 景氣對策信號
+  cycle_current: 國發會公布 {month} 景氣對策信號為{signal}燈，綜合判斷分數 {score} 分。
+  cycle_streak: 已連續 {streak} 個月為{signal}燈。
+  cycle_changed: 上個月（{month}）為{signal}燈，{score} 分。
+  cycle_indices: 領先指標（不含趨勢）{leading}，較上月 {leading_mom}；同時指標（不含趨勢）{coincident}，較上月 {coincident_mom}。
+  cycle_meaning_title: 國發會對各燈號的說明
+  cycle_meaning_紅: 景氣熱絡
+  cycle_meaning_黃紅: 注意性燈號，宜觀察後續景氣是否轉向
+  cycle_meaning_綠: 景氣穩定
+  cycle_meaning_黃藍: 注意性燈號，宜觀察後續景氣是否轉向
+  cycle_meaning_藍: 景氣低迷
+  cycle_history: 近 {count} 個月燈號
+  cycle_note: 資料來源：國家發展委員會「景氣指標及燈號」（政府資料開放平臺），每月 27 日前後公布上個月的數值；國發會會修正過去月份，這裡顯示最新公布的數值。燈號資料自 {first} 起。
+  flows_title: 融資與外資
+  margin_title: 融資餘額（上市）
+  margin_unit: 億元
+  margin_change_1d: 較前一日
+  margin_change_recent: 近 {days} 個交易日
+  margin_position: 高於近 {years} 年 {percentile} 的交易日。近 {years} 年最高 {high} 億元（{high_date}），最低 {low} 億元（{low_date}）。
+  margin_chart_aria: 融資餘額近 {years} 年走勢（億元）
+  margin_chart_label: 融資餘額（億元）
+  foreign_title: 外資及陸資買賣超
+  foreign_today: "{date} 買賣超"
+  foreign_sum: 近 {days} 日合計
+  foreign_ytd: 今年以來
+  foreign_days: 近 {days} 個交易日中，買超 {buy} 天、賣超 {sell} 天。
+  foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）
+  flows_date: 資料日期 {date}
+  flows_note: 資料來源：FinMind（整理自證交所）。融資餘額為上市市場融資金額，融資張數已與證交所 OpenAPI 各股合計核對一致。外資為上市市場「外資及陸資（不含外資自營商）」加「外資自營商」，已抽查 2026-10-15、10-16 兩日，與證交所「三大法人買賣金額統計表」一致。
   attr_title: 漲跌來源
   attr_date: 資料日期 {date}
   attr_summary_up: 當日加權指數上漲 {points} 點（{pct}）。
