@@ -567,6 +567,29 @@ def build_attribution(th: dict) -> dict[str, Any] | None:
     return result
 
 
+HOME_NEWS_MAX = 5
+
+
+def home_news(universe: list[dict]) -> dict[str, Any]:
+    """Latest day's material announcements of covered stocks for the home page: Taiwan 50 first, then the
+    rest, newest first within each; AI summary only when it passed the checks."""
+    rank = {s["code"]: (0 if s["index"] == "臺灣50" else 1) for s in universe}
+    names = {s["code"]: (s["name"], s["industry"]) for s in universe}
+    recent = [a for a in load_announcements((date.today() - timedelta(days=7)).isoformat()) if a["code"] in rank]
+    last_run = PIPELINE / ".cache" / "announcements" / "_last_run.txt"
+    out: dict[str, Any] = {"updated_at": last_run.read_text(encoding="utf-8").strip() if last_run.exists() else None, "tw": []}
+    if not recent:
+        return out
+    day = max(a["date"] for a in recent)
+    items = sorted((a for a in recent if a["date"] == day), key=lambda a: (rank[a["code"]], a["time"]), reverse=False)
+    for a in items[:HOME_NEWS_MAX]:
+        record = load_summary(a["id"])
+        ok = record is not None and record["status"] == "ok"
+        out["tw"].append({"code": a["code"], "name": names[a["code"]][0], "industry": names[a["code"]][1], "date": a["date"],
+                          "time": a["time"], "subject": a["subject"], "summary": summary_lines(record["summary"])[0] if ok else None})
+    return out
+
+
 def news_by_code() -> dict[str, list[dict[str, Any]]]:
     """Recent material announcements per stock, newest first, with the AI summary when it passed the checks."""
     cfg = load_summary_config()
@@ -657,6 +680,7 @@ def main() -> None:
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th, None if args.codes else agg)
+    (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(load_universe()), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
 
     ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui", "guide")}

@@ -10,13 +10,14 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from fetch import load_universe
-from sources.announcements import fetch_announcements, load_announcements
+from sources.announcements import CACHE_DIR, fetch_announcements, load_announcements
 from summarize.announcements import load_config, run
 
 log = logging.getLogger("news")
+LAST_RUN = CACHE_DIR / "_last_run.txt"
 
 
 def main() -> None:
@@ -28,6 +29,9 @@ def main() -> None:
 
     if not args.no_fetch:
         log.info("new announcements saved: %d", fetch_announcements())
+        # shown on the home page as "updated at"
+        LAST_RUN.parent.mkdir(parents=True, exist_ok=True)
+        LAST_RUN.write_text(datetime.now().isoformat(timespec="minutes"), encoding="utf-8")
     cfg = load_config()
     codes = {s["code"] for s in load_universe()}
     since = (date.today() - timedelta(days=cfg["window_days"])).isoformat()
