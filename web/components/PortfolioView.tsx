@@ -258,7 +258,7 @@ export default function PortfolioView({ stocks, lightLabels, zoneLabels, priceDa
         <p className="text-ink-soft">{text.portfolio_empty}</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-4 border-y border-ink py-4 sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-rule bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted">{text.portfolio_cost}</dt>
               <dd className="text-xl font-semibold tabular-nums text-ink">{tot.cost > 0 ? formatNumber(tot.cost, 0) : "—"}</dd>
@@ -304,8 +304,8 @@ export default function PortfolioView({ stocks, lightLabels, zoneLabels, priceDa
           </p>
 
           <section aria-labelledby="allocation" className="space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-ink pb-2">
-              <h2 id="allocation" className="text-sm font-semibold tracking-wider text-ink">
+            <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
+              <h2 id="allocation" className="text-base font-semibold text-ink">
                 {text.portfolio_pie_title}
               </h2>
               <div className="flex border border-rule text-xs" role="group" aria-label={text.portfolio_pie_title}>

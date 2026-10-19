@@ -3,6 +3,7 @@
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { formatNumber, formatPrice } from "@/lib/format";
+import { THEME } from "@/lib/theme";
 import type { SeriesPoint } from "@/lib/types";
 
 export interface RiverLabels {
@@ -35,7 +36,7 @@ function toRows(series: SeriesPoint[]): Row[] {
 }
 
 // Muted blue-grey bands, ink price line: reads as data, not decoration.
-const COLORS = { outer: "#dfe5ec", inner: "#c3cfdb", median: "#7d8fa3", price: "#1a1a1a", grid: "#ebe9e4", axis: "#6b6a66" };
+const COLORS = { outer: THEME.brandFaint, inner: THEME.brandSoft, median: "#7b93d9", price: THEME.ink, grid: THEME.grid, axis: THEME.muted };
 
 export default function RiverChart({ series, labels }: { series: SeriesPoint[]; labels: RiverLabels }) {
   const rows = toRows(series);

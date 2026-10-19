@@ -14,6 +14,7 @@ import {
   type FeeSettings,
 } from "@/lib/dca/backtest";
 import { formatNumber, formatPercent } from "@/lib/format";
+import { THEME } from "@/lib/theme";
 
 // Recharts loads after the numbers; fixed-height placeholder avoids layout shift.
 const DcaChart = dynamic(() => import("@/components/DcaChart"), { ssr: false, loading: () => <div className="h-60 w-full bg-rule/40 sm:h-72" /> });
@@ -24,7 +25,7 @@ const DAY_OPTIONS = [1, 6, 16, 26];
 const SPREAD_HORIZONS = [1, 3];
 const PROJECTION_YEARS = [10, 20, 30];
 const DEFAULT_RATES = [0.03, 0.05, 0.07];
-const COLORS = { invested: "#9a978f", stock: "#1a1a1a", compare: "#1f3b57", rates: ["#9a978f", "#1f3b57", "#1a1a1a"] };
+const COLORS = { invested: THEME.neutral, stock: THEME.brand, compare: THEME.etf, rates: [THEME.neutral, THEME.stock, THEME.brand] };
 // the discount set on the portfolio page, if any (localStorage key from PortfolioView)
 const PORTFOLIO_FEE_KEY = "portfolio-fee-settings";
 
@@ -299,7 +300,7 @@ function BacktestView(p: BacktestProps) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[20rem] text-sm" aria-busy={!results}>
           <thead>
-            <tr className="border-b border-ink text-xs text-muted">
+            <tr className="border-b border-rule text-xs text-muted">
               <th scope="col" className="py-2 text-left font-normal" />
               {columns.map((c) => (
                 <th key={c.label} scope="col" className="py-2 pl-2 text-right font-normal">

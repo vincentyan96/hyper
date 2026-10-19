@@ -3,8 +3,9 @@
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { formatNumber } from "@/lib/format";
+import { THEME } from "@/lib/theme";
 
-const COLORS = { line: "#1a1a1a", grid: "#ebe9e4", axis: "#6b6a66" };
+const COLORS = { line: THEME.brand, grid: THEME.grid, axis: THEME.muted };
 
 export default function IndexChart({ series, label }: { series: { date: string; close: number }[]; label: string }) {
   const tick = { fontSize: 11, fill: COLORS.axis };

@@ -28,8 +28,8 @@ function signed(v: number | null) {
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
   return (
-    <div className="flex items-baseline justify-between border-b border-ink pb-2">
-      <h2 id={id} className="text-sm font-semibold tracking-wider text-ink">
+    <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+      <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
       {aside && <span className="text-xs tabular-nums text-muted">{aside}</span>}
@@ -45,7 +45,7 @@ export default async function EtfPage({ params }: Params) {
   const indexName = etf.index && etf.index !== "不適用" ? etf.index : t(copy, "etf_index_active");
 
   return (
-    <article className="space-y-12">
+    <article className="space-y-5 sm:space-y-6">
       <header>
         <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/etfs/" className="hover:text-ink">

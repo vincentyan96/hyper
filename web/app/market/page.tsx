@@ -30,8 +30,8 @@ function signed(fraction: number | null): string {
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
   return (
-    <div className="flex items-baseline justify-between border-b border-ink pb-2">
-      <h2 id={id} className="text-sm font-semibold tracking-wider text-ink">
+    <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+      <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
       {aside && <span className="text-xs tabular-nums text-muted">{aside}</span>}
@@ -42,7 +42,7 @@ function SectionTitle({ id, title, aside }: { id: string; title: string; aside?:
 export default function MarketPage() {
   const market = getMarket();
   return (
-    <article className="space-y-12">
+    <article className="space-y-5 sm:space-y-6">
       <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "market_title")}</h1>
       {market.index && <IndexSection index={market.index} copy={copy} />}
       {market.attribution && <AttributionSection attr={market.attribution} copy={copy} />}

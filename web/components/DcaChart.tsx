@@ -3,6 +3,7 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { formatNumber } from "@/lib/format";
+import { THEME } from "@/lib/theme";
 
 export interface ChartLine {
   key: string;
@@ -11,8 +12,8 @@ export interface ChartLine {
   dashed?: boolean;
 }
 
-const GRID = "#ebe9e4";
-const AXIS = "#6b6a66";
+const GRID = THEME.grid;
+const AXIS = THEME.muted;
 
 // Several value lines over time (backtest) or years (projection).
 export default function DcaChart({ data, lines, xKey, xFormat }: { data: Record<string, number | string>[]; lines: ChartLine[]; xKey: string; xFormat: (v: string | number) => string }) {

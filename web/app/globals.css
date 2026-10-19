@@ -5,19 +5,38 @@
   --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Restrained palette: warm paper, near-black ink, one accent */
-  --color-paper: #f7f6f3;
+  /* Cool neutral base + one brand blue; each section has its own hue for wayfinding.
+     Every text colour is >= 4.5:1 on both paper and surface (WCAG AA). */
+  --color-paper: #f3f5f9;
   --color-surface: #ffffff;
-  --color-ink: #1a1a1a;
-  --color-ink-soft: #3d3d3a;
-  --color-muted: #6b6a66;
-  --color-rule: #e3e1dc;
-  --color-accent: #1f3b57;
+  --color-ink: #101828;
+  --color-ink-soft: #344054;
+  --color-muted: #5d6b82;
+  --color-rule: #e4e8ef;
+  --color-accent: #2952cc;
+  --color-brand: #2952cc;
+
+  /* section hues: market, stocks, ETFs, portfolio */
+  --color-market: #2952cc;
+  --color-stock: #0b7a6f;
+  --color-etf: #6941c6;
+  --color-portfolio: #b45309;
 
   /* Light colors, also distinguished by shape (LightMark) */
-  --color-good: #2e7d4f;
-  --color-fair: #b7791f;
-  --color-poor: #b42318;
+  --color-good: #15803d;
+  --color-fair: #a16207;
+  --color-poor: #c0352b;
+
+  --radius-card: 1rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
@@ -41,6 +60,36 @@ h1,
 h2,
 h3 {
   text-wrap-style: balance;
+}
+
+/* Every page section is a card. Nested sections (no aria-labelledby) stay flat. */
+main section[aria-labelledby] {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-card);
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  scroll-margin-top: 7.5rem; /* clear the sticky header and section chips */
+}
+@media (min-width: 640px) {
+  main section[aria-labelledby] {
+    padding: 1.75rem;
+  }
+}
+
+/* Section title: a short brand bar before the heading; anchors clear the sticky bars */
+.section-title h2 {
+  scroll-margin-top: 7.5rem;
+}
+.section-title h2::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 1em;
+  margin-right: 0.5rem;
+  border-radius: 2px;
+  background: var(--color-brand);
+  vertical-align: -0.12em;
 }
 
 /* Splash already shown in this session: hide it before first paint (set by an inline script in layout) */
