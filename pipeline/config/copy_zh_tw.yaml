@@ -318,6 +318,19 @@ ui:
     none: 不配息
     other: 不固定
   home_button: 回首頁
+  home_search_placeholder: 輸入代號或名稱，例如 2330 或 台積電
+  home_search_empty: 未收錄「{query}」。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
+  home_valuation: 目前估值：{zone}
+  home_valuation_how: 估值怎麼看？
+  home_valuation_tip: 收錄的 {count} 檔股票，各自和自己過去 5 年的本益比比較，位置的中位數是 {median}；低於 25% 為歷史偏低、高於 75% 為歷史偏高。
+  home_news_title: 今日消息
+  home_news_updated: "{time} 更新"
+  home_news_tw: 台股
+  home_news_us: 美股
+  home_news_none: 最近沒有收錄股票的重大訊息。
+  home_news_original: 看公告原文 →
+  home_news_us_pending: 美股消息的資料來源還在確認使用授權，暫不提供。
+  home_news_note: 消息整理不代表投資建議。來源為公開資訊觀測站重大訊息（前一日公告）；有 AI 摘要時已比對原文數字，未通過檢查時顯示公告主旨。
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況
   tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較

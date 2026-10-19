@@ -2,134 +2,101 @@ import Link from "next/link";
 
 import Change from "@/components/Change";
 import HomeSearch from "@/components/HomeSearch";
-import { ChevronRight, EtfIcon, MarketIcon, PortfolioIcon, StockIcon } from "@/components/Icons";
-import { getCopy, getEtfs, getIndex, getMarket, t } from "@/lib/data";
+import { ChevronRight } from "@/components/Icons";
+import Tabs from "@/components/Tabs";
+import Term from "@/components/Term";
+import { getCopy, getEtfs, getHomeNews, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
-
-// tile icon colours per section (globals.css section hues)
-const TONES: Record<string, string> = {
-  market: "bg-market/10 text-market",
-  stock: "bg-stock/10 text-stock",
-  etf: "bg-etf/10 text-etf",
-  portfolio: "bg-portfolio/10 text-portfolio",
-};
-
-// a thin colour bar along the top of each tile
-const STRIPES: Record<string, string> = {
-  market: "before:bg-market",
-  stock: "before:bg-stock",
-  etf: "before:bg-etf",
-  portfolio: "before:bg-portfolio",
-};
 
 export default function Home() {
   const copy = getCopy();
   const stocks = getIndex();
   const market = getMarket();
+  const news = getHomeNews();
   const index = market.index;
-
-  const tiles = [
-    {
-      href: "/market/",
-      title: t(copy, "nav_market"),
-      desc: t(copy, "tile_market_desc"),
-      stat: index ? `${t(copy, "snapshot_index")} ${formatNumber(index.close)}` : null,
-      Icon: MarketIcon,
-      tone: "market",
-    },
-    {
-      href: "/stocks/",
-      title: t(copy, "nav_stocks"),
-      desc: t(copy, "tile_stocks_desc"),
-      stat: t(copy, "tile_stocks_stat", { count: stocks.length }),
-      Icon: StockIcon,
-      tone: "stock",
-    },
-    {
-      href: "/etfs/",
-      title: t(copy, "nav_etfs"),
-      desc: t(copy, "tile_etfs_desc"),
-      stat: t(copy, "tile_etfs_stat", { count: getEtfs().length }),
-      Icon: EtfIcon,
-      tone: "etf",
-    },
-    {
-      href: "/portfolio/",
-      title: t(copy, "nav_portfolio"),
-      desc: t(copy, "tile_portfolio_desc"),
-      stat: t(copy, "tile_portfolio_stat"),
-      Icon: PortfolioIcon,
-      tone: "portfolio",
-    },
-  ];
-
+  const th = market.thermometer;
   const etfGroup = t(copy, "portfolio_etf_group");
   const searchItems = [
     ...stocks.map((s) => ({ code: s.code, name: s.name, href: `/stock/${s.code}/`, tag: s.industry })),
     ...getEtfs().map((e) => ({ code: e.code, name: e.name, href: `/etf/${e.code}/`, tag: etfGroup })),
   ];
+  const updated = news.updated_at ? `${news.updated_at.slice(5, 10).replace("-", "/")} ${news.updated_at.slice(11, 16)}` : null;
 
   return (
-    <div className="space-y-6">
-      <header className="page-hero space-y-5">
-        <div className="space-y-2">
-          <p className="text-xs font-medium tracking-[0.2em] text-brand">HUGO &amp; YCL · HYPER</p>
-          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-ink sm:text-[36px]">{t(copy, "tagline")}</h1>
-          <p className="text-sm text-ink-soft">{t(copy, "home_intro")}</p>
-        </div>
-        <HomeSearch
-          items={searchItems}
-          placeholder={t(copy, "search_placeholder")}
-          label={t(copy, "search_label")}
-          empty={t(copy, "search_empty")}
-        />
-        {index && market.thermometer && (
-          <dl className="grid grid-cols-2 gap-4 border-t border-white/15 pt-4">
-            <div>
-              <dt className="text-xs text-muted">{t(copy, "snapshot_index")}</dt>
-              <dd className="font-display mt-1 text-[28px] font-semibold leading-none tabular-nums text-ink">{formatNumber(index.close)}</dd>
-              <dd className="mt-1.5">
-                <Change value={index.change} text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">{t(copy, "snapshot_thermo")}</dt>
-              <dd className="font-display mt-1 text-[28px] font-semibold leading-none tabular-nums text-ink">{formatPercent(market.thermometer.median)}</dd>
-              <dd className="mt-1 text-sm text-ink-soft">{t(copy, `zone_full_${market.thermometer.zone}`)}</dd>
-            </div>
-            <p className="col-span-2 text-xs text-muted">{t(copy, "snapshot_date", { date: index.as_of })}</p>
-          </dl>
-        )}
+    <div className="space-y-5">
+      <header className="page-hero space-y-4">
+        <h1 className="text-[22px] font-semibold leading-snug tracking-tight text-ink sm:text-[26px]">{t(copy, "tagline")}</h1>
+        <HomeSearch items={searchItems} placeholder={t(copy, "home_search_placeholder")} label={t(copy, "search_label")} empty={t(copy, "home_search_empty")} />
       </header>
 
-      <nav aria-label={t(copy, "site_name")} className="grid gap-3 sm:grid-cols-2">
-        {tiles.map(({ href, title, desc, stat, Icon, tone }) => (
-          <Link
-            key={href}
-            href={href}
-            className={`group relative flex items-center gap-4 overflow-hidden rounded-[1.375rem] bg-surface p-5 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(20_23_31/0.04),0_18px_40px_-18px_rgb(20_23_31/0.3)] active:scale-[0.99] sm:flex-col sm:items-start sm:gap-5 sm:p-6 before:absolute before:inset-x-0 before:top-0 before:h-1 ${STRIPES[tone]}`}
-          >
-            <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>
-              <Icon size={24} />
+      {index && (
+        <Link
+          href="/market/"
+          className="flex items-center gap-3 rounded-[1.375rem] bg-surface p-4 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)] transition hover:-translate-y-0.5"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-xs text-muted">{t(copy, "snapshot_index")}</span>
+              <span className="font-display text-[22px] font-semibold tabular-nums text-ink">{formatNumber(index.close)}</span>
+              <Change value={index.change} text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`} />
             </span>
-            <span className="min-w-0 flex-1 space-y-1">
-              <span className="block text-lg font-semibold text-ink">{title}</span>
-              <span className="block text-sm leading-relaxed text-muted">
-                {/* break only after "、", never inside a term such as 存股回測 */}
-                {desc.split("、").map((term, i, all) => (
-                  <span key={term} className="whitespace-nowrap">
-                    {term}
-                    {i < all.length - 1 && "、"}
-                  </span>
-                ))}
+            {th && (
+              <span className="mt-2 flex items-center gap-2 text-sm text-ink-soft">
+                <span className="shrink-0">{t(copy, "home_valuation", { zone: t(copy, `zone_full_${th.zone}`) })}</span>
+                <span className="relative h-1.5 w-24 rounded-full bg-gradient-to-r from-brand/15 via-brand/35 to-brand/70" aria-hidden="true">
+                  <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand" style={{ left: `${th.median * 100}%` }} />
+                </span>
+                <span className="text-xs text-muted">{t(copy, "snapshot_date", { date: index.as_of })}</span>
               </span>
-              {stat && <span className="block pt-1 text-xs tabular-nums text-ink-soft">{stat}</span>}
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 sm:hidden" />
-          </Link>
-        ))}
-      </nav>
+            )}
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-muted" />
+        </Link>
+      )}
+      {th && (
+        <p className="-mt-3 px-1 text-xs text-muted">
+          <Term label={t(copy, "home_valuation_how")} tip={t(copy, "home_valuation_tip", { median: formatPercent(th.median), count: th.count })} />
+        </p>
+      )}
 
+      <section aria-labelledby="news" className="space-y-4">
+        <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+          <h2 id="news" className="text-base font-semibold text-ink">
+            {t(copy, "home_news_title")}
+          </h2>
+          {updated && <span className="text-xs tabular-nums text-muted">{t(copy, "home_news_updated", { time: updated })}</span>}
+        </div>
+        <Tabs labels={[t(copy, "home_news_tw"), t(copy, "home_news_us")]}>
+          <div className="space-y-3">
+            {news.tw.length === 0 ? (
+              <p className="text-ink-soft">{t(copy, "home_news_none")}</p>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {news.tw.map((n) => (
+                  <li key={`${n.code}-${n.date}-${n.time}`} className="space-y-1.5 py-3">
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                      <Link href={`/stock/${n.code}/#news`} className="rounded-full bg-stock/10 px-2 py-0.5 font-medium text-stock hover:bg-stock/20">
+                        {n.code} {n.name}
+                      </Link>
+                      <span>{n.industry}</span>
+                      <span className="tabular-nums">
+                        {n.date.slice(5).replace("-", "/")} {n.time.slice(0, 5)}
+                      </span>
+                      {n.summary && <span className="rounded border border-rule px-1 text-[11px]">{t(copy, "news_ai")}</span>}
+                    </p>
+                    <p className="line-clamp-3 whitespace-pre-line text-[15px] leading-relaxed text-ink">{n.summary ?? n.subject}</p>
+                    <Link href={`/stock/${n.code}/#news`} className="text-xs text-brand hover:underline">
+                      {t(copy, "home_news_original")}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p className="text-ink-soft">{t(copy, "home_news_us_pending")}</p>
+        </Tabs>
+        <p className="text-xs text-muted">{t(copy, "home_news_note")}</p>
+      </section>
 
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </div>

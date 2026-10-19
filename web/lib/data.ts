@@ -30,6 +30,15 @@ export function getMarket(): MarketDoc {
   return readJson<MarketDoc>("market.json");
 }
 
+export interface HomeNews {
+  updated_at: string | null;
+  tw: { code: string; name: string; industry: string; date: string; time: string; subject: string; summary: string | null }[];
+}
+
+export function getHomeNews(): HomeNews {
+  return readJson<HomeNews>("home_news.json");
+}
+
 export function getCopy(): Copy {
   return readJson<Copy>("copy.json");
 }
