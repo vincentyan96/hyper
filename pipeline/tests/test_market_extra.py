@@ -154,3 +154,23 @@ def test_universe_valuation_not_published_with_too_few_members():
     long = [{"code": f"L{i}", "shares": 1, "prices": daily([10] * 30), "eps_ttm": daily([1] * 30), "pbr": daily([1] * 30)} for i in range(2)]
     short = [{"code": f"N{i}", "shares": 1, "prices": daily([10] * 5, start="2021-02-08"), "eps_ttm": daily([1] * 5, start="2021-02-08"), "pbr": daily([1] * 5, start="2021-02-08")} for i in range(8)]
     assert universe_valuation(long + short, {**TH, "years": 1}) is None
+
+
+def test_valuation_windows_and_preset_alerts():
+    import yaml
+    from pathlib import Path
+    from compute.market_facts import preset_alerts
+    from compute.market_valuation import _windows
+    s = daily(list(range(1, 31)))  # rising: the last value is the highest in every window
+    w = {x["key"]: x for x in _windows(s, [{"key": "short", "days": 10}, {"key": "all", "years": 5}])}
+    assert (w["short"]["low"], w["short"]["high"], w["short"]["percentile"], w["short"]["count"]) == (21, 30, 1.0, 10)
+    assert w["all"]["count"] == 30
+    copy = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
+    cfg = {"valuation_percentile": 0.9, "vix_percentile": 0.9, "foreign_sell_days": 5, "move_days": 5, "move_share": 0.05}
+    alerts = preset_alerts(pe={"current": 26.4, "percentile": 0.912}, pb={"current": 2.0, "percentile": 0.5},
+                           margin={"balance": 7e11, "high": 7e11, "high_date": "2026-10-16", "years": 5.0},
+                           vix=None, foreign_streak={"days": 4, "side": "sell"},
+                           periods=[{"days": 5, "change": -0.05, "higher": 0.975, "lower": 0.025}], cfg=cfg, copy=copy)
+    on = {a["key"]: a["on"] for a in alerts}
+    assert on == {"pe_high": True, "pb_high": False, "margin_high": True, "foreign_sell": False, "fast_move": True}
+    assert next(a for a in alerts if a["key"] == "margin_high")["rule"] == "融資餘額創近 5 年新高"

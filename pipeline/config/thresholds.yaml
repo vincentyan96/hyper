@@ -37,6 +37,13 @@ valuation:
   high_above: 0.75
   # need at least this many daily points to compute percentiles
   min_history_days: 120
+  # look-back choices for the market valuation position (半個月、1 個月、1、3、5 年)
+  windows:
+    - {key: half_month, days: 10}
+    - {key: one_month, days: 21}
+    - {key: one_year, years: 1}
+    - {key: three_years, years: 3}
+    - {key: five_years, years: 5}
 
 # TAIEX daily change attribution (compute/index_attribution.py)
 attribution:
@@ -64,3 +71,11 @@ us_indices: {"^GSPC": 標普 500, "^DJI": 道瓊工業, "^IXIC": 那斯達克}
 us_vix: "^VIX"
 events:
   streak_min_days: 3           # mention a foreign buy / sell streak from this length
+
+# preset history-position alerts on the market page (factual conditions, published here)
+alerts:
+  valuation_percentile: 0.9   # P/E or P/B at or above the 90th percentile of the last 5 years
+  vix_percentile: 0.9         # US VIX at or above its 90th percentile since the data starts
+  foreign_sell_days: 5        # foreign investors net selling 5 trading days in a row or more
+  move_days: 5                # 5-trading-day TAIEX change ...
+  move_share: 0.05            # ... among the largest 5% up or down moves of the last 10 years

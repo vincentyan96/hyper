@@ -132,3 +132,34 @@ def fact_sentences(*, taiex_week: dict | None, vix_week: dict | None, spx_week: 
     for e in calendar["events"]:
         out.append(c["calendar"].format(weekday=e["weekday"], md=_md(e["date"]), name=e["name"]))
     return out
+
+
+def preset_alerts(*, pe: dict | None, pb: dict | None, margin: dict | None, vix: pd.Series | None,
+                  foreign_streak: dict | None, periods: list[dict], cfg: dict, copy: dict) -> list[dict[str, Any]]:
+    """Fixed, published conditions about historical position. Each returns whether it holds now and a
+    factual sentence; thresholds in thresholds.yaml (alerts), wording in copy (alerts section)."""
+    c, out = copy["alerts"], []
+    pct = lambda x: f"{x * 100:,.1f}%"  # noqa: E731
+
+    def add(key: str, ok: bool | None, **fields: Any) -> None:
+        if ok is None:
+            return
+        out.append({"key": key, "on": bool(ok), "rule": c[f"{key}_rule"].format(**fields), "text": c[f"{key}_text"].format(**fields)})
+
+    for key, pos in (("pe_high", pe), ("pb_high", pb)):
+        if pos:
+            add(key, pos["percentile"] >= cfg["valuation_percentile"], limit=pct(cfg["valuation_percentile"]), value=f"{pos['current']:.2f}", pct=pct(pos["percentile"]))
+    if margin:
+        add("margin_high", margin["balance"] >= margin["high"], value=f"{margin['balance'] / 1e8:,.1f}", high=f"{margin['high'] / 1e8:,.1f}", date=margin["high_date"], years=f"{margin['years']:g}")
+    if vix is not None and len(vix.dropna()) > 20:
+        v = vix.dropna()
+        limit = float(v.quantile(cfg["vix_percentile"]))
+        add("vix_high", float(v.iloc[-1]) >= limit, value=f"{v.iloc[-1]:.2f}", limit=f"{limit:.2f}", pct=pct(cfg["vix_percentile"]), since=v.index[0].strftime("%Y-%m-%d"))
+    if foreign_streak:
+        add("foreign_sell", foreign_streak["side"] == "sell" and foreign_streak["days"] >= cfg["foreign_sell_days"],
+            days=foreign_streak["days"], limit=cfg["foreign_sell_days"], side=c[foreign_streak["side"]])
+    p5 = next((p for p in periods if p["days"] == cfg["move_days"]), None)
+    if p5:
+        add("fast_move", min(p5["higher"], p5["lower"]) <= cfg["move_share"], days=p5["days"], limit=pct(cfg["move_share"]),
+            change=f"{p5['change'] * 100:+.1f}%", share=pct(min(p5["higher"], p5["lower"])))
+    return out

@@ -35,7 +35,17 @@ def margin_summary(rows: list[dict[str, Any]], years: int, recent_days: int) -> 
     current = float(bal.iloc[-1])
     before = float(bal.iloc[-1 - recent_days])
     weekly = window.groupby(window.index.to_period("W")).tail(1)
+    margin_lots = _by_name(rows, "MarginPurchase", "TodayBalance")
+    short_lots = _by_name(rows, "ShortSale", "TodayBalance")
+    lots_day = margin_lots.index[-1] if len(margin_lots) else None
+    short = float(short_lots.get(lots_day)) if lots_day is not None and lots_day in short_lots.index else None
+    short_prev = float(short_lots.iloc[-2]) if len(short_lots) > 1 else None
     return {
+        "margin_lots": float(margin_lots.iloc[-1]) if len(margin_lots) else None,
+        "short_lots": short,
+        "short_change_1d": short - short_prev if short is not None and short_prev is not None else None,
+        # 券資比 = short balance / margin balance, both in lots
+        "short_ratio": short / float(margin_lots.iloc[-1]) if short is not None and len(margin_lots) and margin_lots.iloc[-1] else None,
         "as_of": as_of.strftime("%Y-%m-%d"),
         "balance": current,
         "change_1d": current - float(bal.iloc[-2]),

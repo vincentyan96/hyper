@@ -31,6 +31,20 @@ def _ratio(numerator: pd.DataFrame, denominator: pd.DataFrame, mask: pd.DataFram
     return (num / den).where(den > 0)
 
 
+def _windows(series: pd.Series, windows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Position of the latest value within each look-back window (trading days or years)."""
+    s = series.dropna()
+    out = []
+    for w in windows:
+        part = s.iloc[-w["days"]:] if "days" in w else s[s.index >= s.index[-1] - pd.DateOffset(years=w["years"])]
+        if len(part) < 2:
+            continue
+        cur = float(part.iloc[-1])
+        out.append({"key": w["key"], "percentile": percentile_rank(part, cur), "low": float(part.min()), "high": float(part.max()),
+                    "count": len(part), "since": part.index[0].strftime("%Y-%m-%d")})
+    return out
+
+
 def _position(series: pd.Series, th: dict[str, Any]) -> dict[str, Any] | None:
     s = series.dropna()
     if len(s) < th["min_history_days"]:
@@ -48,6 +62,7 @@ def _position(series: pd.Series, th: dict[str, Any]) -> dict[str, Any] | None:
         "low": float(s.min()),
         "high": float(s.max()),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": round(float(v), 2)} for d, v in weekly.items()],
+        "windows": _windows(s, th.get("windows", [])),
     }
 
 

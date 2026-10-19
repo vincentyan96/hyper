@@ -27,7 +27,7 @@ from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
 from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_summary
-from compute.market_facts import fact_sentences, period_positions, recent_change, streak, week_calendar, week_change
+from compute.market_facts import fact_sentences, period_positions, preset_alerts, recent_change, streak, week_calendar, week_change
 from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
@@ -515,6 +515,15 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
         vix_week=week_change(vix) if vix is not None else None,
         spx_week=week_change(us["^GSPC"]) if "^GSPC" in us else None,
         foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=th["events"]["streak_min_days"], copy=copy)
+    mv = doc.get("valuation") or {}
+    out["alerts"] = preset_alerts(pe=mv.get("pe"), pb=mv.get("pb"), margin=doc.get("margin"), vix=vix, foreign_streak=foreign_streak,
+                                  periods=(out["periods"] or {}).get("items", []), cfg=th["alerts"], copy=copy)
+    # every data date on the page, so readers can see which source is how fresh
+    out["dates"] = {k: v for k, v in {
+        "quotes": (doc.get("index") or {}).get("as_of"), "valuation": mv.get("as_of"), "margin": (doc.get("margin") or {}).get("as_of"),
+        "foreign": (doc.get("foreign") or {}).get("as_of"), "futures": (doc.get("futures") or {}).get("as_of"),
+        "us": out["us"][0]["as_of"] if out["us"] else None, "periods": (out["periods"] or {}).get("as_of"),
+    }.items() if v}
     return out
 
 
