@@ -41,6 +41,17 @@ npm run build               # 靜態輸出到 web/out/
 
 同一個 Wi-Fi 下的手機可以用 `npx next dev -H 0.0.0.0` 啟動後，連到這台電腦的區網 IP。
 
+## 部署
+
+網站部署在 Vercel：https://hyper-self.vercel.app
+
+```sh
+cd web && npm run build && cd ..
+./deploy.sh                 # 上傳 web/out 到 Vercel 專案 hyper（同一個網址）
+```
+
+需要根目錄 `.env` 裡的 `VERCEL_TOKEN`（https://vercel.com/account/tokens）。`deploy/hyper/.vercel` 保存專案連結，請勿刪除。
+
 ## 文件
 
 - [docs/data-sources.md](docs/data-sources.md)：資料源驗證（Phase 0）

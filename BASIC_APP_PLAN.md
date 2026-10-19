@@ -254,4 +254,4 @@ Python 腳本抓資料 → 計算健檢與估值 → 每檔股票輸出一個 JS
 | 1 資料抓取 | 完成 | 2026-10-19 | 151 檔全部抓取；除分割、減資外另需還原股票股利（見 data-sources A.3）；驗收見 docs/verification-phase1.md |
 | 2 計算與輸出 | 完成 | 2026-10-19 | 151 檔 0 失敗；pipeline 測試 75 個通過；3 檔手算一致 |
 | 3 前端 | 完成 | 2026-10-19 | Lighthouse 效能 94–99、無障礙 100；超出本計畫另加：開場動畫、配息紀錄、存股回測、同業比較、大盤分析、ETF 分析、我的持股（含圓餅圖） |
-| 4 上線與試用 | 進行中 | | 目前為 Cloudflare 臨時通道；Vercel 固定網址等待 VERCEL_TOKEN；每日自動更新（GitHub Actions）尚未建立 |
+| 4 上線與試用 | 進行中 | | 已部署 Vercel：https://hyper-self.vercel.app（./deploy.sh）；每日自動更新（GitHub Actions）與回饋連結尚未建立 |
