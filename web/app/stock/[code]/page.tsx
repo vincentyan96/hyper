@@ -73,6 +73,7 @@ export default async function StockPage({ params }: Params) {
 
       <HealthSection stock={stock} copy={copy} />
       <ValuationSection stock={stock} copy={copy} />
+      <NewsSection stock={stock} copy={copy} />
       <section aria-labelledby="dividends" className="space-y-4">
         <SectionTitle id="dividends" title={t(copy, "dividends_title")} />
         <DividendSection dividends={stock.dividends} years={stock.valuation.years ?? 5} text={uiStrings(copy)} />
@@ -90,6 +91,68 @@ export default async function StockPage({ params }: Params) {
 /** External real-time quote page; we only show daily closes (PLAN.md: no real-time quotes). */
 function realtimeQuoteUrl(stock: Stock): string {
   return `https://tw.stock.yahoo.com/quote/${stock.code}.${stock.market === "twse" ? "TW" : "TWO"}`;
+}
+
+const NEWS_WINDOW_DAYS = 30; // pipeline/config/summary.yaml window_days
+
+function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
+  const news = stock.news ?? [];
+  return (
+    <section aria-labelledby="news" className="space-y-4">
+      <SectionTitle id="news" title={t(copy, "news_title")} />
+      {news.length === 0 ? (
+        <p className="text-sm text-ink-soft">{t(copy, "news_empty", { days: NEWS_WINDOW_DAYS })}</p>
+      ) : (
+        <ul>
+          {news.map((n) => (
+            <li key={`${n.date}-${n.time}-${n.subject}`} className="space-y-2 border-b border-rule py-4 last:border-b-0">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted">
+                <span>
+                  {n.date} {n.time.slice(0, 5)}
+                </span>
+                {n.clause && <span>{n.clause}</span>}
+                {n.summary && <span className="border border-rule px-1.5 py-0.5 text-[11px] text-ink-soft">{t(copy, "news_ai")}</span>}
+              </p>
+              {n.summary ? (
+                <ul className="space-y-1 text-[15px] leading-relaxed text-ink">
+                  {n.summary.map((line, i) => (
+                    <li key={i} className={i === 0 ? "font-medium" : "text-ink-soft"}>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{n.subject}</p>
+              )}
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted hover:text-ink">{t(copy, "news_original")}</summary>
+                <div className="mt-2 space-y-2 border-l-2 border-rule pl-3 text-ink-soft">
+                  <p className="whitespace-pre-line">
+                    <span className="text-muted">{t(copy, "news_subject")}：</span>
+                    {n.subject}
+                  </p>
+                  <p className="whitespace-pre-line text-[13px] leading-relaxed">{n.body}</p>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p>
+        <a
+          href={`${realtimeQuoteUrl(stock)}/news`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm text-ink underline underline-offset-2 hover:text-accent"
+        >
+          {t(copy, "news_more")}
+          <span aria-hidden="true"> ↗</span>
+        </a>
+        <span className="ml-2 text-xs text-muted">{t(copy, "news_more_note")}</span>
+      </p>
+      <p className="text-xs leading-relaxed text-muted">{t(copy, "news_note")}</p>
+    </section>
+  );
 }
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string | null }) {

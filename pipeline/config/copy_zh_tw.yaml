@@ -96,6 +96,14 @@ ui:
   chart_aria: 近 {years} 年股價與{metric}河流圖
   data_date: 股價 {date}
   close_as_of: "{date} 收盤"
+  news_title: 近期重大訊息
+  news_ai: AI 摘要
+  news_subject: 公告主旨
+  news_original: 公告原文
+  news_empty: 近 {days} 天沒有重大訊息。
+  news_note: 資料來源：公開資訊觀測站重大訊息（證交所、櫃買中心 OpenAPI），每天收錄前一日的公告，本站自 2026-10-17 起收錄。AI 摘要由 Claude 依公告原文產生，只整理內容，不評論；摘要裡的每個數字都已和原文比對，沒通過檢查時改顯示公告主旨。內容以公告原文為準。
+  news_more: 看更多新聞（Yahoo股市）
+  news_more_note: 外部網站，新聞由 Yahoo股市及其合作媒體提供。
   realtime_quote_link: 看即時報價（Yahoo 股市）
   financials_date: 財報 {period}
   sources_title: 資料來源

@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,11 @@ from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMEN
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
+from sources.announcements import load_announcements
 from sources.ndc import load_business_cycle
+from summarize.announcements import lines as summary_lines
+from summarize.announcements import load_config as load_summary_config
+from summarize.announcements import load_summary
 from sources.twse_market import load_companies, load_index, load_tpex_companies
 from transform.adjust import (
     ShareEvent,
@@ -426,6 +430,24 @@ def build_attribution(th: dict) -> dict[str, Any] | None:
     return result
 
 
+def news_by_code() -> dict[str, list[dict[str, Any]]]:
+    """Recent material announcements per stock, newest first, with the AI summary when it passed the checks."""
+    cfg = load_summary_config()
+    since = (date.today() - timedelta(days=cfg["window_days"])).isoformat()
+    out: dict[str, list[dict[str, Any]]] = {}
+    for a in sorted(load_announcements(since), key=lambda a: (a["date"], a["time"]), reverse=True):
+        items = out.setdefault(a["code"], [])
+        if len(items) >= cfg["show_per_stock"]:
+            continue
+        record = load_summary(a["id"])
+        ok = record is not None and record["status"] == "ok"
+        items.append({
+            "date": a["date"], "time": a["time"], "subject": a["subject"], "clause": a["clause"], "body": a["body"],
+            "summary": summary_lines(record["summary"]) if ok else None,
+        })
+    return out
+
+
 def to_json(obj: Any) -> Any:
     if isinstance(obj, float) and pd.isna(obj):
         return None
@@ -474,7 +496,9 @@ def main() -> None:
     add_peer_comparison(docs.values(), peer_values(population.values()), copy)
 
     built, agg = [], []
+    news = news_by_code()
     for code, doc in docs.items():
+        doc["news"] = news.get(code, [])
         (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
         agg.append(doc.pop("_agg"))
         (OUT_DIR / f"{code}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")

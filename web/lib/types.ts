@@ -62,7 +62,18 @@ export interface Dividends {
   next: { ex_date: string; cash: number | null; kind: string } | null;
 }
 
+export interface NewsItem {
+  date: string;
+  time: string;
+  subject: string;
+  clause: string;
+  body: string;
+  /** AI summary lines; null when not summarized or rejected by the checks */
+  summary: string[] | null;
+}
+
 export interface Stock {
+  news?: NewsItem[];
   code: string;
   name: string;
   industry: string;
