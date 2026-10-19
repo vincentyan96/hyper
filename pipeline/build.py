@@ -434,8 +434,10 @@ def market_valuation(agg: list[dict] | None, th: dict) -> dict[str, Any] | None:
     shares = shares_by_code(load_companies(), load_tpex_companies())
     result = universe_valuation([{**a, "shares": shares.get(a["code"])} for a in agg], th["valuation"])
     if result is None:
-        log.warning("universe valuation not built")
-        return None
+        # keep the last good result rather than publish an unrepresentative one
+        log.warning("universe valuation not built; keeping the previous result")
+        path = OUT_DIR / "market.json"
+        return json.loads(path.read_text(encoding="utf-8")).get("valuation") if path.exists() else None
     missing = [a["code"] for a in agg if a["code"] not in shares]
     if missing:
         log.warning("universe valuation: no share count for %s", missing)

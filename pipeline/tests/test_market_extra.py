@@ -31,11 +31,13 @@ def test_universe_valuation_percentile_and_late_listing():
     # A: 15 trading days from 2021-01-04; L lists on 2021-01-18, past the 7-day grace, and ends with A
     a = {"code": "A", "shares": 1, "prices": daily([10] * 14 + [20]), "eps_ttm": daily([1] * 15), "pbr": daily([1] * 15)}
     late = {"code": "L", "shares": 1, "prices": daily([50] * 5, start="2021-01-18"), "eps_ttm": daily([1] * 5, start="2021-01-18"), "pbr": daily([1] * 5, start="2021-01-18")}
-    r = universe_valuation([a, late], {**TH, "years": 1})
-    assert r["pe"]["current"] == pytest.approx(20) and r["pe"]["percentile"] == 1.0 and r["pe"]["zone"] == "high"
+    flat = [{"code": f"F{i}", "shares": 1, "prices": daily([10] * 15), "eps_ttm": daily([1] * 15), "pbr": daily([1] * 15)} for i in range(4)]
+    r = universe_valuation([a, late, *flat], {**TH, "years": 1})
+    # P/E 50 / 5 = 10 every day, then (20 + 40) / 5 = 12 on the last day: the highest
+    assert r["pe"]["current"] == pytest.approx(12) and r["pe"]["percentile"] == 1.0 and r["pe"]["zone"] == "high"
     # L listed after the window start: it is not in the composition, but counts in value_share
-    assert r["count"] == 1 and r["universe_count"] == 2
-    assert r["value_share"] == pytest.approx(20 / 70)
+    assert r["count"] == 5 and r["universe_count"] == 6
+    assert r["value_share"] == pytest.approx(60 / 110)
 
 
 def test_full_market_day():
@@ -137,3 +139,18 @@ def test_week_change_streak_and_sentences():
     out = fact_sentences(taiex_week=w, vix_week=w, spx_week=None, foreign_streak=streak(net), calendar=cal, streak_min=3, copy=copy)
     assert out == ["10/12–10/16，加權指數上漲 21.0%。", "10/12–10/16，美國 VIX 從 100.00 上升到 121.00（21.0%）。",
                    "外資及陸資連續 3 個交易日賣超上市股票（截至 10/16），合計 6.0 億元。", "週三（10/28）Fed。"]
+
+
+def test_universe_valuation_ignores_a_day_only_one_market_has_published():
+    # 10 stocks to Friday; one of them (the TPEx one) also has Monday's price
+    base = [{"code": f"S{i}", "shares": 1, "prices": daily([10] * 5), "eps_ttm": daily([1] * 5), "pbr": daily([1] * 5)} for i in range(10)]
+    ahead = dict(base[0], prices=daily([10] * 5 + [50]), eps_ttm=daily([1] * 6), pbr=daily([1] * 6))
+    r = universe_valuation([ahead] + base[1:], TH)
+    assert r["as_of"] == "2021-01-08" and r["count"] == 10
+    assert r["pe"]["current"] == pytest.approx(10)
+
+
+def test_universe_valuation_not_published_with_too_few_members():
+    long = [{"code": f"L{i}", "shares": 1, "prices": daily([10] * 30), "eps_ttm": daily([1] * 30), "pbr": daily([1] * 30)} for i in range(2)]
+    short = [{"code": f"N{i}", "shares": 1, "prices": daily([10] * 5, start="2021-02-08"), "eps_ttm": daily([1] * 5, start="2021-02-08"), "pbr": daily([1] * 5, start="2021-02-08")} for i in range(8)]
+    assert universe_valuation(long + short, {**TH, "years": 1}) is None

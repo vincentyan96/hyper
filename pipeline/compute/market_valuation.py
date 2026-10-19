@@ -22,6 +22,8 @@ import pandas as pd
 
 from compute.valuation import percentile_rank, position_label
 
+MIN_MEMBER_SHARE = 0.8
+
 
 def _ratio(numerator: pd.DataFrame, denominator: pd.DataFrame, mask: pd.DataFrame) -> pd.Series:
     num = numerator.where(mask).sum(axis=1, min_count=1)
@@ -59,7 +61,11 @@ def universe_valuation(stocks: list[dict[str, Any]], th: dict[str, Any]) -> dict
     usable = [s for s in stocks if s.get("shares") and len(s["prices"].dropna())]
     if not usable:
         return None
-    as_of = max(s["prices"].dropna().index[-1] for s in usable)
+    # the latest day on which nearly all stocks have a price: one market can publish a day
+    # earlier than the other (TPEx before TWSE), and that partial day must not be the base
+    last_dates = pd.Series([s["prices"].dropna().index[-1] for s in usable])
+    as_of = max(d for d in last_dates.unique() if (last_dates >= d).mean() >= 0.9)
+    usable = [{**s, "prices": s["prices"][s["prices"].index <= as_of]} for s in usable]
     # shorter data than the window: use all of it (as the stock pages do) and report the years
     start = max(as_of - pd.DateOffset(years=th["years"]), min(s["prices"].dropna().index[0] for s in usable))
     grace = pd.Timedelta(days=7)
@@ -67,7 +73,8 @@ def universe_valuation(stocks: list[dict[str, Any]], th: dict[str, Any]) -> dict
         s for s in usable
         if s["prices"].dropna().index[0] <= start + grace and s["prices"].dropna().index[-1] == as_of
     ]
-    if not members:
+    # too few stocks with a full history: the aggregate would not represent the market
+    if len(members) < MIN_MEMBER_SHARE * len(usable):
         return None
     codes = [s["code"] for s in members]
     shares = pd.Series({s["code"]: s["shares"] for s in members})
