@@ -47,3 +47,23 @@ h3 {
 .splash-seen #splash {
   display: none;
 }
+
+/* Splash tagline typed letter by letter; each letter's delay is set inline (Splash.tsx).
+   Pure CSS so it starts with the server HTML, before hydration. */
+.splash-letter {
+  opacity: 0;
+  animation: splash-type 1ms linear forwards;
+}
+
+@keyframes splash-type {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-letter {
+    opacity: 1;
+    animation: none;
+  }
+}

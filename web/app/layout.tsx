@@ -41,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-dvh antialiased">
         <ServiceWorker />
-        <Splash alt={t(copy, "splash_alt")} />
+        <Splash alt={t(copy, "splash_alt")} brand={t(copy, "splash_brand")} tagline={t(copy, "splash_tagline")} />
         <SiteHeader siteName={t(copy, "site_name")} homeLabel={t(copy, "home_button")} aboutLabel={t(copy, "nav_about")} />
         <main className="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12">{children}</main>
       </body>
