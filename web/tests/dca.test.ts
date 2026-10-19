@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { backtest, buyFee, firstTradingDayOnOrAfter, nhiPremium, scheduleDays, xirr, type DcaSeries } from "@/lib/dca/backtest";
+import { backtest, buyFee, firstTradingDayOnOrAfter, nhiPremium, projection, scheduleDays, startSpread, xirr, type DcaSeries } from "@/lib/dca/backtest";
 
 function series(dates: string[], close: number[] | number, dividends: [string, number][] = []): DcaSeries {
   return { code: "T", name: "T", as_of: dates[dates.length - 1], dates, close: Array.isArray(close) ? close : dates.map(() => close), dividends };
@@ -100,5 +100,62 @@ describe("backtest", () => {
     const r = backtest(series(dates, close), { monthlyAmount: 5000, years: 5, day: 6, reinvest: true })!;
     expect(r.xirr).toBeGreaterThan(0.05);
     expect(r.value).toBeGreaterThan(r.invested);
+  });
+});
+
+describe("fee settings", () => {
+  it("applies the discount and the minimum per order", () => {
+    // 5,000 x 0.1425% = 7.125 -> 7; at 6 折 4.275 -> 4, but the minimum is 5
+    expect(buyFee(5000)).toBe(7);
+    expect(buyFee(5000, { discount: 0.6, minFee: 1 })).toBe(4);
+    expect(buyFee(5000, { discount: 0.6, minFee: 5 })).toBe(5);
+  });
+});
+
+describe("timeline, worst point and yearly rows", () => {
+  // buys on the 6th from 2025-01; price 100, drops to 50 in March, back to 100 from May
+  const dates = bdays("2025-01-01", "2025-06-30");
+  const close = dates.map((d) => (d >= "2025-03-01" && d < "2025-05-01" ? 50 : 100));
+  const free = { discount: 0, minFee: 0 }; // no fees, so the numbers are exact
+  const r = backtest(series(dates, close), { monthlyAmount: 1000, years: 1, day: 6, reinvest: true, fee: { ...free } })!;
+
+  it("records value after each purchase and on the last day", () => {
+    expect(r.timeline.map((p) => p.invested)).toEqual([1000, 2000, 3000, 4000, 5000, 6000, 6000]);
+    // Jan 10 + Feb 10 shares; March buys 20 at 50: value 40 x 50 = 2,000 vs 3,000 invested
+    expect(r.timeline[2].value).toBeCloseTo(2000, 6);
+  });
+
+  it("finds the worst point and counts purchases below cost", () => {
+    // March: 2,000 vs 3,000 -> -33.3%; April: 60 x 50 = 3,000 vs 4,000 -> -25%
+    expect(r.worst!.loss).toBeCloseTo(-1 / 3, 9);
+    expect(r.worst!.date.slice(0, 7)).toBe("2025-03");
+    expect(r.monthsBelowCost).toBe(2);
+  });
+
+  it("sums the year", () => {
+    expect(r.yearly).toEqual([{ year: 2025, invested: 6000, dividends: 0, value: r.value }]);
+  });
+});
+
+describe("startSpread", () => {
+  it("runs the plan from every start month for the horizon", () => {
+    // price rises 1% per month-ish: every 1-year run gains
+    const dates = bdays("2023-01-01", "2026-06-30");
+    const close = dates.map((_, i) => 100 * Math.pow(1.0005, i));
+    const s = startSpread(series(dates, close), { monthlyAmount: 1000, years: 1, day: 6, reinvest: true }, 1)!;
+    expect(s.count).toBe(30); // starts 2023-01 .. 2025-06
+    expect(s.positive).toBe(30);
+    expect(s.worst.returnRate).toBeLessThanOrEqual(s.median);
+    expect(s.median).toBeLessThanOrEqual(s.best.returnRate);
+    expect(startSpread(series(dates, close), { monthlyAmount: 1000, years: 1, day: 6, reinvest: true }, 5)).toBeNull();
+  });
+});
+
+describe("projection", () => {
+  it("is the invested amount at 0% and compounds monthly otherwise", () => {
+    expect(projection(1000, 2, 0).map((p) => p.value)).toEqual([0, 12000, 24000]);
+    const r = Math.pow(1.05, 1 / 12) - 1;
+    const expected = (1000 * (Math.pow(1 + r, 12) - 1)) / r; // annuity, paid at month end
+    expect(projection(1000, 1, 0.05)[1].value).toBeCloseTo(expected, 6);
   });
 });
