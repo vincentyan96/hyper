@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f7f6f3",
+  themeColor: "#f3f5f9",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -42,8 +42,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-dvh antialiased">
         <ServiceWorker />
         <Splash alt={t(copy, "splash_alt")} brand={t(copy, "splash_brand")} tagline={t(copy, "splash_tagline")} />
-        <SiteHeader siteName={t(copy, "site_name")} homeLabel={t(copy, "home_button")} aboutLabel={t(copy, "nav_about")} />
-        <main className="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12">{children}</main>
+        <SiteHeader
+          siteName={t(copy, "site_name")}
+          labels={{
+            home: t(copy, "nav_short_home"),
+            market: t(copy, "nav_short_market"),
+            stocks: t(copy, "nav_short_stocks"),
+            etfs: t(copy, "nav_short_etfs"),
+            portfolio: t(copy, "nav_short_portfolio"),
+            about: t(copy, "nav_about"),
+          }}
+        />
+        {/* bottom padding clears the phone tab bar */}
+        <main className="mx-auto max-w-3xl px-4 pb-32 pt-6 sm:px-6 sm:pb-24 sm:pt-10">{children}</main>
       </body>
     </html>
   );
