@@ -3,14 +3,27 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 // A term with a "?" that opens a one-sentence everyday analogy. Closes on outside tap or Escape.
-export default function Term({ label, tip, icon = "?" }: { label: string; tip: string; icon?: "?" | "!" }) {
+export default function Term({
+  label,
+  tip,
+  icon = "?",
+}: {
+  label: string;
+  tip: string;
+  icon?: "?" | "!";
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !ref.current?.contains(e.target as Node)
+      )
+        setOpen(false);
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);

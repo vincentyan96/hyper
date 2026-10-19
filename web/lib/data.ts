@@ -1,3 +1,4 @@
+import type { DcaSeries } from "@/lib/dca/backtest";
 // Build-time data access: reads the JSON produced by pipeline/build.py.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -37,6 +38,14 @@ export interface HomeNews {
 
 export function getHomeNews(): HomeNews {
   return readJson<HomeNews>("home_news.json");
+}
+
+export function getDcaSeries(code: string): DcaSeries | undefined {
+  try {
+    return readJson<DcaSeries>(`dca/${code}.json`);
+  } catch {
+    return undefined;
+  }
 }
 
 export function getCopy(): Copy {

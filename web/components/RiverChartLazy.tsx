@@ -9,7 +9,9 @@ const RiverChartLazy = dynamic(() => import("@/components/RiverChart"), {
   loading: () => <div className="h-64 w-full bg-rule/40 sm:h-80" />,
 });
 
-export default function LazyRiverChart(props: React.ComponentProps<typeof RiverChartLazy>) {
+export default function LazyRiverChart(
+  props: React.ComponentProps<typeof RiverChartLazy>,
+) {
   return (
     <div className="min-h-[calc(16rem+2.25rem)] sm:min-h-[calc(20rem+2.25rem)]">
       <RiverChartLazy {...props} />

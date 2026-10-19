@@ -39,6 +39,7 @@ export interface SeriesPoint {
 
 export interface Valuation {
   explain?: MetricExplain[];
+  pb_position?: { current: number; percentile: number; zone: Zone; label: string };
   available: boolean;
   metric: "pe" | "pb" | null;
   metric_name: string;
@@ -67,6 +68,7 @@ export interface ShareEvent {
 }
 
 export interface DividendYear {
+  in_progress?: boolean;
   year: number;
   cash: number;
   stock: number;
@@ -92,6 +94,13 @@ export interface NewsItem {
 
 export interface Stock {
   news?: NewsItem[];
+  price?: { close: number; change: number; change_pct: number; date: string };
+  peer_table?: { code: string; name: string; lights: Light[]; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
+  financial_basics?: {
+    roe: { value: number; period: string } | null;
+    pb: { current: number; percentile: number; zone: Zone; label: string } | null;
+    dividend_yield: number | null;
+  };
   code: string;
   name: string;
   industry: string;

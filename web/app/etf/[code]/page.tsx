@@ -7,7 +7,7 @@ import IndexChart from "@/components/IndexChartLazy";
 import More from "@/components/More";
 import RangeBar from "@/components/RangeBar";
 import Term from "@/components/Term";
-import { getCopy, getEtf, getEtfs, t, uiStrings } from "@/lib/data";
+import { getCopy, getDcaSeries, getEtf, getEtfs, t, uiStrings } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import type { Copy, EtfDoc } from "@/lib/types";
 
@@ -132,7 +132,7 @@ export default async function EtfPage({ params }: Params) {
 
       <section aria-labelledby="dca" className="space-y-4">
         <SectionTitle id="dca" title={t(copy, "etf_q_dca")} />
-        <DcaCalculator code={etf.code} name={etf.name} text={uiStrings(copy)} />
+        <DcaCalculator code={etf.code} name={etf.name} text={uiStrings(copy)} initialSeries={getDcaSeries(etf.code)} />
       </section>
 
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">

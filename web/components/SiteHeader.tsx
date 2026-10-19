@@ -4,7 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import HyMark from "@/components/HyMark";
-import { EtfIcon, HomeIcon, InfoIcon, MarketIcon, PortfolioIcon, StockIcon } from "@/components/Icons";
+import {
+  EtfIcon,
+  HomeIcon,
+  InfoIcon,
+  MarketIcon,
+  PortfolioIcon,
+  StockIcon,
+} from "@/components/Icons";
 
 export interface NavLabels {
   home: string;
@@ -17,24 +24,66 @@ export interface NavLabels {
 
 // Each section has its own hue (globals.css) so people can tell where they are.
 const SECTIONS = [
-  { key: "home", href: "/", match: (p: string) => p === "/", Icon: HomeIcon, color: "text-brand" },
-  { key: "market", href: "/market/", match: (p: string) => p.startsWith("/market"), Icon: MarketIcon, color: "text-market" },
-  { key: "stocks", href: "/stocks/", match: (p: string) => p.startsWith("/stock"), Icon: StockIcon, color: "text-stock" },
-  { key: "etfs", href: "/etfs/", match: (p: string) => p.startsWith("/etf"), Icon: EtfIcon, color: "text-etf" },
-  { key: "portfolio", href: "/portfolio/", match: (p: string) => p.startsWith("/portfolio"), Icon: PortfolioIcon, color: "text-portfolio" },
+  {
+    key: "home",
+    href: "/",
+    match: (p: string) => p === "/",
+    Icon: HomeIcon,
+    color: "text-brand",
+  },
+  {
+    key: "market",
+    href: "/market/",
+    match: (p: string) => p.startsWith("/market"),
+    Icon: MarketIcon,
+    color: "text-market",
+  },
+  {
+    key: "stocks",
+    href: "/stocks/",
+    match: (p: string) => p.startsWith("/stock"),
+    Icon: StockIcon,
+    color: "text-stock",
+  },
+  {
+    key: "etfs",
+    href: "/etfs/",
+    match: (p: string) => p.startsWith("/etf"),
+    Icon: EtfIcon,
+    color: "text-etf",
+  },
+  {
+    key: "portfolio",
+    href: "/portfolio/",
+    match: (p: string) => p.startsWith("/portfolio"),
+    Icon: PortfolioIcon,
+    color: "text-portfolio",
+  },
 ] as const;
 
 // Top bar: brand | section links (sm and up) | calculation notes.
 // On phones the section links move to a bottom tab bar within thumb reach.
-export default function SiteHeader({ siteName, labels }: { siteName: string; labels: NavLabels }) {
+export default function SiteHeader({
+  siteName,
+  labels,
+}: {
+  siteName: string;
+  labels: NavLabels;
+}) {
   const path = usePathname();
   return (
     <>
       <header className="sticky top-0 z-40 bg-navy/95 text-white backdrop-blur supports-[backdrop-filter]:bg-navy/85">
         <nav className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2 text-white" aria-label={siteName}>
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-white"
+            aria-label={siteName}
+          >
             <HyMark className="h-7 w-auto" />
-            <span className="font-display text-[17px] font-semibold tracking-[0.08em]">{siteName}</span>
+            <span className="font-display text-[17px] font-semibold tracking-[0.08em]">
+              {siteName}
+            </span>
           </Link>
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
             {SECTIONS.slice(1).map((s) => {

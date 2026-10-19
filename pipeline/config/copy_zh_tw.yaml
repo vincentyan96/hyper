@@ -231,6 +231,42 @@ ui:
     futures_oi: 法人在臺股期貨上還沒平倉的部位，多單減空單的口數；只描述部位大小，不代表未來漲跌。
     taiex: 所有上市股票依市值加權算出來的指數，台積電這種大公司影響最大。
     us_vix: 用標普 500 選擇權價格推算的「美國股市預期波動程度」，數字越高，代表市場預期接下來美股漲跌幅度越大。
+  filter_label: 篩選
+  filter_all: 全部
+  filter_all_green: 全綠
+  filter_no_red: 無紅燈
+  filter_val_low: 估值歷史偏低
+  filter_industry: 產業
+  filter_industry_all: 全部產業
+  sort_label: 排序
+  sort_code: 代號
+  sort_greens: 綠燈數（多到少）
+  sort_valuation: 估值位置（低到高）
+  sort_yield: 殖利率（高到低）
+  count: 共 {count} 檔
+  empty_filter: 沒有符合篩選條件的股票。
+  unsupported: 不適用
+  short_green: 綠
+  short_yellow: 黃
+  short_red: 紅
+  close_latest: 最近交易日 {date} 收盤
+  add_to_portfolio: 加入持股
+  conclusion_title: 結論
+  conclusion_health: 體質
+  conclusion_valuation: 估值
+  conclusion_yield: 殖利率
+  peer_table_title: 同業比較
+  peer_table_note: 同一官方產業別、本站收錄的公司，依市值排序取前幾名；估值為各自和自己過去 5 年比較的位置。
+  news_empty_since: 本站自 2026-10-17 開始收錄重大訊息，收錄以來這檔股票沒有重大訊息。
+  news_note_short: 說明
+  pb_line: 股價淨值比 {pb} 倍，高於近 {years} 年 {pct} 的交易日（{label}）。
+  fin_title: 金融股基本數字
+  fin_roe: ROE（近四季）
+  fin_pb: 股價淨值比
+  fin_yield: 殖利率
+  fin_note: 金融股的專用健檢（逾放比、資本適足率、保險業 RBC）需要另外的資料源，目前先提供 ROE、股價淨值比與殖利率。ROE = 近四季歸屬母公司淨利 ÷ 最新一季權益總額。
+  rules_more: 看算法
+  dividends_in_progress: 進行中
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
   metric_green: 這一項在綠燈範圍
@@ -273,7 +309,7 @@ ui:
     current_ratio: 流動比率
     positive_quarters: EPS 為正的季數
   feedback: 意見回饋
-  peer_line: 同業 {count} 檔中位數 {median}，高於其中 {share} 的公司。
+  peer_line: 同業 {count} 檔中，優於 {share} 的公司（中位數 {median}）。
   peer_line_tied: 同業 {count} 檔中位數 {median}，有 {share} 的公司與它相同。
   peer_insufficient: 同產業樣本不足，不做比較。
   peer_median: 同業中位數
@@ -425,7 +461,7 @@ ui:
   dividends_stock: 股票股利
   dividends_times: 次數
   dividends_none: 近年沒有配息紀錄。
-  dividends_yield: 殖利率 {yield}，高於近 {years} 年 {percentile} 的交易日（{label}）。
+  dividends_yield: 殖利率 {yield}，高於近 {years} 年 {percentile} 的交易日；換算成股價位置為{label}（殖利率越高，股價相對配息越低）。
   dividends_next: 下次除息 {date}{cash}
   dividends_next_cash: ，現金 {cash} 元
   dividends_next_none: 下次除息日尚未公告。
@@ -447,6 +483,7 @@ ui:
   dca_error: 回測資料載入失敗。
   dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
   dca_note: 歷史回測，不代表未來報酬。每月指定日買進（遇休市順延），以零股計算；手續費自動以 0.1425% 計算（定期定額常見最低 1 元，無條件捨去）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
+  dca_rules: 計算規則（手續費、二代健保等）
   dca_tab_backtest: 歷史回測
   dca_tab_projection: 未來推估
   dca_compare: 比較標的
@@ -596,7 +633,7 @@ glossary:
     example: 目前高於近 {years} 年 {value} 的交易日。
   dividend_yield:
     what: 近一年的現金股利 ÷ 目前股價。
-    example: 以目前股價買進 10 萬元，按近一年的配息約可領 {per100k} 元（未扣稅費）。
+    example: 以目前股價投入 10 萬元，按近一年的配息約可領 {per100k} 元（未扣稅費）。
 
 explain:
   rule_green: 綠燈條件：{rule}

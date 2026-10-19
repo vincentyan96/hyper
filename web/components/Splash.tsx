@@ -33,7 +33,15 @@ function markSeen() {
   }
 }
 
-export default function Splash({ alt, brand, tagline }: { alt: string; brand: string; tagline: string }) {
+export default function Splash({
+  alt,
+  brand,
+  tagline,
+}: {
+  alt: string;
+  brand: string;
+  tagline: string;
+}) {
   const [phase, setPhase] = useState<Phase>("showing");
   const letters = [...tagline];
 
@@ -42,9 +50,14 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
       setPhase("done");
       return;
     }
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     markSeen();
-    const timer = window.setTimeout(() => setPhase(fadeIfShowing), reduce ? REDUCED_MOTION_MS : TOTAL_MS);
+    const timer = window.setTimeout(
+      () => setPhase(fadeIfShowing),
+      reduce ? REDUCED_MOTION_MS : TOTAL_MS,
+    );
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -73,7 +86,10 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
       >
         <HyMark className="absolute left-1/2 top-[29.7%] aspect-[2472/2107] h-[27.4%] w-auto -translate-x-1/2" />
         {/* top = cap top in the original minus the gap above the caps (about 0.13em with line-height 1) */}
-        <p className="absolute inset-x-0 text-center leading-none" style={{ top: "calc(57.8% - 0.13em)", fontSize: "6.8cqw" }}>
+        <p
+          className="absolute inset-x-0 text-center leading-none"
+          style={{ top: "calc(57.8% - 0.13em)", fontSize: "6.8cqw" }}
+        >
           {brand}
         </p>
         <p
@@ -87,7 +103,11 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
           }}
         >
           {letters.map((ch, i) => (
-            <span key={i} className="splash-letter whitespace-pre" style={{ animationDelay: `${TYPE_DELAY_MS + i * LETTER_MS}ms` }}>
+            <span
+              key={i}
+              className="splash-letter whitespace-pre"
+              style={{ animationDelay: `${TYPE_DELAY_MS + i * LETTER_MS}ms` }}
+            >
               {ch}
             </span>
           ))}

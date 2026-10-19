@@ -12,21 +12,31 @@ import {
   type DcaResult,
   type DcaSeries,
 } from "@/lib/dca/backtest";
+import Footnote from "@/components/Footnote";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
 
 // Recharts loads after the numbers; fixed-height placeholder avoids layout shift.
-const DcaChart = dynamic(() => import("@/components/DcaChart"), { ssr: false, loading: () => <div className="h-60 w-full bg-rule/40 sm:h-72" /> });
+const DcaChart = dynamic(() => import("@/components/DcaChart"), {
+  ssr: false,
+  loading: () => <div className="h-60 w-full bg-rule/40 sm:h-72" />,
+});
 
 const YEAR_OPTIONS = [1, 3, 5];
 const DAY_OPTIONS = [1, 6, 16, 26];
 const SPREAD_HORIZONS = [1, 3];
 const PROJECTION_YEARS = [10, 20, 30];
 const DEFAULT_RATES = [0.03, 0.05, 0.07];
-const COLORS = { invested: THEME.neutral, stock: THEME.brand, rates: [THEME.neutral, THEME.stock, THEME.brand] };
+const COLORS = {
+  invested: THEME.neutral,
+  stock: THEME.brand,
+  rates: [THEME.neutral, THEME.stock, THEME.brand],
+};
 
 function fill(template: string, values: Record<string, string | number>) {
-  return template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
+  return template.replace(/\{(\w+)\}/g, (_, k: string) =>
+    String(values[k] ?? ""),
+  );
 }
 
 async function loadJson<T>(path: string): Promise<T> {
@@ -36,42 +46,63 @@ async function loadJson<T>(path: string): Promise<T> {
 }
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${formatPercent(v)}`;
-const inputCls = "w-full border-b border-ink bg-transparent py-1 text-lg tabular-nums text-ink outline-none";
+const inputCls =
+  "w-full border-b border-ink bg-transparent py-1 text-lg tabular-nums text-ink outline-none";
 
 interface Props {
   code: string;
   name: string;
   text: Record<string, string>;
+  /** series embedded at build time so the default result shows without waiting for a download */
+  initialSeries?: DcaSeries;
 }
 
-export default function DcaCalculator({ code, name, text }: Props) {
+export default function DcaCalculator({
+  code,
+  name,
+  text,
+  initialSeries,
+}: Props) {
   const [tab, setTab] = useState<"backtest" | "projection">("backtest");
-  const [stock, setStock] = useState<DcaSeries | null>(null);
+  const [stock, setStock] = useState<DcaSeries | null>(initialSeries ?? null);
   const [failed, setFailed] = useState(false);
-  const [params, setParams] = useState<DcaParams>({ monthlyAmount: 5000, years: 5, day: 6, reinvest: true, fee: DEFAULT_FEE });
+  const [params, setParams] = useState<DcaParams>({
+    monthlyAmount: 10000,
+    years: 5,
+    day: 6,
+    reinvest: true,
+    fee: DEFAULT_FEE,
+  });
   const [projYears, setProjYears] = useState(20);
-  const [rateTexts, setRateTexts] = useState(DEFAULT_RATES.map((r) => String(r * 100)));
+  const [rateTexts, setRateTexts] = useState(
+    DEFAULT_RATES.map((r) => String(r * 100)),
+  );
 
   useEffect(() => {
     let cancelled = false;
-    loadJson<DcaSeries>(`/data/dca/${code}.json`).then((s) => !cancelled && setStock(s)).catch(() => !cancelled && setFailed(true));
+    if (!initialSeries)
+      loadJson<DcaSeries>(`/data/dca/${code}.json`)
+        .then((s) => !cancelled && setStock(s))
+        .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [code]);
-
+  }, [code, initialSeries]);
 
   const results = useMemo(() => {
     if (!stock || !(params.monthlyAmount > 0)) return null;
     const reinvest = backtest(stock, { ...params, reinvest: true });
     const cash = backtest(stock, { ...params, reinvest: false });
-    const spreads = SPREAD_HORIZONS.map((h) => startSpread(stock, { ...params, reinvest: true }, h));
+    const spreads = SPREAD_HORIZONS.map((h) =>
+      startSpread(stock, { ...params, reinvest: true }, h),
+    );
     return { reinvest, cash, spreads };
   }, [stock, params]);
 
   if (failed) return <p className="text-ink-soft">{text.dca_error}</p>;
 
-  const set = <K extends keyof DcaParams>(key: K, value: DcaParams[K]) => setParams((p) => ({ ...p, [key]: value }));
+  const set = <K extends keyof DcaParams>(key: K, value: DcaParams[K]) =>
+    setParams((p) => ({ ...p, [key]: value }));
 
   return (
     <div className="space-y-6">
@@ -104,11 +135,18 @@ export default function DcaCalculator({ code, name, text }: Props) {
       </label>
 
       {tab === "backtest" ? (
-        <BacktestView
-          {...{ text, name, params, set, results, code }}
-        />
+        <BacktestView {...{ text, name, params, set, results, code }} />
       ) : (
-        <ProjectionView {...{ text, monthly: params.monthlyAmount, projYears, setProjYears, rateTexts, setRateTexts }} />
+        <ProjectionView
+          {...{
+            text,
+            monthly: params.monthlyAmount,
+            projYears,
+            setProjYears,
+            rateTexts,
+            setRateTexts,
+          }}
+        />
       )}
     </div>
   );
@@ -123,7 +161,7 @@ interface BacktestProps {
   results: {
     reinvest: DcaResult | null;
     cash: DcaResult | null;
-    spreads: (ReturnType<typeof startSpread>)[];
+    spreads: ReturnType<typeof startSpread>[];
   } | null;
 }
 
@@ -134,26 +172,49 @@ function BacktestView(p: BacktestProps) {
     { label: fill(text.dca_reinvest_col, { name: p.name }), r },
     { label: fill(text.dca_cash_col, { name: p.name }), r: results?.cash },
   ];
-  const rows: { label: string; value: (x: DcaResult) => string; strong?: boolean }[] = [
+  const rows: {
+    label: string;
+    value: (x: DcaResult) => string;
+    strong?: boolean;
+  }[] = [
     { label: text.dca_invested, value: (x) => formatNumber(x.invested, 0) },
     { label: text.dca_value, value: (x) => formatNumber(x.value, 0) },
     { label: text.dca_dividends, value: (x) => formatNumber(x.dividends, 0) },
     { label: text.dca_fees, value: (x) => formatNumber(x.fees, 0) },
-    { label: text.dca_return, value: (x) => formatPercent(x.returnRate), strong: true },
-    { label: text.dca_xirr, value: (x) => (x.xirr === null ? "—" : formatPercent(x.xirr)), strong: true },
-    { label: text.dca_worst, value: (x) => (x.worst ? formatPercent(x.worst.loss) : "—") },
+    {
+      label: text.dca_return,
+      value: (x) => formatPercent(x.returnRate),
+      strong: true,
+    },
+    {
+      label: text.dca_xirr,
+      value: (x) => (x.xirr === null ? "—" : formatPercent(x.xirr)),
+      strong: true,
+    },
+    {
+      label: text.dca_worst,
+      value: (x) => (x.worst ? formatPercent(x.worst.loss) : "—"),
+    },
     { label: text.dca_below, value: (x) => formatNumber(x.monthsBelowCost, 0) },
   ];
 
   // chart: one row per purchase date
-  const chart = (r?.timeline ?? []).map((t) => ({ date: t.date, invested: t.invested, stock: Math.round(t.value) }));
+  const chart = (r?.timeline ?? []).map((t) => ({
+    date: t.date,
+    invested: t.invested,
+    stock: Math.round(t.value),
+  }));
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
         <label className="space-y-1">
           <span className="block text-xs text-muted">{text.dca_day}</span>
-          <select value={p.params.day} onChange={(e) => p.set("day", Number(e.target.value))} className="w-full border-b border-ink bg-transparent py-1.5 text-ink outline-none">
+          <select
+            value={p.params.day}
+            onChange={(e) => p.set("day", Number(e.target.value))}
+            className="w-full border-b border-ink bg-transparent py-1.5 text-ink outline-none"
+          >
             {DAY_OPTIONS.map((d) => (
               <option key={d} value={d}>
                 {fill(text.dca_day_option, { day: d })}
@@ -186,7 +247,12 @@ function BacktestView(p: BacktestProps) {
             xKey="date"
             xFormat={(v) => String(v).slice(0, 7)}
             lines={[
-              { key: "invested", label: text.dca_chart_invested, color: COLORS.invested, dashed: true },
+              {
+                key: "invested",
+                label: text.dca_chart_invested,
+                color: COLORS.invested,
+                dashed: true,
+              },
               { key: "stock", label: p.name, color: COLORS.stock },
             ]}
           />
@@ -196,7 +262,12 @@ function BacktestView(p: BacktestProps) {
       {r && (
         <p className="text-[15px] leading-relaxed text-ink-soft">
           {r.worst
-            ? fill(text.dca_worst_line, { loss: formatPercent(r.worst.loss), date: r.worst.date, months: r.monthsBelowCost, count: r.purchases })
+            ? fill(text.dca_worst_line, {
+                loss: formatPercent(r.worst.loss),
+                date: r.worst.date,
+                months: r.monthsBelowCost,
+                count: r.purchases,
+              })
             : text.dca_never_below}
         </p>
       )}
@@ -207,7 +278,11 @@ function BacktestView(p: BacktestProps) {
             <tr className="border-b border-rule text-xs text-muted">
               <th scope="col" className="py-2 text-left font-normal" />
               {columns.map((c) => (
-                <th key={c.label} scope="col" className="py-2 pl-2 text-right font-normal">
+                <th
+                  key={c.label}
+                  scope="col"
+                  className="py-2 pl-2 text-right font-normal"
+                >
                   {c.label}
                 </th>
               ))}
@@ -215,12 +290,21 @@ function BacktestView(p: BacktestProps) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-b border-rule last:border-b-0">
-                <th scope="row" className="py-2 text-left font-normal text-muted">
+              <tr
+                key={row.label}
+                className="border-b border-rule last:border-b-0"
+              >
+                <th
+                  scope="row"
+                  className="py-2 text-left font-normal text-muted"
+                >
                   {row.label}
                 </th>
                 {columns.map((c) => (
-                  <td key={c.label} className={`py-2 pl-2 text-right tabular-nums ${row.strong ? "font-semibold text-ink" : "text-ink-soft"}`}>
+                  <td
+                    key={c.label}
+                    className={`py-2 pl-2 text-right tabular-nums ${row.strong ? "font-semibold text-ink" : "text-ink-soft"}`}
+                  >
                     {c.r ? row.value(c.r) : text.dca_loading}
                   </td>
                 ))}
@@ -231,10 +315,15 @@ function BacktestView(p: BacktestProps) {
       </div>
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-ink">{text.dca_spread_title}</h3>
+        <h3 className="text-sm font-semibold text-ink">
+          {text.dca_spread_title}
+        </h3>
         {(results?.spreads ?? []).map((s, i) =>
           s ? (
-            <p key={s.horizon} className="text-sm leading-relaxed text-ink-soft">
+            <p
+              key={s.horizon}
+              className="text-sm leading-relaxed text-ink-soft"
+            >
               {fill(text.dca_spread_line, {
                 horizon: s.horizon,
                 count: s.count,
@@ -256,12 +345,23 @@ function BacktestView(p: BacktestProps) {
 
       {r && r.yearly.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink">{text.dca_yearly_title}</h3>
+          <h3 className="text-sm font-semibold text-ink">
+            {text.dca_yearly_title}
+          </h3>
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-rule text-xs text-muted">
-                {[text.dca_year, text.dca_year_invested, text.dca_year_dividends, text.dca_year_value].map((h, i) => (
-                  <th key={h} scope="col" className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}>
+                {[
+                  text.dca_year,
+                  text.dca_year_invested,
+                  text.dca_year_dividends,
+                  text.dca_year_value,
+                ].map((h, i) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}
+                  >
                     {h}
                   </th>
                 ))}
@@ -269,11 +369,20 @@ function BacktestView(p: BacktestProps) {
             </thead>
             <tbody>
               {r.yearly.map((y) => (
-                <tr key={y.year} className="border-b border-rule last:border-b-0 tabular-nums">
+                <tr
+                  key={y.year}
+                  className="border-b border-rule last:border-b-0 tabular-nums"
+                >
                   <td className="py-1.5 text-ink">{y.year}</td>
-                  <td className="py-1.5 text-right text-ink-soft">{formatNumber(y.invested, 0)}</td>
-                  <td className="py-1.5 text-right text-ink-soft">{formatNumber(y.dividends, 0)}</td>
-                  <td className="py-1.5 text-right text-ink">{formatNumber(y.value, 0)}</td>
+                  <td className="py-1.5 text-right text-ink-soft">
+                    {formatNumber(y.invested, 0)}
+                  </td>
+                  <td className="py-1.5 text-right text-ink-soft">
+                    {formatNumber(y.dividends, 0)}
+                  </td>
+                  <td className="py-1.5 text-right text-ink">
+                    {formatNumber(y.value, 0)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -281,13 +390,26 @@ function BacktestView(p: BacktestProps) {
         </section>
       )}
 
-      {r?.shortHistory && <p className="text-xs text-muted">{fill(text.dca_short, { years: r.years })}</p>}
-      <p className="text-xs leading-relaxed text-muted">{text.dca_note}</p>
+      {r?.shortHistory && (
+        <p className="text-xs text-muted">
+          {fill(text.dca_short, { years: r.years })}
+        </p>
+      )}
+      <Footnote label={text.dca_rules}>
+        <p>{text.dca_note}</p>
+      </Footnote>
     </div>
   );
 }
 
-function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, setRateTexts }: {
+function ProjectionView({
+  text,
+  monthly,
+  projYears,
+  setProjYears,
+  rateTexts,
+  setRateTexts,
+}: {
   text: Record<string, string>;
   monthly: number;
   projYears: number;
@@ -295,8 +417,12 @@ function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, set
   rateTexts: string[];
   setRateTexts: (v: string[]) => void;
 }) {
-  const rates = rateTexts.map((t) => Number(t) / 100).map((r) => (Number.isFinite(r) && r > -1 ? r : null));
-  const series = rates.map((r) => (r === null || !(monthly > 0) ? null : projection(monthly, projYears, r)));
+  const rates = rateTexts
+    .map((t) => Number(t) / 100)
+    .map((r) => (Number.isFinite(r) && r > -1 ? r : null));
+  const series = rates.map((r) =>
+    r === null || !(monthly > 0) ? null : projection(monthly, projYears, r),
+  );
   const chart = Array.from({ length: projYears + 1 }, (_, year) => {
     const row: Record<string, number> = { year, invested: monthly * 12 * year };
     series.forEach((s, i) => s && (row[`r${i}`] = Math.round(s[year].value)));
@@ -306,7 +432,9 @@ function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, set
 
   return (
     <div className="space-y-6">
-      <p className="border-l-2 border-accent pl-3 text-sm font-medium text-ink">{text.dca_proj_disclaimer}</p>
+      <p className="border-l-2 border-accent pl-3 text-sm font-medium text-ink">
+        {text.dca_proj_disclaimer}
+      </p>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
         <fieldset className="space-y-1">
           <legend className="text-xs text-muted">{text.dca_years}</legend>
@@ -335,7 +463,11 @@ function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, set
                   step="any"
                   aria-label={`${text.dca_proj_rates} ${i + 1}（%）`}
                   value={t}
-                  onChange={(e) => setRateTexts(rateTexts.map((x, j) => (j === i ? e.target.value : x)))}
+                  onChange={(e) =>
+                    setRateTexts(
+                      rateTexts.map((x, j) => (j === i ? e.target.value : x)),
+                    )
+                  }
                   className="w-10 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
                 />
                 <span className="text-ink-soft">%</span>
@@ -352,8 +484,23 @@ function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, set
             xKey="year"
             xFormat={(v) => fill(text.dca_years_option, { years: v })}
             lines={[
-              { key: "invested", label: text.dca_chart_invested, color: COLORS.invested, dashed: true },
-              ...rates.flatMap((r, i) => (r === null ? [] : [{ key: `r${i}`, label: fill(text.dca_proj_series, { rate: pct(r) }), color: COLORS.rates[i] }])),
+              {
+                key: "invested",
+                label: text.dca_chart_invested,
+                color: COLORS.invested,
+                dashed: true,
+              },
+              ...rates.flatMap((r, i) =>
+                r === null
+                  ? []
+                  : [
+                      {
+                        key: `r${i}`,
+                        label: fill(text.dca_proj_series, { rate: pct(r) }),
+                        color: COLORS.rates[i],
+                      },
+                    ],
+              ),
             ]}
           />
         </figure>
@@ -363,7 +510,12 @@ function ProjectionView({ text, monthly, projYears, setProjYears, rateTexts, set
         {series.map((s, i) =>
           s && rates[i] !== null ? (
             <li key={i}>
-              {fill(text.dca_proj_line, { rate: pct(rates[i]!), years: projYears, value: formatNumber(s[projYears].value, 0), invested: formatNumber(s[projYears].invested, 0) })}
+              {fill(text.dca_proj_line, {
+                rate: pct(rates[i]!),
+                years: projYears,
+                value: formatNumber(s[projYears].value, 0),
+                invested: formatNumber(s[projYears].invested, 0),
+              })}
             </li>
           ) : null,
         )}

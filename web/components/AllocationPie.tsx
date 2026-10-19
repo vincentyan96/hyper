@@ -13,7 +13,15 @@ export interface Slice {
 
 // Donut: part-to-whole of the portfolio. Identity is never color alone: the
 // legend table next to it (PortfolioView) lists every slice with name and share.
-export default function AllocationPie({ slices, total, centerLabel }: { slices: Slice[]; total: number; centerLabel: string }) {
+export default function AllocationPie({
+  slices,
+  total,
+  centerLabel,
+}: {
+  slices: Slice[];
+  total: number;
+  centerLabel: string;
+}) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[15rem]">
       <ResponsiveContainer width="100%" height="100%">
@@ -35,14 +43,24 @@ export default function AllocationPie({ slices, total, centerLabel }: { slices: 
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{ border: "1px solid #e3e1dc", borderRadius: 2, fontSize: 12, boxShadow: "none" }}
-            formatter={(value: number, name: string) => [`${formatNumber(value, 0)}（${formatPercent(value / total)}）`, name]}
+            contentStyle={{
+              border: "1px solid #e3e1dc",
+              borderRadius: 2,
+              fontSize: 12,
+              boxShadow: "none",
+            }}
+            formatter={(value: number, name: string) => [
+              `${formatNumber(value, 0)}（${formatPercent(value / total)}）`,
+              name,
+            ]}
           />
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-xs text-muted">{centerLabel}</span>
-        <span className="text-lg font-semibold tabular-nums text-ink">{formatNumber(total, 0)}</span>
+        <span className="text-lg font-semibold tabular-nums text-ink">
+          {formatNumber(total, 0)}
+        </span>
       </div>
     </div>
   );
