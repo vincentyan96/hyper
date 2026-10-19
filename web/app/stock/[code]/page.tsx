@@ -32,7 +32,7 @@ export default async function StockPage({ params }: Params) {
   const copy = getCopy();
 
   return (
-    <article className="space-y-12">
+    <article className="space-y-5 sm:space-y-6">
       <header>
         <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/stocks/" className="hover:text-ink">
@@ -71,6 +71,18 @@ export default async function StockPage({ params }: Params) {
         )}
       </header>
 
+      {/* quick jumps: the page is long on phones; sticks under the top bar */}
+      <nav aria-label={t(copy, "jump_label")} className="sticky top-14 z-30 -mx-4 overflow-x-auto bg-paper/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
+        <ul className="flex gap-2 whitespace-nowrap">
+          {(["health", "valuation", "news", "dividends", "dca"] as const).map((id) => (
+            <li key={id}>
+              <a href={`#${id}`} className="block rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-soft hover:border-stock hover:text-stock">
+                {t(copy, `jump_${id}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <HealthSection stock={stock} copy={copy} />
       <ValuationSection stock={stock} copy={copy} />
       <NewsSection stock={stock} copy={copy} />
@@ -157,8 +169,8 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
 
 function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string | null }) {
   return (
-    <div className="flex items-baseline justify-between border-b border-ink pb-2">
-      <h2 id={id} className="text-sm font-semibold tracking-wider text-ink">
+    <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+      <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
       {aside && <span className="text-xs tabular-nums text-muted">{aside}</span>}

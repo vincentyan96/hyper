@@ -97,6 +97,12 @@ ui:
   data_date: 股價 {date}
   close_as_of: "{date} 收盤"
   news_title: 近期重大訊息
+  jump_label: 跳到區塊
+  jump_health: 健檢
+  jump_valuation: 估值
+  jump_news: 重訊
+  jump_dividends: 配息
+  jump_dca: 存股回測
   news_ai: AI 摘要
   news_subject: 公告主旨
   news_original: 公告原文
@@ -140,6 +146,11 @@ ui:
   nav_market: 大盤分析
   nav_stocks: 個股分析
   nav_about: 計算方式
+  nav_short_home: 首頁
+  nav_short_market: 大盤
+  nav_short_stocks: 個股
+  nav_short_etfs: ETF
+  nav_short_portfolio: 持股
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股回測
   tile_etfs_stat: 定期定額人數前 {count} 名
