@@ -1,0 +1,13 @@
+# AI summaries of material announcements (PLAN.md 4.6). Read by summarize/announcements.py.
+model: claude-haiku-5-5
+prompt_version: announcement_v1        # file in config/prompts/
+effort: low
+max_tokens: 4000
+# USD per million tokens, for the cost log and the daily budget
+price_per_mtok: {input: 0.10, output: 0.50}
+daily_budget_usd: 1.0                  # stop summarizing for the day once reached
+max_calls_per_run: 300
+window_days: 30                        # summarize and show announcements from the last N days
+show_per_stock: 10
+# a summary containing any of these is discarded and the official subject is shown instead
+banned_words: [建議, 買進, 賣出, 利多, 利空, 偏貴, 便宜, 看好, 看壞, 看多, 看空, 推薦, 目標價, 值得, 加碼, 減碼, 進場, 出場, 逢低, 逢高, 預期股價, 有望]
