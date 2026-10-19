@@ -1,6 +1,5 @@
 import HistoryBars from "@/components/HistoryBars";
 import { MetricExplainBody, QuestionMark } from "@/components/LearnList";
-import LightMark from "@/components/LightMark";
 import {
   formatHundredMillion,
   formatNumber,
@@ -25,7 +24,6 @@ interface Props {
   labels: Record<string, string>;
   detailsLabel: string;
   peerMedianLabel: string;
-  statusLabels: Record<string, string>;
   rulesLabel: string;
 }
 
@@ -34,7 +32,6 @@ export default function HealthRow({
   labels,
   detailsLabel,
   peerMedianLabel,
-  statusLabels,
   rulesLabel,
 }: Props) {
   const values = Object.entries(item.values).filter(
@@ -56,12 +53,6 @@ export default function HealthRow({
           )}
         </div>
         <div className="flex items-center gap-3 pt-0.5">
-          <LightMark
-            light={item.light}
-            label={item.light_label}
-            showLabel
-            size={11}
-          />
           {values.length > 0 && (
             <svg
               aria-hidden="true"
@@ -120,7 +111,6 @@ export default function HealthRow({
                       <div className="mt-2">
                         <MetricExplainBody
                           item={ex}
-                          statusLabels={statusLabels}
                           rulesLabel={rulesLabel}
                         />
                       </div>

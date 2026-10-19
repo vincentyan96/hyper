@@ -13,16 +13,16 @@ def test_status_and_gap_text():
     d = {e["key"]: e for e in explain_metrics({"revenue_yoy": -0.05, "eps_ttm_yoy": 0.1, "eps_ttm": 3.2}, TH, COPY)}
     assert d["revenue_yoy"]["status"] == "yellow"
     assert d["revenue_yoy"]["example"] == "最近一季營收比去年同一季減少 5.0%。"
-    assert d["revenue_yoy"]["rules"][:2] == ["綠燈條件：高於 5.0%", "紅燈條件：低於 -10.0%"]
-    assert "距離綠燈條件還差 10.0 個百分點。" in d["revenue_yoy"]["rules"]  # -5% -> above 5%
+    assert d["revenue_yoy"]["rules"][:2] == ["良好標準：高於 5.0%", "警示標準：低於 -10.0%"]
+    assert "距離良好標準還差 10.0 個百分點。" in d["revenue_yoy"]["rules"]  # -5% -> above 5%
     assert d["eps_ttm_yoy"]["status"] == "green"
     assert d["eps_ttm"]["status"] is None  # only a red condition, not met
 
 
 def test_lower_is_better_and_red():
     d = {e["key"]: e for e in explain_metrics({"debt_ratio": 0.75, "current_ratio": 0.9}, TH, COPY)}
-    assert d["debt_ratio"]["status"] == "red" and "目前落在紅燈條件內。" in d["debt_ratio"]["rules"]
-    assert "距離綠燈條件還差 25.0 個百分點。" in d["debt_ratio"]["rules"]
+    assert d["debt_ratio"]["status"] == "red" and "目前落在警示標準內。" in d["debt_ratio"]["rules"]
+    assert "距離良好標準還差 25.0 個百分點。" in d["debt_ratio"]["rules"]
     assert d["debt_ratio"]["example"] == "每 100 元資產中，約 75 元是負債。"
     assert d["current_ratio"]["status"] == "red"
 

@@ -233,26 +233,22 @@ ui:
     us_vix: 用標普 500 選擇權價格推算的「美國股市預期波動程度」，數字越高，代表市場預期接下來美股漲跌幅度越大。
   filter_label: 篩選
   filter_all: 全部
-  filter_all_green: 全綠
-  filter_no_red: 無紅燈
   filter_val_low: 估值歷史偏低
+  filter_val_high: 估值歷史偏高
+  yield_col: 殖利率
   filter_industry: 產業
   filter_industry_all: 全部產業
   sort_label: 排序
   sort_code: 代號
-  sort_greens: 綠燈數（多到少）
   sort_valuation: 估值位置（低到高）
   sort_yield: 殖利率（高到低）
   count: 共 {count} 檔
   empty_filter: 沒有符合篩選條件的股票。
   unsupported: 不適用
-  short_green: 綠
-  short_yellow: 黃
-  short_red: 紅
   close_latest: 最近交易日 {date} 收盤
   add_to_portfolio: 加入持股
   conclusion_title: 結論
-  conclusion_health: 體質
+  conclusion_eps: 近四季 EPS
   conclusion_valuation: 估值
   conclusion_yield: 殖利率
   peer_table_title: 同業比較
@@ -269,12 +265,10 @@ ui:
   dividends_in_progress: 進行中
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
-  metric_green: 這一項在綠燈範圍
-  metric_yellow: 這一項在黃燈範圍
-  metric_red: 這一項在紅燈範圍
   jump_health: 健檢
   jump_valuation: 估值
   jump_news: 重訊
+  jump_peers: 同業
   jump_dividends: 配息
   jump_dca: 存股回測
   news_ai: AI 摘要
@@ -370,7 +364,6 @@ ui:
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況
   tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較
-  tile_portfolio_desc: 持股市值、殖利率、燈號
   tile_stocks_stat: 收錄 {count} 檔
   tile_portfolio_stat: 資料只存在這台裝置
   snapshot_title: 市場概況
@@ -532,7 +525,6 @@ ui:
   portfolio_total: 合計
   portfolio_yield: 加權殖利率
   portfolio_income: 預估年股利
-  portfolio_lights: 持股燈號
   portfolio_remove: 移除
   portfolio_price: 買進價
   portfolio_fee: 手續費
@@ -568,8 +560,11 @@ about:
   intro: 所有數字來自公開財報，只描述事實與歷史位置，不提供買賣建議。
   rules_label: 詳細規則與資料處理
   scale_middle: 中間
+  tone_green: 良好
+  tone_yellow: 普通
+  tone_red: 警示
   valuation_scale: 目前本益比在近 5 年的百分位
-  scale_note: 兩項都綠才是綠燈，任一項紅就是紅燈
+  scale_note: 兩項都綠才是良好，任一項紅就是警示
   cards:
     growth: {title: 獲利成長, question: 公司有沒有在長大？, formula: 營收、近四季 EPS 和去年比}
     quality: {title: 獲利品質, question: 賺的錢有沒有真的收到現金？, formula: 營業現金流 ÷ 稅後淨利}
@@ -578,13 +573,13 @@ about:
     valuation: {title: 估值位置, question: 現在的價格，在自己過去的什麼位置？, formula: 股價 ÷ 近四季 EPS，和近 5 年每一天比}
   sections:
     - title: 獲利成長
-      body: 最近一季營收年增率，以及近四季 EPS 年增率。營收年增超過 {growth_green_revenue} 且 EPS 成長為綠燈；營收年減超過 {growth_red_revenue}、EPS 衰退超過 {growth_red_eps} 或近四季 EPS 為負為紅燈。
+      body: 最近一季營收年增率，以及近四季 EPS 年增率。營收年增超過 {growth_green_revenue} 且 EPS 成長為良好；營收年減超過 {growth_red_revenue}、EPS 衰退超過 {growth_red_eps} 或近四季 EPS 為負為警示。
     - title: 獲利品質
-      body: 近四季營業現金流 ÷ 稅後淨利。{quality_green} 倍以上為綠燈，{quality_yellow}–{quality_green} 倍為黃燈，低於 {quality_yellow} 倍或現金淨流出為紅燈。虧損時不適用。
+      body: 近四季營業現金流 ÷ 稅後淨利。{quality_green} 倍以上為良好，{quality_yellow}–{quality_green} 倍為普通，低於 {quality_yellow} 倍或現金淨流出為警示。虧損時不適用。
     - title: 財務安全
-      body: 負債比低於 {safety_green_debt} 且流動比率高於 {safety_green_current} 為綠燈；負債比高於 {safety_red_debt} 或流動比率低於 {safety_red_current} 為紅燈。
+      body: 負債比低於 {safety_green_debt} 且流動比率高於 {safety_green_current} 為良好；負債比高於 {safety_red_debt} 或流動比率低於 {safety_red_current} 為警示。
     - title: 獲利穩定度
-      body: 近 8 季單季 EPS 為正的季數。8 季為綠燈，6–7 季為黃燈，5 季以下為紅燈。
+      body: 近 8 季單季 EPS 為正的季數。8 季為良好，6–7 季為普通，5 季以下為警示。
     - title: 同業比較
       body: 比較對象為本站收錄、同一官方產業別的股票（不含金融業），同業少於 5 家時不比較。「高於其中 X% 的公司」只描述排序位置，不代表好壞；例如負債比較高不一定較差。
     - title: 估值位置
@@ -636,19 +631,19 @@ glossary:
     example: 以目前股價投入 10 萬元，按近一年的配息約可領 {per100k} 元（未扣稅費）。
 
 explain:
-  rule_green: 綠燈條件：{rule}
-  rule_red: 紅燈條件：{rule}
-  met_green: 目前符合綠燈條件。
-  gap_green: 距離綠燈條件還差 {gap}。
-  in_red: 目前落在紅燈條件內。
-  combined: 燈號依這一面向的所有條件一起判斷，條件見各數值。
+  rule_green: 良好標準：{rule}
+  rule_red: 警示標準：{rule}
+  met_green: 目前達到良好標準。
+  gap_green: 距離良好標準還差 {gap}。
+  in_red: 目前落在警示標準內。
+  combined: 這一面向的結論依所有條件一起判斷，各數值的標準在「看算法」。
   history:
     growth: 近 8 季營收年增率
     quality: 近 8 季營業現金流 ÷ 稅後淨利（近四季合計）
     safety: 近 8 季負債比
     stability: 近 8 季單季 EPS（元）
-  line_green: 綠燈門檻
-  line_red: 紅燈門檻
+  line_green: 良好標準
+  line_red: 警示標準
   line_zero: 損益兩平
   learn_title: 看懂這些數字
   labels:

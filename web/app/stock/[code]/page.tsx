@@ -5,7 +5,6 @@ import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
 import LearnList from "@/components/LearnList";
-import LightMark from "@/components/LightMark";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
 import Change from "@/components/Change";
@@ -35,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const stock = getStock(code);
   return {
     title: `${stock.name} ${stock.code}`,
-    description: stock.overview?.text ?? stock.valuation.summary,
+    description: stock.valuation.summary,
   };
 }
 
@@ -92,21 +91,6 @@ export default async function StockPage({ params }: Params) {
             <span aria-hidden="true"> ↗</span>
           </a>
         </p>
-        {stock.overview && (
-          <div className="mt-3 flex items-center gap-3">
-            <span className="flex gap-1.5">
-              {stock.health.map((h) => (
-                <LightMark
-                  key={h.dimension}
-                  light={h.light}
-                  label={h.light_label}
-                  size={11}
-                />
-              ))}
-            </span>
-            <span className="text-sm text-ink-soft">{stock.overview.text}</span>
-          </div>
-        )}
       </header>
 
       <ConclusionCard stock={stock} copy={copy} />
@@ -288,11 +272,6 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               labels={copy.ui.value_labels}
               detailsLabel={t(copy, "show_details")}
               peerMedianLabel={t(copy, "peer_median")}
-              statusLabels={{
-                green: t(copy, "metric_green"),
-                yellow: t(copy, "metric_yellow"),
-                red: t(copy, "metric_red"),
-              }}
               rulesLabel={t(copy, "rules_more")}
             />
           ))}
@@ -488,27 +467,16 @@ function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
-const LIGHT_SHORT = ["成", "質", "安", "穩"];
-
 function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
-  const o = stock.overview;
-  const health = o
-    ? (["green", "yellow", "red"] as const)
-        .filter((k) => o[k] > 0)
-        .map((k) => `${o[k]} ${t(copy, `short_${k}`)}`)
-        .join(" ")
-    : t(copy, "unsupported");
+  const eps = stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ?? null;
   const cells: [string, string][] = [
-    [t(copy, "conclusion_health"), health],
+    [t(copy, "conclusion_eps"), eps !== null && eps !== undefined ? `${formatOneDecimal(eps)} 元` : "—"],
     [t(copy, "conclusion_valuation"), v.available && v.label ? v.label : "—"],
-    [
-      t(copy, "conclusion_yield"),
-      v.dividend_yield !== null ? formatPercent(v.dividend_yield) : "—",
-    ],
+    [t(copy, "conclusion_yield"), v.dividend_yield !== null ? formatPercent(v.dividend_yield) : "—"],
   ];
   return (
-    <section aria-labelledby="conclusion" className="space-y-3">
+    <section aria-labelledby="conclusion">
       <h2 id="conclusion" className="sr-only">
         {t(copy, "conclusion_title")}
       </h2>
@@ -516,20 +484,10 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
         {cells.map(([k, val]) => (
           <div key={k} className="px-2">
             <dt className="text-xs text-muted">{k}</dt>
-            <dd className="mt-1 text-lg font-semibold text-ink">{val}</dd>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">{val}</dd>
           </div>
         ))}
       </dl>
-      {o && (
-        <p className="flex justify-center gap-3 text-xs text-muted">
-          {stock.health.map((h, i) => (
-            <span key={h.dimension} className="inline-flex items-center gap-1">
-              <LightMark light={h.light} label={h.light_label} size={10} />
-              {LIGHT_SHORT[i]}
-            </span>
-          ))}
-        </p>
-      )}
     </section>
   );
 }
@@ -553,9 +511,6 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
             <tr className="border-b border-rule text-xs text-muted">
               <th scope="col" className="py-2 text-left font-normal">
                 {t(copy, "table_name")}
-              </th>
-              <th scope="col" className="py-2 text-center font-normal">
-                {t(copy, "table_health")}
               </th>
               <th scope="col" className="py-2 text-right font-normal">
                 {t(copy, "table_valuation")}
@@ -586,18 +541,6 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
                     {r.code}
                   </span>
                 </th>
-                <td className="py-2">
-                  <span className="flex justify-center gap-1">
-                    {r.lights.map((l, i) => (
-                      <LightMark
-                        key={i}
-                        light={l}
-                        label={`${LIGHT_SHORT[i]} ${copy.lights[l]}`}
-                        size={10}
-                      />
-                    ))}
-                  </span>
-                </td>
                 <td className="py-2 text-right text-ink-soft">
                   {r.valuation_zone
                     ? `${zones[r.valuation_zone]}（${formatPercent(r.valuation_percentile)}）`

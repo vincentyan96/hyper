@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
-import type { IndexEntry, Light } from "@/lib/types";
+import type { IndexEntry } from "@/lib/types";
 
 interface Props {
   stocks: IndexEntry[];
@@ -12,11 +12,11 @@ interface Props {
   zones: { low: string; mid: string; high: string };
 }
 
-// code | name | lights | valuation zone
+// code | name | dividend yield | valuation zone
 const ROW_GRID = "grid grid-cols-[3.25rem_1fr_4.5rem_4.5rem] items-start gap-x-3";
 
-type Filter = "all" | "all_green" | "no_red" | "val_low";
-type Sort = "code" | "greens" | "valuation" | "yield";
+type Filter = "all" | "val_low" | "val_high";
+type Sort = "code" | "valuation" | "yield";
 
 function matches(stock: IndexEntry, q: string): number {
   if (!q) return 0;
@@ -28,16 +28,6 @@ function matches(stock: IndexEntry, q: string): number {
   return -1;
 }
 
-const greens = (s: IndexEntry) => s.lights.filter((l) => l === "green").length;
-
-function summary(lights: Light[], text: Record<string, string>): string {
-  const c = { green: 0, yellow: 0, red: 0 } as Record<string, number>;
-  lights.forEach((l) => l in c && (c[l] += 1));
-  return (["green", "yellow", "red"] as const)
-    .filter((k) => c[k] > 0)
-    .map((k) => `${c[k]}${text[`short_${k}`]}`)
-    .join("");
-}
 
 export default function StockTable({ stocks, text, zones }: Props) {
   const [query, setQuery] = useState("");
@@ -55,17 +45,11 @@ export default function StockTable({ stocks, text, zones }: Props) {
   const rows = useMemo(() => {
     const keep = (s: IndexEntry) =>
       (filter === "all" ||
-        (filter === "all_green" &&
-          s.lights.length > 0 &&
-          s.lights.every((l) => l === "green")) ||
-        (filter === "no_red" &&
-          s.lights.length > 0 &&
-          !s.lights.includes("red")) ||
-        (filter === "val_low" && s.valuation?.zone === "low")) &&
+        (filter === "val_low" && s.valuation?.zone === "low") ||
+        (filter === "val_high" && s.valuation?.zone === "high")) &&
       (!industry || s.industry === industry);
     const by: Record<Sort, (a: IndexEntry, b: IndexEntry) => number> = {
       code: (a, b) => a.code.localeCompare(b.code),
-      greens: (a, b) => greens(b) - greens(a) || a.code.localeCompare(b.code),
       valuation: (a, b) =>
         (a.valuation?.percentile ?? 2) - (b.valuation?.percentile ?? 2),
       yield: (a, b) => (b.dividend_yield ?? -1) - (a.dividend_yield ?? -1),
@@ -128,7 +112,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
         role="group"
         aria-label={text.filter_label}
       >
-        {(["all", "all_green", "no_red", "val_low"] as const).map((f) => (
+        {(["all", "val_low", "val_high"] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -163,7 +147,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
             onChange={(e) => setSort(e.target.value as Sort)}
             className="rounded-lg bg-surface px-2 py-1 text-ink shadow-sm"
           >
-            {(["code", "greens", "valuation", "yield"] as const).map((k) => (
+            {(["code", "valuation", "yield"] as const).map((k) => (
               <option key={k} value={k}>
                 {text[`sort_${k}`]}
               </option>
@@ -190,7 +174,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
           >
             <span>{text.code}</span>
             <span>{text.name}</span>
-            <span>{text.health}</span>
+            <span className="text-right">{text.yield_col}</span>
             <span className="text-right">{text.valuation}</span>
           </div>
           <ul>
@@ -211,11 +195,9 @@ export default function StockTable({ stocks, text, zones }: Props) {
                       {s.industry}
                     </span>
                   </span>
-                  {s.lights.length > 0 ? (
-                    <span className="pt-0.5 text-sm font-medium text-ink-soft">{summary(s.lights, text)}</span>
-                  ) : (
-                    <span className="pt-0.5 text-xs text-muted">{text.unsupported}</span>
-                  )}
+                  <span className="text-right text-sm tabular-nums text-ink-soft">
+                    {s.dividend_yield !== null ? `${(s.dividend_yield * 100).toFixed(1)}%` : "—"}
+                  </span>
                   <span className="text-right text-sm text-ink-soft">
                     {s.valuation ? zones[s.valuation.zone] : "—"}
                   </span>

@@ -26,7 +26,6 @@ export default function PortfolioPage() {
       </header>
       <PortfolioView
         stocks={stocks}
-        lightLabels={copy.lights}
         zoneLabels={{ low: t(copy, "percentile_low"), mid: t(copy, "percentile_mid"), high: t(copy, "percentile_high") }}
         priceDate={priceDate}
         text={uiStrings(copy)}

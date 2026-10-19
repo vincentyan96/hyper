@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import Footnote from "@/components/Footnote";
-import LightMark from "@/components/LightMark";
 import { getCopy } from "@/lib/data";
 import type { Copy } from "@/lib/types";
 
@@ -20,6 +19,11 @@ const TONE_BG: Record<string, string> = {
   high: "bg-brand/25 text-brand",
 };
 const LIGHTS = new Set(["green", "yellow", "red"]);
+const TONE_WORD: Record<string, string> = {
+  green: (copy.about as unknown as Record<string, string>).tone_green,
+  yellow: (copy.about as unknown as Record<string, string>).tone_yellow,
+  red: (copy.about as unknown as Record<string, string>).tone_red,
+};
 
 // One pictogram per light (24px line icons, currentColor)
 const ICONS: Record<Card["key"], React.ReactNode> = {
@@ -62,7 +66,7 @@ function Scale({ scale }: { scale: Card["scales"][number] }) {
       <div className="grid grid-cols-3 gap-1 text-center text-xs font-medium tabular-nums">
         {scale.segments.map((s) => (
           <span key={s.tone} className={`flex items-center justify-center gap-1 rounded-lg py-2 ${TONE_BG[s.tone]}`}>
-            {LIGHTS.has(s.tone) && <LightMark light={s.tone as "green" | "yellow" | "red"} label={copy.lights[s.tone as "green"]} size={9} />}
+            {LIGHTS.has(s.tone) && <span>{TONE_WORD[s.tone]}</span>}
             {s.text}
           </span>
         ))}

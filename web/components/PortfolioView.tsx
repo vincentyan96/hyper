@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 
-import LightMark from "@/components/LightMark";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { allocationSlices } from "@/lib/portfolio/allocation";
 import {
@@ -15,7 +14,7 @@ import {
   summarizeHolding,
   totals,
 } from "@/lib/returns/costs";
-import type { IndexEntry, Light } from "@/lib/types";
+import type { IndexEntry } from "@/lib/types";
 
 // Recharts loads only when there is something to chart; fixed-size placeholder avoids layout shift.
 const AllocationPie = dynamic(() => import("@/components/AllocationPie"), {
@@ -102,7 +101,6 @@ function fill(template: string, values: Record<string, string | number>) {
 
 interface Props {
   stocks: Holdable[];
-  lightLabels: Record<Light, string>;
   zoneLabels: { low: string; mid: string; high: string };
   priceDate: string;
   text: Record<string, string>;
@@ -110,7 +108,6 @@ interface Props {
 
 export default function PortfolioView({
   stocks,
-  lightLabels,
   zoneLabels,
   priceDate,
   text,
@@ -209,14 +206,6 @@ export default function PortfolioView({
     ),
     text.portfolio_other,
   );
-  const lightCounts = rows
-    .flatMap((r) => r.s.lights)
-    .reduce<Record<Light, number>>((acc, l) => ({ ...acc, [l]: acc[l] + 1 }), {
-      green: 0,
-      yellow: 0,
-      red: 0,
-      na: 0,
-    });
 
   return (
     <div className="space-y-8">
@@ -388,18 +377,6 @@ export default function PortfolioView({
               {fill(text.portfolio_missing_cost, { count: tot.missingCost })}
             </p>
           )}
-          <p className="-mt-4 flex items-center gap-3 text-sm text-ink-soft">
-            <span className="text-xs text-muted">{text.portfolio_lights}</span>
-            {(["green", "yellow", "red"] as const).map((l) => (
-              <span
-                key={l}
-                className="inline-flex items-center gap-1 tabular-nums"
-              >
-                <LightMark light={l} label={lightLabels[l]} size={10} />{" "}
-                {lightCounts[l]}
-              </span>
-            ))}
-          </p>
 
           <section aria-labelledby="allocation" className="space-y-4">
             <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
@@ -483,16 +460,6 @@ export default function PortfolioView({
                 <span className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span className="tabular-nums">
                     {formatNumber(sum.shares, 0)} 股 × {formatPrice(s.close)}
-                  </span>
-                  <span className="flex gap-1">
-                    {s.lights.map((l, i) => (
-                      <LightMark
-                        key={i}
-                        light={l}
-                        label={lightLabels[l]}
-                        size={9}
-                      />
-                    ))}
                   </span>
                   {s.valuation && <span>{zoneLabels[s.valuation.zone]}</span>}
                   {s.dividend_yield !== null && (
