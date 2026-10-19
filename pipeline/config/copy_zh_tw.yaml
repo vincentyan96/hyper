@@ -429,13 +429,13 @@ ui:
   portfolio_remove: 移除
   portfolio_price: 買進價
   portfolio_fee: 手續費
-  portfolio_fee_placeholder: 試算 {fee}
+  portfolio_fee_placeholder: 自動 {fee} 元
   portfolio_price_invalid: 請輸入買進價。
   portfolio_fee_settings: 手續費折扣
   portfolio_discount_unit: 折
   portfolio_min_fee: 最低
   portfolio_min_fee_unit: 元
-  portfolio_fee_hint: 手續費欄空白時，依這裡的折扣與最低手續費試算；也用於預估賣出費用。
+  portfolio_fee_hint: 手續費會自動計算，不用填。只有想照對帳單的實際金額記錄時才需要填。
   portfolio_lead: 你的持股市值 {value} 元，比投入成本{direction} {diff} 元（{pct}）。
   portfolio_lead_value: 你的持股市值 {value} 元。
   portfolio_more: 多
@@ -449,11 +449,11 @@ ui:
   portfolio_lots: 買進紀錄 {count} 筆
   portfolio_lot: "{shares} 股 × {price}，手續費 {fee}"
   portfolio_fee_entered: 自填
-  portfolio_fee_calculated: 試算
+  portfolio_fee_calculated: 自動計算
   portfolio_no_price: 未填買進價（舊版只記股數），可刪除後重新加入
   portfolio_remove_lot: 刪除
   portfolio_missing_cost: 有 {count} 檔持股未填買進價，投入成本與損益不含這些持股。
-  portfolio_cost_note: 手續費 = 成交金額 × 0.1425% × 折扣，無條件捨去至整數，不低於最低手續費，每筆買進分開計算。預估賣出費用以收盤價一次全部賣出計算，含手續費與證交稅（股票 0.3%、ETF 0.1%）。未計入已領股利、股利所得稅與二代健保補充保費。
+  portfolio_cost_note: 手續費自動以成交金額 × 0.1425% × 6 折計算（多數券商電子下單的常見優惠），無條件捨去至整數，最低 20 元，每筆買進分開計算；實際以你的券商為準。預估賣出費用以收盤價一次全部賣出計算，含手續費與證交稅（股票 0.3%、ETF 0.1%）。未計入已領股利、股利所得稅與二代健保補充保費。
   portfolio_price_date: 以 {date} 收盤價計算；預估年股利為市值乘以目前殖利率。
 
 about:

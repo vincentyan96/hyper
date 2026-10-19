@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import LightMark from "@/components/LightMark";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { allocationSlices } from "@/lib/portfolio/allocation";
-import { brokerFee, DEFAULT_FEE_SETTINGS, type FeeSettings, type Lot, lotFee, summarizeHolding, totals } from "@/lib/returns/costs";
+import { brokerFee, DEFAULT_FEE_SETTINGS, type Lot, lotFee, summarizeHolding, totals } from "@/lib/returns/costs";
 import type { IndexEntry, Light } from "@/lib/types";
 
 // Recharts loads only when there is something to chart; fixed-size placeholder avoids layout shift.
@@ -24,7 +24,6 @@ export type Holdable = IndexEntry & { kind?: "stock" | "etf" };
 // v2 keeps one record per buy order; v1 (code + shares only) is migrated with no price.
 const STORAGE_KEY = "portfolio-v2";
 const LEGACY_KEY = "portfolio-v1";
-const SETTINGS_KEY = "portfolio-fee-settings";
 
 function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -52,16 +51,6 @@ function load(): Lot[] {
   } catch {
     return [];
   }
-}
-
-function loadSettings(): FeeSettings {
-  try {
-    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as FeeSettings | null;
-    if (s && s.discount > 0 && s.discount <= 1 && s.minFee >= 0) return s;
-  } catch {
-    // fall through to defaults
-  }
-  return DEFAULT_FEE_SETTINGS;
 }
 
 function store(key: string, value: unknown) {
@@ -96,35 +85,24 @@ interface Props {
 
 export default function PortfolioView({ stocks, lightLabels, zoneLabels, priceDate, text }: Props) {
   const [lots, setLots] = useState<Lot[] | null>(null);
-  const [settings, setSettings] = useState<FeeSettings>(DEFAULT_FEE_SETTINGS);
+  // fees are calculated automatically with the common online-order terms (no settings to fill in)
+  const settings = DEFAULT_FEE_SETTINGS;
   const [code, setCode] = useState("");
   const [shares, setShares] = useState("");
   const [price, setPrice] = useState("");
   const [fee, setFee] = useState("");
   const [error, setError] = useState("");
-  // free text while typing ("2." on the way to "2.8"); settings change only on valid values
-  const [discountText, setDiscountText] = useState(String(DEFAULT_FEE_SETTINGS.discount * 10));
-  const [minFeeText, setMinFeeText] = useState(String(DEFAULT_FEE_SETTINGS.minFee));
   const [view, setView] = useState<"holding" | "industry">("holding");
   const listId = useId();
   const byCode = useMemo(() => new Map(stocks.map((s) => [s.code, s])), [stocks]);
 
   useEffect(() => {
     setLots(load());
-    const saved = loadSettings();
-    setSettings(saved);
-    setDiscountText(String(Math.round(saved.discount * 1000) / 100));
-    setMinFeeText(String(saved.minFee));
   }, []);
 
   const update = (next: Lot[]) => {
     setLots(next);
     store(STORAGE_KEY, next);
-  };
-  const updateSettings = (next: FeeSettings) => {
-    if (!(next.discount > 0 && next.discount <= 1 && next.minFee >= 0 && Number.isInteger(next.minFee))) return;
-    setSettings(next);
-    store(SETTINGS_KEY, next);
   };
 
   const sharesNum = Math.floor(Number(shares));
@@ -207,41 +185,7 @@ export default function PortfolioView({ stocks, lightLabels, zoneLabels, priceDa
             </option>
           ))}
         </datalist>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <fieldset className="flex items-center gap-2 text-sm text-ink-soft">
-            <legend className="sr-only">{text.portfolio_fee_settings}</legend>
-            <span className="text-xs text-muted">{text.portfolio_fee_settings}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0.1}
-              max={10}
-              step="any"
-              aria-label={`${text.portfolio_fee_settings}（${text.portfolio_discount_unit}）`}
-              value={discountText}
-              onChange={(e) => {
-                setDiscountText(e.target.value);
-                updateSettings({ ...settings, discount: Number(e.target.value) / 10 });
-              }}
-              className="w-14 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
-            />
-            <span>{text.portfolio_discount_unit}</span>
-            <span className="ml-2 text-xs text-muted">{text.portfolio_min_fee}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              aria-label={`${text.portfolio_min_fee}（${text.portfolio_min_fee_unit}）`}
-              value={minFeeText}
-              onChange={(e) => {
-                setMinFeeText(e.target.value);
-                if (e.target.value.trim() !== "") updateSettings({ ...settings, minFee: Number(e.target.value) });
-              }}
-              className="w-12 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
-            />
-            <span>{text.portfolio_min_fee_unit}</span>
-          </fieldset>
+        <div className="flex flex-wrap items-end justify-end gap-3">
           <button type="submit" className="bg-ink px-4 py-2 text-sm text-paper hover:bg-accent">
             {text.portfolio_add}
           </button>
