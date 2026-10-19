@@ -50,5 +50,8 @@
 
 ## 目錄
 
+- 專案實際位置是 `~/Projects/Mango`，桌面的 `Mango` 是符號連結。不要搬回桌面：launchd 排程無法讀取「桌面」資料夾（macOS 隱私保護）。
+- 更新與部署：`./update.sh`（每日）、`./update.sh --weekly`、`./deploy.sh`；排程設定在 `scheduling/`。
+
 - `research/phase0/`：Phase 0 的探測腳本和樣本，是研究用程式，不要讓產品程式碼 import 它。
 - 其他目錄依 PLAN.md 3.3 的規劃。
