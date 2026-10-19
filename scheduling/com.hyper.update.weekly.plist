@@ -8,12 +8,12 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/yanzhenglun/Desktop/Mango/update.sh</string>
+    <string>/Users/yanzhenglun/Projects/Mango/update.sh</string>
     <string>--weekly</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict><key>Weekday</key><integer>6</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
-  <key>StandardOutPath</key><string>/Users/yanzhenglun/Desktop/Mango/logs/launchd-weekly.log</string>
-  <key>StandardErrorPath</key><string>/Users/yanzhenglun/Desktop/Mango/logs/launchd-weekly.log</string>
+  <key>StandardOutPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-weekly.log</string>
+  <key>StandardErrorPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-weekly.log</string>
 </dict>
 </plist>
