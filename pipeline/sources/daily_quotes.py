@@ -1,0 +1,115 @@
+"""Daily close and valuation for the whole market from the TWSE / TPEx OpenAPI.
+
+Four requests cover every listed stock and ETF, versus one FinMind request per
+stock. Each run saves the trading day it returns as .cache/daily/{date}.json;
+build.py appends those days to the FinMind history (docs/data-sources.md A.2).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from sources.exchange import roc_to_iso
+
+CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "daily"
+URLS = {
+    "twse_quotes": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
+    "twse_valuation": "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL",
+    "tpex_quotes": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
+    "tpex_valuation": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis",
+}
+
+
+def _num(value: Any) -> float | None:
+    """'1,234.5' -> 1234.5; '', '--', '---' -> None."""
+    s = str(value or "").replace(",", "").strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
+    """Merge the four tables into {code: {date, close, open, high, low, volume, per, pbr, dividend_yield}}."""
+    out: dict[str, dict[str, Any]] = {}
+
+    def row(code: str, date: str) -> dict[str, Any]:
+        return out.setdefault(code.strip(), {"date": date})
+
+    for r in raw.get("twse_quotes", []):
+        d = row(r["Code"], roc_to_iso(r["Date"]))
+        d.update(close=_num(r.get("ClosingPrice")), open=_num(r.get("OpeningPrice")), high=_num(r.get("HighestPrice")),
+                 low=_num(r.get("LowestPrice")), volume=_num(r.get("TradeVolume")))
+    for r in raw.get("tpex_quotes", []):
+        d = row(r["SecuritiesCompanyCode"], roc_to_iso(r["Date"]))
+        d.update(close=_num(r.get("Close")), open=_num(r.get("Open")), high=_num(r.get("High")),
+                 low=_num(r.get("Low")), volume=_num(r.get("TradingShares")))
+    for r in raw.get("twse_valuation", []):
+        d = row(r["Code"], roc_to_iso(r["Date"]))
+        d.update(per=_num(r.get("PEratio")), pbr=_num(r.get("PBratio")), dividend_yield=_num(r.get("DividendYield")))
+    for r in raw.get("tpex_valuation", []):
+        d = row(r["SecuritiesCompanyCode"], roc_to_iso(r["Date"]))
+        d.update(per=_num(r.get("PriceEarningRatio")), pbr=_num(r.get("PriceBookRatio")), dividend_yield=_num(r.get("YieldRatio")))
+    return out
+
+
+def _get_json(client: httpx.Client, url: str, attempts: int = 3) -> list[dict]:
+    """GET with retries: the TPEx quotes table is ~5 MB and can be slow."""
+    for attempt in range(1, attempts + 1):
+        try:
+            resp = client.get(url)
+            resp.raise_for_status()
+            return resp.json()
+        except (httpx.HTTPError, ValueError):
+            if attempt == attempts:
+                raise
+            time.sleep(10 * attempt)
+    raise AssertionError("unreachable")
+
+
+def fetch_daily_quotes(timeout_s: float = 120.0) -> tuple[str, int]:
+    """Fetch the latest trading day; returns (date, number of codes). Re-running a day overwrites it."""
+    raw: dict[str, list[dict]] = {}
+    with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
+        for name, url in URLS.items():
+            raw[name] = _get_json(client, url)
+            time.sleep(2)
+    rows = normalize(raw)
+    dates = {r["date"] for r in rows.values()}
+    date = max(dates)
+    # keep only rows of the newest date (a market can lag on a holiday edge)
+    rows = {c: r for c, r in rows.items() if r["date"] == date}
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    (CACHE_DIR / f"{date}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return date, len(rows)
+
+
+def load_overlay() -> dict[str, list[dict[str, Any]]]:
+    """{code: [daily rows sorted by date]} from every saved day."""
+    overlay: dict[str, list[dict[str, Any]]] = {}
+    for path in sorted(CACHE_DIR.glob("*.json")):
+        for code, r in json.loads(path.read_text(encoding="utf-8")).items():
+            overlay.setdefault(code, []).append(r)
+    return overlay
+
+
+def merge_prices(finmind_rows: list[dict], daily: list[dict]) -> list[dict]:
+    """Append daily closes after the last FinMind date, in FinMind's row shape."""
+    last = max((r["date"] for r in finmind_rows), default="")
+    extra = [{"date": r["date"], "close": r["close"]} for r in daily if r["date"] > last and r.get("close")]
+    return finmind_rows + extra
+
+
+def merge_valuation(finmind_rows: list[dict], daily: list[dict]) -> list[dict]:
+    """Append daily PER / PBR / yield after the last FinMind date. Missing PER (loss) becomes 0 like FinMind."""
+    last = max((r["date"] for r in finmind_rows), default="")
+    extra = [
+        {"date": r["date"], "PER": r.get("per") or 0.0, "PBR": r.get("pbr") or 0.0, "dividend_yield": r.get("dividend_yield") or 0.0}
+        for r in daily if r["date"] > last and ("per" in r or "pbr" in r)
+    ]
+    return finmind_rows + extra
