@@ -4,6 +4,7 @@ import Link from "next/link";
 import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
+import LearnList from "@/components/LearnList";
 import LightMark from "@/components/LightMark";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -191,6 +192,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               labels={copy.ui.value_labels}
               detailsLabel={t(copy, "show_details")}
               peerMedianLabel={t(copy, "peer_median")}
+              statusLabels={{ green: t(copy, "metric_green"), yellow: t(copy, "metric_yellow"), red: t(copy, "metric_red") }}
             />
           ))}
         </div>
@@ -238,6 +240,7 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               />
             </figure>
           )}
+          <LearnList title={t(copy, "learn_title")} items={v.explain ?? []} />
           {v.notes.length > 0 && (
             <ul className="space-y-1 text-xs leading-relaxed text-muted">
               {v.notes.map((n) => (

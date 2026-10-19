@@ -30,6 +30,7 @@ from compute.market_flows import foreign_summary, margin_summary
 from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
+from compute.explain import explain_metrics, quarterly_history, rules
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
@@ -187,9 +188,14 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     if doc["supported"]:
         results = health_check(m, th)
         counts = overview(results)
+        history = quarterly_history(eps_q, income.get("Revenue", pd.Series(dtype=float)),
+                                    income.get("IncomeAfterTaxes", pd.Series(dtype=float)),
+                                    cash.get("CashFlowsFromOperatingActivities", pd.Series(dtype=float)), balance)
         doc["health"] = [
             {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "light": r.light,
-             "light_label": copy["lights"][r.light], "values": r.values, "text": render_text(r, copy)}
+             "light_label": copy["lights"][r.light], "values": r.values, "text": render_text(r, copy),
+             "details": explain_metrics(r.values, th["health"], copy),
+             "history": history_block(r.dimension, history[r.dimension], th["health"], copy)}
             for r in results
         ]
         text = copy["overview"].format(**counts)
@@ -222,6 +228,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "low_below": th["valuation"]["low_below"],
         "high_above": th["valuation"]["high_above"],
         "band_levels": v.get("band_levels"),
+        "explain": valuation_explain(v, dividend_yield, copy),
         "series": v.get("series", []),
         **texts,
     }
@@ -248,6 +255,38 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     doc["disclaimer"] = copy["disclaimer"]
     doc["generated_at"] = date.today().isoformat()
     return doc
+
+
+# metric shown in each light's 8-quarter chart, with the thresholds drawn as lines
+HISTORY_METRIC = {"growth": "revenue_yoy", "quality": "ratio", "safety": "debt_ratio", "stability": None}
+HISTORY_KIND = {"growth": "pct", "quality": "times", "safety": "pct", "stability": "eps"}
+
+
+def history_block(dim: str, points: list[dict], th: dict, copy: dict) -> dict[str, Any] | None:
+    if len(points) < 2:
+        return None
+    ex = copy["explain"]
+    metric = HISTORY_METRIC[dim]
+    if metric:
+        r = rules(th)[metric]
+        lines = [{"value": r[c][1], "label": ex[f"line_{c}"], "tone": c} for c in ("green", "red") if r[c]]
+    else:
+        lines = [{"value": 0, "label": ex["line_zero"], "tone": "zero"}]
+    return {"title": ex["history"][dim], "kind": HISTORY_KIND[dim], "points": points, "lines": lines, "note": ex["combined"]}
+
+
+def valuation_explain(v: dict[str, Any], dividend_yield: float | None, copy: dict) -> list[dict[str, str]]:
+    """Glossary entries for the valuation block, filled with this stock's numbers."""
+    gl, labels, out = copy["glossary"], copy["explain"]["labels"], []
+    if v.get("available"):
+        metric = v["metric"]
+        out.append({"key": metric, "label": labels[metric], "what": gl[metric]["what"], "example": gl[metric]["example"].format(value_plain=f"{v['current']:,.2f}")})
+        out.append({"key": "percentile", "label": labels["percentile"], "what": gl["percentile"]["what"],
+                    "example": gl["percentile"]["example"].format(value=fmt_pct(v["percentile"]), years=v["years"])})
+    if dividend_yield:
+        out.append({"key": "dividend_yield", "label": labels["dividend_yield"], "what": gl["dividend_yield"]["what"],
+                    "example": gl["dividend_yield"]["example"].format(per100k=f"{dividend_yield * 100_000:,.0f}")})
+    return out
 
 
 def about_copy(th: dict, copy: dict) -> dict[str, Any]:

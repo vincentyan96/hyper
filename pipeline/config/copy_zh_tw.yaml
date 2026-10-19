@@ -98,6 +98,10 @@ ui:
   close_as_of: "{date} 收盤"
   news_title: 近期重大訊息
   jump_label: 跳到區塊
+  learn_title: 看懂這些數字
+  metric_green: 這一項在綠燈範圍
+  metric_yellow: 這一項在黃燈範圍
+  metric_red: 這一項在紅燈範圍
   jump_health: 健檢
   jump_valuation: 估值
   jump_news: 重訊
@@ -389,3 +393,68 @@ about:
       body: 每日股價 ÷ 當時近四季 EPS 得到歷史本益比，再看目前本益比在近 {valuation_years} 年的百分位。低於 {valuation_low}% 為歷史相對低檔，高於 {valuation_high}% 為歷史相對高檔。近四季 EPS 非正數時改用股價淨值比。
     - title: 資料處理
       body: 使用合併報表。EPS 於法定公告期限後才納入計算（Q1 5/15、Q2 8/14、Q3 11/14、年報 3/31）。分割、減資、股票股利前的股價與 EPS 均換算為目前股數。金融業暫不提供健檢。
+
+# 數字的白話說明（compute/explain.py）。example 可用的變數：{value} 帶單位的數值、{value_plain} 數字、
+# {abs} 百分比絕對值、{direction} 增加／減少／持平、{per100} 數值 × 100、{per100k} 殖利率 × 10 萬
+glossary:
+  revenue_yoy:
+    what: 這一季營收和去年同一季相比的變化。和去年同季比，可以避開淡旺季的影響。
+    example: 最近一季營收比去年同一季{direction} {abs}。
+  eps_ttm_yoy:
+    what: 最近四季的每股盈餘（EPS）合計，和一年前的四季合計相比的變化，看一整年獲利的方向。
+    example: 近四季 EPS 比一年前{direction} {abs}。
+  eps_ttm:
+    what: 最近四季每股盈餘（EPS）合計，也就是過去一年每 1 股替股東賺了多少錢。
+    example: 過去一年，每 1 股賺了 {value_plain} 元。
+  ratio:
+    what: 近四季營業活動現金流 ÷ 稅後淨利。帳上的獲利有多少真的收成現金；接近或高於 1，代表獲利大多有收到現金。
+    example: 帳上每賺 100 元，本業實際收進約 {per100} 元現金。
+  ocf_ttm:
+    what: 近四季本業實際收進的現金，減掉本業付出的現金。
+    example: 近四季營業活動現金流合計 {value}。
+  net_income_ttm:
+    what: 近四季損益表上的稅後淨利合計。
+    example: 近四季稅後淨利合計 {value}。
+  debt_ratio:
+    what: 總負債 ÷ 總資產，公司的資產中有多少是借來的。
+    example: 每 100 元資產中，約 {per100} 元是負債。
+  current_ratio:
+    what: 流動資產 ÷ 流動負債，一年內可以變現的資產，能不能支應一年內要還的債。
+    example: 一年內要還的每 100 元，有約 {per100} 元一年內可變現的資產可以支應。
+  positive_quarters:
+    what: 最近 8 季中，單季 EPS 為正（有賺錢）的季數，看獲利穩不穩定。
+    example: 最近 8 季中有 {value_plain} 季賺錢。
+  pe:
+    what: 股價 ÷ 近四季 EPS。以目前的獲利，大約幾年的盈餘等於現在的股價；要和這家公司自己的歷史或同業比較才有意義。
+    example: 目前本益比 {value_plain} 倍：以近四季的獲利計算，約 {value_plain} 年的每股盈餘等於現在的股價。
+  pb:
+    what: 股價 ÷ 每股淨值。淨值是公司資產扣掉負債後屬於股東的部分；公司虧損、本益比無法計算時常用它來看估值。
+    example: 現在的股價是每股淨值的 {value_plain} 倍。
+  percentile:
+    what: 目前數值在過去每一個交易日中的位置（最多看 5 年）。例如 85% 代表比 85% 的交易日都高。
+    example: 目前高於近 {years} 年 {value} 的交易日。
+  dividend_yield:
+    what: 近一年的現金股利 ÷ 目前股價。
+    example: 以目前股價買進 10 萬元，按近一年的配息約可領 {per100k} 元（未扣稅費）。
+
+explain:
+  rule_green: 綠燈條件：{rule}
+  rule_red: 紅燈條件：{rule}
+  met_green: 目前符合綠燈條件。
+  gap_green: 距離綠燈條件還差 {gap}。
+  in_red: 目前落在紅燈條件內。
+  combined: 燈號依這一面向的所有條件一起判斷，條件見各數值。
+  history:
+    growth: 近 8 季營收年增率
+    quality: 近 8 季營業現金流 ÷ 稅後淨利（近四季合計）
+    safety: 近 8 季負債比
+    stability: 近 8 季單季 EPS（元）
+  line_green: 綠燈門檻
+  line_red: 紅燈門檻
+  line_zero: 損益兩平
+  learn_title: 看懂這些數字
+  labels:
+    pe: 本益比
+    pb: 股價淨值比
+    percentile: 歷史百分位
+    dividend_yield: 殖利率

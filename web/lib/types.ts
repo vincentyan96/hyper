@@ -12,6 +12,23 @@ export interface HealthItem {
   text: string;
   peers?: Record<string, { count: number; median: number; median_text: string; above_share: number; equal_share: number }>;
   peer_text?: string;
+  details?: MetricExplain[];
+  history?: {
+    title: string;
+    kind: "pct" | "times" | "eps";
+    points: { period: string; value: number }[];
+    lines: { value: number; label: string; tone: "green" | "red" | "zero" }[];
+    note: string;
+  } | null;
+}
+
+export interface MetricExplain {
+  key: string;
+  label?: string;
+  what: string;
+  example: string;
+  status?: "green" | "yellow" | "red" | null;
+  rules?: string[];
 }
 
 export interface SeriesPoint {
@@ -21,6 +38,7 @@ export interface SeriesPoint {
 }
 
 export interface Valuation {
+  explain?: MetricExplain[];
   available: boolean;
   metric: "pe" | "pb" | null;
   metric_name: string;
