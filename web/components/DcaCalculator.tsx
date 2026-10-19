@@ -11,7 +11,6 @@ import {
   type DcaParams,
   type DcaResult,
   type DcaSeries,
-  type FeeSettings,
 } from "@/lib/dca/backtest";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
@@ -25,8 +24,6 @@ const SPREAD_HORIZONS = [1, 3];
 const PROJECTION_YEARS = [10, 20, 30];
 const DEFAULT_RATES = [0.03, 0.05, 0.07];
 const COLORS = { invested: THEME.neutral, stock: THEME.brand, rates: [THEME.neutral, THEME.stock, THEME.brand] };
-// the discount set on the portfolio page, if any (localStorage key from PortfolioView)
-const PORTFOLIO_FEE_KEY = "portfolio-fee-settings";
 
 function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
@@ -52,23 +49,12 @@ export default function DcaCalculator({ code, name, text }: Props) {
   const [stock, setStock] = useState<DcaSeries | null>(null);
   const [failed, setFailed] = useState(false);
   const [params, setParams] = useState<DcaParams>({ monthlyAmount: 5000, years: 5, day: 6, reinvest: true, fee: DEFAULT_FEE });
-  const [discountText, setDiscountText] = useState("10");
-  const [minFeeText, setMinFeeText] = useState(String(DEFAULT_FEE.minFee));
   const [projYears, setProjYears] = useState(20);
   const [rateTexts, setRateTexts] = useState(DEFAULT_RATES.map((r) => String(r * 100)));
 
   useEffect(() => {
     let cancelled = false;
     loadJson<DcaSeries>(`/data/dca/${code}.json`).then((s) => !cancelled && setStock(s)).catch(() => !cancelled && setFailed(true));
-    try {
-      const saved = JSON.parse(localStorage.getItem(PORTFOLIO_FEE_KEY) ?? "null") as FeeSettings | null;
-      if (saved && saved.discount > 0 && saved.discount <= 1) {
-        setParams((p) => ({ ...p, fee: { ...(p.fee ?? DEFAULT_FEE), discount: saved.discount } }));
-        setDiscountText(String(Math.round(saved.discount * 1000) / 100));
-      }
-    } catch {
-      // storage blocked: keep the default (no discount)
-    }
     return () => {
       cancelled = true;
     };
@@ -86,10 +72,6 @@ export default function DcaCalculator({ code, name, text }: Props) {
   if (failed) return <p className="text-ink-soft">{text.dca_error}</p>;
 
   const set = <K extends keyof DcaParams>(key: K, value: DcaParams[K]) => setParams((p) => ({ ...p, [key]: value }));
-  const setFee = (fee: Partial<FeeSettings>) => {
-    const next = { ...(params.fee ?? DEFAULT_FEE), ...fee };
-    if (next.discount > 0 && next.discount <= 1 && next.minFee >= 0 && Number.isInteger(next.minFee)) set("fee", next);
-  };
 
   return (
     <div className="space-y-6">
@@ -123,7 +105,7 @@ export default function DcaCalculator({ code, name, text }: Props) {
 
       {tab === "backtest" ? (
         <BacktestView
-          {...{ text, name, params, set, setFee, discountText, setDiscountText, minFeeText, setMinFeeText, results, code }}
+          {...{ text, name, params, set, results, code }}
         />
       ) : (
         <ProjectionView {...{ text, monthly: params.monthlyAmount, projYears, setProjYears, rateTexts, setRateTexts }} />
@@ -138,11 +120,6 @@ interface BacktestProps {
   code: string;
   params: DcaParams;
   set: <K extends keyof DcaParams>(key: K, value: DcaParams[K]) => void;
-  setFee: (fee: Partial<FeeSettings>) => void;
-  discountText: string;
-  setDiscountText: (v: string) => void;
-  minFeeText: string;
-  setMinFeeText: (v: string) => void;
   results: {
     reinvest: DcaResult | null;
     cash: DcaResult | null;
@@ -198,41 +175,6 @@ function BacktestView(p: BacktestProps) {
                 {fill(text.dca_years_option, { years: y })}
               </button>
             ))}
-          </div>
-        </fieldset>
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted">{text.dca_fee}</legend>
-          <div className="flex items-center gap-1.5 py-1 text-ink-soft">
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0.1}
-              max={10}
-              step="any"
-              aria-label={`${text.dca_fee}（${text.dca_fee_unit}）`}
-              value={p.discountText}
-              onChange={(e) => {
-                p.setDiscountText(e.target.value);
-                p.setFee({ discount: Number(e.target.value) / 10 });
-              }}
-              className="w-12 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
-            />
-            <span>{text.dca_fee_unit}</span>
-            <span className="ml-2 text-xs text-muted">{text.dca_min_fee}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              step={1}
-              aria-label={`${text.dca_min_fee}（${text.dca_min_fee_unit}）`}
-              value={p.minFeeText}
-              onChange={(e) => {
-                p.setMinFeeText(e.target.value);
-                if (e.target.value.trim() !== "") p.setFee({ minFee: Number(e.target.value) });
-              }}
-              className="w-10 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
-            />
-            <span>{text.dca_min_fee_unit}</span>
           </div>
         </fieldset>
       </div>
