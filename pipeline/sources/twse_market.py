@@ -1,4 +1,4 @@
-"""TWSE OpenAPI inputs for the TAIEX change attribution: index closes and listed companies.
+"""TWSE / TPEx OpenAPI inputs: index closes and the listed company tables.
 
 MI_INDEX gives the official TAIEX and sector index closes and changes; t187ap03_L
 gives each listed company's paid-in capital, par value, preferred shares and
@@ -21,6 +21,8 @@ INDEX_CACHE = CACHE_DIR / "twse_mi_index.json"
 COMPANIES_CACHE = CACHE_DIR / "twse_companies.json"
 INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX"
 COMPANIES_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
+TPEX_COMPANIES_CACHE = CACHE_DIR / "tpex_companies.json"
+TPEX_COMPANIES_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
 
 
 def _get(url: str, timeout_s: float) -> list[dict]:
@@ -50,6 +52,18 @@ def fetch_companies(timeout_s: float = 120.0) -> int:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     COMPANIES_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     return len(rows)
+
+
+def fetch_tpex_companies(timeout_s: float = 120.0) -> int:
+    """Fetch and cache the TPEx company table (same fields in English); returns the number of companies."""
+    rows = _get(TPEX_COMPANIES_URL, timeout_s)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    TPEX_COMPANIES_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return len(rows)
+
+
+def load_tpex_companies() -> list[dict[str, Any]]:
+    return json.loads(TPEX_COMPANIES_CACHE.read_text(encoding="utf-8")) if TPEX_COMPANIES_CACHE.exists() else []
 
 
 def load_index() -> list[dict[str, Any]]:

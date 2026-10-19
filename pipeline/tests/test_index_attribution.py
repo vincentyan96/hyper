@@ -1,6 +1,7 @@
 import pytest
 
-from compute.index_attribution import attribute, common_shares, official_change
+from compute.index_attribution import attribute, official_change
+from compute.shares import TPEX_FIELDS, common_shares, shares_by_code
 
 CFG = {"top_n": 5, "sector_tolerance": 0.002, "residual_points": 5, "residual_share": 0.05}
 INDUSTRIES = {"24": "半導體", "17": "金融保險"}
@@ -39,6 +40,14 @@ def test_common_shares():
     assert common_shares(company("X", "", "01", 1000, par="新台幣                  2.5000元")) == 400
     assert common_shares(company("X", "", "01", 1000, par="無面額")) is None
     assert common_shares(company("X", "", "01", 1000, par="美金0.05元")) is None
+
+
+def test_shares_from_both_tables():
+    tpex = {"SecuritiesCompanyCode": "6488", "ParValueOfCommonStock": "新台幣                 10.0000元",
+            "Paidin.Capital.NTDollars": "4370000000", "PreferredStock.shares": "0"}
+    assert common_shares(tpex, TPEX_FIELDS) == 437_000_000
+    dr = company("9105", "泰金寶-DR", "91", 1000, par="泰銖1元")
+    assert shares_by_code([company("2330", "台積電", "24", 1000), dr], [tpex]) == {"2330": 100, "6488": 437_000_000}
 
 
 def test_official_change_signs():

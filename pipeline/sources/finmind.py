@@ -114,6 +114,14 @@ class FinMindClient:
     def capital_reductions(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
         return self.fetch("TaiwanStockCapitalReductionReferencePrice", code, start, end, **kw)
 
+    def total_margin(self, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Listed-market margin totals: MarginPurchase / ShortSale (lots) and MarginPurchaseMoney (NTD)."""
+        return self.fetch("TaiwanStockTotalMarginPurchaseShortSale", None, start, end, **kw)
+
+    def total_institutional(self, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Market-wide institutional buy / sell value (NTD) by investor type, e.g. Foreign_Investor."""
+        return self.fetch("TaiwanStockTotalInstitutionalInvestors", None, start, end, **kw)
+
     # internals --------------------------------------------------------------
 
     def _cache_path(self, params: dict[str, str]) -> Path:

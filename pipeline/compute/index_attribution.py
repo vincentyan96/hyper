@@ -13,13 +13,10 @@ matches the official sector index, so nothing unverified reaches the page.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
+from compute.shares import common_shares
 from sources.exchange import roc_to_iso
-
-_NTD_PAR = re.compile(r"新台幣\s*([\d.]+)\s*元")
-
 
 def _num(value: Any) -> float | None:
     s = str(value or "").replace(",", "").strip()
@@ -27,19 +24,6 @@ def _num(value: Any) -> float | None:
         return float(s)
     except ValueError:
         return None
-
-
-def common_shares(company: dict[str, Any]) -> float | None:
-    """Common shares = paid-in capital / NT$ par - preferred shares; None when not derivable."""
-    m = _NTD_PAR.search(company.get("普通股每股面額", ""))
-    capital = _num(company.get("實收資本額"))
-    if not m or not capital:
-        return None
-    par = float(m.group(1))
-    if par <= 0:
-        return None
-    shares = capital / par - (_num(company.get("特別股")) or 0.0)
-    return shares if shares > 0 else None
 
 
 def official_change(index_rows: list[dict[str, Any]], name: str) -> tuple[float, float, float] | None:
