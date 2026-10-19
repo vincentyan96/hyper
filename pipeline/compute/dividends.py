@@ -40,6 +40,8 @@ def history_by_year(rows: Iterable[dict[str, Any]], years: int, as_of: pd.Timest
     for y in out:
         y["cash"], y["stock"] = round(y["cash"], 4), round(y["stock"], 4)
         y["ex_dates"].sort()
+    for y in out:
+        y["in_progress"] = y["year"] == as_of.year  # the year is not over: more payouts may follow
     return sorted(out, key=lambda y: y["year"], reverse=True)
 
 
@@ -56,7 +58,8 @@ def yield_position(yields: pd.Series, th: dict[str, Any]) -> dict[str, Any] | No
         return None
     current = float(window.iloc[-1])
     pct = percentile_rank(window, current)
-    return {"current": current / 100, "percentile": pct, "zone": position_label(pct, th)}
+    # a high yield means a low price relative to dividends: the price position is the mirror image
+    return {"current": current / 100, "percentile": pct, "zone": position_label(pct, th), "price_zone": position_label(1 - pct, th)}
 
 
 def next_ex_dividend(preview: Iterable[dict[str, Any]], code: str, as_of: pd.Timestamp) -> dict[str, Any] | None:

@@ -15,6 +15,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 MIN_PEERS = 5
+# metrics where a lower value is the green-light direction (thresholds.yaml); all others: higher is better
+LOWER_IS_BETTER = {"debt_ratio"}
 # at or above this share of ties, describe the company as "same as most peers" instead of ranking it
 TIED_SHARE = 0.5
 
@@ -36,7 +38,7 @@ def peer_values(docs: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, dict[s
     return out
 
 
-def compare(code: str, metric_values: Mapping[str, float]) -> dict[str, Any] | None:
+def compare(code: str, metric_values: Mapping[str, float], metric: str = "") -> dict[str, Any] | None:
     """Median of the industry and this company's rank; None when it has no value or too few peers."""
     if code not in metric_values or len(metric_values) < MIN_PEERS:
         return None
@@ -46,6 +48,8 @@ def compare(code: str, metric_values: Mapping[str, float]) -> dict[str, Any] | N
         "count": len(metric_values),
         "median": statistics.median(metric_values.values()),
         "above_share": sum(1 for v in others if v < mine) / len(others),
+        # share of peers this company does better than, in the direction the lights use
+        "better_share": sum(1 for v in others if (v > mine if metric in LOWER_IS_BETTER else v < mine)) / len(others),
         # discrete metrics (positive quarters) tie a lot; "higher than 0%" would read as last place
         "equal_share": sum(1 for v in others if v == mine) / len(others),
     }

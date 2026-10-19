@@ -33,7 +33,7 @@ from compute.shares import shares_by_code
 from compute.etf import etf_summary
 from compute.explain import explain_metrics, quarterly_history, rules
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
-from compute.valuation import daily_per_share, valuation
+from compute.valuation import daily_per_share, percentile_rank, position_label, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
@@ -240,10 +240,23 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     position = yield_position(yields, th["valuation"])
     doc["dividends"] = {
         "history": history_by_year(dividend_rows, DIVIDEND_HISTORY_YEARS, as_of),
-        "yield": {**position, "label": copy["valuation"]["labels"][position["zone"]]} if position else None,
+        "yield": {**position, "label": copy["valuation"]["labels"][position["price_zone"]]} if position else None,
         "next": next_ex_dividend(preview, code, as_of),
     }
-    doc["latest_close"] = float(series(price_rows, "close", positive_only=True).iloc[-1])
+    raw_close = series(price_rows, "close", positive_only=True)
+    doc["latest_close"] = float(raw_close.iloc[-1])
+    if len(raw_close) > 1:
+        prev = float(raw_close.iloc[-2])
+        doc["price"] = {"close": doc["latest_close"], "change": doc["latest_close"] - prev, "change_pct": doc["latest_close"] / prev - 1,
+                        "date": raw_close.index[-1].strftime("%Y-%m-%d")}
+    pb_window = pbr.where(pbr > 0).dropna()
+    pb_window = pb_window[pb_window.index >= pb_window.index[-1] - pd.DateOffset(years=th["valuation"]["years"])] if len(pb_window) else pb_window
+    if len(pb_window) >= th["valuation"]["min_history_days"]:
+        p = percentile_rank(pb_window, float(pb_window.iloc[-1]))
+        doc["valuation"]["pb_position"] = {"current": float(pb_window.iloc[-1]), "percentile": p, "zone": position_label(p, th["valuation"]),
+                                           "label": copy["valuation"]["labels"][position_label(p, th["valuation"])]}
+    if not doc["supported"]:
+        doc["financial_basics"] = financial_basics(income, balance, doc, copy)
     doc["_dca"] = dca_payload(code, stock["name"], prices, dividend_rows, events)
     # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
     doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}
@@ -274,6 +287,19 @@ def history_block(dim: str, points: list[dict], th: dict, copy: dict) -> dict[st
     else:
         lines = [{"value": 0, "label": ex["line_zero"], "tone": "zero"}]
     return {"title": ex["history"][dim], "kind": HISTORY_KIND[dim], "points": points, "lines": lines, "note": ex["combined"]}
+
+
+def financial_basics(income: pd.DataFrame, balance: pd.DataFrame, doc: dict, copy: dict) -> dict[str, Any]:
+    """Basic figures for financial stocks (no lights yet): ROE, P/B position, dividend yield."""
+    ni_col = next((c for c in ("EquityAttributableToOwnersOfParent", "IncomeAfterTax", "IncomeAfterTaxes") if c in income.columns), None)
+    roe = None
+    if ni_col and "Equity" in balance.columns:
+        ni_ttm = ttm(income[ni_col].dropna())
+        eq = balance["Equity"].dropna()
+        common = ni_ttm.index.intersection(eq.index)
+        if len(common) and eq[common[-1]] > 0:
+            roe = {"value": float(ni_ttm[common[-1]] / eq[common[-1]]), "period": f"{common[-1].year}Q{(common[-1].month - 1) // 3 + 1}"}
+    return {"roe": roe, "pb": doc["valuation"].get("pb_position"), "dividend_yield": doc["valuation"].get("dividend_yield")}
 
 
 def valuation_explain(v: dict[str, Any], dividend_yield: float | None, copy: dict) -> list[dict[str, str]]:
@@ -359,7 +385,7 @@ def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
         for item in doc["health"]:
             item["peers"] = {
                 metric: c for metric in item["values"]
-                if metric in PEER_FORMAT and (c := compare(doc["code"], industry_values.get(metric, {}))) is not None
+                if metric in PEER_FORMAT and (c := compare(doc["code"], industry_values.get(metric, {}), metric)) is not None
             }
             for metric, c in item["peers"].items():
                 c["median_text"] = PEER_FORMAT[metric](c["median"])
@@ -371,7 +397,36 @@ def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
                     count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["equal_share"]))
             else:
                 item["peer_text"] = copy["ui"]["peer_line"].format(
-                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["above_share"]))
+                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["better_share"]))
+
+
+PEER_TABLE_SIZE = 6
+
+
+def add_peer_tables(docs: dict, population: dict) -> None:
+    """Side-by-side table of the largest same-industry stocks (by market value), always including the stock itself."""
+    shares = shares_by_code(load_companies(), load_tpex_companies())
+
+    def row(d: dict) -> dict[str, Any]:
+        v = d.get("valuation") or {}
+        return {"code": d["code"], "name": d["name"], "lights": [h["light"] for h in d.get("health", [])],
+                "valuation_zone": v.get("zone") if v.get("available") else None,
+                "valuation_percentile": v.get("percentile") if v.get("available") else None,
+                "dividend_yield": v.get("dividend_yield"), "value": d.get("latest_close", 0) * shares.get(d["code"], 0)}
+
+    by_industry: dict[str, list[dict]] = {}
+    for d in population.values():
+        if d.get("supported"):
+            by_industry.setdefault(d["industry"], []).append(row(d))
+    for doc in docs.values():
+        rows = sorted(by_industry.get(doc["industry"], []), key=lambda r: -r["value"])
+        if len(rows) < 2 or not doc["supported"]:
+            doc["peer_table"] = []
+            continue
+        top = rows[:PEER_TABLE_SIZE]
+        if doc["code"] not in {r["code"] for r in top}:
+            top = rows[: PEER_TABLE_SIZE - 1] + [r for r in rows if r["code"] == doc["code"]]
+        doc["peer_table"] = [{k: v for k, v in r.items() if k != "value"} for r in top]
 
 
 def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
@@ -654,6 +709,7 @@ def main() -> None:
         if s["code"] not in population and path.exists():
             population[s["code"]] = json.loads(path.read_text(encoding="utf-8"))
     add_peer_comparison(docs.values(), peer_values(population.values()), copy)
+    add_peer_tables(docs, population)
 
     built, agg = [], []
     news = news_by_code()

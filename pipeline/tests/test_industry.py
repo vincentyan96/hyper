@@ -33,3 +33,10 @@ def test_compare_needs_enough_peers_and_own_value():
     assert len(values) == MIN_PEERS - 1
     assert compare("A", values) is None
     assert compare("Z", {**values, "E": 0.5}) is None
+
+
+def test_better_share_follows_the_light_direction():
+    from compute.industry import compare
+    values = {"A": 0.3, "B": 0.5, "C": 0.6, "D": 0.7, "E": 0.8}
+    assert compare("A", values, "debt_ratio")["better_share"] == 1.0  # lowest debt beats all four
+    assert compare("A", values, "revenue_yoy")["better_share"] == 0.0  # lowest growth beats none
