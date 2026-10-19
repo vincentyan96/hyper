@@ -2,7 +2,7 @@
 
 | Job | When | Command |
 |---|---|---|
-| `com.hyper.update.news` | every day 08:30 | `update.sh --news` |
+| `com.hyper.update.news` | every day 07:30 | `update.sh --news` |
 | `com.hyper.update.poll` | every 15 min, acts Mon–Fri 14:00–18:15 | `update.sh --poll` |
 | `com.hyper.update.daily` | Mon–Fri 18:30 | `update.sh` |
 | `com.hyper.update.weekly` | Sat 09:00 | `update.sh --weekly` |

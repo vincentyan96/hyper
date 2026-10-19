@@ -4,7 +4,7 @@
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
 #                          when the OpenAPI has a complete new trading day (else exits quietly)
-#   ./update.sh --news     every day 08:30 incl. weekends: material announcements + AI summaries only
+#   ./update.sh --news     every day 07:30 incl. weekends: material announcements + AI summaries only
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements
 #
