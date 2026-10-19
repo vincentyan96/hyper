@@ -47,9 +47,9 @@ valuation:
     pe: 本益比
     pb: 股價淨值比
   labels:
-    low: 歷史相對低檔
-    mid: 歷史中間區間
-    high: 歷史相對高檔
+    low: 歷史偏低
+    mid: 中間
+    high: 歷史偏高
   summary: 目前{metric} {current} 倍，高於近 {years} 年 {percentile} 的交易日。
   pb_note: 近四季 EPS 非正數，改用股價淨值比。
   short_history: 可用資料僅 {years} 年。
@@ -83,12 +83,12 @@ ui:
   health_title: 財報健檢
   health_period: "{period} 財報"
   valuation_title: 估值位置
-  percentile_low: 低檔
+  percentile_low: 歷史偏低
   percentile_mid: 中間
-  percentile_high: 高檔
-  zone_full_low: 歷史相對低檔
-  zone_full_mid: 歷史中間區間
-  zone_full_high: 歷史相對高檔
+  percentile_high: 歷史偏高
+  zone_full_low: 歷史偏低
+  zone_full_mid: 中間
+  zone_full_high: 歷史偏高
   chart_price: 股價
   chart_band_inner: 25–75 百分位
   chart_band_outer: 10–90 百分位
@@ -122,6 +122,44 @@ ui:
   mkt_lead_margin: 融資餘額 {value} 億元，比過去 {years} 年中 {pct} 的交易日都高。
   mkt_lead_foreign: "{who}近 {days} 個交易日合計{direction} {amount} 億元。"
   mkt_position_title: 現在市場在什麼位置？
+  periods_title: 大盤漲跌在歷史的什麼位置？
+  periods_tab: "{days} 日"
+  periods_up: 近 {days} 個交易日加權指數上漲 {pct}；過去 {years} 年中，有 {share} 的同長度期間漲得比這更多。
+  periods_down: 近 {days} 個交易日加權指數下跌 {pct}；過去 {years} 年中，有 {share} 的同長度期間跌得比這更多。
+  periods_basis: 比較基準：{since} 起，每一段連續 {days} 個交易日的漲跌幅（共 {count} 段，期間互相重疊），資料日期 {date}。資料來源：FinMind（加權指數）。
+  periods_disclaimer: 歷史資料不代表未來走勢。
+  dash_title: 事實儀表板
+  dash_5d: 近 5 個交易日
+  dash_vix: 美國 VIX
+  dash_foreign: 外資及陸資買賣超
+  dash_foreign_day: "{date} 當日"
+  dash_foreign_5d: 近 5 日合計
+  dash_calendar: 本週經濟數據公布
+  dash_calendar_none: 本週沒有列入行事曆的數據。
+  dash_calendar_next: 下一個：{date}（週{weekday}）{name}
+  dash_note: 美股指數與 VIX 為美國當地收盤，資料來源 FinMind；外資買賣超來源同下方「資金往哪裡去」。經濟數據公布日期取自美國勞工統計局、聯準會、財政部官網公告，臺灣主計總處與國發會的行事曆暫未收錄；時間為各發布機關的當地時間。各項數字獨立呈現，不合成任何分數或結論。
+  events_title: 本週事件
+  events_none: 目前沒有可描述的事件。
+  events_note: 由資料自動產生，只描述已發生的事與已公告的行程。
+  alert_title: 自訂提醒
+  alert_intro: 自己設定條件，打開這一頁時，符合條件的提醒會顯示在這裡。本站不提供預設值或建議值。
+  alert_metric: 指標
+  alert_op: 條件
+  alert_above: 超過
+  alert_below: 低於
+  alert_value: 門檻
+  alert_add: 新增提醒
+  alert_remove: 刪除
+  alert_empty: 還沒有提醒。
+  alert_hit: 符合：{metric}目前 {current}，{op} 你設定的 {value}。
+  alert_wait: 未符合：{metric}目前 {current}，條件是{op} {value}。
+  alert_note: 提醒只存在這個瀏覽器，打開網站時才會檢查；推播通知需要會員功能，之後提供。
+  alert_pe: 大盤本益比（倍）
+  alert_margin: 融資餘額（億元）
+  alert_vix: 美國 VIX
+  alert_taiex: 加權指數（點）
+  range_ytd_low: 今年最低
+  range_ytd_high: 今年最高
   tab_valuation: 大盤估值
   tab_thermo: 估值溫度計
   tab_cycle: 景氣燈號
@@ -174,6 +212,7 @@ ui:
     trust_net: 投信（例如 ETF、共同基金的發行公司）當天買進減掉賣出的金額。
     futures_oi: 法人在臺股期貨上還沒平倉的部位，多單減空單的口數；只描述部位大小，不代表未來漲跌。
     taiex: 所有上市股票依市值加權算出來的指數，台積電這種大公司影響最大。
+    us_vix: 用標普 500 選擇權價格推算的「美國股市預期波動程度」，數字越高，代表市場預期接下來美股漲跌幅度越大。
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
   metric_green: 這一項在綠燈範圍
@@ -578,3 +617,18 @@ guide:
     - name: 臺股期貨未平倉
       data: 臺股期貨（TX）三大法人未平倉口數（FinMind，整理自臺灣期貨交易所）。
       method: 淨未平倉 = 多方未平倉口數 − 空方未平倉口數；正數稱淨多單、負數稱淨空單，只描述部位大小，不代表對未來漲跌的看法。
+
+# 本週事件（compute/market_facts.py）：只描述發生的事
+events:
+  up: 上漲
+  down: 下跌
+  flat: 持平
+  rise: 上升
+  fall: 下降
+  buy: 買超
+  sell: 賣超
+  taiex_week: "{range}，加權指數{direction} {pct}。"
+  spx_week: "{range}，美國標普 500 指數{direction} {pct}。"
+  vix_week: "{range}，美國 VIX 從 {a} {direction}到 {b}（{pct}）。"
+  foreign_streak: "外資及陸資連續 {days} 個交易日{side}上市股票（截至 {end}），合計 {amount} 億元。"
+  calendar: "週{weekday}（{md}）{name}。"

@@ -86,6 +86,9 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 | 外資買賣超 | FinMind `TaiwanStockTotalInstitutionalInvestors` | 2005 年起，買進、賣出金額（元），名稱 `Foreign_Investor`、`Foreign_Dealer_Self` 等 | 10/15、10/16 與證交所網站 `BFI82U` 逐欄一致（只抽查這兩天；OpenAPI 沒有這張表），**只含上市市場** |
 | 投信買賣超 | 同上 `Investment_Trust` | 10/16 為 110.5 億元，與證交所 `BFI82U` 一致 | 只含上市市場 |
 | 臺股期貨三大法人未平倉 | FinMind `TaiwanFuturesInstitutionalInvestors`（data_id=TX），期交所 OpenAPI 只有最新一日 | 口數；淨未平倉 = 多方 − 空方 | 10/16 外資 −93,675、投信 82,464、自營商 3,197 口，與期交所 OpenAPI 完全一致；期貨資料約 15:00 就有當日數字，比股市資料早 |
+| 美股指數、美國 VIX | FinMind `USStockPrice`（^GSPC、^DJI、^IXIC、^VIX） | 美國當地收盤 | 授權同 FinMind（§4）；指數編製機構（S&P、CBOE）的轉載規範收費前需確認 |
+| 加權指數長歷史 | FinMind `TaiwanStockPrice` TAIEX，2015-06 起 | 多期間歷史位置用 | 1999 年起都有 |
+| 經濟數據行事曆 | `pipeline/config/econ_calendar.yaml`，手動維護 | 美國 CPI、非農（BLS）、FOMC（Fed）、財政部進出口 | 主計總處（TLS 錯誤）、國發會（403）行事曆抓不到，要手動補 |
 | VIX（臺指選擇權波動率指數） | 期交所網站；OpenAPI 與 FinMind 都沒有 | — | 🛑 未取得，授權待確認 |
 | 大盤本益比、淨值比 | 無官方開放資料歷史（FinMind 的 TAIEX PER 沒有資料；證交所只有個股 `BWIBBU`，網站歷史受條款限制） | — | 見下 |
 

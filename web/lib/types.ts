@@ -162,6 +162,8 @@ export interface MarketDoc {
     change: number | null;
     change_pct: number | null;
     ytd: number | null;
+    ytd_low: number;
+    ytd_high: number;
     one_year: number | null;
     high_52w: number;
     low_52w: number;
@@ -180,6 +182,20 @@ export interface MarketDoc {
   margin: MarginSummary | null;
   foreign: ForeignSummary | null;
   trust: ForeignSummary | null;
+  periods: {
+    as_of: string;
+    years: number;
+    items: { days: number; change: number; higher: number; lower: number; percentile: number; count: number; since: string }[];
+  } | null;
+  us: { symbol: string; name: string; close: number; change: number; as_of: string }[];
+  vix: { close: number; change: number; as_of: string } | null;
+  calendar: {
+    week_start: string;
+    week_end: string;
+    events: { date: string; weekday: string; time: string | null; name: string; source: string | null }[];
+    next: { date: string; weekday: string; time: string | null; name: string; source: string | null } | null;
+  };
+  events: string[];
   futures: {
     as_of: string;
     recent_days: number;

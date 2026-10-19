@@ -4,11 +4,12 @@ import Link from "next/link";
 import IndexChart from "@/components/IndexChartLazy";
 import Footnote from "@/components/Footnote";
 import More from "@/components/More";
+import AlertBox from "@/components/AlertBox";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term from "@/components/Term";
 import PercentileBar from "@/components/PercentileBar";
-import { getCopy, getIndex, getMarket, t } from "@/lib/data";
+import { getCopy, getIndex, getMarket, t, uiStrings } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import type {
   Attribution,
@@ -98,6 +99,23 @@ export default function MarketPage() {
           {t(copy, "guide_title")}
         </Link>
       </div>
+      {market.periods && (
+        <PeriodSection periods={market.periods} market={market} copy={copy} />
+      )}
+      <DashboardSection market={market} copy={copy} />
+      <section aria-labelledby="events" className="space-y-3">
+        <SectionTitle id="events" title={t(copy, "events_title")} />
+        {market.events.length ? (
+          <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
+            {market.events.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-ink-soft">{t(copy, "events_none")}</p>
+        )}
+        <p className="text-xs text-muted">{t(copy, "events_note")}</p>
+      </section>
       <section aria-labelledby="position" className="space-y-4">
         <SectionTitle id="position" title={t(copy, "mkt_position_title")} />
         <Tabs
@@ -133,11 +151,18 @@ export default function MarketPage() {
             </p>
             <p className="text-ink-soft">{t(copy, "vix_pending")}</p>
             <p>
-              <a href={VIX_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-ink underline underline-offset-2 hover:text-brand">
+              <a
+                href={VIX_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-ink underline underline-offset-2 hover:text-brand"
+              >
                 {t(copy, "vix_link")}
                 <span aria-hidden="true"> ↗</span>
               </a>
-              <span className="ml-2 text-xs text-muted">{t(copy, "vix_link_note")}</span>
+              <span className="ml-2 text-xs text-muted">
+                {t(copy, "vix_link_note")}
+              </span>
             </p>
           </div>
         </Tabs>
@@ -149,6 +174,10 @@ export default function MarketPage() {
       {(market.margin || market.foreign) && (
         <FlowsSection market={market} copy={copy} />
       )}
+      <section aria-labelledby="alerts" className="space-y-3">
+        <SectionTitle id="alerts" title={t(copy, "alert_title")} />
+        <AlertBox metrics={alertMetrics(market)} text={uiStrings(copy)} />
+      </section>
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </article>
   );
@@ -198,18 +227,18 @@ function IndexSection({
         })}
       </p>
       <RangeBar
-        low={index.low_52w}
-        high={index.high_52w}
+        low={index.ytd_low}
+        high={index.ytd_high}
         current={index.close}
         text={{
-          low: formatNumber(index.low_52w, 0),
-          high: formatNumber(index.high_52w, 0),
+          low: formatNumber(index.ytd_low, 0),
+          high: formatNumber(index.ytd_high, 0),
           current: formatNumber(index.close, 0),
         }}
         labels={{
           ...rangeLabels,
-          low: `${t(copy, "market_one_year")}${rangeLabels.low}`,
-          high: `${t(copy, "market_one_year")}${rangeLabels.high}`,
+          low: t(copy, "range_ytd_low"),
+          high: t(copy, "range_ytd_high"),
         }}
       />
       <More label={t(copy, "more")}>
@@ -1008,7 +1037,9 @@ function FuturesBlock({
           icon="!"
         />
       </h3>
-      <p className="text-xs tabular-nums text-muted">{t(copy, "flows_date", { date: futures.as_of })}</p>
+      <p className="text-xs tabular-nums text-muted">
+        {t(copy, "flows_date", { date: futures.as_of })}
+      </p>
       {foreign && (
         <p className="text-lg font-semibold leading-relaxed text-ink">
           {t(copy, "futures_lead", {
@@ -1096,5 +1127,179 @@ function FuturesBlock({
         </figure>
       </More>
     </div>
+  );
+}
+
+function alertMetrics(market: MarketDoc) {
+  const out: { key: string; label: string; value: number }[] = [];
+  if (market.valuation?.pe)
+    out.push({
+      key: "pe",
+      label: t(copy, "alert_pe"),
+      value: market.valuation.pe.current,
+    });
+  if (market.margin)
+    out.push({
+      key: "margin",
+      label: t(copy, "alert_margin"),
+      value: Math.round(market.margin.balance / 1e7) / 10,
+    });
+  if (market.vix)
+    out.push({
+      key: "vix",
+      label: t(copy, "alert_vix"),
+      value: market.vix.close,
+    });
+  if (market.index)
+    out.push({
+      key: "taiex",
+      label: t(copy, "alert_taiex"),
+      value: market.index.close,
+    });
+  return out;
+}
+
+function PeriodSection({
+  periods,
+  market,
+  copy,
+}: {
+  periods: NonNullable<MarketDoc["periods"]>;
+  market: MarketDoc;
+  copy: Copy;
+}) {
+  return (
+    <section aria-labelledby="periods" className="space-y-4">
+      <SectionTitle
+        id="periods"
+        title={t(copy, "periods_title")}
+        aside={t(copy, "flows_date", { date: periods.as_of })}
+      />
+      <Tabs
+        labels={periods.items.map((p) =>
+          t(copy, "periods_tab", { days: p.days }),
+        )}
+      >
+        {periods.items.map((p) => (
+          <div key={p.days} className="space-y-4">
+            <p className="text-lg font-semibold leading-relaxed text-ink">
+              {t(copy, p.change >= 0 ? "periods_up" : "periods_down", {
+                days: p.days,
+                pct: formatPercent(Math.abs(p.change)),
+                years: periods.years,
+                share: formatPercent(p.change >= 0 ? p.higher : p.lower),
+              })}
+            </p>
+            <PercentileBar
+              percentile={p.percentile}
+              lowBelow={market.low_below}
+              highAbove={market.high_above}
+              labels={{
+                low: t(copy, "percentile_low"),
+                mid: t(copy, "percentile_mid"),
+                high: t(copy, "percentile_high"),
+              }}
+            />
+            <Footnote label={t(copy, "footnote_label")}>
+              <p>
+                {t(copy, "periods_basis", {
+                  since: p.since,
+                  days: p.days,
+                  count: formatNumber(p.count, 0),
+                  date: periods.as_of,
+                })}
+              </p>
+            </Footnote>
+          </div>
+        ))}
+      </Tabs>
+      <p className="text-sm font-medium text-ink-soft">
+        {t(copy, "periods_disclaimer")}
+      </p>
+    </section>
+  );
+}
+
+function DashboardSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
+  const f = market.foreign;
+  const f5 = f?.sums.find((x) => x.days === 5);
+  const cal = market.calendar;
+  const card = "space-y-1 rounded-xl border border-rule p-3";
+  return (
+    <section aria-labelledby="dash" className="space-y-4">
+      <SectionTitle id="dash" title={t(copy, "dash_title")} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {market.us.map((u) => (
+          <div key={u.symbol} className={card}>
+            <p className="text-xs text-muted">{u.name}</p>
+            <p className="text-lg font-semibold tabular-nums text-ink">
+              {formatNumber(u.close)}
+            </p>
+            <p className="text-xs tabular-nums text-ink-soft">
+              {t(copy, "dash_5d")} {signed(u.change)}
+            </p>
+          </div>
+        ))}
+        {market.vix && (
+          <div className={card}>
+            <p className="text-xs text-muted">
+              <Term label={t(copy, "dash_vix")} tip={terms.us_vix} icon="!" />
+            </p>
+            <p className="text-lg font-semibold tabular-nums text-ink">
+              {formatNumber(market.vix.close)}
+            </p>
+            <p className="text-xs tabular-nums text-ink-soft">
+              {t(copy, "dash_5d")} {signed(market.vix.change)}
+            </p>
+          </div>
+        )}
+        {f && (
+          <div className={card}>
+            <p className="text-xs text-muted">
+              <Term
+                label={t(copy, "dash_foreign")}
+                tip={terms.foreign_net}
+                icon="!"
+              />
+            </p>
+            <p className="text-lg font-semibold tabular-nums text-ink">
+              {signedHundredMillion(f.net)} 億
+            </p>
+            <p className="text-xs tabular-nums text-ink-soft">
+              {t(copy, "dash_foreign_day", { date: f.as_of })}
+              {f5 &&
+                `；${t(copy, "dash_foreign_5d")} ${signedHundredMillion(f5.net)} 億`}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className={card}>
+        <p className="text-xs text-muted">
+          {t(copy, "dash_calendar")}（
+          {cal.week_start.slice(5).replace("-", "/")}–
+          {cal.week_end.slice(5).replace("-", "/")}）
+        </p>
+        {cal.events.length ? (
+          <ul className="space-y-1 text-sm text-ink">
+            {cal.events.map((e) => (
+              <li key={e.date + e.name}>
+                週{e.weekday}（{e.date.slice(5).replace("-", "/")}）
+                {e.time ? `${e.time} ` : ""}
+                {e.name}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-soft">
+            {t(copy, "dash_calendar_none")}
+            {cal.next &&
+              ` ${t(copy, "dash_calendar_next", { date: cal.next.date, weekday: cal.next.weekday, name: cal.next.name })}`}
+          </p>
+        )}
+      </div>
+      <Footnote label={t(copy, "footnote_label")}>
+        <p>{t(copy, "dash_note")}</p>
+      </Footnote>
+    </section>
   );
 }
