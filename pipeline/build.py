@@ -28,6 +28,7 @@ from compute.etf import etf_summary
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
+from sources.daily_quotes import load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
 from transform.adjust import (
@@ -48,6 +49,17 @@ DIVIDEND_HISTORY_YEARS = 6
 REPORT = PIPELINE / ".cache" / "build_report.json"
 
 log = logging.getLogger("build")
+
+# Daily closes from the exchange OpenAPI, appended after the FinMind history (set in main)
+DAILY: dict[str, list[dict]] = {}
+
+
+def price_rows_for(client: FinMindClient, code: str) -> list[dict]:
+    return merge_prices(client.prices(code, PRICES_START), DAILY.get(code, []))
+
+
+def valuation_rows_for(client: FinMindClient, code: str) -> list[dict]:
+    return merge_valuation(client.valuation(code, PRICES_START), DAILY.get(code, []))
 
 
 def load_config() -> tuple[dict, dict]:
@@ -103,7 +115,7 @@ def dca_payload(code: str, name: str, prices: pd.Series, dividend_rows: list[dic
 
 def build_benchmark(code: str, name: str, client: FinMindClient, splits_all: list[dict]) -> dict[str, Any]:
     events = split_events(splits_all, code)
-    prices = to_current_basis(series(client.prices(code, PRICES_START), "close", positive_only=True), events)
+    prices = to_current_basis(series(price_rows_for(client, code), "close", positive_only=True), events)
     return dca_payload(code, name, prices, client.dividends(code, EVENTS_START), events)
 
 
@@ -131,8 +143,8 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     income = pivot_statements(client.income_statements(code, STATEMENTS_START))
     balance = pivot_statements(client.balance_sheets(code, STATEMENTS_START))
     cash = ytd_to_quarterly(pivot_statements(client.cash_flows(code, STATEMENTS_START), ["CashFlowsFromOperatingActivities"]))
-    price_rows = client.prices(code, PRICES_START)
-    val_rows = client.valuation(code, PRICES_START)
+    price_rows = price_rows_for(client, code)
+    val_rows = valuation_rows_for(client, code)
     if income.empty or "EPS" not in income.columns:
         raise ValueError("沒有損益表資料")
     if not price_rows:
@@ -280,7 +292,7 @@ def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
 def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
     code = etf["code"]
     events = split_events(splits_all, code)
-    prices = to_current_basis(series(client.prices(code, PRICES_START), "close", positive_only=True), events)
+    prices = to_current_basis(series(price_rows_for(client, code), "close", positive_only=True), events)
     if prices.empty:
         raise ValueError("沒有價格資料")
     dividend_rows = client.dividends(code, EVENTS_START)
@@ -361,6 +373,7 @@ def main() -> None:
 
     th, copy = load_config()
     client = FinMindClient(offline=True)
+    DAILY.update(load_overlay())
     splits_all = client.splits(EVENTS_START)
     _, preview = load_ex_dividend_preview()
     DCA_DIR.mkdir(parents=True, exist_ok=True)

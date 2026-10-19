@@ -4,6 +4,7 @@ Usage:
     uv run python fetch.py                 # all stocks, resumes from cache
     uv run python fetch.py 2330 2327       # only these codes
     uv run python fetch.py --refresh       # ignore cache
+    uv run python fetch.py --refresh --only prices,dividends   # weekly partial refresh
 
 One request per dataset per stock (date range does not change the cost), so
 statements are fetched from STATEMENTS_START: 5 years of P/E history needs
@@ -54,7 +55,10 @@ def summarize(rows: list[dict]) -> dict:
     return {"rows": len(rows), "first": dates[0] if dates else None, "last": dates[-1] if dates else None}
 
 
-def fetch_stock(client: FinMindClient, code: str, refresh: bool) -> dict:
+ALL_JOBS = ("prices", "valuation", "income", "balance", "cash_flow", "reductions", "dividends")
+
+
+def fetch_stock(client: FinMindClient, code: str, refresh: bool, only: set[str] | None = None) -> dict:
     jobs = {
         "prices": lambda: client.prices(code, PRICES_START, refresh=refresh),
         "valuation": lambda: client.valuation(code, PRICES_START, refresh=refresh),
@@ -66,6 +70,8 @@ def fetch_stock(client: FinMindClient, code: str, refresh: bool) -> dict:
     }
     result = {}
     for name, job in jobs.items():
+        if only and name not in only:
+            continue
         try:
             result[name] = summarize(job())
         except FinMindError as exc:
@@ -78,7 +84,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("codes", nargs="*")
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--only", help=f"comma-separated subset of {','.join(ALL_JOBS)}")
     args = parser.parse_args()
+    only = set(args.only.split(",")) if args.only else None
+    if only and not only <= set(ALL_JOBS):
+        parser.error(f"--only must be a subset of {ALL_JOBS}")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -90,7 +100,7 @@ def main() -> None:
     report["splits"] = summarize(client.splits(EVENTS_START, refresh=args.refresh))
 
     report["ex_dividend_preview"] = len(fetch_ex_dividend_preview())
-    for code in BENCHMARKS:
+    for code in BENCHMARKS if not only or {"prices", "dividends"} & only else []:
         try:
             report.setdefault("benchmarks", {})[code] = {
                 "prices": summarize(client.prices(code, PRICES_START, refresh=args.refresh)),
@@ -99,7 +109,7 @@ def main() -> None:
         except FinMindError as exc:
             log.error("benchmark %s: %s", code, exc)
 
-    for etf in load_etfs() if not args.codes else []:
+    for etf in load_etfs() if not args.codes and (not only or {"prices", "dividends"} & only) else []:
         try:
             report.setdefault("etfs", {})[etf["code"]] = {
                 "prices": summarize(client.prices(etf["code"], PRICES_START, refresh=args.refresh)),
@@ -118,7 +128,7 @@ def main() -> None:
 
     t0 = time.monotonic()
     for i, stock in enumerate(stocks, 1):
-        report["stocks"][stock["code"]] = fetch_stock(client, stock["code"], args.refresh)
+        report["stocks"][stock["code"]] = fetch_stock(client, stock["code"], args.refresh, only)
         log.info("[%d/%d] %s %s done (%.0f min elapsed)", i, len(stocks), stock["code"], stock["name"], (time.monotonic() - t0) / 60)
         REPORT.parent.mkdir(parents=True, exist_ok=True)
         REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
