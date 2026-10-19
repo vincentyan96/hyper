@@ -17,7 +17,6 @@ export default function StocksPage() {
       </header>
       <StockTable
         stocks={stocks}
-        lightLabels={copy.lights}
         text={{
           ...uiStrings(copy),
           placeholder: t(copy, "home_search_placeholder"),

@@ -4,21 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
-import LightMark from "@/components/LightMark";
 import type { IndexEntry, Light } from "@/lib/types";
 
 interface Props {
   stocks: IndexEntry[];
-  lightLabels: Record<Light, string>;
   text: Record<string, string>;
   zones: { low: string; mid: string; high: string };
 }
 
 // code | name | lights | valuation zone
-const ROW_GRID =
-  "grid grid-cols-[3.25rem_1fr_6.5rem_3.75rem] items-start gap-x-3";
-// order of the four lights: growth, quality, safety, stability
-const SHORT = ["成", "質", "安", "穩"];
+const ROW_GRID = "grid grid-cols-[3.25rem_1fr_4.5rem_4.5rem] items-start gap-x-3";
 
 type Filter = "all" | "all_green" | "no_red" | "val_low";
 type Sort = "code" | "greens" | "valuation" | "yield";
@@ -44,12 +39,7 @@ function summary(lights: Light[], text: Record<string, string>): string {
     .join("");
 }
 
-export default function StockTable({
-  stocks,
-  lightLabels,
-  text,
-  zones,
-}: Props) {
+export default function StockTable({ stocks, text, zones }: Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [industry, setIndustry] = useState("");
@@ -222,40 +212,9 @@ export default function StockTable({
                     </span>
                   </span>
                   {s.lights.length > 0 ? (
-                    <span className="space-y-0.5">
-                      <span className="grid grid-cols-4 gap-1">
-                        {s.lights.map((l, i) => (
-                          <span
-                            key={i}
-                            className="flex flex-col items-center gap-0.5"
-                          >
-                            <LightMark
-                              light={l}
-                              label={`${SHORT[i]} ${lightLabels[l]}`}
-                              size={11}
-                            />
-                            <span
-                              aria-hidden="true"
-                              className="text-[10px] leading-none text-muted"
-                            >
-                              {SHORT[i]}
-                            </span>
-                          </span>
-                        ))}
-                      </span>
-                      <span className="block text-center text-[11px] font-medium text-ink-soft">
-                        {summary(s.lights, text)}
-                      </span>
-                    </span>
+                    <span className="pt-0.5 text-sm font-medium text-ink-soft">{summary(s.lights, text)}</span>
                   ) : (
-                    <span className="flex items-center gap-1 text-xs text-muted">
-                      <LightMark
-                        light="na"
-                        label={text.unsupported}
-                        size={11}
-                      />
-                      {text.unsupported}
-                    </span>
+                    <span className="pt-0.5 text-xs text-muted">{text.unsupported}</span>
                   )}
                   <span className="text-right text-sm text-ink-soft">
                     {s.valuation ? zones[s.valuation.zone] : "—"}
