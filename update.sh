@@ -4,7 +4,8 @@
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
 #                          when the OpenAPI has a complete new trading day (else exits quietly)
-#   ./update.sh --news     every day 07:30 incl. weekends: material announcements + AI summaries only
+#   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
+#                          trading day's TWSE data if it was published overnight
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements
 #
@@ -56,6 +57,10 @@ if [ "${1:-}" = "--weekly" ]; then
 fi
 if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
+  # the TWSE OpenAPI often publishes the previous trading day only overnight: pick it up before the open
+  status=0
+  limit 1200 uv run python daily.py --if-new || status=$?
+  [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
 elif [ "${1:-}" = "--poll" ]; then
   status=0
   limit 1200 uv run python daily.py --if-new || status=$?
