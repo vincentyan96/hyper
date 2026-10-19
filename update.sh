@@ -36,6 +36,15 @@ if ! mkdir "$LOCK" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCK"' EXIT
 
+# hard time limit per step: a download that hangs (e.g. the Mac slept mid-request) must not
+# block every later run. macOS has no `timeout`, so use perl's alarm. Usage: limit SECONDS cmd...
+# The command runs in its own process group so that children (uv -> python) are stopped too.
+limit() {
+  local s=$1; shift
+  perl -e 'setpgrp(0, 0); $SIG{ALRM} = sub { print STDERR "time limit reached: @ARGV\n"; kill "TERM", -$$; exit 124 };
+           alarm shift; my $rc = system @ARGV; exit($rc == -1 ? 127 : $rc >> 8)' "$s" "$@"
+}
+
 cd "$ROOT/pipeline"
 if [ "${1:-}" = "--weekly" ]; then
   JOBS="prices,valuation,dividends,reductions"
@@ -46,21 +55,21 @@ if [ "${1:-}" = "--weekly" ]; then
   uv run python fetch.py --refresh --only "$JOBS"
 fi
 if [ "${1:-}" = "--news" ]; then
-  uv run python news.py
+  limit 1200 uv run python news.py
 elif [ "${1:-}" = "--poll" ]; then
   status=0
-  uv run python daily.py --if-new || status=$?
+  limit 1200 uv run python daily.py --if-new || status=$?
   [ "$status" -eq 3 ] && exit 0   # nothing new yet
   [ "$status" -eq 0 ] || exit "$status"
 else
-  uv run python daily.py
+  limit 1200 uv run python daily.py
 fi
 # announcements: the poll and the daily run pick up anything new and summarize it (no-op without changes)
-[ "${1:-}" = "--news" ] || uv run python news.py || echo "news step failed; building with the saved announcements"
-uv run python build.py
+[ "${1:-}" = "--news" ] || limit 1200 uv run python news.py || echo "news step failed; building with the saved announcements"
+limit 1800 uv run python build.py
 
 cd "$ROOT/web"
-npm run build >/dev/null
+limit 1200 npm run build >/dev/null
 cd "$ROOT"
-./deploy.sh
+limit 1200 ./deploy.sh
 echo "=== $(date '+%F %T') done ==="
