@@ -118,6 +118,10 @@ class FinMindClient:
         """Listed-market margin totals: MarginPurchase / ShortSale (lots) and MarginPurchaseMoney (NTD)."""
         return self.fetch("TaiwanStockTotalMarginPurchaseShortSale", None, start, end, **kw)
 
+    def futures_institutional(self, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """TAIEX futures (TX) trades and open interest by institutional investor type, in contracts."""
+        return self.fetch("TaiwanFuturesInstitutionalInvestors", "TX", start, end, **kw)
+
     def total_institutional(self, start: str, end: str | None = None, **kw: Any) -> list[dict]:
         """Market-wide institutional buy / sell value (NTD) by investor type, e.g. Foreign_Investor."""
         return self.fetch("TaiwanStockTotalInstitutionalInvestors", None, start, end, **kw)

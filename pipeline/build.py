@@ -26,7 +26,7 @@ from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
-from compute.market_flows import foreign_summary, margin_summary
+from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_summary
 from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
@@ -415,7 +415,10 @@ def market_valuation(agg: list[dict] | None, th: dict) -> dict[str, Any] | None:
     return result
 
 
-def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | None]:
+FUTURES_START = "2025-01-01"  # daily.py fetches from the same date (cache key)
+
+
+def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | None, dict | None, dict | None]:
     m = th["market"]
     try:
         margin = margin_summary(client.total_margin(PRICES_START), m["margin_years"], m["recent_days"])
@@ -423,11 +426,18 @@ def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | N
         log.warning("margin totals not built: %s", exc)
         margin = None
     try:
-        foreign = foreign_summary(client.total_institutional(PRICES_START), m["foreign_days"], tuple(m["foreign_sums"]))
+        inst = client.total_institutional(PRICES_START)
+        foreign = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]))
+        trust = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), TRUST)
     except FinMindError as exc:
         log.warning("institutional totals not built: %s", exc)
-        foreign = None
-    return margin, foreign
+        foreign = trust = None
+    try:
+        futures = futures_summary(client.futures_institutional(FUTURES_START), m["foreign_days"], m["recent_days"])
+    except FinMindError as exc:
+        log.warning("futures open interest not built: %s", exc)
+        futures = None
+    return margin, foreign, trust, futures
 
 
 def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None) -> None:
@@ -450,7 +460,7 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
     doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
     doc["attribution"] = build_attribution(th)
     doc["valuation"] = market_valuation(agg, th)
-    doc["margin"], doc["foreign"] = market_flows(client, th)
+    doc["margin"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])
     (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
 
@@ -561,7 +571,7 @@ def main() -> None:
     write_market(client, built, th, None if args.codes else agg)
     write_etfs(client, splits_all, preview, th, copy, failed)
 
-    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui")}
+    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui", "guide")}
     ui["about"] = about_copy(th, copy)
     (OUT_DIR / "copy.json").write_text(json.dumps(ui, ensure_ascii=False), encoding="utf-8")
 

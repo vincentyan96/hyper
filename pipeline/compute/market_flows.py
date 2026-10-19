@@ -14,6 +14,9 @@ from compute.valuation import percentile_rank
 
 # FinMind names; 外資及陸資合計 = 外資及陸資（不含外資自營商）+ 外資自營商, as the exchange reports it
 FOREIGN = ("Foreign_Investor", "Foreign_Dealer_Self")
+TRUST = ("Investment_Trust",)
+# TaiwanFuturesInstitutionalInvestors names
+FUTURES_INVESTORS = {"foreign": "外資", "trust": "投信", "dealer": "自營商"}
 
 
 def _by_name(rows: list[dict[str, Any]], name: str, field: str) -> pd.Series:
@@ -49,10 +52,10 @@ def margin_summary(rows: list[dict[str, Any]], years: int, recent_days: int) -> 
     }
 
 
-def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...]) -> dict[str, Any] | None:
-    """Daily net buy (buy - sell, NTD) of foreign and mainland investors."""
+def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...], names: tuple[str, ...] = FOREIGN) -> dict[str, Any] | None:
+    """Daily net buy (buy - sell, NTD) of one investor group: foreign and mainland investors by default, or TRUST."""
     net = None
-    for name in FOREIGN:
+    for name in names:
         s = _by_name(rows, name, "buy") - _by_name(rows, name, "sell")
         net = s if net is None else net.add(s, fill_value=0)
     if net is None or net.empty:
@@ -71,3 +74,27 @@ def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...]
         "days": len(recent),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": round(float(v) / 1e8, 2)} for d, v in recent.items()],
     }
+
+
+def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int) -> dict[str, Any] | None:
+    """Net open interest (long - short contracts) in TAIEX futures per institutional investor type."""
+    by: dict[str, dict[pd.Timestamp, float]] = {k: {} for k in FUTURES_INVESTORS}
+    for r in rows:
+        for key, name in FUTURES_INVESTORS.items():
+            if name in str(r.get("institutional_investors", "")):
+                d = pd.Timestamp(r["date"])
+                by[key][d] = by[key].get(d, 0.0) + float(r["long_open_interest_balance_volume"]) - float(r["short_open_interest_balance_volume"])
+    series = {k: pd.Series(v, dtype=float).sort_index() for k, v in by.items() if v}
+    if "foreign" not in series or len(series["foreign"]) <= recent_days:
+        return None
+    out: dict[str, Any] = {"as_of": series["foreign"].index[-1].strftime("%Y-%m-%d"), "recent_days": recent_days, "investors": []}
+    for key, s in series.items():
+        out["investors"].append({
+            "key": key,
+            "net": float(s.iloc[-1]),
+            "change_1d": float(s.iloc[-1] - s.iloc[-2]) if len(s) > 1 else None,
+            "change_recent": float(s.iloc[-1] - s.iloc[-1 - recent_days]) if len(s) > recent_days else None,
+        })
+    f = series["foreign"].iloc[-days:]
+    out["series"] = [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in f.items()]
+    return out

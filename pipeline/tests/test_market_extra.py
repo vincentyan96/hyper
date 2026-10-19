@@ -90,3 +90,23 @@ def test_parse_csv_and_cycle_summary():
     assert r["prev"] == {"month": "2026-06", "score": 38, "signal": "紅"}
     assert r["leading_mom"] == pytest.approx(103 / 101 - 1)
     assert r["first_month"] == "2026-05" and [h["month"] for h in r["history"]] == ["2026-06", "2026-07"]
+
+
+def test_trust_summary_uses_only_investment_trust():
+    from compute.market_flows import TRUST
+    rows = [{"date": "2026-10-16", "name": "Investment_Trust", "buy": 300, "sell": 100},
+            {"date": "2026-10-16", "name": "Foreign_Investor", "buy": 0, "sell": 999}]
+    assert foreign_summary(rows, days=60, sums=(), names=TRUST)["net"] == 200
+
+
+def test_futures_summary_net_open_interest():
+    from compute.market_flows import futures_summary
+    rows = []
+    for d, (fl, fs) in zip(["2026-10-14", "2026-10-15", "2026-10-16"], [(100, 300), (120, 300), (150, 250)]):
+        rows += [{"date": d, "institutional_investors": "外資及陸資", "long_open_interest_balance_volume": fl, "short_open_interest_balance_volume": fs},
+                 {"date": d, "institutional_investors": "投信", "long_open_interest_balance_volume": 50, "short_open_interest_balance_volume": 10}]
+    r = futures_summary(rows, days=60, recent_days=2)
+    f = next(i for i in r["investors"] if i["key"] == "foreign")
+    assert (f["net"], f["change_1d"], f["change_recent"]) == (-100, 80, 100)
+    assert next(i for i in r["investors"] if i["key"] == "trust")["net"] == 40
+    assert [p["value"] for p in r["series"]] == [-200, -180, -100]
