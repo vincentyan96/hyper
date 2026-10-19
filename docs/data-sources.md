@@ -84,6 +84,9 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 | 景氣對策信號、領先／同時／落後指標 | 國發會「景氣指標及燈號」，政府資料開放平臺 dataset 6099（ZIP 內 `景氣指標與燈號.csv`，UTF-8 BOM） | 月資料，指標自 1982-01、燈號自 1984-01；燈號值有尾端空白（`黃藍 `） | 下載連結從 dataset 頁面取得（ws.ndc.gov.tw，可能隨更新改變）；index.ndc.gov.tw 的 JSON 被 Cloudflare 擋（403）。國發會會修正過去月份，例如 2026-04 新聞寫 39 分，CSV 現為 40 分 |
 | 融資餘額 | FinMind `TaiwanStockTotalMarginPurchaseShortSale` | 2001 年起；`MarginPurchase` 單位張、`MarginPurchaseMoney` 單位元 | 10/16 融資張數 9,538,664 與證交所 OpenAPI `MI_MARGN` 各股合計完全一致，**只含上市市場** |
 | 外資買賣超 | FinMind `TaiwanStockTotalInstitutionalInvestors` | 2005 年起，買進、賣出金額（元），名稱 `Foreign_Investor`、`Foreign_Dealer_Self` 等 | 10/15、10/16 與證交所網站 `BFI82U` 逐欄一致（只抽查這兩天；OpenAPI 沒有這張表），**只含上市市場** |
+| 投信買賣超 | 同上 `Investment_Trust` | 10/16 為 110.5 億元，與證交所 `BFI82U` 一致 | 只含上市市場 |
+| 臺股期貨三大法人未平倉 | FinMind `TaiwanFuturesInstitutionalInvestors`（data_id=TX），期交所 OpenAPI 只有最新一日 | 口數；淨未平倉 = 多方 − 空方 | 10/16 外資 −93,675、投信 82,464、自營商 3,197 口，與期交所 OpenAPI 完全一致；期貨資料約 15:00 就有當日數字，比股市資料早 |
+| VIX（臺指選擇權波動率指數） | 期交所網站；OpenAPI 與 FinMind 都沒有 | — | 🛑 未取得，授權待確認 |
 | 大盤本益比、淨值比 | 無官方開放資料歷史（FinMind 的 TAIEX PER 沒有資料；證交所只有個股 `BWIBBU`，網站歷史受條款限制） | — | 見下 |
 
 **大盤估值的做法**（`compute/market_valuation.py`）：
