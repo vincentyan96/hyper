@@ -308,7 +308,39 @@ def about_copy(th: dict, copy: dict) -> dict[str, Any]:
         "valuation_high": f"{v['high_above'] * 100:g}",
     }
     about = copy["about"]
-    return {**about, "sections": [{"title": s["title"], "body": s["body"].format(**fields)} for s in about["sections"]]}
+    return {**about, "sections": [{"title": s["title"], "body": s["body"].format(**fields)} for s in about["sections"]],
+            "cards": about_cards(h, v, copy)}
+
+
+def about_cards(h: dict, v: dict, copy: dict) -> list[dict[str, Any]]:
+    """Visual cards for the about page: each light's question, formula and red / yellow / green scale."""
+    pct = lambda x: f"{x * 100:g}%"  # noqa: E731
+    g, q, s, st = h["growth"], h["quality"], h["safety"], h["stability"]
+    mid = copy["about"]["scale_middle"]
+    seg = lambda *items: [{"tone": tone, "text": mid if text is None else text} for tone, text in items]  # noqa: E731
+    scales = {
+        "growth": [
+            ("revenue_yoy", seg(("red", f"< {pct(g['red']['revenue_yoy_below'])}"), ("yellow", None), ("green", f"> {pct(g['green']['revenue_yoy_above'])}"))),
+            ("eps_ttm_yoy", seg(("red", f"< {pct(g['red']['eps_ttm_yoy_below'])}"), ("yellow", None), ("green", f"> {pct(g['green']['eps_ttm_yoy_above'])}"))),
+        ],
+        "quality": [("ratio", seg(("red", f"< {q['yellow_at_least']:g}"), ("yellow", f"{q['yellow_at_least']:g}–{q['green_at_least']:g}"), ("green", f"≥ {q['green_at_least']:g}")))],
+        "safety": [
+            ("debt_ratio", seg(("green", f"< {pct(s['green']['debt_ratio_below'])}"), ("yellow", None), ("red", f"> {pct(s['red']['debt_ratio_above'])}"))),
+            ("current_ratio", seg(("red", f"< {pct(s['red']['current_ratio_below'])}"), ("yellow", None), ("green", f"> {pct(s['green']['current_ratio_above'])}"))),
+        ],
+        "stability": [("positive_quarters", seg(("red", f"≤ {st['yellow_positive_quarters_at_least'] - 1} 季"), ("yellow", f"{st['yellow_positive_quarters_at_least']}–{st['green_positive_quarters'] - 1} 季"), ("green", f"{st['green_positive_quarters']} 季")))],
+    }
+    cards = copy["about"]["cards"]
+    labels = copy["ui"]["value_labels"]
+    return [{"key": k, **cards[k], "scales": [{"name": labels[m], "segments": sg} for m, sg in scales[k]]} for k in scales] + [{
+        "key": "valuation", **cards["valuation"],
+        # neutral zones: a historical position, not good or bad
+        "scales": [{"name": copy["about"]["valuation_scale"], "segments": [
+            {"tone": "low", "text": f"{copy['valuation']['labels']['low']} < {v['low_below'] * 100:g}%"},
+            {"tone": "mid", "text": copy["valuation"]["labels"]["mid"]},
+            {"tone": "high", "text": f"{copy['valuation']['labels']['high']} > {v['high_above'] * 100:g}%"},
+        ]}],
+    }]
 
 
 PEER_FORMAT = {

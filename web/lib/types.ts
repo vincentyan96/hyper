@@ -132,7 +132,20 @@ export interface Copy {
   sources: string[];
   unsupported: Record<string, string>;
   ui: UiCopy;
-  about: { title: string; intro: string; sections: { title: string; body: string }[] };
+  about: {
+    title: string;
+    intro: string;
+    rules_label: string;
+    scale_note: string;
+    sections: { title: string; body: string }[];
+    cards: {
+      key: "growth" | "quality" | "safety" | "stability" | "valuation";
+      title: string;
+      question: string;
+      formula: string;
+      scales: { name: string; segments: { tone: "green" | "yellow" | "red" | "low" | "mid" | "high"; text: string }[] }[];
+    }[];
+  };
 }
 
 export interface UiCopy {

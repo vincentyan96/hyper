@@ -459,6 +459,16 @@ ui:
 about:
   title: 計算方式
   intro: 所有數字來自公開財報，只描述事實與歷史位置，不提供買賣建議。
+  rules_label: 詳細規則與資料處理
+  scale_middle: 中間
+  valuation_scale: 目前本益比在近 5 年的百分位
+  scale_note: 兩項都綠才是綠燈，任一項紅就是紅燈
+  cards:
+    growth: {title: 獲利成長, question: 公司有沒有在長大？, formula: 營收、近四季 EPS 和去年比}
+    quality: {title: 獲利品質, question: 賺的錢有沒有真的收到現金？, formula: 營業現金流 ÷ 稅後淨利}
+    safety: {title: 財務安全, question: 借的錢多不多，短期還得出來嗎？, formula: 負債 ÷ 資產；流動資產 ÷ 流動負債}
+    stability: {title: 獲利穩定度, question: 最近每一季都有賺錢嗎？, formula: 近 8 季中有賺錢的季數}
+    valuation: {title: 估值位置, question: 現在的價格，在自己過去的什麼位置？, formula: 股價 ÷ 近四季 EPS，和近 5 年每一天比}
   sections:
     - title: 獲利成長
       body: 最近一季營收年增率，以及近四季 EPS 年增率。營收年增超過 {growth_green_revenue} 且 EPS 成長為綠燈；營收年減超過 {growth_red_revenue}、EPS 衰退超過 {growth_red_eps} 或近四季 EPS 為負為紅燈。
