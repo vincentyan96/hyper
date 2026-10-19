@@ -23,14 +23,16 @@ import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
+from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
 from compute.etf import etf_summary
 from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
 from compute.valuation import daily_per_share, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
-from sources.daily_quotes import load_overlay, merge_prices, merge_valuation
+from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
+from sources.twse_market import load_companies, load_index
 from transform.adjust import (
     ShareEvent,
     reduction_events,
@@ -352,7 +354,22 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict) -> None:
         th["valuation"],
     )
     doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
+    doc["attribution"] = build_attribution(th)
     (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
+
+
+def build_attribution(th: dict) -> dict[str, Any] | None:
+    """TAIEX change split into stocks and industries for the newest saved day, or None if it does not reconcile."""
+    day = latest_saved_date()
+    industries = yaml.safe_load((PIPELINE / "config" / "twse_industries.yaml").read_text(encoding="utf-8"))
+    quotes = {c: r for c, r in load_day(day).items() if "change" in r} if day else {}
+    result = attribute(quotes, load_companies(), load_index(), industries, th["attribution"])
+    if result is None:
+        log.warning("TAIEX attribution not published for %s (inputs not the same day, or total does not reconcile)", day)
+    else:
+        log.info("TAIEX attribution %s: official %+.2f, stocks sum %+.2f, residual %+.2f; unverified industries %s",
+                 result["as_of"], result["change"], result["attributed"], result["residual"], result["unverified_industries"] or "none")
+    return result
 
 
 def to_json(obj: Any) -> Any:

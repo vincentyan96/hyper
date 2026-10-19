@@ -37,3 +37,13 @@ valuation:
   high_above: 0.75
   # need at least this many daily points to compute percentiles
   min_history_days: 120
+
+# TAIEX daily change attribution (compute/index_attribution.py)
+attribution:
+  top_n: 5
+  # an industry is shown only if its computed return is within this of the official sector index
+  sector_tolerance: 0.002
+  # the attribution is not published if |official change - sum of stocks| exceeds
+  # max(residual_points, residual_share x |official change|)
+  residual_points: 5
+  residual_share: 0.05

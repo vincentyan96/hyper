@@ -1,0 +1,36 @@
+# TWSE industry codes (t187ap03_L "產業別") -> names used in the MI_INDEX sector indices ("{name}類指數").
+# Verified 2026-10-16: the market-value-weighted return of each code's companies matched
+# its official sector index within 0.05 percentage points (資訊服務 0.16). build.py
+# re-checks every day and drops any industry that no longer matches.
+"01": 水泥
+"02": 食品
+"03": 塑膠
+"04": 紡織纖維
+"05": 電機機械
+"06": 電器電纜
+"08": 玻璃陶瓷
+"09": 造紙
+"10": 鋼鐵
+"11": 橡膠
+"12": 汽車
+"14": 建材營造
+"15": 航運
+"16": 觀光餐旅
+"17": 金融保險
+"18": 貿易百貨
+"20": 其他
+"21": 化學
+"22": 生技醫療
+"23": 油電燃氣
+"24": 半導體
+"25": 電腦及週邊設備
+"26": 光電
+"27": 通信網路
+"28": 電子零組件
+"29": 電子通路
+"30": 資訊服務
+"31": 其他電子
+"35": 綠能環保
+"36": 數位雲端
+"37": 運動休閒
+"38": 居家生活
