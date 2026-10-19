@@ -2,6 +2,8 @@
 # Refresh data, rebuild the site and deploy it to Vercel.
 #
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
+#   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
+#                          when the OpenAPI has a complete new trading day (else exits quietly)
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements
 #
@@ -13,6 +15,12 @@ ROOT="$(pwd)"
 # launchd starts with a minimal PATH
 export PATH="/Users/yanzhenglun/.pyenv/versions/3.14.4/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 set -a; [ -f .env ] && . ./.env; set +a
+
+if [ "${1:-}" = "--poll" ]; then
+  # launchd fires every 15 min; stay silent outside the after-close window
+  NOW="$(date +%H%M)"
+  [ "$(date +%u)" -le 5 ] && [ "$NOW" -ge 1400 ] && [ "$NOW" -le 1815 ] || exit 0
+fi
 
 mkdir -p logs
 LOG="logs/update-$(date +%F).log"
@@ -36,7 +44,14 @@ if [ "${1:-}" = "--weekly" ]; then
   echo "weekly FinMind refresh: $JOBS"
   uv run python fetch.py --refresh --only "$JOBS"
 fi
-uv run python daily.py
+if [ "${1:-}" = "--poll" ]; then
+  status=0
+  uv run python daily.py --if-new || status=$?
+  [ "$status" -eq 3 ] && exit 0   # nothing new yet
+  [ "$status" -eq 0 ] || exit "$status"
+else
+  uv run python daily.py
+fi
 uv run python build.py
 
 cd "$ROOT/web"

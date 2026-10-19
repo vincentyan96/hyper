@@ -1,4 +1,4 @@
-from sources.daily_quotes import merge_prices, merge_valuation, normalize
+from sources.daily_quotes import merge_prices, merge_valuation, normalize, table_dates
 
 
 def test_normalize_merges_markets_and_tables():
@@ -30,3 +30,13 @@ def test_merge_valuation_maps_missing_per_to_zero():
     finmind = [{"date": "2026-10-16", "PER": 0.0, "PBR": 0.88, "dividend_yield": 2.93}]
     daily = [{"date": "2026-10-19", "per": None, "pbr": 0.9, "dividend_yield": 2.9}]
     assert merge_valuation(finmind, daily)[-1] == {"date": "2026-10-19", "PER": 0.0, "PBR": 0.9, "dividend_yield": 2.9}
+
+
+def test_table_dates_per_table():
+    raw = {
+        "twse_quotes": [{"Date": "1151019", "Code": "2330"}, {"Date": "1151016", "Code": "1101"}],
+        "twse_valuation": [{"Date": "1151016", "Code": "2330"}],
+        "tpex_quotes": [],
+    }
+    assert table_dates(raw) == {"twse_quotes": "2026-10-19", "twse_valuation": "2026-10-16",
+                                "tpex_quotes": None, "tpex_valuation": None}

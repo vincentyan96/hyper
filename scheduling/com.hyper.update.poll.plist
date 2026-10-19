@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- HYPER after-close poll: every 15 minutes; update.sh --poll does nothing outside Mon-Fri 14:00-18:15
+     and only rebuilds and deploys once the TWSE/TPEx OpenAPI has the whole new trading day.
+     The 18:30 daily job stays as the fallback and also refreshes TAIEX. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.hyper.update.poll</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/yanzhenglun/Projects/Mango/update.sh</string>
+    <string>--poll</string>
+  </array>
+  <key>StartInterval</key><integer>900</integer>
+  <key>StandardOutPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-poll.log</string>
+  <key>StandardErrorPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-poll.log</string>
+</dict>
+</plist>

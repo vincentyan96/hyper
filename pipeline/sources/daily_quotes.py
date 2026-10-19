@@ -72,13 +72,34 @@ def _get_json(client: httpx.Client, url: str, attempts: int = 3) -> list[dict]:
     raise AssertionError("unreachable")
 
 
-def fetch_daily_quotes(timeout_s: float = 120.0) -> tuple[str, int]:
-    """Fetch the latest trading day; returns (date, number of codes). Re-running a day overwrites it."""
+def table_dates(raw: dict[str, list[dict]]) -> dict[str, str | None]:
+    """Newest trading day in each of the four tables (they are published at different times after the close)."""
+    out: dict[str, str | None] = {}
+    for name in URLS:
+        dates = [roc_to_iso(r["Date"]) for r in raw.get(name, []) if r.get("Date")]
+        out[name] = max(dates) if dates else None
+    return out
+
+
+def latest_saved_date() -> str | None:
+    """Newest trading day already saved in CACHE_DIR."""
+    days = sorted(p.stem for p in CACHE_DIR.glob("*.json"))
+    return days[-1] if days else None
+
+
+def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> tuple[str, int] | None:
+    """Fetch the latest trading day; returns (date, number of codes). Re-running a day overwrites it.
+
+    With require_all, returns None without saving unless all four tables are on the same day,
+    so a poll right after the close never saves a day that is missing one market or table.
+    """
     raw: dict[str, list[dict]] = {}
     with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
         for name, url in URLS.items():
             raw[name] = _get_json(client, url)
             time.sleep(2)
+    if require_all and len(set(table_dates(raw).values())) != 1:
+        return None
     rows = normalize(raw)
     dates = {r["date"] for r in rows.values()}
     date = max(dates)
