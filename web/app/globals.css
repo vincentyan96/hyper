@@ -48,22 +48,39 @@ h3 {
   display: none;
 }
 
-/* Splash tagline typed letter by letter; each letter's delay is set inline (Splash.tsx).
-   Pure CSS so it starts with the server HTML, before hydration. */
+/* Splash tagline typed letter by letter, re-centering as it grows like the original animation:
+   each letter starts collapsed and opens at its delay (set inline in Splash.tsx); the line
+   then fades out. Pure CSS so it starts with the server HTML, before hydration. */
 .splash-letter {
-  opacity: 0;
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  vertical-align: top;
   animation: splash-type 1ms linear forwards;
 }
 
 @keyframes splash-type {
   to {
-    opacity: 1;
+    max-width: 2em;
+  }
+}
+
+.splash-tagline {
+  animation: splash-fade 300ms ease-out forwards;
+}
+
+@keyframes splash-fade {
+  to {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .splash-letter {
-    opacity: 1;
+    max-width: none;
+    animation: none;
+  }
+  .splash-tagline {
     animation: none;
   }
 }

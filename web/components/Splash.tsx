@@ -10,11 +10,14 @@ import { SPLASH_SEEN_KEY } from "@/lib/splash";
 // inline script in <head> adds "splash-seen" to <html> to hide it on later
 // page loads in the same session (see layout.tsx and globals.css).
 
-// The tagline is typed one letter every LETTER_MS after TYPE_DELAY_MS, then held for HOLD_MS.
-const TYPE_DELAY_MS = 300;
-const LETTER_MS = 110;
-const HOLD_MS = 700;
+// Timing and layout follow the original 450x818 animation (frames measured), minus the arrow:
+// logo alone, one tagline letter every LETTER_MS, hold, tagline fades, logo alone, overlay fades.
+const TYPE_DELAY_MS = 270;
+const LETTER_MS = 80;
+const HOLD_MS = 380;
+const TOTAL_MS = 2630;
 const REDUCED_MOTION_MS = 1000;
+const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
 const FADE_MS = 400;
 
 type Phase = "showing" | "fading" | "done";
@@ -41,10 +44,9 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
     }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     markSeen();
-    const total = reduce ? REDUCED_MOTION_MS : TYPE_DELAY_MS + letters.length * LETTER_MS + HOLD_MS;
-    const timer = window.setTimeout(() => setPhase(fadeIfShowing), total);
+    const timer = window.setTimeout(() => setPhase(fadeIfShowing), reduce ? REDUCED_MOTION_MS : TOTAL_MS);
     return () => window.clearTimeout(timer);
-  }, [letters.length]);
+  }, []);
 
   useEffect(() => {
     if (phase !== "fading") return;
@@ -64,17 +66,33 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-white text-[#111] transition-opacity ease-out ${phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
-      <div className="flex -translate-y-[6vh] flex-col items-center">
-        <HyMark className="h-auto w-[min(56vw,240px)]" />
-        <p className="mt-[0.6em] text-[clamp(20px,6vw,28px)] tracking-[0.04em]">{brand}</p>
+      {/* stage with the original's aspect ratio; positions in % and font sizes in cqw of its width */}
+      <div
+        className="relative aspect-[450/818] w-[min(100vw,450px,calc(100dvh*450/818))]"
+        style={{ containerType: "inline-size", fontFamily: FONT }}
+      >
+        <HyMark className="absolute left-1/2 top-[29.7%] h-[27.4%] w-auto -translate-x-1/2" />
+        {/* top = cap top in the original minus the gap above the caps (about 0.13em with line-height 1) */}
+        <p className="absolute inset-x-0 text-center leading-none" style={{ top: "calc(57.8% - 0.13em)", fontSize: "6.8cqw" }}>
+          {brand}
+        </p>
+        <p
+          aria-hidden="true"
+          className="splash-tagline absolute inset-x-0 text-center leading-none"
+          style={{
+            top: "calc(88.75% - 0.13em)",
+            fontSize: "4.04cqw",
+            letterSpacing: "0.29em",
+            animationDelay: `${TYPE_DELAY_MS + (letters.length - 1) * LETTER_MS + HOLD_MS}ms`,
+          }}
+        >
+          {letters.map((ch, i) => (
+            <span key={i} className="splash-letter whitespace-pre" style={{ animationDelay: `${TYPE_DELAY_MS + i * LETTER_MS}ms` }}>
+              {ch}
+            </span>
+          ))}
+        </p>
       </div>
-      <p className="absolute bottom-[22vh] flex text-[clamp(12px,3.4vw,15px)] font-medium tracking-[0.42em]" aria-hidden="true">
-        {letters.map((ch, i) => (
-          <span key={i} className="splash-letter whitespace-pre" style={{ animationDelay: `${TYPE_DELAY_MS + i * LETTER_MS}ms` }}>
-            {ch}
-          </span>
-        ))}
-      </p>
     </div>
   );
 }
