@@ -284,7 +284,38 @@ ui:
   dca_loading: 載入中
   dca_error: 回測資料載入失敗。
   dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
-  dca_note: 歷史回測，不代表未來報酬。每月指定日買進（遇休市順延），以零股計算，手續費 0.1425%（最低 1 元）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
+  dca_note: 歷史回測，不代表未來報酬。每月指定日買進（遇休市順延），以零股計算，手續費 0.1425% × 折扣（無條件捨去，不低於最低手續費）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。折扣預設沿用「我的持股」的設定。
+  dca_tab_backtest: 歷史回測
+  dca_tab_projection: 未來推估
+  dca_compare: 比較標的
+  dca_compare_none: 不比較
+  dca_fee: 手續費折扣
+  dca_fee_unit: 折
+  dca_min_fee: 最低
+  dca_min_fee_unit: 元
+  dca_reinvest_col: "{name}（股利再投入）"
+  dca_cash_col: "{name}（股利領出）"
+  dca_fees: 手續費合計
+  dca_worst: 最大帳面虧損
+  dca_below: 低於成本的扣款次數
+  dca_worst_line: 這段期間（股利再投入）帳面最多虧損 {loss}（{date}）；{count} 次扣款中，有 {months} 次扣款當天市值低於累積投入。
+  dca_never_below: 這段期間（股利再投入），每次扣款當天的市值都不低於累積投入。
+  dca_chart_invested: 累積投入
+  dca_chart_aria: 累積投入與市值走勢
+  dca_spread_title: 換個起點會怎樣
+  dca_spread_line: 任選一個月開始、連續投入 {horizon} 年（共 {count} 個起點，股利再投入）：報酬率最差 {worst}（{worst_start} 開始），中位數 {median}，最好 {best}（{best_start} 開始）；{positive} 個起點結束時是正報酬。
+  dca_spread_none: 資料不足 {horizon} 年加一個月，無法比較不同起點。
+  dca_yearly_title: 年度明細（股利再投入）
+  dca_year: 年度
+  dca_year_invested: 投入
+  dca_year_dividends: 股利
+  dca_year_value: 年底市值
+  dca_proj_disclaimer: 假設情境，非預測，實際報酬可能為負。報酬率由你自行設定，不是本股或任何標的的歷史報酬。
+  dca_proj_rates: 年報酬率假設
+  dca_proj_series: 年報酬 {rate}
+  dca_proj_chart_aria: 假設情境下的累積金額
+  dca_proj_line: 年報酬 {rate}：{years} 年後約 {value} 元（累積投入 {invested} 元）
+  dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。
   portfolio_title: 我的持股
   portfolio_intro: 持股只存在這個瀏覽器，不會上傳。
   portfolio_add: 加入
