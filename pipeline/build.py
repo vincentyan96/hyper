@@ -27,6 +27,7 @@ from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
 from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_summary
+from compute.market_facts import fact_sentences, period_positions, recent_change, streak, week_calendar, week_change
 from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
@@ -472,6 +473,49 @@ def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | N
     return margin, foreign, trust, futures
 
 
+LONG_START = "2015-06-01"  # daily.py fetches TAIEX from the same date (cache key)
+US_START = "2025-01-01"
+
+
+def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
+    """Period positions, US indices and VIX, the week's calendar and fact sentences."""
+    copy = load_config()[1]
+    out: dict[str, Any] = {}
+    try:
+        taiex = series(client.prices(MARKET_INDEX, LONG_START), "close", positive_only=True)
+        out["periods"] = {"items": period_positions(taiex, th["periods"]["days"], th["periods"]["history_years"]),
+                          "years": th["periods"]["history_years"], "as_of": taiex.index[-1].strftime("%Y-%m-%d")}
+    except FinMindError as exc:
+        log.warning("period positions not built: %s", exc)
+        taiex, out["periods"] = None, None
+    us: dict[str, pd.Series] = {}
+    for sym in [*th["us_indices"], th["us_vix"]]:
+        try:
+            us[sym] = series(client.us_price(sym, US_START), "Close", positive_only=True)
+        except FinMindError as exc:
+            log.warning("%s not built: %s", sym, exc)
+    out["us"] = [{"symbol": s, "name": n, **c} for s, n in th["us_indices"].items() if s in us and (c := recent_change(us[s], 5))]
+    vix = us.get(th["us_vix"])
+    out["vix"] = recent_change(vix, 5) if vix is not None else None
+    cal = yaml.safe_load((PIPELINE / "config" / "econ_calendar.yaml").read_text(encoding="utf-8"))["events"]
+    out["calendar"] = week_calendar(cal, date.today())
+    try:
+        inst = client.total_institutional(PRICES_START)
+        net = pd.Series({pd.Timestamp(d): 0.0 for d in {r["date"] for r in inst}}).sort_index()
+        for r in inst:
+            if r["name"] in ("Foreign_Investor", "Foreign_Dealer_Self"):
+                net[pd.Timestamp(r["date"])] += float(r["buy"]) - float(r["sell"])
+        foreign_streak = streak(net)
+    except FinMindError:
+        foreign_streak = None
+    out["events"] = fact_sentences(
+        taiex_week=week_change(taiex) if taiex is not None else None,
+        vix_week=week_change(vix) if vix is not None else None,
+        spx_week=week_change(us["^GSPC"]) if "^GSPC" in us else None,
+        foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=th["events"]["streak_min_days"], copy=copy)
+    return out
+
+
 def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None) -> None:
     """market.json: index facts, valuation thermometer and industry overview from the built stocks,
     plus the aggregate market valuation, margin and foreign flows, and the business cycle signal."""
@@ -494,6 +538,7 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
     doc["valuation"] = market_valuation(agg, th)
     doc["margin"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])
+    doc.update(market_facts(client, th, doc))
     (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
 
 

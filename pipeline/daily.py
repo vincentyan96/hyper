@@ -33,6 +33,9 @@ from sources.twse_market import fetch_companies, fetch_index, fetch_tpex_compani
 log = logging.getLogger("daily")
 NOT_NEW = 3
 FUTURES_START = "2025-01-01"  # enough for the 60-day chart and 20-day changes
+LONG_START = "2015-06-01"  # 10 years of TAIEX history plus the longest period, for period positions
+US_START = "2025-01-01"
+US_SYMBOLS = ("^GSPC", "^DJI", "^IXIC", "^VIX")
 # full-market P/E and P/B, one row per trading day; history only exists from when this started
 MARKET_VALUATION_HISTORY = Path(__file__).resolve().parent / ".cache" / "exchange" / "market_valuation_history.json"
 
@@ -89,6 +92,9 @@ def main() -> None:
     client.total_return_index(MARKET_INDEX, PRICES_START, refresh=True)
     optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
     optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
+    optional("TAIEX long history rows", lambda: len(client.prices(MARKET_INDEX, LONG_START, refresh=True)))
+    for sym in US_SYMBOLS:
+        optional(f"{sym} rows", lambda sym=sym: len(client.us_price(sym, US_START, refresh=True)))
     optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))
     log.info("TAIEX through %s", close[-1]["date"] if close else None)
     print(date)

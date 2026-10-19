@@ -1,0 +1,20 @@
+# Economic data release calendar (本週重要經濟數據). Only dates read from the official page listed
+# in `source`; times as published (local time of the publisher). Update once a year, or when a
+# publisher announces a change. Taiwan DGBAS / NDC calendars could not be fetched (TLS error / 403):
+# add their dates here by hand from the official sites.
+events:
+  - {date: 2026-10-28, name: 美國聯準會（Fed）利率決策（10/27–28 會議）, source: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+  - {date: 2026-11-06, time: "08:30（美國當地時間）", name: 美國 10 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
+  - {date: 2026-11-09, time: "16:00", name: 臺灣海關進出口貿易統計, source: "https://www.mof.gov.tw/"}
+  - {date: 2026-11-10, time: "08:30（美國當地時間）", name: 美國 10 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
+  - {date: 2026-12-04, time: "08:30（美國當地時間）", name: 美國 11 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
+  - {date: 2026-12-09, name: 美國聯準會（Fed）利率決策（12/8–9 會議）, source: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+  - {date: 2026-12-10, time: "08:30（美國當地時間）", name: 美國 11 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
+  - {date: 2027-01-08, time: "08:30（美國當地時間）", name: 美國 12 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
+  - {date: 2027-01-13, time: "08:30（美國當地時間）", name: 美國 12 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
+  - {date: 2027-01-27, name: 美國聯準會（Fed）利率決策（1/26–27 會議，暫定）, source: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+  - {date: 2027-02-05, time: "08:30（美國當地時間）", name: 美國 1 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
+  - {date: 2027-02-11, time: "08:30（美國當地時間）", name: 美國 1 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
+  - {date: 2027-03-05, time: "08:30（美國當地時間）", name: 美國 2 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
+  - {date: 2027-03-10, time: "08:30（美國當地時間）", name: 美國 2 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
+  - {date: 2027-03-17, name: 美國聯準會（Fed）利率決策（3/16–17 會議，暫定）, source: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}

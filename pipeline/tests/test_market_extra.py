@@ -110,3 +110,30 @@ def test_futures_summary_net_open_interest():
     assert (f["net"], f["change_1d"], f["change_recent"]) == (-100, 80, 100)
     assert next(i for i in r["investors"] if i["key"] == "trust")["net"] == 40
     assert [p["value"] for p in r["series"]] == [-200, -180, -100]
+
+
+def test_period_positions_rank_against_history():
+    from compute.market_facts import period_positions
+    # 1% up every day for 30 days, then a 10% jump: the last 1-day change is the largest
+    close = daily([100 * 1.01 ** i for i in range(30)] + [100 * 1.01 ** 29 * 1.1])
+    r = {p["days"]: p for p in period_positions(close, [1, 5], years=10)}
+    assert round(r[1]["change"], 6) == 0.1 and r[1]["higher"] == 0 and r[1]["percentile"] == 1.0
+    assert r[1]["count"] == 30
+
+
+def test_week_change_streak_and_sentences():
+    import datetime as dt
+    from compute.market_facts import fact_sentences, streak, week_calendar, week_change
+    s = pd.Series([100.0, 110.0, 121.0], index=pd.to_datetime(["2026-10-09", "2026-10-12", "2026-10-16"]))
+    w = week_change(s)
+    assert (w["from"], w["to"], w["start"], w["end"]) == (100.0, 121.0, "2026-10-12", "2026-10-16")
+    net = pd.Series([5.0, -1e8, -2e8, -3e8], index=pd.to_datetime(["2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"]))
+    assert streak(net) == {"days": 3, "side": "sell", "total": -6e8, "end": "2026-10-16"}
+    cal = week_calendar([{"date": dt.date(2026, 10, 28), "name": "Fed"}, {"date": dt.date(2026, 11, 6), "name": "NFP"}], dt.date(2026, 10, 26))
+    assert [e["weekday"] for e in cal["events"]] == ["三"] and cal["next"]["name"] == "NFP"
+    import yaml
+    from pathlib import Path
+    copy = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
+    out = fact_sentences(taiex_week=w, vix_week=w, spx_week=None, foreign_streak=streak(net), calendar=cal, streak_min=3, copy=copy)
+    assert out == ["10/12–10/16，加權指數上漲 21.0%。", "10/12–10/16，美國 VIX 從 100.00 上升到 121.00（21.0%）。",
+                   "外資及陸資連續 3 個交易日賣超上市股票（截至 10/16），合計 6.0 億元。", "週三（10/28）Fed。"]

@@ -31,6 +31,7 @@ def index_summary(close: pd.Series, total_return: pd.Series, years: int) -> dict
 
     year_end = on_or_before(close, pd.Timestamp(as_of.year - 1, 12, 31))
     one_year = close[close.index > as_of - pd.DateOffset(years=1)]
+    this_year = close[close.index.year == as_of.year]
     tr = total_return.dropna().sort_index()
     tr_window = tr[tr.index >= as_of - pd.DateOffset(years=years)]
     window = close[close.index >= as_of - pd.DateOffset(years=years)]
@@ -42,6 +43,8 @@ def index_summary(close: pd.Series, total_return: pd.Series, years: int) -> dict
         "change_pct": _ret(last, float(close.iloc[-2])) if len(close) > 1 else None,
         "ytd": _ret(last, year_end),
         "one_year": _ret(last, on_or_before(close, as_of - pd.DateOffset(years=1))),
+        "ytd_low": float(this_year.min()),
+        "ytd_high": float(this_year.max()),
         "high_52w": float(one_year.max()),
         "low_52w": float(one_year.min()),
         "from_high_52w": last / float(one_year.max()) - 1,
