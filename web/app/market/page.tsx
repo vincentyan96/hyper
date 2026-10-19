@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import IndexChart from "@/components/IndexChartLazy";
+import More from "@/components/More";
+import RangeBar from "@/components/RangeBar";
+import Term from "@/components/Term";
 import PercentileBar from "@/components/PercentileBar";
 import { getCopy, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
@@ -21,6 +24,13 @@ import type {
 
 const copy = getCopy();
 
+const terms = copy.ui.terms as unknown as Record<string, string>;
+const rangeLabels = {
+  low: t(copy, "range_low"),
+  high: t(copy, "range_high"),
+  now: t(copy, "range_now"),
+};
+
 export const metadata: Metadata = { title: t(copy, "market_title") };
 
 function signed(fraction: number | null): string {
@@ -28,13 +38,23 @@ function signed(fraction: number | null): string {
   return `${fraction > 0 ? "+" : ""}${formatPercent(fraction)}`;
 }
 
-function SectionTitle({ id, title, aside }: { id: string; title: string; aside?: string }) {
+function SectionTitle({
+  id,
+  title,
+  aside,
+}: {
+  id: string;
+  title: string;
+  aside?: string;
+}) {
   return (
     <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
-      {aside && <span className="text-xs tabular-nums text-muted">{aside}</span>}
+      {aside && (
+        <span className="text-xs tabular-nums text-muted">{aside}</span>
+      )}
     </div>
   );
 }
@@ -43,46 +63,112 @@ export default function MarketPage() {
   const market = getMarket();
   return (
     <article className="space-y-5 sm:space-y-6">
-      <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "market_title")}</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+        {t(copy, "market_title")}
+      </h1>
+      {market.valuation && (
+        <MarketValuationSection
+          mv={market.valuation}
+          market={market}
+          copy={copy}
+        />
+      )}
       {market.index && <IndexSection index={market.index} copy={copy} />}
-      {market.attribution && <AttributionSection attr={market.attribution} copy={copy} />}
-      {market.valuation && <MarketValuationSection mv={market.valuation} market={market} copy={copy} />}
-      {market.thermometer && <ThermometerSection market={market} copy={copy} />}
+      {market.attribution && (
+        <AttributionSection attr={market.attribution} copy={copy} />
+      )}
       {market.cycle && <CycleSection cycle={market.cycle} copy={copy} />}
-      {(market.margin || market.foreign) && <FlowsSection margin={market.margin} foreign={market.foreign} copy={copy} />}
+      {(market.margin || market.foreign) && (
+        <FlowsSection
+          margin={market.margin}
+          foreign={market.foreign}
+          copy={copy}
+        />
+      )}
+      {market.thermometer && <ThermometerSection market={market} copy={copy} />}
       <IndustrySection market={market} copy={copy} />
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </article>
   );
 }
 
-function IndexSection({ index, copy }: { index: NonNullable<MarketDoc["index"]>; copy: Copy }) {
+function IndexSection({
+  index,
+  copy,
+}: {
+  index: NonNullable<MarketDoc["index"]>;
+  copy: Copy;
+}) {
   const stats: [string, string][] = [
-    [t(copy, "market_change"), `${index.change !== null && index.change > 0 ? "+" : ""}${formatNumber(index.change)}（${signed(index.change_pct)}）`],
+    [
+      t(copy, "market_change"),
+      `${index.change !== null && index.change > 0 ? "+" : ""}${formatNumber(index.change)}（${signed(index.change_pct)}）`,
+    ],
     [t(copy, "market_ytd"), signed(index.ytd)],
     [t(copy, "market_one_year"), signed(index.one_year)],
-    [t(copy, "market_total_return", { years: index.years }), signed(index.total_return_years)],
+    [
+      t(copy, "market_total_return", { years: index.years }),
+      signed(index.total_return_years),
+    ],
     [t(copy, "market_from_high"), signed(index.from_high_52w)],
     [t(copy, "market_from_low"), signed(index.from_low_52w)],
   ];
   return (
     <section aria-labelledby="index" className="space-y-5">
-      <SectionTitle id="index" title={t(copy, "market_index_title")} aside={t(copy, "market_date", { date: index.as_of })} />
-      <p className="text-[40px] font-semibold leading-none tabular-nums tracking-tight text-ink">{formatNumber(index.close)}</p>
-      <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-        {stats.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm">
-            <dt className="text-muted">{label}</dt>
-            <dd className="font-medium tabular-nums text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <figure aria-label={t(copy, "market_chart_aria", { years: index.years })}>
-        <IndexChart series={index.series} label={t(copy, "market_index_title")} />
-      </figure>
-      <p className="text-xs tabular-nums text-muted">
-        {t(copy, "market_range", { low: formatNumber(index.low_52w), high: formatNumber(index.high_52w) })}
+      <SectionTitle
+        id="index"
+        title={t(copy, "market_index_title")}
+        aside={t(copy, "market_date", { date: index.as_of })}
+      />
+      <p className="text-xl font-semibold leading-relaxed text-ink">
+        {t(copy, "mkt_lead_index", {
+          close: formatNumber(index.close),
+          date: index.as_of,
+          direction: t(
+            copy,
+            index.change && index.change > 0
+              ? "mkt_dir_up"
+              : index.change && index.change < 0
+                ? "mkt_dir_down"
+                : "mkt_dir_flat",
+          ),
+          change: formatNumber(Math.abs(index.change ?? 0)),
+          pct: signed(index.change_pct),
+        })}
       </p>
+      <RangeBar
+        low={index.low_52w}
+        high={index.high_52w}
+        current={index.close}
+        text={{
+          low: formatNumber(index.low_52w, 0),
+          high: formatNumber(index.high_52w, 0),
+          current: formatNumber(index.close, 0),
+        }}
+        labels={{
+          ...rangeLabels,
+          low: `${t(copy, "market_one_year")}${rangeLabels.low}`,
+          high: `${t(copy, "market_one_year")}${rangeLabels.high}`,
+        }}
+      />
+      <More label={t(copy, "more")}>
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {stats.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
+            >
+              <dt className="text-muted">{label}</dt>
+              <dd className="font-medium tabular-nums text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <figure
+          aria-label={t(copy, "market_chart_aria", { years: index.years })}
+        >
+          <IndexChart series={index.series} label={t(copy, "snapshot_index")} />
+        </figure>
+      </More>
     </section>
   );
 }
@@ -93,14 +179,25 @@ function signedPoints(points: number): string {
 
 function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
   const covered = new Set(getIndex().map((s) => s.code));
-  const summaryKey = attr.change > 0 ? "attr_summary_up" : attr.change < 0 ? "attr_summary_down" : "attr_summary_flat";
+  const summaryKey =
+    attr.change > 0
+      ? "attr_summary_up"
+      : attr.change < 0
+        ? "attr_summary_down"
+        : "attr_summary_flat";
   const top = attr.industries.filter((i) => i.points > 0).slice(0, 5);
   const bottom = attr.industries.filter((i) => i.points < 0).slice(-5);
-  const maxIndustry = Math.max(...attr.industries.map((i) => Math.abs(i.points)), 1);
+  const maxIndustry = Math.max(
+    ...attr.industries.map((i) => Math.abs(i.points)),
+    1,
+  );
   const industryRows = (rows: Attribution["industries"]) => (
     <ul className="space-y-1.5">
       {rows.map((i) => (
-        <li key={i.name} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 text-sm">
+        <li
+          key={i.name}
+          className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 text-sm"
+        >
           <span className="truncate text-ink-soft">{i.name}</span>
           <span className="relative h-2" aria-hidden="true">
             <span className="absolute inset-y-0 left-1/2 w-px bg-rule" />
@@ -109,17 +206,26 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
               style={{ width: `${(Math.abs(i.points) / maxIndustry) * 50}%` }}
             />
           </span>
-          <span className="text-right tabular-nums text-ink">{signedPoints(i.points)}</span>
+          <span className="text-right tabular-nums text-ink">
+            {signedPoints(i.points)}
+          </span>
         </li>
       ))}
     </ul>
   );
   return (
     <section aria-labelledby="attribution" className="space-y-5">
-      <SectionTitle id="attribution" title={t(copy, "attr_title")} aside={t(copy, "attr_date", { date: attr.as_of })} />
+      <SectionTitle
+        id="attribution"
+        title={t(copy, "attr_title")}
+        aside={t(copy, "attr_date", { date: attr.as_of })}
+      />
       <div className="space-y-2 text-[15px] leading-relaxed text-ink-soft">
         <p className="text-ink">
-          {t(copy, summaryKey, { points: formatNumber(Math.abs(attr.change)), pct: signed(attr.change_pct) })}
+          {t(copy, summaryKey, {
+            points: formatNumber(Math.abs(attr.change)),
+            pct: signed(attr.change_pct),
+          })}
         </p>
         <p>
           {t(copy, "attr_largest", {
@@ -130,39 +236,85 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
           })}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <StockPoints title={t(copy, "attr_up_title")} rows={attr.up} covered={covered} copy={copy} />
-        <StockPoints title={t(copy, "attr_down_title")} rows={attr.down} covered={covered} copy={copy} />
-      </div>
-      <div className="space-y-3">
-        <h3 className="text-sm font-semibold text-ink">{t(copy, "attr_industry_title")}</h3>
-        {industryRows([...top, ...bottom])}
-        <details className="group">
-          <summary className="cursor-pointer text-sm text-muted hover:text-ink">
-            {t(copy, "attr_industry_all", { count: attr.industries.length })}
-          </summary>
-          <div className="mt-3">{industryRows(attr.industries)}</div>
-        </details>
-      </div>
-      <div className="space-y-1 text-sm tabular-nums text-ink-soft">
-        <p>{t(copy, "attr_breadth", { count: formatNumber(attr.count, 0), up: formatNumber(attr.advancers, 0), down: formatNumber(attr.decliners, 0) })}</p>
-        <p>{t(copy, "attr_reconcile", { sum: signedPoints(attr.attributed), gap: formatOneDecimal(Math.abs(attr.residual)) })}</p>
-      </div>
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "attr_note", { excluded: attr.excluded })}</p>
+      <p className="text-sm">
+        <Term label={t(copy, "term_how")} tip={terms.attribution} />
+      </p>
+      <More label={t(copy, "more")}>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <StockPoints
+            title={t(copy, "attr_up_title")}
+            rows={attr.up}
+            covered={covered}
+            copy={copy}
+          />
+          <StockPoints
+            title={t(copy, "attr_down_title")}
+            rows={attr.down}
+            covered={covered}
+            copy={copy}
+          />
+        </div>
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-ink">
+            {t(copy, "attr_industry_title")}
+          </h3>
+          {industryRows([...top, ...bottom])}
+          <details className="group">
+            <summary className="cursor-pointer text-sm text-muted hover:text-ink">
+              {t(copy, "attr_industry_all", { count: attr.industries.length })}
+            </summary>
+            <div className="mt-3">{industryRows(attr.industries)}</div>
+          </details>
+        </div>
+        <div className="space-y-1 text-sm tabular-nums text-ink-soft">
+          <p>
+            {t(copy, "attr_breadth", {
+              count: formatNumber(attr.count, 0),
+              up: formatNumber(attr.advancers, 0),
+              down: formatNumber(attr.decliners, 0),
+            })}
+          </p>
+          <p>
+            {t(copy, "attr_reconcile", {
+              sum: signedPoints(attr.attributed),
+              gap: formatOneDecimal(Math.abs(attr.residual)),
+            })}
+          </p>
+        </div>
+        <p className="text-xs leading-relaxed text-muted">
+          {t(copy, "attr_note", { excluded: attr.excluded })}
+        </p>
+      </More>
     </section>
   );
 }
 
-function StockPoints({ title, rows, covered, copy }: { title: string; rows: AttributionStock[]; covered: Set<string>; copy: Copy }) {
+function StockPoints({
+  title,
+  rows,
+  covered,
+  copy,
+}: {
+  title: string;
+  rows: AttributionStock[];
+  covered: Set<string>;
+  copy: Copy;
+}) {
   return (
     <div>
       <h3 className="mb-1 text-sm font-semibold text-ink">{title}</h3>
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-rule text-xs text-muted">
-            <th scope="col" className="py-1.5 text-left font-normal">{t(copy, "table_name")}</th>
-            <th scope="col" className="py-1.5 text-right font-normal">{t(copy, "attr_col_return")}</th>
-            <th scope="col" className="py-1.5 text-right font-normal">{t(copy, "attr_col_points")}</th>
+            <th scope="col" className="py-1.5 text-left font-normal">
+              {t(copy, "table_name")}
+            </th>
+            <th scope="col" className="py-1.5 text-right font-normal">
+              {t(copy, "attr_col_return")}
+            </th>
+            <th scope="col" className="py-1.5 text-right font-normal">
+              {t(copy, "attr_col_points")}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -170,16 +322,25 @@ function StockPoints({ title, rows, covered, copy }: { title: string; rows: Attr
             <tr key={s.code} className="border-b border-rule last:border-b-0">
               <td className="py-1.5">
                 {covered.has(s.code) ? (
-                  <Link href={`/stock/${s.code}/`} className="text-ink underline-offset-2 hover:underline">
+                  <Link
+                    href={`/stock/${s.code}/`}
+                    className="text-ink underline-offset-2 hover:underline"
+                  >
                     {s.name}
                   </Link>
                 ) : (
                   <span className="text-ink">{s.name}</span>
                 )}
-                <span className="ml-1.5 text-xs tabular-nums text-muted">{s.code}</span>
+                <span className="ml-1.5 text-xs tabular-nums text-muted">
+                  {s.code}
+                </span>
               </td>
-              <td className="py-1.5 text-right tabular-nums text-ink-soft">{signed(s.return)}</td>
-              <td className="py-1.5 text-right font-medium tabular-nums text-ink">{signedPoints(s.points)}</td>
+              <td className="py-1.5 text-right tabular-nums text-ink-soft">
+                {signed(s.return)}
+              </td>
+              <td className="py-1.5 text-right font-medium tabular-nums text-ink">
+                {signedPoints(s.points)}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -189,63 +350,140 @@ function StockPoints({ title, rows, covered, copy }: { title: string; rows: Attr
 }
 
 const hundredMillion = (v: number) => formatOneDecimal(v / 1e8);
-const signedHundredMillion = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatOneDecimal(Math.abs(v) / 1e8)}`;
+const signedHundredMillion = (v: number) =>
+  `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatOneDecimal(Math.abs(v) / 1e8)}`;
 
-function MarketValuationSection({ mv, market, copy }: { mv: MarketValuation; market: MarketDoc; copy: Copy }) {
+function MarketValuationSection({
+  mv,
+  market,
+  copy,
+}: {
+  mv: MarketValuation;
+  market: MarketDoc;
+  copy: Copy;
+}) {
   const zoneLabel = (z: Zone) => t(copy, `percentile_${z}`);
   const metric = (key: "mv_pe" | "mv_pb", pos: ValuationPosition) => (
     <div className="space-y-3">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs text-muted">{t(copy, key)}</p>
-          <p className="text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">{formatNumber(pos.current)}</p>
+          <p className="text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+            {formatNumber(pos.current)}
+          </p>
         </div>
-        <p className="pb-1 text-base font-semibold text-accent">{t(copy, `zone_full_${pos.zone}`)}</p>
+        <p className="pb-1 text-base font-semibold text-accent">
+          {t(copy, `zone_full_${pos.zone}`)}
+        </p>
       </div>
       <PercentileBar
         percentile={pos.percentile}
         lowBelow={market.low_below}
         highAbove={market.high_above}
-        labels={{ low: zoneLabel("low"), mid: zoneLabel("mid"), high: zoneLabel("high") }}
+        labels={{
+          low: zoneLabel("low"),
+          mid: zoneLabel("mid"),
+          high: zoneLabel("high"),
+        }}
       />
       <p className="text-[15px] text-ink-soft">
-        {t(copy, "mv_position", { years: mv.years, percentile: formatPercent(pos.percentile), label: t(copy, `zone_full_${pos.zone}`) })}
+        {t(copy, "mv_position", {
+          years: mv.years,
+          percentile: formatPercent(pos.percentile),
+          label: t(copy, `zone_full_${pos.zone}`),
+        })}
       </p>
       <p className="text-xs tabular-nums text-muted">
-        {t(copy, "mv_range", { years: mv.years, low: formatNumber(pos.low), high: formatNumber(pos.high), median: formatNumber(pos.median) })}
+        {t(copy, "mv_range", {
+          years: mv.years,
+          low: formatNumber(pos.low),
+          high: formatNumber(pos.high),
+          median: formatNumber(pos.median),
+        })}
       </p>
     </div>
   );
   const fm = mv.full_market;
   return (
     <section aria-labelledby="mv" className="space-y-6">
-      <SectionTitle id="mv" title={t(copy, "mv_title")} aside={t(copy, "mv_date", { date: mv.as_of })} />
-      <div className="grid gap-8 sm:grid-cols-2">
-        {mv.pe && metric("mv_pe", mv.pe)}
-        {mv.pb && metric("mv_pb", mv.pb)}
-      </div>
+      <SectionTitle
+        id="mv"
+        title={t(copy, "mv_title")}
+        aside={t(copy, "mv_date", { date: mv.as_of })}
+      />
       {mv.pe && (
-        <figure aria-label={t(copy, "mv_chart_aria", { years: mv.years })}>
-          <IndexChart series={mv.pe.series.map((p) => ({ date: p.date, close: p.value }))} label={t(copy, "mv_chart_label")} />
-        </figure>
-      )}
-      <div className="space-y-2 text-xs leading-relaxed text-muted">
-        <p>{t(copy, "mv_scope", { years: mv.years, count: mv.count, share: formatPercent(mv.value_share) })}</p>
-        <p>{t(copy, "mv_definition")}</p>
-        {fm && (
-          <p className="tabular-nums">
-            {t(copy, "mv_full_market", {
-              date: fm.latest.date,
-              pe: formatNumber(fm.latest.pe),
-              pb: formatNumber(fm.latest.pb),
-              count: formatNumber(fm.latest.count, 0),
-              count_pe: formatNumber(fm.latest.count_pe, 0),
-              first: fm.first,
-              days: fm.days,
+        <>
+          <p className="text-xl font-semibold leading-relaxed text-ink">
+            {t(copy, "mkt_lead_value", {
+              years: mv.years,
+              pct: formatPercent(mv.pe.percentile),
             })}
           </p>
+          <RangeBar
+            low={mv.pe.low}
+            high={mv.pe.high}
+            current={mv.pe.current}
+            text={{
+              low: `${formatOneDecimal(mv.pe.low)} 倍`,
+              high: `${formatOneDecimal(mv.pe.high)} 倍`,
+              current: `${formatOneDecimal(mv.pe.current)} 倍`,
+            }}
+            labels={rangeLabels}
+          />
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">
+            <Term label={t(copy, "mv_pe")} tip={terms.pe} />
+            <span>
+              {t(copy, "mkt_lead_value_detail", {
+                pe: formatOneDecimal(mv.pe.current),
+                years: mv.years,
+                low: formatOneDecimal(mv.pe.low),
+                high: formatOneDecimal(mv.pe.high),
+              })}
+            </span>
+            <Term label={t(copy, "term_percentile")} tip={terms.percentile} />
+          </p>
+        </>
+      )}
+      <More label={t(copy, "more")}>
+        <div className="grid gap-8 sm:grid-cols-2">
+          {mv.pe && metric("mv_pe", mv.pe)}
+          {mv.pb && metric("mv_pb", mv.pb)}
+        </div>
+        {mv.pe && (
+          <figure aria-label={t(copy, "mv_chart_aria", { years: mv.years })}>
+            <IndexChart
+              series={mv.pe.series.map((p) => ({
+                date: p.date,
+                close: p.value,
+              }))}
+              label={t(copy, "mv_chart_label")}
+            />
+          </figure>
         )}
-      </div>
+        <div className="space-y-2 text-xs leading-relaxed text-muted">
+          <p>
+            {t(copy, "mv_scope", {
+              years: mv.years,
+              count: mv.count,
+              share: formatPercent(mv.value_share),
+            })}
+          </p>
+          <p>{t(copy, "mv_definition")}</p>
+          {fm && (
+            <p className="tabular-nums">
+              {t(copy, "mv_full_market", {
+                date: fm.latest.date,
+                pe: formatNumber(fm.latest.pe),
+                pb: formatNumber(fm.latest.pb),
+                count: formatNumber(fm.latest.count, 0),
+                count_pe: formatNumber(fm.latest.count_pe, 0),
+                first: fm.first,
+                days: fm.days,
+              })}
+            </p>
+          )}
+        </div>
+      </More>
     </section>
   );
 }
@@ -260,8 +498,20 @@ const SIGNAL_FILL: Record<CycleSignal, string> = {
 };
 const SIGNALS: CycleSignal[] = ["紅", "黃紅", "綠", "黃藍", "藍"];
 
-function SignalDot({ signal, size = 14 }: { signal: CycleSignal; size?: number }) {
-  return <span aria-hidden="true" className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: SIGNAL_FILL[signal] }} />;
+function SignalDot({
+  signal,
+  size = 14,
+}: {
+  signal: CycleSignal;
+  size?: number;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block shrink-0 rounded-full"
+      style={{ width: size, height: size, background: SIGNAL_FILL[signal] }}
+    />
+  );
 }
 
 function signedPct(v: number | null): string {
@@ -273,162 +523,305 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
   const years = [...new Set(cycle.history.map((h) => h.month.slice(0, 4)))];
   return (
     <section aria-labelledby="cycle" className="space-y-5">
-      <SectionTitle id="cycle" title={t(copy, "cycle_title")} aside={cycle.month} />
+      <SectionTitle
+        id="cycle"
+        title={t(copy, "cycle_title")}
+        aside={cycle.month}
+      />
       <div className="flex items-center gap-4">
         <SignalDot signal={cycle.signal} size={40} />
         <div>
           <p className="text-[28px] font-semibold leading-none text-ink">
-            {cycle.signal}燈<span className="ml-3 text-lg font-normal tabular-nums text-ink-soft">{formatNumber(cycle.score, 0)} 分</span>
+            {cycle.signal}燈
+            <span className="ml-3 text-lg font-normal tabular-nums text-ink-soft">
+              {formatNumber(cycle.score, 0)} 分
+            </span>
           </p>
-          <p className="mt-1 text-sm text-ink-soft">{t(copy, `cycle_meaning_${cycle.signal}`)}</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {t(copy, `cycle_meaning_${cycle.signal}`)}
+          </p>
         </div>
       </div>
       <div className="space-y-1 text-[15px] leading-relaxed text-ink-soft">
         <p>
-          {t(copy, "cycle_current", { month: cycle.month, signal: cycle.signal, score: formatNumber(cycle.score, 0) })}
-          {cycle.streak > 1
-            ? t(copy, "cycle_streak", { streak: cycle.streak, signal: cycle.signal })
-            : cycle.prev && t(copy, "cycle_changed", { month: cycle.prev.month, signal: cycle.prev.signal, score: formatNumber(cycle.prev.score, 0) })}
-        </p>
-        {cycle.leading !== null && cycle.coincident !== null && (
-          <p className="text-sm tabular-nums">
-            {t(copy, "cycle_indices", {
-              leading: formatNumber(cycle.leading),
-              leading_mom: signedPct(cycle.leading_mom),
-              coincident: formatNumber(cycle.coincident),
-              coincident_mom: signedPct(cycle.coincident_mom),
-            })}
-          </p>
-        )}
-      </div>
-      <figure className="space-y-2">
-        <figcaption className="text-xs text-muted">{t(copy, "cycle_history", { count: cycle.history.length })}</figcaption>
-        <div className="space-y-1">
-          {years.map((y) => {
-            const months = cycle.history.filter((h) => h.month.startsWith(y));
-            return (
-              <div key={y} className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] items-center gap-1">
-                <span className="text-[11px] tabular-nums text-muted">{y}</span>
-                {Array.from({ length: 12 }, (_, i) => {
-                  const h = months.find((m) => Number(m.month.slice(5)) === i + 1);
-                  return h ? (
-                    <span key={i} title={`${h.month} ${h.signal}燈 ${h.score} 分`} className="h-4 rounded-sm" style={{ background: SIGNAL_FILL[h.signal] }}>
-                      <span className="sr-only">{`${h.month} ${h.signal}燈 ${h.score} 分`}</span>
-                    </span>
-                  ) : (
-                    <span key={i} className="h-4" />
-                  );
-                })}
-              </div>
-            );
+          {t(copy, "cycle_current", {
+            month: cycle.month,
+            signal: cycle.signal,
+            score: formatNumber(cycle.score, 0),
           })}
-        </div>
-      </figure>
-      <div className="space-y-1.5">
-        <p className="text-xs text-muted">{t(copy, "cycle_meaning_title")}</p>
-        <ul className="grid gap-1 text-sm text-ink-soft sm:grid-cols-2">
-          {SIGNALS.map((sig) => (
-            <li key={sig} className="flex items-center gap-2">
-              <SignalDot signal={sig} size={12} />
-              <span className="w-9 shrink-0 text-ink">{sig}燈</span>
-              <span>{t(copy, `cycle_meaning_${sig}`)}</span>
-            </li>
-          ))}
-        </ul>
+          {cycle.streak > 1
+            ? t(copy, "cycle_streak", {
+                streak: cycle.streak,
+                signal: cycle.signal,
+              })
+            : cycle.prev &&
+              t(copy, "cycle_changed", {
+                month: cycle.prev.month,
+                signal: cycle.prev.signal,
+                score: formatNumber(cycle.prev.score, 0),
+              })}
+        </p>
+        <p className="text-sm">
+          <Term label={t(copy, "cycle_title_term")} tip={terms.cycle_signal} />
+        </p>
       </div>
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "cycle_note", { first: cycle.first_month })}</p>
+      <More label={t(copy, "more")}>
+        <div className="space-y-1 text-[15px] leading-relaxed text-ink-soft">
+          {cycle.leading !== null && cycle.coincident !== null && (
+            <p className="text-sm tabular-nums">
+              {t(copy, "cycle_indices", {
+                leading: formatNumber(cycle.leading),
+                leading_mom: signedPct(cycle.leading_mom),
+                coincident: formatNumber(cycle.coincident),
+                coincident_mom: signedPct(cycle.coincident_mom),
+              })}
+            </p>
+          )}
+        </div>
+        <figure className="space-y-2">
+          <figcaption className="text-xs text-muted">
+            {t(copy, "cycle_history", { count: cycle.history.length })}
+          </figcaption>
+          <div className="space-y-1">
+            {years.map((y) => {
+              const months = cycle.history.filter((h) => h.month.startsWith(y));
+              return (
+                <div
+                  key={y}
+                  className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] items-center gap-1"
+                >
+                  <span className="text-[11px] tabular-nums text-muted">
+                    {y}
+                  </span>
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const h = months.find(
+                      (m) => Number(m.month.slice(5)) === i + 1,
+                    );
+                    return h ? (
+                      <span
+                        key={i}
+                        title={`${h.month} ${h.signal}燈 ${h.score} 分`}
+                        className="h-4 rounded-sm"
+                        style={{ background: SIGNAL_FILL[h.signal] }}
+                      >
+                        <span className="sr-only">{`${h.month} ${h.signal}燈 ${h.score} 分`}</span>
+                      </span>
+                    ) : (
+                      <span key={i} className="h-4" />
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </figure>
+        <div className="space-y-1.5">
+          <p className="text-xs text-muted">{t(copy, "cycle_meaning_title")}</p>
+          <ul className="grid gap-1 text-sm text-ink-soft sm:grid-cols-2">
+            {SIGNALS.map((sig) => (
+              <li key={sig} className="flex items-center gap-2">
+                <SignalDot signal={sig} size={12} />
+                <span className="w-9 shrink-0 text-ink">{sig}燈</span>
+                <span>{t(copy, `cycle_meaning_${sig}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs leading-relaxed text-muted">
+          {t(copy, "cycle_note", { first: cycle.first_month })}
+        </p>
+      </More>
     </section>
   );
 }
 
-function FlowsSection({ margin, foreign, copy }: { margin: MarginSummary | null; foreign: ForeignSummary | null; copy: Copy }) {
+function FlowsSection({
+  margin,
+  foreign,
+  copy,
+}: {
+  margin: MarginSummary | null;
+  foreign: ForeignSummary | null;
+  copy: Copy;
+}) {
   return (
     <section aria-labelledby="flows" className="space-y-8">
-      <SectionTitle id="flows" title={t(copy, "flows_title")} aside={t(copy, "flows_date", { date: (margin ?? foreign)!.as_of })} />
+      <SectionTitle
+        id="flows"
+        title={t(copy, "flows_title")}
+        aside={t(copy, "flows_date", { date: (margin ?? foreign)!.as_of })}
+      />
       {margin && (
         <div className="space-y-4">
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "margin_title")}</h3>
-          <p className="text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
-            {hundredMillion(margin.balance)}
-            <span className="ml-2 text-base font-normal text-ink-soft">{t(copy, "margin_unit")}</span>
-          </p>
-          <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-            {[
-              [t(copy, "margin_change_1d"), `${signedHundredMillion(margin.change_1d)} ${t(copy, "margin_unit")}`],
-              [t(copy, "margin_change_recent", { days: margin.recent_days }), `${signedHundredMillion(margin.change_recent)} ${t(copy, "margin_unit")}（${signed(margin.change_recent_pct)}）`],
-            ].map(([label, value]) => (
-              <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm">
-                <dt className="text-muted">{label}</dt>
-                <dd className="font-medium tabular-nums text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-[15px] text-ink-soft">
-            {t(copy, "margin_position", {
+          <h3 className="text-sm font-semibold text-ink">
+            <Term label={t(copy, "margin_title")} tip={terms.margin} />
+          </h3>
+          <p className="text-lg font-semibold leading-relaxed text-ink">
+            {t(copy, "mkt_lead_margin", {
+              value: hundredMillion(margin.balance),
               years: margin.years,
-              percentile: formatPercent(margin.percentile),
-              high: hundredMillion(margin.high),
-              high_date: margin.high_date,
-              low: hundredMillion(margin.low),
-              low_date: margin.low_date,
+              pct: formatPercent(margin.percentile),
             })}
           </p>
-          <figure aria-label={t(copy, "margin_chart_aria", { years: margin.years })}>
-            <IndexChart series={margin.series.map((p) => ({ date: p.date, close: p.value }))} label={t(copy, "margin_chart_label")} />
-          </figure>
+          <RangeBar
+            low={margin.low}
+            high={margin.high}
+            current={margin.balance}
+            text={{
+              low: `${hundredMillion(margin.low)} 億`,
+              high: `${hundredMillion(margin.high)} 億`,
+              current: `${hundredMillion(margin.balance)} 億`,
+            }}
+            labels={rangeLabels}
+          />
+          <More label={t(copy, "more")}>
+            <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+              {[
+                [
+                  t(copy, "margin_change_1d"),
+                  `${signedHundredMillion(margin.change_1d)} ${t(copy, "margin_unit")}`,
+                ],
+                [
+                  t(copy, "margin_change_recent", { days: margin.recent_days }),
+                  `${signedHundredMillion(margin.change_recent)} ${t(copy, "margin_unit")}（${signed(margin.change_recent_pct)}）`,
+                ],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
+                >
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="font-medium tabular-nums text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[15px] text-ink-soft">
+              {t(copy, "margin_position", {
+                years: margin.years,
+                percentile: formatPercent(margin.percentile),
+                high: hundredMillion(margin.high),
+                high_date: margin.high_date,
+                low: hundredMillion(margin.low),
+                low_date: margin.low_date,
+              })}
+            </p>
+            <figure
+              aria-label={t(copy, "margin_chart_aria", { years: margin.years })}
+            >
+              <IndexChart
+                series={margin.series.map((p) => ({
+                  date: p.date,
+                  close: p.value,
+                }))}
+                label={t(copy, "margin_chart_label")}
+              />
+            </figure>
+          </More>
         </div>
       )}
       {foreign && <ForeignBlock foreign={foreign} copy={copy} />}
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "flows_note")}</p>
+      <p className="text-xs leading-relaxed text-muted">
+        {t(copy, "flows_note")}
+      </p>
     </section>
   );
 }
 
-function ForeignBlock({ foreign, copy }: { foreign: ForeignSummary; copy: Copy }) {
+function ForeignBlock({
+  foreign,
+  copy,
+}: {
+  foreign: ForeignSummary;
+  copy: Copy;
+}) {
   const max = Math.max(...foreign.series.map((p) => Math.abs(p.value)), 1);
   const rows: [string, number][] = [
     [t(copy, "foreign_today", { date: foreign.as_of }), foreign.net],
-    ...foreign.sums.map((s): [string, number] => [t(copy, "foreign_sum", { days: s.days }), s.net]),
+    ...foreign.sums.map((s): [string, number] => [
+      t(copy, "foreign_sum", { days: s.days }),
+      s.net,
+    ]),
     [t(copy, "foreign_ytd"), foreign.ytd],
   ];
+  // headline: the 20-day sum when available, else the longest sum
+  const lead =
+    foreign.sums.find((x) => x.days === 20) ??
+    foreign.sums[foreign.sums.length - 1];
   return (
     <div className="space-y-4">
-      <h3 className="text-sm font-semibold text-ink">{t(copy, "foreign_title")}</h3>
-      <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm">
-            <dt className="text-muted">{label}</dt>
-            <dd className="font-medium tabular-nums text-ink">
-              {signedHundredMillion(value)} {t(copy, "margin_unit")}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <figure className="space-y-2">
-        <div className="relative flex h-28 items-stretch gap-px" role="img" aria-label={t(copy, "foreign_chart_aria", { days: foreign.days })}>
-          <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px bg-rule" />
-          {foreign.series.map((p) => (
-            <span key={p.date} title={`${p.date} ${p.value > 0 ? "+" : ""}${formatOneDecimal(p.value)} 億元`} className="relative flex-1">
-              <span
-                className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2 bg-accent" : "top-1/2 bg-accent/40"}`}
-                style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
-              />
-            </span>
+      <h3 className="text-sm font-semibold text-ink">
+        <Term label={t(copy, "foreign_title")} tip={terms.foreign_net} />
+      </h3>
+      {lead && (
+        <p className="text-lg font-semibold leading-relaxed text-ink">
+          {t(copy, "mkt_lead_foreign", {
+            days: lead.days,
+            direction: t(copy, lead.net >= 0 ? "mkt_buy" : "mkt_sell"),
+            amount: hundredMillion(Math.abs(lead.net)),
+          })}
+        </p>
+      )}
+      <More label={t(copy, "more")}>
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+          {rows.map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
+            >
+              <dt className="text-muted">{label}</dt>
+              <dd className="font-medium tabular-nums text-ink">
+                {signedHundredMillion(value)} {t(copy, "margin_unit")}
+              </dd>
+            </div>
           ))}
-        </div>
-        <div className="flex justify-between text-[10px] tabular-nums text-muted">
-          <span>{foreign.series[0]?.date}</span>
-          <span>{foreign.series[foreign.series.length - 1]?.date}</span>
-        </div>
-        <figcaption className="text-sm text-ink-soft">
-          {t(copy, "foreign_days", { days: foreign.days, buy: foreign.buy_days, sell: foreign.sell_days })}
-        </figcaption>
-      </figure>
+        </dl>
+        <figure className="space-y-2">
+          <div
+            className="relative flex h-28 items-stretch gap-px"
+            role="img"
+            aria-label={t(copy, "foreign_chart_aria", { days: foreign.days })}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 top-1/2 h-px bg-rule"
+            />
+            {foreign.series.map((p) => (
+              <span
+                key={p.date}
+                title={`${p.date} ${p.value > 0 ? "+" : ""}${formatOneDecimal(p.value)} 億元`}
+                className="relative flex-1"
+              >
+                <span
+                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2 bg-accent" : "top-1/2 bg-accent/40"}`}
+                  style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
+                />
+              </span>
+            ))}
+          </div>
+          <div className="flex justify-between text-[10px] tabular-nums text-muted">
+            <span>{foreign.series[0]?.date}</span>
+            <span>{foreign.series[foreign.series.length - 1]?.date}</span>
+          </div>
+          <figcaption className="text-sm text-ink-soft">
+            {t(copy, "foreign_days", {
+              days: foreign.days,
+              buy: foreign.buy_days,
+              sell: foreign.sell_days,
+            })}
+          </figcaption>
+        </figure>
+      </More>
     </div>
   );
 }
 
-function ThermometerSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
+function ThermometerSection({
+  market,
+  copy,
+}: {
+  market: MarketDoc;
+  copy: Copy;
+}) {
   const th = market.thermometer!;
   const max = Math.max(...th.histogram, 1);
   const zoneLabel = (z: Zone) => t(copy, `percentile_${z}`);
@@ -436,14 +829,22 @@ function ThermometerSection({ market, copy }: { market: MarketDoc; copy: Copy })
     <section aria-labelledby="thermo" className="space-y-5">
       <SectionTitle id="thermo" title={t(copy, "market_thermo_title")} />
       <div className="flex items-end justify-between gap-4">
-        <p className="text-[40px] font-semibold leading-none tabular-nums tracking-tight text-ink">{formatPercent(th.median)}</p>
-        <p className="pb-1 text-base font-semibold text-accent">{t(copy, `zone_full_${th.zone}`)}</p>
+        <p className="text-[40px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+          {formatPercent(th.median)}
+        </p>
+        <p className="pb-1 text-base font-semibold text-accent">
+          {t(copy, `zone_full_${th.zone}`)}
+        </p>
       </div>
       <PercentileBar
         percentile={th.median}
         lowBelow={market.low_below}
         highAbove={market.high_above}
-        labels={{ low: zoneLabel("low"), mid: zoneLabel("mid"), high: zoneLabel("high") }}
+        labels={{
+          low: zoneLabel("low"),
+          mid: zoneLabel("mid"),
+          high: zoneLabel("high"),
+        }}
       />
       <p className="text-[15px] text-ink-soft">
         {t(copy, "market_thermo_summary", {
@@ -452,29 +853,54 @@ function ThermometerSection({ market, copy }: { market: MarketDoc; copy: Copy })
           label: t(copy, `zone_full_${th.zone}`),
         })}
       </p>
-      <p className="text-sm tabular-nums text-ink-soft">{t(copy, "market_thermo_zones", th.zones)}</p>
-      <figure className="space-y-2">
-        <figcaption className="text-xs text-muted">{t(copy, "market_thermo_hist")}</figcaption>
-        <div className="flex h-24 items-end gap-1" role="img" aria-label={th.histogram.map((n, i) => `${i * 10}–${(i + 1) * 10}%：${n}`).join("，")}>
-          {th.histogram.map((n, i) => {
-            const mid = (i + 0.5) / th.histogram.length;
-            // neutral tones: the outer zones are only darker, not colored good/bad
-            const tone = mid < market.low_below || mid > market.high_above ? "bg-accent/70" : "bg-accent/35";
-            return (
-              <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-[10px] tabular-nums text-muted">{n}</span>
-                <div className={`w-full ${tone}`} style={{ height: `${(n / max) * 72}px` }} />
-              </div>
-            );
-          })}
-        </div>
-        <div className="flex justify-between text-[10px] tabular-nums text-muted">
-          <span>0%</span>
-          <span>50%</span>
-          <span>100%</span>
-        </div>
-      </figure>
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "market_thermo_note")}</p>
+      <More label={t(copy, "more")}>
+        <p className="text-sm tabular-nums text-ink-soft">
+          {t(copy, "market_thermo_zones", th.zones)}
+        </p>
+        <figure className="space-y-2">
+          <figcaption className="text-xs text-muted">
+            {t(copy, "market_thermo_hist")}
+          </figcaption>
+          <div
+            className="flex h-24 items-end gap-1"
+            role="img"
+            aria-label={th.histogram
+              .map((n, i) => `${i * 10}–${(i + 1) * 10}%：${n}`)
+              .join("，")}
+          >
+            {th.histogram.map((n, i) => {
+              const mid = (i + 0.5) / th.histogram.length;
+              // neutral tones: the outer zones are only darker, not colored good/bad
+              const tone =
+                mid < market.low_below || mid > market.high_above
+                  ? "bg-accent/70"
+                  : "bg-accent/35";
+              return (
+                <div
+                  key={i}
+                  className="flex flex-1 flex-col items-center justify-end gap-1"
+                >
+                  <span className="text-[10px] tabular-nums text-muted">
+                    {n}
+                  </span>
+                  <div
+                    className={`w-full ${tone}`}
+                    style={{ height: `${(n / max) * 72}px` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex justify-between text-[10px] tabular-nums text-muted">
+            <span>0%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </figure>
+        <p className="text-xs leading-relaxed text-muted">
+          {t(copy, "market_thermo_note")}
+        </p>
+      </More>
     </section>
   );
 }
@@ -483,40 +909,63 @@ function IndustrySection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   return (
     <section aria-labelledby="industries" className="space-y-3">
       <SectionTitle id="industries" title={t(copy, "market_industry_title")} />
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-rule text-xs text-muted">
-            <th scope="col" className="py-2 text-left font-normal">{t(copy, "market_industry_name")}</th>
-            <th scope="col" className="py-2 text-right font-normal">{t(copy, "market_industry_count")}</th>
-            <th scope="col" className="py-2 pl-4 text-left font-normal">{t(copy, "market_industry_median")}</th>
-            <th scope="col" className="py-2 text-right font-normal">{t(copy, "market_industry_zones")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {market.industries.map((ind) => (
-            <tr key={ind.industry} className="border-b border-rule last:border-b-0">
-              <td className="py-2 text-ink">{ind.industry}</td>
-              <td className="py-2 text-right tabular-nums text-muted">{ind.count}</td>
-              <td className="py-2 pl-4">
-                {ind.median !== null ? (
-                  <span className="flex items-center gap-2">
-                    <span className="relative h-1.5 w-16 bg-rule" aria-hidden="true">
-                      <span className="absolute inset-y-0 left-0 bg-accent" style={{ width: `${ind.median * 100}%` }} />
-                    </span>
-                    <span className="tabular-nums text-ink-soft">{formatPercent(ind.median)}</span>
-                  </span>
-                ) : (
-                  <span className="text-muted">—</span>
-                )}
-              </td>
-              <td className="py-2 text-right tabular-nums text-muted">
-                {ind.zones.low}／{ind.zones.mid}／{ind.zones.high}
-              </td>
+      <More label={t(copy, "more")}>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-rule text-xs text-muted">
+              <th scope="col" className="py-2 text-left font-normal">
+                {t(copy, "market_industry_name")}
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                {t(copy, "market_industry_count")}
+              </th>
+              <th scope="col" className="py-2 pl-4 text-left font-normal">
+                {t(copy, "market_industry_median")}
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                {t(copy, "market_industry_zones")}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-xs text-muted">{t(copy, "market_industry_note")}</p>
+          </thead>
+          <tbody>
+            {market.industries.map((ind) => (
+              <tr
+                key={ind.industry}
+                className="border-b border-rule last:border-b-0"
+              >
+                <td className="py-2 text-ink">{ind.industry}</td>
+                <td className="py-2 text-right tabular-nums text-muted">
+                  {ind.count}
+                </td>
+                <td className="py-2 pl-4">
+                  {ind.median !== null ? (
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="relative h-1.5 w-16 bg-rule"
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="absolute inset-y-0 left-0 bg-accent"
+                          style={{ width: `${ind.median * 100}%` }}
+                        />
+                      </span>
+                      <span className="tabular-nums text-ink-soft">
+                        {formatPercent(ind.median)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+                <td className="py-2 text-right tabular-nums text-muted">
+                  {ind.zones.low}／{ind.zones.mid}／{ind.zones.high}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-xs text-muted">{t(copy, "market_industry_note")}</p>
+      </More>
     </section>
   );
 }

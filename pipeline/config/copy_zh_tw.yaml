@@ -97,6 +97,51 @@ ui:
   data_date: 股價 {date}
   close_as_of: "{date} 收盤"
   news_title: 近期重大訊息
+  more: 看更多
+  range_low: 過去最低
+  range_high: 過去最高
+  range_now: 現在
+  etf_q_now: 這檔 ETF 現在怎麼樣？
+  etf_lead_return: 一年前投入 100 萬元，含配息現在約 {value} 萬元（{pct}）。
+  etf_lead_yield: 投入 100 萬元，按近一年的配息約可領 {amount} 元，一年配 {times} 次。
+  etf_lead_price: 目前價格 {price} 元，在近 {years} 年的價格區間中，位在由低到高 {pos} 的位置。
+  etf_terms_title: 買 ETF 前要知道的名詞
+  etf_pending: 內扣費用和折溢價的數字，還在確認資料來源的使用授權，暫不顯示。
+  etf_col_period: 期間
+  etf_col_return: 含息報酬
+  etf_col_money: 100 萬元變成
+  etf_money: 約 {value} 萬元
+  etf_q_dividends: 每年可以領多少？
+  etf_q_dca: 每月定期定額會怎樣？
+  mkt_lead_value: 目前台股整體價格，比過去 {years} 年中 {pct} 的交易日都高。
+  mkt_lead_value_detail: 現在 {pe} 倍；過去 {years} 年最低 {low} 倍、最高 {high} 倍。
+  mkt_lead_index: 加權指數 {close} 點，{date} {direction} {change} 點（{pct}）。
+  mkt_dir_up: 上漲
+  mkt_dir_down: 下跌
+  mkt_dir_flat: 持平
+  mkt_lead_margin: 融資餘額 {value} 億元，比過去 {years} 年中 {pct} 的交易日都高。
+  mkt_lead_foreign: 外資及陸資近 {days} 個交易日合計{direction} {amount} 億元。
+  mkt_buy: 買超
+  mkt_sell: 賣超
+  term_expense_ratio: 內扣費用
+  term_premium_discount: 折溢價
+  term_total_return: 含息報酬
+  term_how: 怎麼算的？
+  cycle_title_term: 什麼是景氣對策信號？
+  term_percentile: 什麼是百分位？
+  terms:
+    pe: 買下這家公司，要花幾年的獲利才能回本（假設獲利維持不變）。
+    pb: 股價是公司「家當」的幾倍：公司把資產全部變賣、還完債務後，每股剩下的錢叫淨值。
+    dividend_yield: 把錢放進去一年，大約能領回幾 % 的現金股利，有點像存款利息，但每年會變、不保證。
+    total_return: 把領到的股利也拿去再買，算出來的總報酬，比只看股價漲跌更完整。
+    tracking_index: ETF 照著抄的那份股票名單；名單換股，ETF 就跟著換。
+    expense_ratio: ETF 每年從你的錢裡自動扣掉的管理費，你看不到但一直在扣。
+    premium_discount: ETF 的市價比它實際裝的東西貴還是便宜。
+    margin: 投資人跟券商借錢買股票，還沒還的總金額。
+    foreign_net: 外資當天買進減掉賣出的金額；正的代表買得比賣得多。
+    cycle_signal: 國發會用 9 項經濟數據打分數，像紅綠燈一樣標示景氣冷熱。
+    percentile: 把過去每一天排成一列，看現在排在第幾 %；90% 代表比九成的日子都高。
+    attribution: 指數漲跌是各家公司的漲跌依市值大小加總出來的，公司越大影響越大。
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
   metric_green: 這一項在綠燈範圍
@@ -167,7 +212,7 @@ ui:
   etf_index: 追蹤指數
   etf_index_active: 主動式，無追蹤指數
   etf_saving_rank: 定期定額戶數排行第 {rank} 名（{accounts} 戶）
-  etf_return_title: 含息報酬
+  etf_return_title: 過去買它賺多少？
   etf_return_ytd: 今年以來
   etf_return_one_year: 近 1 年
   etf_return_three_year: 近 3 年
@@ -196,7 +241,7 @@ ui:
   snapshot_date: 資料日期 {date}
   stocks_title: 個股分析
   market_title: 大盤分析
-  market_index_title: 加權指數
+  market_index_title: 大盤現在多少點？
   market_change: 今日
   market_ytd: 今年以來
   market_one_year: 近 1 年
@@ -205,19 +250,19 @@ ui:
   market_total_return: 含息報酬指數近 {years} 年
   market_range: 近 1 年區間 {low} – {high}
   market_chart_aria: 加權指數近 {years} 年走勢
-  market_thermo_title: 估值溫度計
+  market_thermo_title: 個股估值在歷史高檔的多，還是低檔的多？
   market_thermo_summary: 收錄的 {count} 檔中，本益比在自身歷史的百分位中位數為 {median}（{label}）。
   market_thermo_zones: 歷史相對低檔 {low} 檔、中間 {mid} 檔、高檔 {high} 檔
   market_thermo_hist: 各股估值百分位分布
   market_thermo_note: 每檔股票的本益比（虧損時為股價淨值比）只和自己過去 5 年比較，再統計所有股票的分布。
-  market_industry_title: 產業概況
+  market_industry_title: 各產業的估值位置
   market_industry_name: 產業
   market_industry_count: 檔數
   market_industry_median: 估值百分位中位數
   market_industry_zones: 低／中／高
   market_industry_note: 只含本站收錄的股票，檔數少的產業代表性有限。
   market_date: 指數資料日期 {date}
-  mv_title: 大盤估值位置
+  mv_title: 現在台股貴不貴？
   mv_date: 資料日期 {date}
   mv_pe: 本益比
   mv_pb: 股價淨值比
@@ -228,7 +273,7 @@ ui:
   mv_scope: 以臺灣 50 與中型 100 成分股中，具完整 {years} 年資料的 {count} 檔合計計算（占成分股市值 {share}）。這不是證交所公布的大盤本益比。
   mv_definition: 本益比 = 近四季 EPS 為正的公司總市值 ÷ 這些公司近四季稅後淨利合計；股價淨值比 = 總市值 ÷ 淨值合計。市值為目前普通股股數 × 已還原分割與股票股利的股價；EPS 在財報法定公告期限後才計入，不使用當時還不知道的數字。
   mv_full_market: 全體上市普通股 {date}：本益比 {pe}、股價淨值比 {pb}（{count} 檔；本益比只含 {count_pe} 檔近四季獲利公司）。全市場數字自 {first} 起每日累積，目前 {days} 個交易日，尚不足以計算歷史位置。
-  cycle_title: 景氣對策信號
+  cycle_title: 景氣走到哪裡？
   cycle_current: 國發會公布 {month} 景氣對策信號為{signal}燈，綜合判斷分數 {score} 分。
   cycle_streak: 已連續 {streak} 個月為{signal}燈。
   cycle_changed: 上個月（{month}）為{signal}燈，{score} 分。
@@ -241,7 +286,7 @@ ui:
   cycle_meaning_藍: 景氣低迷
   cycle_history: 近 {count} 個月燈號
   cycle_note: 資料來源：國家發展委員會「景氣指標及燈號」（政府資料開放平臺），每月 27 日前後公布上個月的數值；國發會會修正過去月份，這裡顯示最新公布的數值。燈號資料自 {first} 起。
-  flows_title: 融資與外資
+  flows_title: 資金往哪裡去？
   margin_title: 融資餘額（上市）
   margin_unit: 億元
   margin_change_1d: 較前一日
@@ -257,7 +302,7 @@ ui:
   foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）
   flows_date: 資料日期 {date}
   flows_note: 資料來源：FinMind（整理自證交所）。融資餘額為上市市場融資金額，融資張數已與證交所 OpenAPI 各股合計核對一致。外資為上市市場「外資及陸資（不含外資自營商）」加「外資自營商」，已抽查 2026-10-15、10-16 兩日，與證交所「三大法人買賣金額統計表」一致。
-  attr_title: 漲跌來源
+  attr_title: 今天為什麼漲跌？
   attr_date: 資料日期 {date}
   attr_summary_up: 當日加權指數上漲 {points} 點（{pct}）。
   attr_summary_down: 當日加權指數下跌 {points} 點（{pct}）。
