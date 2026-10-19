@@ -4,7 +4,7 @@ from sources.daily_quotes import merge_prices, merge_valuation, normalize, table
 def test_normalize_merges_markets_and_tables():
     raw = {
         "twse_quotes": [{"Date": "1151019", "Code": "2330", "ClosingPrice": "2,450.00", "OpeningPrice": "2,430.00",
-                         "HighestPrice": "2,460.00", "LowestPrice": "2,420.00", "TradeVolume": "30,000,000"}],
+                         "HighestPrice": "2,460.00", "LowestPrice": "2,420.00", "TradeVolume": "30,000,000", "Change": "-15.0000"}],
         "twse_valuation": [{"Date": "1151019", "Code": "2330", "PEratio": "28.40", "DividendYield": "0.90", "PBratio": "8.10"},
                            {"Date": "1151019", "Code": "1101", "PEratio": "", "DividendYield": "2.93", "PBratio": "0.88"}],
         "tpex_quotes": [{"Date": "1151019", "SecuritiesCompanyCode": "6488", "Close": "450.00", "Open": "445.00",
@@ -14,7 +14,7 @@ def test_normalize_merges_markets_and_tables():
     }
     out = normalize(raw)
     assert out["2330"] == {"date": "2026-10-19", "close": 2450.0, "open": 2430.0, "high": 2460.0, "low": 2420.0,
-                           "volume": 30000000.0, "per": 28.4, "pbr": 8.1, "dividend_yield": 0.9}
+                           "volume": 30000000.0, "change": -15.0, "per": 28.4, "pbr": 8.1, "dividend_yield": 0.9}
     assert out["1101"]["per"] is None  # loss: no P/E
     assert out["6488"]["close"] == 450.0 and out["6488"]["per"] == 20.1
 

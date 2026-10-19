@@ -1,0 +1,60 @@
+"""TWSE OpenAPI inputs for the TAIEX change attribution: index closes and listed companies.
+
+MI_INDEX gives the official TAIEX and sector index closes and changes; t187ap03_L
+gives each listed company's paid-in capital, par value, preferred shares and
+industry code, from which the common share count is derived. Saved to the cache
+so build.py stays offline (government open data licence, docs/data-sources.md).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from sources.exchange import roc_to_iso
+
+CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "exchange"
+INDEX_CACHE = CACHE_DIR / "twse_mi_index.json"
+COMPANIES_CACHE = CACHE_DIR / "twse_companies.json"
+INDEX_URL = "https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX"
+COMPANIES_URL = "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
+
+
+def _get(url: str, timeout_s: float) -> list[dict]:
+    with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
+        resp = client.get(url)
+        resp.raise_for_status()
+        return resp.json()
+
+
+def index_date(rows: list[dict]) -> str | None:
+    """Trading day of an MI_INDEX table."""
+    dates = [roc_to_iso(r["日期"]) for r in rows if r.get("日期")]
+    return max(dates) if dates else None
+
+
+def fetch_index(timeout_s: float = 60.0) -> str | None:
+    """Fetch and cache MI_INDEX; returns its trading day."""
+    rows = _get(INDEX_URL, timeout_s)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    INDEX_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return index_date(rows)
+
+
+def fetch_companies(timeout_s: float = 120.0) -> int:
+    """Fetch and cache the listed company table; returns the number of companies."""
+    rows = _get(COMPANIES_URL, timeout_s)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    COMPANIES_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return len(rows)
+
+
+def load_index() -> list[dict[str, Any]]:
+    return json.loads(INDEX_CACHE.read_text(encoding="utf-8")) if INDEX_CACHE.exists() else []
+
+
+def load_companies() -> list[dict[str, Any]]:
+    return json.loads(COMPANIES_CACHE.read_text(encoding="utf-8")) if COMPANIES_CACHE.exists() else []

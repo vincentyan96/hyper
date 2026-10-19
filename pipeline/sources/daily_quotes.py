@@ -35,7 +35,10 @@ def _num(value: Any) -> float | None:
 
 
 def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
-    """Merge the four tables into {code: {date, close, open, high, low, volume, per, pbr, dividend_yield}}."""
+    """Merge the four tables into {code: {date, close, open, high, low, volume, per, pbr, dividend_yield}}.
+
+    TWSE rows also carry change (vs the reference price), used for the TAIEX attribution.
+    """
     out: dict[str, dict[str, Any]] = {}
 
     def row(code: str, date: str) -> dict[str, Any]:
@@ -44,7 +47,7 @@ def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
     for r in raw.get("twse_quotes", []):
         d = row(r["Code"], roc_to_iso(r["Date"]))
         d.update(close=_num(r.get("ClosingPrice")), open=_num(r.get("OpeningPrice")), high=_num(r.get("HighestPrice")),
-                 low=_num(r.get("LowestPrice")), volume=_num(r.get("TradeVolume")))
+                 low=_num(r.get("LowestPrice")), volume=_num(r.get("TradeVolume")), change=_num(r.get("Change")))
     for r in raw.get("tpex_quotes", []):
         d = row(r["SecuritiesCompanyCode"], roc_to_iso(r["Date"]))
         d.update(close=_num(r.get("Close")), open=_num(r.get("Open")), high=_num(r.get("High")),
@@ -108,6 +111,12 @@ def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> t
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     (CACHE_DIR / f"{date}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     return date, len(rows)
+
+
+def load_day(date: str) -> dict[str, dict[str, Any]]:
+    """One saved trading day, {} if missing."""
+    path = CACHE_DIR / f"{date}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def load_overlay() -> dict[str, list[dict[str, Any]]]:
