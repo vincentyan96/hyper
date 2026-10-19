@@ -1,0 +1,92 @@
+import pandas as pd
+import pytest
+
+from compute.business_cycle import cycle_summary
+from compute.market_flows import foreign_summary, margin_summary
+from compute.market_valuation import full_market_day, universe_valuation
+from sources.ndc import parse_csv
+
+TH = {"years": 5, "low_below": 0.25, "high_above": 0.75, "min_history_days": 3}
+
+
+def daily(values, start="2021-01-04"):
+    return pd.Series(values, index=pd.bdate_range(start, periods=len(values)), dtype=float)
+
+
+def test_universe_valuation_hand_computed():
+    # A: 10 shares, price 100, EPS 5 -> value 1,000, earnings 50, P/B 2 -> book 500
+    # B: 30 shares, price 10, EPS -1 (loss) -> left out of P/E; P/B 1 -> book 300
+    # P/E = 1,000 / 50 = 20; P/B = (1,000 + 300) / (500 + 300) = 1.625
+    n = 5
+    a = {"code": "A", "shares": 10, "prices": daily([100] * n), "eps_ttm": daily([5] * n), "pbr": daily([2] * n)}
+    b = {"code": "B", "shares": 30, "prices": daily([10] * n), "eps_ttm": daily([-1] * n), "pbr": daily([1] * n)}
+    r = universe_valuation([a, b], TH)
+    assert r["pe"]["current"] == pytest.approx(20)
+    assert r["pb"]["current"] == pytest.approx(1.625)
+    assert r["count"] == 2 and r["profitable"] == 1 and r["value_share"] == pytest.approx(1)
+
+
+def test_universe_valuation_percentile_and_late_listing():
+    # A's price doubles on the last day: P/E 10 ... 10, 20 -> current is the highest
+    # A: 15 trading days from 2021-01-04; L lists on 2021-01-18, past the 7-day grace, and ends with A
+    a = {"code": "A", "shares": 1, "prices": daily([10] * 14 + [20]), "eps_ttm": daily([1] * 15), "pbr": daily([1] * 15)}
+    late = {"code": "L", "shares": 1, "prices": daily([50] * 5, start="2021-01-18"), "eps_ttm": daily([1] * 5, start="2021-01-18"), "pbr": daily([1] * 5, start="2021-01-18")}
+    r = universe_valuation([a, late], {**TH, "years": 1})
+    assert r["pe"]["current"] == pytest.approx(20) and r["pe"]["percentile"] == 1.0 and r["pe"]["zone"] == "high"
+    # L listed after the window start: it is not in the composition, but counts in value_share
+    assert r["count"] == 1 and r["universe_count"] == 2
+    assert r["value_share"] == pytest.approx(20 / 70)
+
+
+def test_full_market_day():
+    quotes = {
+        "A": {"date": "2026-10-16", "close": 100.0, "per": 20.0, "pbr": 2.0},
+        "B": {"date": "2026-10-16", "close": 10.0, "per": None, "pbr": 1.0},
+        "X": {"date": "2026-10-16", "close": 5.0, "per": 10.0, "pbr": 1.0},  # not in shares (e.g. DR)
+    }
+    r = full_market_day(quotes, {"A": 10, "B": 30})
+    assert r == {"date": "2026-10-16", "pe": pytest.approx(20), "pb": pytest.approx(1.625), "count": 2, "count_pe": 1, "count_pb": 2}
+    assert full_market_day({**quotes, "B": {**quotes["B"], "date": "2026-10-15"}}, {"A": 10, "B": 30}) is None
+
+
+def margin_rows(balances):
+    days = pd.bdate_range("2026-01-01", periods=len(balances))
+    return [{"date": d.strftime("%Y-%m-%d"), "name": "MarginPurchaseMoney", "TodayBalance": b} for d, b in zip(days, balances)] + [
+        {"date": days[0].strftime("%Y-%m-%d"), "name": "MarginPurchase", "TodayBalance": 1}
+    ]
+
+
+def test_margin_summary():
+    r = margin_summary(margin_rows([100e8, 110e8, 120e8, 90e8, 150e8]), years=5, recent_days=2)
+    assert r["balance"] == 150e8 and r["change_1d"] == 60e8
+    assert r["change_recent"] == 30e8 and r["change_recent_pct"] == pytest.approx(0.25)  # vs 120e8 two days earlier
+    assert r["percentile"] == 1.0 and r["low"] == 90e8 and r["high"] == 150e8
+    assert r["series"][-1]["value"] == 150.0  # 億元
+    assert margin_summary(margin_rows([1e8, 2e8]), years=5, recent_days=2) is None
+
+
+def test_foreign_summary_adds_foreign_dealer():
+    rows = []
+    for d, (fi, fd) in zip(["2026-10-14", "2026-10-15", "2026-10-16"], [(10, 0), (-30, 5), (50, -5)]):
+        rows += [{"date": d, "name": "Foreign_Investor", "buy": 100 + fi, "sell": 100},
+                 {"date": d, "name": "Foreign_Dealer_Self", "buy": 10 + fd, "sell": 10},
+                 {"date": d, "name": "Investment_Trust", "buy": 999, "sell": 0}]
+    r = foreign_summary(rows, days=60, sums=(2, 5))
+    assert r["net"] == 45 and r["ytd"] == 30
+    assert r["sums"] == [{"days": 2, "net": 20}]  # 5-day sum needs 5 days
+    assert r["buy_days"] == 2 and r["sell_days"] == 1
+
+
+CSV = '﻿"Date","領先指標綜合指數","領先指標不含趨勢指數","同時指標綜合指數","同時指標不含趨勢指數","落後指標綜合指數","落後指標不含趨勢指數","景氣對策信號綜合分數","景氣對策信號"\n' \
+      '198312,1,99,1,98,1,97,-,-\n202605,1,100,1,100,1,100,30,綠\n202606,1,101,1,102,1,100,38,紅\n202607,1,103,1,101,1,100,41,紅\n202608,1,103.5,1,100,1,100,41,黃藍 \n'
+
+
+def test_parse_csv_and_cycle_summary():
+    rows = parse_csv(CSV)
+    assert rows[0] == {"month": "1983-12", "score": None, "signal": None, "leading": 99.0, "coincident": 98.0, "lagging": 97.0}
+    assert rows[-1]["signal"] == "黃藍"  # trailing space in the source
+    r = cycle_summary(rows[:-1], months=2)
+    assert (r["month"], r["score"], r["signal"], r["streak"]) == ("2026-07", 41, "紅", 2)
+    assert r["prev"] == {"month": "2026-06", "score": 38, "signal": "紅"}
+    assert r["leading_mom"] == pytest.approx(103 / 101 - 1)
+    assert r["first_month"] == "2026-05" and [h["month"] for h in r["history"]] == ["2026-06", "2026-07"]

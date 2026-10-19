@@ -47,3 +47,11 @@ attribution:
   # max(residual_points, residual_share x |official change|)
   residual_points: 5
   residual_share: 0.05
+
+# market page: margin balance, foreign net buying, business cycle signal
+market:
+  margin_years: 5
+  recent_days: 20
+  foreign_days: 60
+  foreign_sums: [5, 20, 60]
+  cycle_months: 60
