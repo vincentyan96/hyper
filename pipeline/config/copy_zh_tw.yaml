@@ -126,7 +126,9 @@ ui:
   tab_thermo: 估值溫度計
   tab_cycle: 景氣燈號
   tab_vix: VIX 指數
-  vix_pending: 臺指選擇權波動率指數（VIX）的資料來源還在確認授權，暫不顯示數字。
+  vix_pending: 臺指選擇權波動率指數（VIX）由臺灣期貨交易所編製公布，本站還在確認資料使用授權，請到期交所查看每日數值。
+  vix_link: 到期交所看臺指 VIX
+  vix_link_note: 外部網站，數值由臺灣期貨交易所公布。
   footnote_label: 資料來源與定義
   guide_title: 指標說明書
   guide_data: 使用資料

@@ -25,6 +25,8 @@ import type {
 
 const copy = getCopy();
 
+// TAIFEX daily closing VIX for the current month (we only link out until use is authorised)
+const VIX_URL = "https://www.taifex.com.tw/cht/7/vixMinNew";
 const terms = copy.ui.terms as unknown as Record<string, string>;
 const rangeLabels = {
   low: t(copy, "range_low"),
@@ -130,6 +132,13 @@ export default function MarketPage() {
               <Term label={t(copy, "tab_vix")} tip={terms.vix} icon="!" />
             </p>
             <p className="text-ink-soft">{t(copy, "vix_pending")}</p>
+            <p>
+              <a href={VIX_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-ink underline underline-offset-2 hover:text-brand">
+                {t(copy, "vix_link")}
+                <span aria-hidden="true"> ↗</span>
+              </a>
+              <span className="ml-2 text-xs text-muted">{t(copy, "vix_link_note")}</span>
+            </p>
           </div>
         </Tabs>
       </section>
