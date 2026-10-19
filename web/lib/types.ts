@@ -133,6 +133,33 @@ export interface MarketDoc {
   industries: { industry: string; count: number; median: number | null; zone: Zone | null; zones: Record<Zone, number> }[];
   low_below: number;
   high_above: number;
+  attribution: Attribution | null;
+}
+
+export interface AttributionStock {
+  code: string;
+  name: string;
+  points: number;
+  return: number;
+  weight: number;
+}
+
+export interface Attribution {
+  as_of: string;
+  close: number;
+  change: number;
+  change_pct: number;
+  attributed: number;
+  residual: number;
+  count: number;
+  excluded: number;
+  advancers: number;
+  decliners: number;
+  up: AttributionStock[];
+  down: AttributionStock[];
+  industries: { name: string; points: number; return: number; weight: number; count: number }[];
+  unverified_industries: string[];
+  largest: AttributionStock;
 }
 
 export type EtfReturns = { ytd: number | null; one_year: number | null; three_year: number | null; five_year: number | null };

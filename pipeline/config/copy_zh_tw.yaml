@@ -192,6 +192,21 @@ ui:
   market_industry_zones: 低／中／高
   market_industry_note: 只含本站收錄的股票，檔數少的產業代表性有限。
   market_date: 指數資料日期 {date}
+  attr_title: 漲跌來源
+  attr_date: 資料日期 {date}
+  attr_summary_up: 當日加權指數上漲 {points} 點（{pct}）。
+  attr_summary_down: 當日加權指數下跌 {points} 點（{pct}）。
+  attr_summary_flat: 當日加權指數持平。
+  attr_largest: "{name}占加權指數市值 {weight}，當日漲跌 {ret}，影響指數 {points} 點。"
+  attr_up_title: 貢獻點數最多
+  attr_down_title: 減少點數最多
+  attr_col_return: 漲跌幅
+  attr_col_points: 影響點數
+  attr_industry_title: 依產業
+  attr_industry_all: 全部 {count} 個產業
+  attr_breadth: 計算涵蓋的 {count} 檔上市普通股中，上漲 {up} 檔、下跌 {down} 檔。
+  attr_reconcile: 各股影響點數加總 {sum} 點，與證交所公布的漲跌相差 {gap} 點。
+  attr_note: 加權指數依市值計算，一檔股票的影響點數 = 前一日指數 × 該股占總市值比重 × 該股漲跌幅。股數由證交所公司基本資料的實收資本額、面額與特別股換算，為最新公告數字，不是當日數字；未納入存託憑證與無面額股（{excluded} 檔）。產業漲跌幅取自證交所類股指數，只列出與計算結果一致的產業。
   dividends_title: 配息紀錄
   dividends_year: 年度
   dividends_cash: 現金股利

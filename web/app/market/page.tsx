@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import IndexChart from "@/components/IndexChartLazy";
 import PercentileBar from "@/components/PercentileBar";
-import { getCopy, getMarket, t } from "@/lib/data";
-import { formatNumber, formatPercent } from "@/lib/format";
-import type { Copy, MarketDoc, Zone } from "@/lib/types";
+import { getCopy, getIndex, getMarket, t } from "@/lib/data";
+import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
+import type { Attribution, AttributionStock, Copy, MarketDoc, Zone } from "@/lib/types";
 
 const copy = getCopy();
 
@@ -32,6 +33,7 @@ export default function MarketPage() {
     <article className="space-y-12">
       <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "market_title")}</h1>
       {market.index && <IndexSection index={market.index} copy={copy} />}
+      {market.attribution && <AttributionSection attr={market.attribution} copy={copy} />}
       {market.thermometer && <ThermometerSection market={market} copy={copy} />}
       <IndustrySection market={market} copy={copy} />
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
@@ -67,6 +69,107 @@ function IndexSection({ index, copy }: { index: NonNullable<MarketDoc["index"]>;
         {t(copy, "market_range", { low: formatNumber(index.low_52w), high: formatNumber(index.high_52w) })}
       </p>
     </section>
+  );
+}
+
+function signedPoints(points: number): string {
+  return `${points > 0 ? "+" : points < 0 ? "-" : ""}${formatOneDecimal(Math.abs(points))}`;
+}
+
+function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
+  const covered = new Set(getIndex().map((s) => s.code));
+  const summaryKey = attr.change > 0 ? "attr_summary_up" : attr.change < 0 ? "attr_summary_down" : "attr_summary_flat";
+  const top = attr.industries.filter((i) => i.points > 0).slice(0, 5);
+  const bottom = attr.industries.filter((i) => i.points < 0).slice(-5);
+  const maxIndustry = Math.max(...attr.industries.map((i) => Math.abs(i.points)), 1);
+  const industryRows = (rows: Attribution["industries"]) => (
+    <ul className="space-y-1.5">
+      {rows.map((i) => (
+        <li key={i.name} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 text-sm">
+          <span className="truncate text-ink-soft">{i.name}</span>
+          <span className="relative h-2" aria-hidden="true">
+            <span className="absolute inset-y-0 left-1/2 w-px bg-rule" />
+            <span
+              className={`absolute inset-y-0 ${i.points >= 0 ? "left-1/2 bg-accent" : "right-1/2 bg-accent/40"}`}
+              style={{ width: `${(Math.abs(i.points) / maxIndustry) * 50}%` }}
+            />
+          </span>
+          <span className="text-right tabular-nums text-ink">{signedPoints(i.points)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section aria-labelledby="attribution" className="space-y-5">
+      <SectionTitle id="attribution" title={t(copy, "attr_title")} aside={t(copy, "attr_date", { date: attr.as_of })} />
+      <div className="space-y-2 text-[15px] leading-relaxed text-ink-soft">
+        <p className="text-ink">
+          {t(copy, summaryKey, { points: formatNumber(Math.abs(attr.change)), pct: signed(attr.change_pct) })}
+        </p>
+        <p>
+          {t(copy, "attr_largest", {
+            name: attr.largest.name,
+            weight: formatPercent(attr.largest.weight),
+            ret: signed(attr.largest.return),
+            points: signedPoints(attr.largest.points),
+          })}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <StockPoints title={t(copy, "attr_up_title")} rows={attr.up} covered={covered} copy={copy} />
+        <StockPoints title={t(copy, "attr_down_title")} rows={attr.down} covered={covered} copy={copy} />
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold text-ink">{t(copy, "attr_industry_title")}</h3>
+        {industryRows([...top, ...bottom])}
+        <details className="group">
+          <summary className="cursor-pointer text-sm text-muted hover:text-ink">
+            {t(copy, "attr_industry_all", { count: attr.industries.length })}
+          </summary>
+          <div className="mt-3">{industryRows(attr.industries)}</div>
+        </details>
+      </div>
+      <div className="space-y-1 text-sm tabular-nums text-ink-soft">
+        <p>{t(copy, "attr_breadth", { count: formatNumber(attr.count, 0), up: formatNumber(attr.advancers, 0), down: formatNumber(attr.decliners, 0) })}</p>
+        <p>{t(copy, "attr_reconcile", { sum: signedPoints(attr.attributed), gap: formatOneDecimal(Math.abs(attr.residual)) })}</p>
+      </div>
+      <p className="text-xs leading-relaxed text-muted">{t(copy, "attr_note", { excluded: attr.excluded })}</p>
+    </section>
+  );
+}
+
+function StockPoints({ title, rows, covered, copy }: { title: string; rows: AttributionStock[]; covered: Set<string>; copy: Copy }) {
+  return (
+    <div>
+      <h3 className="mb-1 text-sm font-semibold text-ink">{title}</h3>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-rule text-xs text-muted">
+            <th scope="col" className="py-1.5 text-left font-normal">{t(copy, "table_name")}</th>
+            <th scope="col" className="py-1.5 text-right font-normal">{t(copy, "attr_col_return")}</th>
+            <th scope="col" className="py-1.5 text-right font-normal">{t(copy, "attr_col_points")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((s) => (
+            <tr key={s.code} className="border-b border-rule last:border-b-0">
+              <td className="py-1.5">
+                {covered.has(s.code) ? (
+                  <Link href={`/stock/${s.code}/`} className="text-ink underline-offset-2 hover:underline">
+                    {s.name}
+                  </Link>
+                ) : (
+                  <span className="text-ink">{s.name}</span>
+                )}
+                <span className="ml-1.5 text-xs tabular-nums text-muted">{s.code}</span>
+              </td>
+              <td className="py-1.5 text-right tabular-nums text-ink-soft">{signed(s.return)}</td>
+              <td className="py-1.5 text-right font-medium tabular-nums text-ink">{signedPoints(s.points)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
