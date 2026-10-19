@@ -92,6 +92,22 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 - 查證：10/16 成分股合計本益比 26.40、淨值比 4.73；改用證交所個股本益比、淨值比對 151 檔合計是 26.10、4.76，差約 1%（組成與 EPS 認列時點不同）。
 - 全體上市（累積中）：`daily.py` 每天用證交所個股本益比、淨值比和股數，算全體上市普通股合計，存在 `pipeline/.cache/exchange/market_valuation_history.json`。10/16 為本益比 24.85、淨值比 4.12（1,075 檔，本益比含 865 檔獲利公司）。**這個檔只在本機，刪除 .cache 會失去累積的歷史。**
 
+### A.9 個股重大訊息與新聞（個股頁，2026-10-19 驗證）
+
+| 用途 | 來源 | 結果 |
+|---|---|---|
+| 重大訊息（含全文） | 證交所 OpenAPI `opendata/t187ap04_L`、櫃買 `mopsfin_t187ap04_O` | ✅ 政府開放授權。**每次只有最新一天**的公告（週一上午看到的是週日的），所以 `news.py` 每天 08:30（含週末）抓取，存成 `pipeline/.cache/announcements/{日期}.json` 累積，從 2026-10-17 開始。欄位：`發言日期`（民國 7 碼）、`發言時間`（HMMSS，去掉前導零）、`主旨`（證交所的鍵名有尾端空白 `"主旨 "`）、`符合條款`、`事實發生日`、`說明`（全文，CRLF）；櫃買用 `SecuritiesCompanyCode`、`CompanyName`，其餘欄名相同 |
+| 重訊歷史 | 觀測站 `ajax_t05st01` | ⚠️ 網站內容，商業使用需書面同意；依 Vincent 決定不回補 |
+| 媒體新聞標題 | Google News RSS | 🛑 feed 內明訂只限「personal, non-commercial use」 |
+| 媒體新聞標題 | Yahoo股市 RSS（`tw.stock.yahoo.com/rss?s=2330.TW`） | 🛑 官方說明限個人或非營利組織的私人、非商業用途，需標示「Yahoo股市」、標題不得修改、可隨時要求停用。依 Vincent 決定改放外部連結 `tw.stock.yahoo.com/quote/{代號}.TW(O)/news`，不在本站顯示標題 |
+| 財報狗（參考） | statementdog.com/news | 編輯自寫的整理稿（標題、日期、150–350 字摘要、標籤），屬其著作，不取用；個股頁回傳 202 空白，未能檢視 |
+
+**AI 摘要**（`summarize/announcements.py`，設定 `config/summary.yaml`，提示詞 `config/prompts/announcement_v1.md`）：
+- 模型 `claude-haiku-5-5`，effort `low`，JSON 輸出三個欄位（發生什麼事、關鍵數字、對照）。
+- 防錯：摘要裡的每個數字都要在原文出現（全形、千分位、前導零都先正規化）；出現禁用詞、`stop_reason` 不是 `end_turn`、JSON 無效時都丟棄，頁面改顯示官方主旨。
+- 每則只摘要一次，存 `.cache/summaries/{id}.json`（含模型、提示詞版本、token、費用、request id）；每日預算上限在設定檔，花費記在 `.cache/summaries/_spend/`。
+- 沒有 `ANTHROPIC_API_KEY` 時只抓取，不摘要。
+
 ## B. 完整版（PLAN.md）驗證結果
 
 > 驗證日期：2026-10-18（週日）。所有結論都來自實際呼叫，樣本存在 `research/phase0/samples/`，重跑方式見 `research/phase0/README.md`。
