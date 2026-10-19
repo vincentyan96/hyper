@@ -71,7 +71,7 @@ export default function Splash({ alt, brand, tagline }: { alt: string; brand: st
         className="relative aspect-[450/818] w-[min(100vw,450px,calc(100dvh*450/818))]"
         style={{ containerType: "inline-size", fontFamily: FONT }}
       >
-        <HyMark className="absolute left-1/2 top-[29.7%] h-[27.4%] w-auto -translate-x-1/2" />
+        <HyMark className="absolute left-1/2 top-[29.7%] aspect-[2472/2107] h-[27.4%] w-auto -translate-x-1/2" />
         {/* top = cap top in the original minus the gap above the caps (about 0.13em with line-height 1) */}
         <p className="absolute inset-x-0 text-center leading-none" style={{ top: "calc(57.8% - 0.13em)", fontSize: "6.8cqw" }}>
           {brand}
