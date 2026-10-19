@@ -77,6 +77,21 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 - 各股加總和官方漲跌相差超過 max(5 點, 5%) 時，整個區塊不發布。
 - 三大法人買賣超（`fund/BFI82U`）回應 302 轉址，目前拿不到，沒有使用。
 
+### A.8 大盤估值、景氣燈號、融資與外資（大盤分析頁，2026-10-19 驗證）
+
+| 用途 | 來源 | 範圍與單位 | 查證 |
+|---|---|---|---|
+| 景氣對策信號、領先／同時／落後指標 | 國發會「景氣指標及燈號」，政府資料開放平臺 dataset 6099（ZIP 內 `景氣指標與燈號.csv`，UTF-8 BOM） | 月資料，指標自 1982-01、燈號自 1984-01；燈號值有尾端空白（`黃藍 `） | 下載連結從 dataset 頁面取得（ws.ndc.gov.tw，可能隨更新改變）；index.ndc.gov.tw 的 JSON 被 Cloudflare 擋（403）。國發會會修正過去月份，例如 2026-04 新聞寫 39 分，CSV 現為 40 分 |
+| 融資餘額 | FinMind `TaiwanStockTotalMarginPurchaseShortSale` | 2001 年起；`MarginPurchase` 單位張、`MarginPurchaseMoney` 單位元 | 10/16 融資張數 9,538,664 與證交所 OpenAPI `MI_MARGN` 各股合計完全一致，**只含上市市場** |
+| 外資買賣超 | FinMind `TaiwanStockTotalInstitutionalInvestors` | 2005 年起，買進、賣出金額（元），名稱 `Foreign_Investor`、`Foreign_Dealer_Self` 等 | 10/15、10/16 與證交所網站 `BFI82U` 逐欄一致（只抽查這兩天；OpenAPI 沒有這張表），**只含上市市場** |
+| 大盤本益比、淨值比 | 無官方開放資料歷史（FinMind 的 TAIEX PER 沒有資料；證交所只有個股 `BWIBBU`，網站歷史受條款限制） | — | 見下 |
+
+**大盤估值的做法**（`compute/market_valuation.py`）：
+- 定義：本益比 = 近四季 EPS 為正的公司總市值 ÷ 這些公司近四季淨利合計；股價淨值比 = 總市值 ÷ 淨值合計。
+- 成分股合計（目前顯示）：151 檔中，有完整 5 年資料的 143 檔（占成分股市值 98.9%），用個股頁同一套還原股價與「法定公告期限後才計入」的 TTM EPS；股數取自證交所 `t187ap03_L` 與櫃買 `mopsfin_t187ap03_O` 的目前股數。
+- 查證：10/16 成分股合計本益比 26.40、淨值比 4.73；改用證交所個股本益比、淨值比對 151 檔合計是 26.10、4.76，差約 1%（組成與 EPS 認列時點不同）。
+- 全體上市（累積中）：`daily.py` 每天用證交所個股本益比、淨值比和股數，算全體上市普通股合計，存在 `pipeline/.cache/exchange/market_valuation_history.json`。10/16 為本益比 24.85、淨值比 4.12（1,075 檔，本益比含 865 檔獲利公司）。**這個檔只在本機，刪除 .cache 會失去累積的歷史。**
+
 ## B. 完整版（PLAN.md）驗證結果
 
 > 驗證日期：2026-10-18（週日）。所有結論都來自實際呼叫，樣本存在 `research/phase0/samples/`，重跑方式見 `research/phase0/README.md`。
