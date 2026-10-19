@@ -404,6 +404,10 @@ ui:
   portfolio_min_fee: 最低
   portfolio_min_fee_unit: 元
   portfolio_fee_hint: 手續費欄空白時，依這裡的折扣與最低手續費試算；也用於預估賣出費用。
+  portfolio_lead: 你的持股市值 {value} 元，比投入成本{direction} {diff} 元（{pct}）。
+  portfolio_lead_value: 你的持股市值 {value} 元。
+  portfolio_more: 多
+  portfolio_less: 少
   portfolio_cost: 投入成本
   portfolio_unrealized: 帳面損益
   portfolio_sell_costs: 預估賣出費用

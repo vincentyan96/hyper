@@ -258,6 +258,16 @@ export default function PortfolioView({ stocks, lightLabels, zoneLabels, priceDa
         <p className="text-ink-soft">{text.portfolio_empty}</p>
       ) : (
         <>
+          <p className="text-xl font-semibold leading-relaxed text-ink">
+            {tot.cost > 0
+              ? fill(text.portfolio_lead, {
+                  value: formatNumber(total, 0),
+                  direction: tot.unrealized >= 0 ? text.portfolio_more : text.portfolio_less,
+                  diff: formatNumber(Math.abs(tot.unrealized), 0),
+                  pct: signedPercent(tot.unrealized / tot.cost),
+                })
+              : fill(text.portfolio_lead_value, { value: formatNumber(total, 0) })}
+          </p>
           <dl className="grid grid-cols-2 gap-4 rounded-2xl border border-rule bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)] sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted">{text.portfolio_cost}</dt>
