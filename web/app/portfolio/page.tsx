@@ -20,7 +20,7 @@ export default function PortfolioPage() {
   const priceDate = firstStock ? getStock(firstStock.code).as_of : "";
   return (
     <article className="space-y-8">
-      <header className="space-y-1">
+      <header className="page-hero space-y-1.5">
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "portfolio_title")}</h1>
         <p className="text-sm text-muted">{t(copy, "portfolio_intro")}</p>
       </header>

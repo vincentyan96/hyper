@@ -13,6 +13,14 @@ const TONES: Record<string, string> = {
   portfolio: "bg-portfolio/10 text-portfolio",
 };
 
+// a thin colour bar along the top of each tile
+const STRIPES: Record<string, string> = {
+  market: "before:bg-market",
+  stock: "before:bg-stock",
+  etf: "before:bg-etf",
+  portfolio: "before:bg-portfolio",
+};
+
 export default function Home() {
   const copy = getCopy();
   const stocks = getIndex();
@@ -61,11 +69,12 @@ export default function Home() {
   ];
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-4">
-        <div className="space-y-1">
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink">{t(copy, "tagline")}</h1>
-          <p className="text-sm text-muted">{t(copy, "home_intro")}</p>
+    <div className="space-y-6">
+      <header className="page-hero space-y-5">
+        <div className="space-y-2">
+          <p className="text-xs font-medium tracking-[0.2em] text-brand">HUGO &amp; YCL · HYPER</p>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-tight text-ink sm:text-[36px]">{t(copy, "tagline")}</h1>
+          <p className="text-sm text-ink-soft">{t(copy, "home_intro")}</p>
         </div>
         <HomeSearch
           items={searchItems}
@@ -73,6 +82,25 @@ export default function Home() {
           label={t(copy, "search_label")}
           empty={t(copy, "search_empty")}
         />
+        {index && market.thermometer && (
+          <dl className="grid grid-cols-2 gap-4 border-t border-white/15 pt-4">
+            <div>
+              <dt className="text-xs text-muted">{t(copy, "snapshot_index")}</dt>
+              <dd className="font-display mt-1 text-[28px] font-semibold leading-none tabular-nums text-ink">{formatNumber(index.close)}</dd>
+              <dd className="mt-1 text-sm tabular-nums text-ink-soft">
+                {index.change !== null && index.change > 0 ? "+" : ""}
+                {formatNumber(index.change)}（{index.change_pct !== null && index.change_pct > 0 ? "+" : ""}
+                {formatPercent(index.change_pct)}）
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">{t(copy, "snapshot_thermo")}</dt>
+              <dd className="font-display mt-1 text-[28px] font-semibold leading-none tabular-nums text-ink">{formatPercent(market.thermometer.median)}</dd>
+              <dd className="mt-1 text-sm text-ink-soft">{t(copy, `zone_full_${market.thermometer.zone}`)}</dd>
+            </div>
+            <p className="col-span-2 text-xs text-muted">{t(copy, "snapshot_date", { date: index.as_of })}</p>
+          </dl>
+        )}
       </header>
 
       <nav aria-label={t(copy, "site_name")} className="grid gap-3 sm:grid-cols-2">
@@ -80,7 +108,7 @@ export default function Home() {
           <Link
             key={href}
             href={href}
-            className="group flex items-center gap-4 rounded-2xl border border-rule bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)] transition hover:border-ink/25 hover:shadow-[0_2px_12px_rgba(26,26,26,0.06)] active:scale-[0.99] sm:flex-col sm:items-start sm:gap-5 sm:p-6"
+            className={`group relative flex items-center gap-4 overflow-hidden rounded-[1.375rem] bg-surface p-5 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(20_23_31/0.04),0_18px_40px_-18px_rgb(20_23_31/0.3)] active:scale-[0.99] sm:flex-col sm:items-start sm:gap-5 sm:p-6 before:absolute before:inset-x-0 before:top-0 before:h-1 ${STRIPES[tone]}`}
           >
             <span className={`flex size-12 shrink-0 items-center justify-center rounded-xl ${TONES[tone]}`}>
               <Icon size={24} />
@@ -103,32 +131,6 @@ export default function Home() {
         ))}
       </nav>
 
-      {index && market.thermometer && (
-        <section aria-labelledby="snapshot" className="space-y-3">
-          <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
-            <h2 id="snapshot" className="text-base font-semibold text-ink">
-              {t(copy, "snapshot_title")}
-            </h2>
-            <span className="text-xs tabular-nums text-muted">{t(copy, "snapshot_date", { date: index.as_of })}</span>
-          </div>
-          <dl className="grid grid-cols-2 gap-4">
-            <div>
-              <dt className="text-xs text-muted">{t(copy, "snapshot_index")}</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{formatNumber(index.close)}</dd>
-              <dd className="text-sm tabular-nums text-ink-soft">
-                {index.change !== null && index.change > 0 ? "+" : ""}
-                {formatNumber(index.change)}（{index.change_pct !== null && index.change_pct > 0 ? "+" : ""}
-                {formatPercent(index.change_pct)}）
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">{t(copy, "snapshot_thermo")}</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{formatPercent(market.thermometer.median)}</dd>
-              <dd className="text-sm text-ink-soft">{t(copy, `zone_full_${market.thermometer.zone}`)}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
 
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </div>

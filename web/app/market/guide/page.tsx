@@ -19,19 +19,23 @@ export default function GuidePage() {
   ).guide;
   return (
     <article className="space-y-5">
-      <nav aria-label="breadcrumb" className="text-sm text-muted">
-        <Link href="/market/" className="hover:text-ink">
-          {t(copy, "market_title")}
-        </Link>
-        <span aria-hidden="true" className="mx-2">
-          /
-        </span>
-        <span className="text-ink-soft">{t(copy, "guide_title")}</span>
-      </nav>
-      <h1 className="text-[28px] font-semibold tracking-tight text-ink">
-        {t(copy, "guide_title")}
-      </h1>
-      <p className="text-[15px] leading-relaxed text-ink-soft">{guide.intro}</p>
+      <header className="page-hero space-y-3">
+        <nav aria-label="breadcrumb" className="text-sm text-muted">
+          <Link href="/market/" className="hover:text-ink">
+            {t(copy, "market_title")}
+          </Link>
+          <span aria-hidden="true" className="mx-2">
+            /
+          </span>
+          <span className="text-ink-soft">{t(copy, "guide_title")}</span>
+        </nav>
+        <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+          {t(copy, "guide_title")}
+        </h1>
+        <p className="text-[15px] leading-relaxed text-ink-soft">
+          {guide.intro}
+        </p>
+      </header>
       {guide.items.map((it, i) => (
         <section key={it.name} aria-labelledby={`g${i}`} className="space-y-3">
           <h2 id={`g${i}`} className="text-base font-semibold text-ink">

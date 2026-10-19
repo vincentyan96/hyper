@@ -36,7 +36,7 @@ export default function Term({ label, tip, icon = "?" }: { label: string; tip: s
         <span
           id={id}
           role="note"
-          className="absolute left-0 top-full z-30 mt-2 w-64 rounded-xl border border-rule bg-surface p-3 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg"
+          className="not-hero absolute left-0 top-full z-30 mt-2 w-64 rounded-xl border border-rule bg-surface p-3 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg"
         >
           {tip}
         </span>

@@ -75,7 +75,7 @@ export default function AboutPage() {
   const { about } = copy;
   return (
     <article className="space-y-5">
-      <header className="space-y-2">
+      <header className="page-hero space-y-2">
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">{about.title}</h1>
         <p className="text-[15px] text-ink-soft">{about.intro}</p>
       </header>

@@ -23,7 +23,7 @@ export default function HomeSearch({ items, placeholder, label, empty }: { items
         .slice(0, MAX_RESULTS)
     : [];
   return (
-    <div role="search" className="relative">
+    <div role="search" className="not-hero relative">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>

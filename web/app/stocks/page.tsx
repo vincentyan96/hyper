@@ -11,7 +11,7 @@ export default function StocksPage() {
   const stocks = getIndex();
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
+      <header className="page-hero space-y-1.5">
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "stocks_title")}</h1>
         <p className="text-sm text-muted">{t(copy, "search_hint", { count: stocks.length })}</p>
       </header>

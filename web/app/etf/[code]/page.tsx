@@ -63,7 +63,7 @@ export default async function EtfPage({ params }: Params) {
 
   return (
     <article className="space-y-5 sm:space-y-6">
-      <header>
+      <header className="page-hero">
         <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/etfs/" className="hover:text-ink">
             {t(copy, "nav_etfs")}

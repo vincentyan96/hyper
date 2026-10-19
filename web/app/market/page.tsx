@@ -88,17 +88,32 @@ export default function MarketPage() {
   const market = getMarket();
   return (
     <article className="space-y-5 sm:space-y-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">
-          {t(copy, "market_title")}
-        </h1>
-        <Link
-          href="/market/guide/"
-          className="text-sm text-brand underline-offset-4 hover:underline"
-        >
-          {t(copy, "guide_title")}
-        </Link>
-      </div>
+      <header className="page-hero space-y-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+            {t(copy, "market_title")}
+          </h1>
+          <Link
+            href="/market/guide/"
+            className="text-sm text-brand underline-offset-4 hover:underline"
+          >
+            {t(copy, "guide_title")}
+          </Link>
+        </div>
+        {market.index && (
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+            <span className="text-xs text-muted">
+              {t(copy, "snapshot_index")}
+            </span>
+            <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
+              {formatNumber(market.index.close)}
+            </span>
+            <span className="pb-1 text-sm tabular-nums text-ink-soft">
+              {signed(market.index.change_pct)}　{market.index.as_of}
+            </span>
+          </div>
+        )}
+      </header>
       {market.periods && (
         <PeriodSection periods={market.periods} market={market} copy={copy} />
       )}

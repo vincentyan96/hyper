@@ -34,7 +34,7 @@ export default async function StockPage({ params }: Params) {
 
   return (
     <article className="space-y-5 sm:space-y-6">
-      <header>
+      <header className="page-hero">
         <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/stocks/" className="hover:text-ink">
             {t(copy, "nav_stocks")}
