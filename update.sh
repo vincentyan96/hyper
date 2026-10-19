@@ -4,6 +4,7 @@
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
 #                          when the OpenAPI has a complete new trading day (else exits quietly)
+#   ./update.sh --news     every day 08:30 incl. weekends: material announcements + AI summaries only
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements
 #
@@ -44,7 +45,9 @@ if [ "${1:-}" = "--weekly" ]; then
   echo "weekly FinMind refresh: $JOBS"
   uv run python fetch.py --refresh --only "$JOBS"
 fi
-if [ "${1:-}" = "--poll" ]; then
+if [ "${1:-}" = "--news" ]; then
+  uv run python news.py
+elif [ "${1:-}" = "--poll" ]; then
   status=0
   uv run python daily.py --if-new || status=$?
   [ "$status" -eq 3 ] && exit 0   # nothing new yet
@@ -52,6 +55,8 @@ if [ "${1:-}" = "--poll" ]; then
 else
   uv run python daily.py
 fi
+# announcements: the poll and the daily run pick up anything new and summarize it (no-op without changes)
+[ "${1:-}" = "--news" ] || uv run python news.py || echo "news step failed; building with the saved announcements"
 uv run python build.py
 
 cd "$ROOT/web"

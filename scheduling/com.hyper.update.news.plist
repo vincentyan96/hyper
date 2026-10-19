@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- HYPER announcements: every day 08:30 including weekends, because the TWSE / TPEx
+     OpenAPI announcement feeds only hold the latest day. Fetches, summarizes (when
+     ANTHROPIC_API_KEY is in .env), rebuilds and deploys. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.hyper.update.news</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/yanzhenglun/Projects/Mango/update.sh</string>
+    <string>--news</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>30</integer></dict>
+  <key>StandardOutPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-news.log</string>
+  <key>StandardErrorPath</key><string>/Users/yanzhenglun/Projects/Mango/logs/launchd-news.log</string>
+</dict>
+</plist>
