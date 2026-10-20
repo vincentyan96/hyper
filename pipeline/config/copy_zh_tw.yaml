@@ -240,7 +240,6 @@ ui:
   empty_filter: 沒有符合篩選條件的股票。
   unsupported: 不適用
   close_latest: 最近交易日 {date} 收盤
-  add_to_portfolio: 加入持股
   conclusion_title: 結論
   conclusion_eps: 近四季 EPS
   conclusion_valuation: 估值
@@ -564,51 +563,42 @@ ui:
   dca_proj_line: 年報酬 {rate}：{years} 年後約 {value} 元（累積投入 {invested} 元）
   dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。
   portfolio_title: 我的持股
-  portfolio_intro: 持股只存在這個瀏覽器，不會上傳。
-  portfolio_add: 加入
-  portfolio_code: 代號
-  portfolio_shares: 股數
-  portfolio_empty: 尚未加入持股。輸入代號與股數即可開始。
-  portfolio_unknown: 查無「{code}」，目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
-  portfolio_pie_title: 配置分析
-  portfolio_by_holding: 依持股
-  portfolio_by_industry: 依產業
-  portfolio_other: 其他
-  portfolio_pie_center: 總市值
+  portfolio_intro: 上傳券商 App 的庫存截圖，自動整理成持股清單。清單只存在這個瀏覽器。
+  pf_import_title: 用截圖匯入持股
+  pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
+  pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數。
+  pf_step_3: 檢查辨識結果，有錯可以直接修改，確認後加入清單。持股很多時可以分幾張截圖匯入。
+  pf_upload: 選擇截圖
+  pf_reading: 辨識中…
+  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYPER 不保存圖片，也只取回代號、名稱和股數；上傳前可以先裁掉帳號、姓名等資訊。
+  pf_review_title: 確認辨識結果
+  pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字。
+  pf_code: 代號
+  pf_shares: 股數
+  pf_shares_value: "{shares} 股"
+  pf_need_code: 對不到代號，請填入
+  pf_skip_no_code: 沒有代號的 {count} 筆不會加入清單。
+  pf_not_covered: 本站未收錄
+  pf_remove: 移除
+  pf_cancel: 取消
+  pf_confirm: 加入清單
+  pf_list_title: 持股清單
+  pf_empty: 還沒有持股。上傳一張庫存截圖就能開始。
+  pf_clear: 清空清單
+  pf_clear_confirm: 確定要清空持股清單嗎？
+  pf_none_found: 截圖裡沒有讀到持股，請換一張清楚一點的庫存畫面。
+  pf_not_holdings: 這張看起來不是庫存畫面，請改用券商 App 的「庫存」或「持股」截圖。
+  pf_error_not_configured: 截圖辨識功能尚未開通，請稍後再試。
+  pf_error_too_many: 一小時內辨識次數已達上限，請稍後再試。
+  pf_error_busy: 辨識服務忙碌中，請稍後再試。
+  pf_error_bad_size: 圖片太大，請改用一般的手機截圖。
+  pf_error_bad_type: 不支援這種圖片格式，請改用 JPG 或 PNG 截圖。
+  pf_error_bad_request: 圖片無法讀取，請重新選擇。
+  pf_error_forbidden: 請從 HYPER 網站使用這個功能。
+  pf_error_unreadable: 這張截圖無法辨識，請換一張再試。
+  pf_error_upstream: 辨識失敗，請稍後再試。
+  pf_error_network: 網路連線失敗，請確認網路後再試。
   portfolio_etf_group: ETF
-  portfolio_value: 市值
-  portfolio_total: 合計
-  portfolio_yield: 加權殖利率
-  portfolio_income: 預估年股利
-  portfolio_remove: 移除
-  portfolio_price: 成交價
-  portfolio_fee: 手續費
-  portfolio_fee_placeholder: 自動 {fee} 元
-  portfolio_price_invalid: 請輸入成交價。
-  portfolio_fee_settings: 手續費折扣
-  portfolio_discount_unit: 折
-  portfolio_min_fee: 最低
-  portfolio_min_fee_unit: 元
-  portfolio_fee_hint: 手續費會自動計算，不用填。只有想照對帳單的實際金額記錄時才需要填。
-  portfolio_lead: 你的持股市值 {value} 元，比投入成本{direction} {diff} 元（{pct}）。
-  portfolio_lead_value: 你的持股市值 {value} 元。
-  portfolio_more: 多
-  portfolio_less: 少
-  portfolio_cost: 投入成本
-  portfolio_unrealized: 帳面損益
-  portfolio_sell_costs: 預估出售費用
-  portfolio_net: 扣除出售費用後損益
-  portfolio_holding_cost: 成本 {cost}（每股 {avg}，含交易手續費 {fee}）
-  portfolio_holding_net: 帳面 {unrealized}（{pct}），扣除出售費用 {costs} 後 {net}
-  portfolio_lots: 交易紀錄 {count} 筆
-  portfolio_lot: "{shares} 股 × {price}，手續費 {fee}"
-  portfolio_fee_entered: 自填
-  portfolio_fee_calculated: 自動計算
-  portfolio_no_price: 未填成交價（舊版只記股數），可刪除後重新加入
-  portfolio_remove_lot: 刪除
-  portfolio_missing_cost: 有 {count} 檔持股未填成交價，投入成本與損益不含這些持股。
-  portfolio_cost_note: 手續費自動以成交金額 × 0.1425% × 6 折計算（多數券商電子下單的常見優惠），無條件捨去至整數，最低 20 元，每筆交易分開計算；實際以你的券商為準。預估出售費用以收盤價一次全部出售計算，含手續費與證交稅（股票 0.3%、ETF 0.1%）。未計入已領股利、股利所得稅與二代健保補充保費。
-  portfolio_price_date: 以 {date} 收盤價計算；預估年股利為市值乘以目前殖利率。
 
 about:
   title: 計算方式

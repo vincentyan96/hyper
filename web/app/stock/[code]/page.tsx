@@ -75,12 +75,6 @@ export default async function StockPage({ params }: Params) {
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums text-muted">
           {t(copy, "close_latest", { date: stock.as_of })}
-          <Link
-            href={`/portfolio/?add=${stock.code}`}
-            className="rounded-full bg-white/12 px-3 py-1 text-white hover:bg-white/20"
-          >
-            ＋ {t(copy, "add_to_portfolio")}
-          </Link>
           <a
             href={realtimeQuoteUrl(stock)}
             target="_blank"
