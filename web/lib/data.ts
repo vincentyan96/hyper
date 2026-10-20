@@ -34,10 +34,17 @@ export function getMarket(): MarketDoc {
 export interface HomeNews {
   updated_at: string | null;
   tw: { code: string; name: string; industry: string; date: string; time: string; subject: string; summary: string | null }[];
+  us: { feed: string; source: string; title: string; link: string; published: string; summary: string }[];
 }
+
+export type HomeHoldingsInfo = Record<string, { news_30d: number; ex: { date: string; cash: number | null } | null }>;
 
 export function getHomeNews(): HomeNews {
   return readJson<HomeNews>("home_news.json");
+}
+
+export function getHomeHoldings(): HomeHoldingsInfo {
+  return readJson<HomeHoldingsInfo>("home_holdings.json");
 }
 
 export function getDcaSeries(code: string): DcaSeries | undefined {
