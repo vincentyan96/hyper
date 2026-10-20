@@ -33,6 +33,8 @@ export interface Content {
     items: { key: string; title: string; text: string }[];
     note: string;
     links: Record<string, string>;
+    price: { up: string; down: string; flat: string };
+    status: { low: string; mid: string; high: string };
   };
   mood: Record<"green" | "yellow" | "red", { emoji: string; word: string }>;
   cycle: Record<string, string>;

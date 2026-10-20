@@ -103,6 +103,30 @@ indicators:
     calc: 芝加哥選擇權交易所公布的 VIX 指數；看目前數值高於 2025 年以來多少比例的交易日。
     source: FinMind（美國指數）
     update: 每個美股交易日收盤後
+  move:
+    label: 大盤漲跌與市場數據
+    what: 加權指數近幾日漲跌在歷史上的位置，加上美股、VIX 與外資的事實數據。
+    why: 先知道這次漲跌在歷史上算大還是小，再看同時發生了哪些事。
+    calc: 漲跌幅的歷史位置見「大盤這幾天漲跌多少」；市場數據見「市場數據」的說明。
+    source: FinMind、臺灣證券交易所
+    update: 每個交易日收盤後
+    glossary: false
+  position:
+    label: 現在市場在什麼位置
+    what: 大盤估值、估值溫度計、景氣燈號和美國 VIX，各自在歷史上的位置。
+    why: 從估值、景氣、波動幾個角度，看目前市場和過去相比的狀況。
+    calc: 各項的算法見每個分頁的 ⓘ。
+    source: FinMind、國家發展委員會、臺灣證券交易所
+    update: 每個交易日收盤後；景氣燈號每月更新
+    glossary: false
+  flows:
+    label: 資金往哪裡去
+    what: 融資融券、外資與投信買賣超、期貨未平倉，整理不同資金的動向。
+    why: 不同類型的投資人怎麼動，會影響股票的供需。
+    calc: 各項的算法見每張卡片的 ⓘ。只描述金額與部位的變化，不推論意圖。
+    source: 臺灣證券交易所、臺灣期貨交易所（經 FinMind 整理）
+    update: 每個交易日晚間
+    glossary: false
   dashboard:
     label: 市場數據
     what: 美股主要指數、美國 VIX、外資買賣超和本週經濟數據行事曆。
@@ -494,6 +518,8 @@ color_guide:
       title: 官方燈號
       text: 景氣燈號使用國發會原本的五種顏色（紅、黃紅、綠、黃藍、藍），意義由國發會定義，和本站的狀態色不同。
   note: 顏色只是輔助，每個顏色旁都有文字、箭頭或表情。
+  price: { up: 上漲, down: 下跌, flat: 沒有變動 }
+  status: { low: 歷史偏低, mid: 中間, high: 歷史偏高 }
   links:
     about: 計算方式
     glossary: 名詞小辭典
