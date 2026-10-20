@@ -27,7 +27,9 @@ from compute.indicator_status import load_rules
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
+from compute.industry_map import industry_map
 from compute.market import index_summary, industry_overview, thermometer
+from compute.volume_profile import volume_profile
 from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
@@ -56,6 +58,7 @@ from summarize.announcements import load_summary
 from sources.twse_market import load_companies, load_index, load_tpex_companies
 from transform.adjust import (
     ShareEvent,
+    cumulative_factor,
     reduction_events,
     resolve_reductions,
     split_events,
@@ -178,6 +181,11 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     events, unresolved = share_events(client, code, splits_all, balance.get("OrdinaryShare", pd.Series(dtype=float)))
     eps_q = to_current_basis(income["EPS"].dropna(), events)
     prices = to_current_basis(series(price_rows, "close", positive_only=True), events)
+    vp = th["volume_profile"]
+    traded = [r for r in price_rows if r.get("Trading_Volume") is not None]
+    vol = series(traded, "Trading_Volume")
+    factor = cumulative_factor(pd.DatetimeIndex(vol.index), events)
+    profile = volume_profile(series(traded, "close", positive_only=True) / factor, vol * factor, vp["days"], vp["bins"])
 
     doc: dict[str, Any] = {
         "code": code,
@@ -187,6 +195,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "index": stock["index"],
         "as_of": prices.index[-1].strftime("%Y-%m-%d"),
         "supported": not stock["is_financial"],
+        "volume_profile": profile,
     }
 
     # health -----------------------------------------------------------------
@@ -680,6 +689,13 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
     )
     doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
     doc["attribution"] = build_attribution(th)
+    doc["industry_map"] = industry_map(
+        doc["industries"],
+        stocks_docs or [],
+        doc["attribution"]["industries"] if doc["attribution"] else None,
+        th["industry_map"]["min_count"],
+        doc["attribution"]["as_of"] if doc["attribution"] else doc["generated_at"],
+    )
     doc["valuation"] = market_valuation(agg, th)
     doc["margin"], doc["short"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])

@@ -79,3 +79,12 @@ alerts:
   foreign_sell_days: 5        # foreign investors net selling 5 trading days in a row or more
   move_days: 5                # 5-trading-day TAIEX change ...
   move_share: 0.05            # ... among the largest 5% up or down moves of the last 10 years
+
+# volume profile on the stock page (readability spec article 6): trading days and price bins
+volume_profile:
+  days: 120
+  bins: 20
+
+# industry map (readability spec article 5): industries with at least this many covered stocks
+industry_map:
+  min_count: 3
