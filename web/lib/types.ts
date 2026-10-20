@@ -182,7 +182,7 @@ export interface MarketDoc {
     years: number;
     series: { date: string; close: number }[];
   } | null;
-  thermometer: { count: number; median: number; zone: Zone; zones: Record<Zone, number>; histogram: number[] } | null;
+  thermometer: { count: number; median: number; zone: Zone; zones: Record<Zone, number>; histogram: number[]; status?: IndicatorStatus } | null;
   industries: { industry: string; count: number; median: number | null; zone: Zone | null; zones: Record<Zone, number> }[];
   low_below: number;
   high_above: number;
@@ -191,10 +191,15 @@ export interface MarketDoc {
   margin: MarginSummary | null;
   foreign: ForeignSummary | null;
   trust: ForeignSummary | null;
+  short: BalanceSummary | null;
+  report: MarketReport | null;
+  events_3m: MarketEvent[];
+  vix_position: { percentile: number; since: string; prev: number; status?: IndicatorStatus } | null;
+  tpex: { close: number; change: number; change_pct: number; as_of: string } | null;
   periods: {
     as_of: string;
     years: number;
-    items: { days: number; change: number; higher: number; lower: number; percentile: number; count: number; since: string }[];
+    items: { days: number; change: number; higher: number; lower: number; percentile: number; count: number; since: string; status?: IndicatorStatus }[];
   } | null;
   us: { symbol: string; name: string; close: number; change: number; as_of: string }[];
   vix: { close: number; change: number; as_of: string } | null;
@@ -205,7 +210,7 @@ export interface MarketDoc {
     next: { date: string; weekday: string; time: string | null; name: string; source: string | null } | null;
   };
   events: string[];
-  alerts: { key: string; on: boolean; rule: string; text: string }[];
+  alerts: { key: string; on: boolean; level: "low" | "mid" | "high" | "none"; badge: string; rule: string; text: string }[];
   dates: Partial<Record<"quotes" | "valuation" | "margin" | "foreign" | "futures" | "us" | "periods", string>>;
   futures: {
     as_of: string;
@@ -227,6 +232,7 @@ export interface ValuationPosition {
   high: number;
   series: { date: string; value: number }[];
   windows: { key: string; percentile: number; low: number; high: number; count: number; since: string }[];
+  status?: IndicatorStatus;
 }
 
 export interface MarketValuation {
@@ -245,25 +251,7 @@ export interface MarketValuation {
   } | null;
 }
 
-export interface MarginSummary {
-  as_of: string;
-  margin_lots: number | null;
-  short_lots: number | null;
-  short_change_1d: number | null;
-  short_ratio: number | null;
-  balance: number;
-  change_1d: number;
-  change_recent: number;
-  change_recent_pct: number;
-  recent_days: number;
-  percentile: number;
-  high: number;
-  high_date: string;
-  low: number;
-  low_date: string;
-  years: number;
-  series: { date: string; value: number }[];
-}
+export type MarginSummary = BalanceSummary;
 
 export interface ForeignSummary {
   as_of: string;
@@ -290,6 +278,7 @@ export interface CycleSummary {
   coincident_mom: number | null;
   first_month: string;
   history: { month: string; score: number; signal: CycleSignal }[];
+  status?: IndicatorStatus;
 }
 
 export interface AttributionStock {
@@ -351,4 +340,51 @@ export interface EtfDoc {
   share_events: ShareEvent[];
   sources: string[];
   disclaimer: string;
+}
+
+/** Result of the single status function in the pipeline (pipeline/compute/indicator_status.py). */
+export interface IndicatorStatus {
+  indicator: string;
+  name: string;
+  level: "low" | "mid" | "high" | "none";
+  badge: string;
+  what: string;
+  calc: string;
+  period: string;
+  rule: string;
+  now: string;
+}
+
+export interface BalanceSummary {
+  as_of: string;
+  balance: number;
+  prev: number;
+  percentile: number;
+  high: number;
+  high_date: string;
+  low: number;
+  low_date: string;
+  years: number;
+  series: { date: string; value: number }[];
+  periods: { days: number; change: number; pct: number; percentile: number; status?: IndicatorStatus }[];
+  status?: IndicatorStatus;
+}
+
+export interface MarketEvent {
+  date: string;
+  weekday: string;
+  name: string;
+  time: string | null;
+  kind: "macro" | "dividend";
+  code: string | null;
+  source: string | null;
+  soon: boolean;
+}
+
+export interface MarketReport {
+  as_of: string;
+  generated_at: string;
+  source: "template" | "ai";
+  stale: boolean;
+  sections: { key: string; title: string; lines: string[]; text?: string }[];
 }
