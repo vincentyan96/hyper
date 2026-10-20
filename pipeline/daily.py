@@ -24,7 +24,7 @@ from pathlib import Path
 from fetch import MARKET_INDEX, PRICES_START
 from compute.market_valuation import full_market_day
 from compute.shares import shares_by_code
-from sources.daily_quotes import fetch_daily_quotes, latest_saved_date, load_day
+from sources.daily_quotes import fetch_daily_quotes, is_complete, latest_saved_date, load_day
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
 from sources.ndc import fetch_business_cycle
@@ -69,7 +69,8 @@ def main() -> None:
     prev = latest_saved_date()
     # MI_INDEX is small, so the poll checks it first and stops early on most runs
     index_day = fetch_index()
-    if args.if_new and (index_day is None or index_day <= (prev or "")):
+    # new = a later day, or the same day saved earlier while one market had not published yet
+    if args.if_new and (index_day is None or (index_day <= (prev or "") and is_complete(index_day))):
         log.info("no new index day yet (index %s, last saved %s)", index_day, prev)
         sys.exit(NOT_NEW)
     time.sleep(3)

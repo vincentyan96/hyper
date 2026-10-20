@@ -101,7 +101,8 @@ def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> t
         for name, url in URLS.items():
             raw[name] = _get_json(client, url)
             time.sleep(2)
-    if require_all and len(set(table_dates(raw).values())) != 1:
+    complete = len(set(table_dates(raw).values())) == 1
+    if require_all and not complete:
         return None
     rows = normalize(raw)
     dates = {r["date"] for r in rows.values()}
@@ -110,7 +111,18 @@ def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> t
     rows = {c: r for c, r in rows.items() if r["date"] == date}
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     (CACHE_DIR / f"{date}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    # a day saved while one market was still on the previous day is partial: mark complete days only
+    marker = CACHE_DIR / f"{date}.complete"
+    if complete:
+        marker.touch()
+    else:
+        marker.unlink(missing_ok=True)
     return date, len(rows)
+
+
+def is_complete(date: str) -> bool:
+    """True when the saved day had all four tables (both markets) on that date."""
+    return (CACHE_DIR / f"{date}.complete").exists()
 
 
 def load_day(date: str) -> dict[str, dict[str, Any]]:
