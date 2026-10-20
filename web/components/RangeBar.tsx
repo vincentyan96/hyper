@@ -22,9 +22,16 @@ export default function RangeBar({ low, high, current, text, labels }: Props) {
         className="relative h-2 rounded-full bg-gradient-to-r from-brand/15 via-brand/30 to-brand/60"
         aria-hidden="true"
       >
+        {/* near either end, anchor the label to that end so it stays inside the card */}
         <div
-          className="absolute -top-6 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-brand"
-          style={{ left: `${pos}%` }}
+          className="absolute -top-6 whitespace-nowrap text-xs font-semibold text-brand"
+          style={
+            pos < 25
+              ? { left: 0 }
+              : pos > 75
+                ? { right: 0 }
+                : { left: `${pos}%`, transform: "translateX(-50%)" }
+          }
         >
           {labels.now} {text.current}
         </div>

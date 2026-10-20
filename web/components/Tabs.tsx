@@ -14,7 +14,7 @@ export default function Tabs({
   const id = useId();
   const panels = Children.toArray(children);
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div
         role="tablist"
         className="flex gap-1 overflow-x-auto rounded-xl bg-paper p-1"
@@ -28,7 +28,7 @@ export default function Tabs({
             aria-selected={active === i}
             aria-controls={`${id}-panel-${i}`}
             onClick={() => setActive(i)}
-            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors ${active === i ? "bg-surface font-semibold text-brand shadow-sm" : "text-ink-soft hover:text-ink"}`}
+            className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 sm:px-3 text-sm transition-colors ${active === i ? "bg-surface font-semibold text-brand shadow-sm" : "text-ink-soft hover:text-ink"}`}
           >
             {label}
           </button>
