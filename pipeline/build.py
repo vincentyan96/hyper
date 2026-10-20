@@ -590,7 +590,7 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
                                   cfg=th["alerts"], rules=rules, copy=copy)
     # three months of scheduled events (spec 5.3)
     universe_names = {s["code"]: s["name"] for s in load_universe()}
-    out["events_3m"] = upcoming_events(cal, load_ex_dividend_preview()[1], universe_names, date.today(), 92, 7)
+    out["events_3m"] = upcoming_events(cal, load_ex_dividend_preview()[1], universe_names, date.today(), EVENTS_AHEAD_DAYS, 7)
     # OTC index for the report
     try:
         tp = series(client.prices("TPEx", US_START), "close", positive_only=True)
@@ -704,6 +704,8 @@ def build_attribution(th: dict) -> dict[str, Any] | None:
 
 
 HOME_NEWS_MAX = 10
+# market page "events ahead": one month (the field keeps its older name events_3m)
+EVENTS_AHEAD_DAYS = 31
 US_NEWS_DAYS = 14
 HOLDINGS_DAYS = 30
 

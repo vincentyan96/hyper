@@ -270,9 +270,9 @@ ui:
   report_source_template: 由站內資料依固定句型產生，只寫資料裡有的數值與已排定的日期，不推論未來走勢。
   report_source_ai: 由 AI 依站內資料改寫，每個數字都已和資料核對，並通過禁用詞檢查；未通過的段落改用固定句型。
   report_stale: 今日報告產生失敗，以下為最近一次成功產生的版本。
-  ahead_title: 未來三個月重大事件
+  ahead_title: 未來一個月重大事件
   ahead_note: 只列已公布的日期與事件名稱。資料來源：美國勞工統計局（CPI、PPI、非農）、聯準會（FOMC）、財政部（進出口）官網公告，以及證交所除權息預告。主要科技公司財報日、法說會與董事會的資料來源尚在確認授權，暫未列入。
-  ahead_none: 未來三個月沒有列入的事件。
+  ahead_none: 未來一個月沒有列入的事件。
   ahead_soon: 即將發布
   short_title: 融券餘額（上市）
   margin_date_note: 融資資料由證交所在收盤後彙整，FinMind 約晚間才更新，因此有時比股價資料晚一天。資料來源：FinMind（整理自證交所）。
