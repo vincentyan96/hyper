@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+
+import { checkRequest, cleanItems, makeLimiter } from "../../server/api/_lib/recognize-core";
+import { collapse, matchCode, mergeHoldings, toRows, toShares } from "@/lib/portfolio/holdings";
+
+const KNOWN = [
+  { code: "2330", name: "台積電" },
+  { code: "2317", name: "鴻海" },
+  { code: "0050", name: "元大台灣50" },
+  { code: "00878", name: "國泰永續高股息" },
+  { code: "2881", name: "富邦金" },
+  { code: "2882", name: "國泰金" },
+];
+
+describe("toShares", () => {
+  it("converts lots to shares", () => {
+    expect(toShares(3, "張")).toBe(3000);
+    expect(toShares(150, "股")).toBe(150);
+    expect(toShares(1.5, "張")).toBe(1500);
+  });
+});
+
+describe("matchCode", () => {
+  it("uses the code on the screenshot", () => {
+    expect(matchCode({ code: "2330", name: "" }, KNOWN)).toBe("2330");
+  });
+  it("matches an exact name", () => {
+    expect(matchCode({ code: "", name: "鴻海" }, KNOWN)).toBe("2317");
+  });
+  it("matches a shortened name when only one fits", () => {
+    expect(matchCode({ code: "", name: "國泰永續高" }, KNOWN)).toBe("00878");
+  });
+  it("gives up on an ambiguous or unknown name", () => {
+    expect(matchCode({ code: "", name: "國泰" }, KNOWN)).toBeNull();
+    expect(matchCode({ code: "", name: "某公司" }, KNOWN)).toBeNull();
+  });
+});
+
+describe("toRows", () => {
+  it("marks covered codes and keeps unknown ones", () => {
+    const rows = toRows(
+      [
+        { code: "", name: "台積電", quantity: 2, unit: "張" },
+        { code: "9999", name: "未知", quantity: 100, unit: "股" },
+        { code: "", name: "某公司", quantity: 5, unit: "股" },
+      ],
+      KNOWN,
+    );
+    expect(rows).toEqual([
+      { code: "2330", name: "台積電", shares: 2000, covered: true },
+      { code: "9999", name: "未知", shares: 100, covered: false },
+      { code: null, name: "某公司", shares: 5, covered: false },
+    ]);
+  });
+});
+
+describe("mergeHoldings", () => {
+  it("updates listed codes and appends new ones", () => {
+    expect(mergeHoldings([{ code: "2330", shares: 1000 }, { code: "2317", shares: 500 }], [{ code: "2330", shares: 3000 }, { code: "0050", shares: 200 }])).toEqual([
+      { code: "2330", shares: 3000 },
+      { code: "2317", shares: 500 },
+      { code: "0050", shares: 200 },
+    ]);
+  });
+});
+
+describe("collapse", () => {
+  it("sums older per-purchase records and drops bad ones", () => {
+    expect(
+      collapse([
+        { id: "a", code: "2330", shares: 1000, price: 900, fee: 20 },
+        { id: "b", code: "2330", shares: 500, price: null, fee: null },
+        { code: "2317", shares: 0 },
+        { code: 1, shares: 5 },
+      ]),
+    ).toEqual([{ code: "2330", shares: 1500 }]);
+    expect(collapse("x")).toEqual([]);
+  });
+});
+
+describe("recognize function checks", () => {
+  it("accepts a small base64 image", () => {
+    expect(checkRequest({ image: "QUJD", media_type: "image/jpeg" })).toEqual({ image: "QUJD", mediaType: "image/jpeg" });
+  });
+  it("rejects bad input", () => {
+    expect(checkRequest(null)).toBe("bad_request");
+    expect(checkRequest({ image: "QUJD", media_type: "image/gif" })).toBe("bad_type");
+    expect(checkRequest({ image: "", media_type: "image/png" })).toBe("bad_size");
+    expect(checkRequest({ image: "a b", media_type: "image/png" })).toBe("bad_request");
+  });
+  it("keeps only well-formed rows", () => {
+    expect(
+      cleanItems({
+        holdings: [
+          { code: " 2330 ", name: "台積電", quantity: 2, unit: "張" },
+          { code: "abc", name: "x", quantity: 1, unit: "股" },
+          { code: "", name: "鴻海", quantity: 0, unit: "股" },
+          { code: "", name: "", quantity: 5, unit: "股" },
+          { code: "00878", name: "國泰永續高股息", quantity: 300, unit: "other" },
+        ],
+      }),
+    ).toEqual([
+      { code: "2330", name: "台積電", quantity: 2, unit: "張" },
+      { code: "00878", name: "國泰永續高股息", quantity: 300, unit: "股" },
+    ]);
+    expect(cleanItems({})).toEqual([]);
+  });
+  it("limits requests per key per hour", () => {
+    const allow = makeLimiter(2);
+    expect([allow("a", 0), allow("a", 1), allow("a", 2), allow("b", 3)]).toEqual([true, true, false, true]);
+    expect(allow("a", 3_600_001)).toBe(true);
+  });
+});
