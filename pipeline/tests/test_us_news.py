@@ -35,3 +35,10 @@ def test_time_and_window():
     got = recent(items, "2026-10-20T07:30", 14, 10)
     assert [i["published"] for i in got] == ["2026-10-19T10:00", "2026-10-15T10:00"]
     assert len(recent(items, "2026-10-20T07:30", 30, 1)) == 1
+
+
+def test_closed_days():
+    from sources.holidays import closed_days
+    rows = [{"Name": "中華民國開國紀念日", "Date": "1150101"}, {"Name": "國曆新年開始交易日", "Date": "1150102"},
+            {"Name": "農曆春節前最後交易日", "Date": "1150211"}, {"Name": "臺灣光復暨金門古寧頭大捷紀念日", "Date": "1151026"}]
+    assert closed_days(rows) == ["2026-01-01", "2026-10-26"]

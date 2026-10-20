@@ -27,6 +27,7 @@ from compute.shares import shares_by_code
 from sources.daily_quotes import fetch_daily_quotes, is_complete, latest_saved_date, load_day
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
+from sources.holidays import fetch_holidays
 from sources.ndc import fetch_business_cycle
 from sources.twse_market import fetch_companies, fetch_index, fetch_tpex_companies, load_companies
 
@@ -60,12 +61,23 @@ def record_market_valuation(date: str) -> str:
     return f"{row['date']} P/E {row['pe']:.2f}, P/B {row['pb']:.2f} ({len(history)} days recorded)"
 
 
+def fetch_flows(client: FinMindClient) -> None:
+    """Margin, institutional and futures totals; published later in the evening than the close."""
+    optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
+    optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
+    optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser()
     parser.add_argument("--if-new", action="store_true", help="exit 3 unless a complete new trading day is available")
+    parser.add_argument("--flows", action="store_true", help="only re-fetch margin, institutional and futures totals (evening run)")
     args = parser.parse_args()
+    if args.flows:
+        fetch_flows(FinMindClient())
+        return
     prev = latest_saved_date()
     # MI_INDEX is small, so the poll checks it first and stops early on most runs
     index_day = fetch_index()
@@ -91,13 +103,12 @@ def main() -> None:
     client = FinMindClient()
     close = client.prices(MARKET_INDEX, PRICES_START, refresh=True)
     client.total_return_index(MARKET_INDEX, PRICES_START, refresh=True)
-    optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
-    optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
+    fetch_flows(client)
     optional("TAIEX long history rows", lambda: len(client.prices(MARKET_INDEX, LONG_START, refresh=True)))
     optional("TPEx index rows", lambda: len(client.prices("TPEx", US_START, refresh=True)))
     for sym in US_SYMBOLS:
         optional(f"{sym} rows", lambda sym=sym: len(client.us_price(sym, US_START, refresh=True)))
-    optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))
+    optional("market holidays", fetch_holidays)
     log.info("TAIEX through %s", close[-1]["date"] if close else None)
     print(date)
 
