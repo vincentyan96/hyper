@@ -134,32 +134,63 @@ def fact_sentences(*, taiex_week: dict | None, vix_week: dict | None, spx_week: 
     return out
 
 
-def preset_alerts(*, pe: dict | None, pb: dict | None, margin: dict | None, vix: pd.Series | None,
-                  foreign_streak: dict | None, periods: list[dict], cfg: dict, copy: dict) -> list[dict[str, Any]]:
-    """Fixed, published conditions about historical position. Each returns whether it holds now and a
-    factual sentence; thresholds in thresholds.yaml (alerts), wording in copy (alerts section)."""
-    c, out = copy["alerts"], []
+def preset_alerts(*, pe: dict | None, pb: dict | None, margin: dict | None, short: dict | None, vix_pct: float | None,
+                  vix_value: float | None, vix_since: str | None, foreign_streak: dict | None, periods: list[dict],
+                  cfg: dict, rules: dict, copy: dict) -> list[dict[str, Any]]:
+    """Fixed, published conditions about historical position (spec 5.4). Each carries a level from
+    indicator_status.alert_status (spec 4.4): threshold alerts by how far past the threshold they are,
+    yes/no alerts as "on" when they hold. Wording in copy (alerts section)."""
+    from compute.indicator_status import alert_status
+
+    c, w, out = copy["alerts"], rules["words"], []
     pct = lambda x: f"{x * 100:,.1f}%"  # noqa: E731
 
-    def add(key: str, ok: bool | None, **fields: Any) -> None:
-        if ok is None:
-            return
-        out.append({"key": key, "on": bool(ok), "rule": c[f"{key}_rule"].format(**fields), "text": c[f"{key}_text"].format(**fields)})
+    def add(key: str, ok: bool, level: dict | None = None, **fields: Any) -> None:
+        lv = level or ({"level": "mid", "badge": w["alert_on"]} if ok else {"level": "low", "badge": w["alert_low"]})
+        out.append({"key": key, "on": bool(ok), "level": lv["level"], "badge": lv["badge"],
+                    "rule": c[f"{key}_rule"].format(**fields), "text": c[f"{key}_text"].format(**fields)})
 
     for key, pos in (("pe_high", pe), ("pb_high", pb)):
         if pos:
-            add(key, pos["percentile"] >= cfg["valuation_percentile"], limit=pct(cfg["valuation_percentile"]), value=f"{pos['current']:.2f}", pct=pct(pos["percentile"]))
+            lv = alert_status(pos["percentile"], cfg["valuation_percentile"], rules)
+            add(key, pos["percentile"] >= cfg["valuation_percentile"], lv, limit=pct(cfg["valuation_percentile"]),
+                value=f"{pos['current']:.2f}", pct=pct(pos["percentile"]))
     if margin:
-        add("margin_high", margin["balance"] >= margin["high"], value=f"{margin['balance'] / 1e8:,.1f}", high=f"{margin['high'] / 1e8:,.1f}", date=margin["high_date"], years=f"{margin['years']:g}")
-    if vix is not None and len(vix.dropna()) > 20:
-        v = vix.dropna()
-        limit = float(v.quantile(cfg["vix_percentile"]))
-        add("vix_high", float(v.iloc[-1]) >= limit, value=f"{v.iloc[-1]:.2f}", limit=f"{limit:.2f}", pct=pct(cfg["vix_percentile"]), since=v.index[0].strftime("%Y-%m-%d"))
+        add("margin_high", margin["balance"] >= margin["high"], value=f"{margin['balance'] / 1e8:,.1f}",
+            high=f"{margin['high'] / 1e8:,.1f}", date=margin["high_date"], years=f"{margin['years']:g}")
+    if short:
+        add("short_high", short["balance"] >= short["high"], value=f"{short['balance']:,.0f}", high=f"{short['high']:,.0f}",
+            date=short["high_date"], years=f"{short['years']:g}")
+        add("short_low", short["balance"] <= short["low"], value=f"{short['balance']:,.0f}", low=f"{short['low']:,.0f}",
+            date=short["low_date"], years=f"{short['years']:g}")
+    if vix_pct is not None:
+        add("vix_high", vix_pct >= cfg["vix_percentile"], alert_status(vix_pct, cfg["vix_percentile"], rules),
+            value=f"{vix_value:.2f}", pct=pct(vix_pct), limit=pct(cfg["vix_percentile"]), since=vix_since)
     if foreign_streak:
         add("foreign_sell", foreign_streak["side"] == "sell" and foreign_streak["days"] >= cfg["foreign_sell_days"],
             days=foreign_streak["days"], limit=cfg["foreign_sell_days"], side=c[foreign_streak["side"]])
     p5 = next((p for p in periods if p["days"] == cfg["move_days"]), None)
     if p5:
-        add("fast_move", min(p5["higher"], p5["lower"]) <= cfg["move_share"], days=p5["days"], limit=pct(cfg["move_share"]),
-            change=f"{p5['change'] * 100:+.1f}%", share=pct(min(p5["higher"], p5["lower"])))
+        share = min(p5["higher"], p5["lower"])
+        add("fast_move", share <= cfg["move_share"], alert_status(1 - share, 1 - cfg["move_share"], rules), days=p5["days"],
+            limit=pct(cfg["move_share"]), change=f"{p5['change'] * 100:+.1f}%", share=pct(share))
     return out
+
+
+def upcoming_events(calendar: list[dict[str, Any]], ex_dividends: list[dict[str, Any]], names: dict[str, str],
+                    today: date, days: int, soon_days: int) -> list[dict[str, Any]]:
+    """Scheduled events in the next `days` days: official data releases and ex-dividend dates of
+    covered stocks. Only dates and names (spec 5.3); `soon` marks those within `soon_days`."""
+    end = today + timedelta(days=days)
+
+    def as_date(v: Any) -> date:
+        return v if isinstance(v, date) else date.fromisoformat(str(v))
+
+    out = [{"date": as_date(e["date"]), "name": e["name"], "time": e.get("time"), "kind": "macro", "code": None, "source": e.get("source")}
+           for e in calendar]
+    out += [{"date": as_date(x["ex_date"]), "name": f"{names[x['code']]}（{x['code']}）除息" if x.get("kind") != "權" else f"{names[x['code']]}（{x['code']}）除權",
+             "time": None, "kind": "dividend", "code": x["code"], "source": None}
+            for x in ex_dividends if x.get("code") in names]
+    out = sorted((e for e in out if today <= e["date"] <= end), key=lambda e: (e["date"], e["kind"], e["name"]))
+    return [{**e, "date": e["date"].isoformat(), "weekday": WEEKDAYS[e["date"].weekday()],
+             "soon": (e["date"] - today).days <= soon_days} for e in out]

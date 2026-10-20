@@ -61,6 +61,7 @@ market:
   foreign_days: 60
   foreign_sums: [5, 20, 60]
   cycle_months: 60
+  balance_periods: [1, 5, 10, 20, 30, 60]   # trading days, margin and short balance changes
 
 # multi-period history position and weekly fact sentences (market page)
 periods:

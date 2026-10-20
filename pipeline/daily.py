@@ -94,6 +94,7 @@ def main() -> None:
     optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
     optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
     optional("TAIEX long history rows", lambda: len(client.prices(MARKET_INDEX, LONG_START, refresh=True)))
+    optional("TPEx index rows", lambda: len(client.prices("TPEx", US_START, refresh=True)))
     for sym in US_SYMBOLS:
         optional(f"{sym} rows", lambda sym=sym: len(client.us_price(sym, US_START, refresh=True)))
     optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))

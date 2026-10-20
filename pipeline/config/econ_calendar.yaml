@@ -18,3 +18,8 @@ events:
   - {date: 2027-03-05, time: "08:30（美國當地時間）", name: 美國 2 月非農就業報告, source: "https://www.bls.gov/schedule/news_release/empsit.htm"}
   - {date: 2027-03-10, time: "08:30（美國當地時間）", name: 美國 2 月消費者物價指數（CPI）, source: "https://www.bls.gov/schedule/news_release/cpi.htm"}
   - {date: 2027-03-17, name: 美國聯準會（Fed）利率決策（3/16–17 會議，暫定）, source: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+  - {date: 2026-11-13, time: "08:30（美國當地時間）", name: 美國 10 月生產者物價指數（PPI）, source: "https://www.bls.gov/schedule/news_release/ppi.htm"}
+  - {date: 2026-12-15, time: "08:30（美國當地時間）", name: 美國 11 月生產者物價指數（PPI）, source: "https://www.bls.gov/schedule/news_release/ppi.htm"}
+  - {date: 2027-01-14, time: "08:30（美國當地時間）", name: 美國 12 月生產者物價指數（PPI）, source: "https://www.bls.gov/schedule/news_release/ppi.htm"}
+  - {date: 2027-02-12, time: "08:30（美國當地時間）", name: 美國 1 月生產者物價指數（PPI）, source: "https://www.bls.gov/schedule/news_release/ppi.htm"}
+  - {date: 2027-03-12, time: "08:30（美國當地時間）", name: 美國 2 月生產者物價指數（PPI）, source: "https://www.bls.gov/schedule/news_release/ppi.htm"}

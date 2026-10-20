@@ -17,6 +17,7 @@ words:
   alert_low: 未達提醒條件
   alert_mid: 剛超過提醒條件
   alert_high: 明顯超過提醒條件
+  alert_on: 符合提醒條件
 
 indicators:
   market_pe:
@@ -49,6 +50,18 @@ indicators:
     period: 近 5 年
     calc: 上市市場融券張數，看目前高於近 5 年多少比例的交易日。
     direction: 數值越高，代表借券賣出的部位在歷史上越大。
+  margin_change:
+    name: 融資餘額期間增減
+    kind: percentile
+    period: 近 5 年同長度期間
+    calc: 近 N 個交易日融資餘額的增減幅度，和近 5 年每一段同長度期間的增減幅度比較。
+    direction: 數值越高，代表這段期間融資增加的幅度在歷史上越大；越低代表減少越多。
+  short_change:
+    name: 融券餘額期間增減
+    kind: percentile
+    period: 近 5 年同長度期間
+    calc: 近 N 個交易日融券張數的增減幅度，和近 5 年每一段同長度期間的增減幅度比較。
+    direction: 數值越高，代表這段期間融券增加的幅度在歷史上越大；越低代表減少越多。
   us_vix:
     name: 美國 VIX
     kind: percentile

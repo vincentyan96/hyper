@@ -13,8 +13,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -27,8 +28,13 @@ from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.market import index_summary, industry_overview, thermometer
-from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_summary
-from compute.market_facts import fact_sentences, period_positions, preset_alerts, recent_change, streak, week_calendar, week_change
+from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_and_short
+from compute.market_facts import (
+    fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
+)
+from compute.indicator_status import status as indicator_status
+from compute.market_report import build_report, earnings_snapshot
+from compute.valuation import percentile_rank as _pr
 from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
@@ -511,13 +517,13 @@ def market_valuation(agg: list[dict] | None, th: dict) -> dict[str, Any] | None:
 FUTURES_START = "2025-01-01"  # daily.py fetches from the same date (cache key)
 
 
-def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | None, dict | None, dict | None]:
+def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, ...]:
     m = th["market"]
     try:
-        margin = margin_summary(client.total_margin(PRICES_START), m["margin_years"], m["recent_days"])
+        margin, short = margin_and_short(client.total_margin(PRICES_START), m["margin_years"], m["balance_periods"])
     except FinMindError as exc:
         log.warning("margin totals not built: %s", exc)
-        margin = None
+        margin = short = None
     try:
         inst = client.total_institutional(PRICES_START)
         foreign = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]))
@@ -530,7 +536,7 @@ def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, dict | N
     except FinMindError as exc:
         log.warning("futures open interest not built: %s", exc)
         futures = None
-    return margin, foreign, trust, futures
+    return margin, short, foreign, trust, futures
 
 
 LONG_START = "2015-06-01"  # daily.py fetches TAIEX from the same date (cache key)
@@ -574,18 +580,89 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
         spx_week=week_change(us["^GSPC"]) if "^GSPC" in us else None,
         foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=th["events"]["streak_min_days"], copy=copy)
     mv = doc.get("valuation") or {}
-    out["alerts"] = preset_alerts(pe=mv.get("pe"), pb=mv.get("pb"), margin=doc.get("margin"), vix=vix, foreign_streak=foreign_streak,
-                                  periods=(out["periods"] or {}).get("items", []), cfg=th["alerts"], copy=copy)
+    rules = load_rules()
+    vix_pct = _pr(vix, float(vix.iloc[-1])) if vix is not None and len(vix) > 20 else None
+    out["vix_position"] = ({"percentile": vix_pct, "since": vix.index[0].strftime("%Y-%m-%d"), "prev": float(vix.iloc[-2])}
+                           if vix_pct is not None else None)
+    out["alerts"] = preset_alerts(pe=mv.get("pe"), pb=mv.get("pb"), margin=doc.get("margin"), short=doc.get("short"),
+                                  vix_pct=vix_pct, vix_value=float(vix.iloc[-1]) if vix is not None else None,
+                                  vix_since=out["vix_position"]["since"] if out["vix_position"] else None,
+                                  foreign_streak=foreign_streak, periods=(out["periods"] or {}).get("items", []),
+                                  cfg=th["alerts"], rules=rules, copy=copy)
+    # three months of scheduled events (spec 5.3)
+    universe_names = {s["code"]: s["name"] for s in load_universe()}
+    out["events_3m"] = upcoming_events(cal, load_ex_dividend_preview()[1], universe_names, date.today(), 92, 7)
+    # OTC index for the report
+    try:
+        tp = series(client.prices("TPEx", US_START), "close", positive_only=True)
+        out["tpex"] = {"close": float(tp.iloc[-1]), "change": float(tp.iloc[-1] - tp.iloc[-2]), "change_pct": float(tp.iloc[-1] / tp.iloc[-2] - 1),
+                       "as_of": tp.index[-1].strftime("%Y-%m-%d")}
+    except (FinMindError, IndexError) as exc:
+        log.warning("TPEx index not built: %s", exc)
+        out["tpex"] = None
     # every data date on the page, so readers can see which source is how fresh
     out["dates"] = {k: v for k, v in {
         "quotes": (doc.get("index") or {}).get("as_of"), "valuation": mv.get("as_of"), "margin": (doc.get("margin") or {}).get("as_of"),
         "foreign": (doc.get("foreign") or {}).get("as_of"), "futures": (doc.get("futures") or {}).get("as_of"),
         "us": out["us"][0]["as_of"] if out["us"] else None, "periods": (out["periods"] or {}).get("as_of"),
+        "short": (doc.get("short") or {}).get("as_of"),
     }.items() if v}
     return out
 
 
-def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None) -> None:
+def add_statuses(doc: dict) -> None:
+    """Attach the badge (level, words, ⓘ text) from the single status function to each indicator (spec 4.2)."""
+    rules = load_rules()
+    st = lambda key, v: indicator_status(key, v, rules)  # noqa: E731
+    mv = doc.get("valuation") or {}
+    for k, key in (("pe", "market_pe"), ("pb", "market_pb")):
+        if mv.get(k):
+            mv[k]["status"] = st(key, mv[k]["percentile"])
+    if doc.get("thermometer"):
+        doc["thermometer"]["status"] = st("thermometer", doc["thermometer"]["median"])
+    if doc.get("cycle"):
+        doc["cycle"]["status"] = st("cycle_signal", doc["cycle"]["score"])
+    if doc.get("vix_position"):
+        doc["vix_position"]["status"] = st("us_vix", doc["vix_position"]["percentile"])
+    for key, rule, change_rule in (("margin", "margin_balance", "margin_change"), ("short", "short_balance", "short_change")):
+        b = doc.get(key)
+        if b:
+            b["status"] = st(rule, b["percentile"])
+            for p in b["periods"]:
+                p["status"] = st(change_rule, p["percentile"])
+    for p in (doc.get("periods") or {}).get("items", []):
+        p["status"] = st("index_move", p["percentile"])
+
+
+REPORT_DIR = PIPELINE / ".cache" / "reports"
+
+
+def market_report(doc: dict, stocks_docs: list[dict]) -> dict[str, Any] | None:
+    """Daily report (spec 5.2): template from site data, AI-rewritten when a key is set and the checks pass.
+    Saved per data day; if building fails, the last good report is shown and marked."""
+    copy = load_config()[1]
+    REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        report = build_report(doc, doc.get("tpex"), earnings_snapshot(stocks_docs), copy)
+        report.update(as_of=(doc.get("index") or {}).get("as_of"), generated_at=datetime.now().isoformat(timespec="minutes"),
+                      source="template", stale=False)
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            try:
+                import anthropic
+
+                from summarize.market_report import rewrite
+                report = {**rewrite(report, anthropic.Anthropic(), load_summary_config()["model"]), "source": "ai"}
+            except Exception as exc:  # noqa: BLE001 - the template report stays valid
+                log.warning("report rewrite failed, keeping the template: %s", exc)
+        (REPORT_DIR / f"{report['as_of']}.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+        return report
+    except Exception as exc:  # noqa: BLE001 - spec 5.2: show the previous day's report, marked
+        log.warning("report not built: %s", exc)
+        saved = sorted(REPORT_DIR.glob("*.json"))
+        return {**json.loads(saved[-1].read_text(encoding="utf-8")), "stale": True} if saved else None
+
+
+def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None, stocks_docs: list[dict] | None = None) -> None:
     """market.json: index facts, valuation thermometer and industry overview from the built stocks,
     plus the aggregate market valuation, margin and foreign flows, and the business cycle signal."""
     doc: dict[str, Any] = {"generated_at": date.today().isoformat()}
@@ -605,9 +682,11 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
     doc["low_below"], doc["high_above"] = th["valuation"]["low_below"], th["valuation"]["high_above"]
     doc["attribution"] = build_attribution(th)
     doc["valuation"] = market_valuation(agg, th)
-    doc["margin"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
+    doc["margin"], doc["short"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])
     doc.update(market_facts(client, th, doc))
+    add_statuses(doc)
+    doc["report"] = market_report(doc, stocks_docs or [])
     (OUT_DIR / "market.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
 
 
@@ -738,7 +817,7 @@ def main() -> None:
         previous.update({s["code"]: s for s in built})
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
-    write_market(client, built, th, None if args.codes else agg)
+    write_market(client, built, th, None if args.codes else agg, list(population.values()))
     (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(load_universe()), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
 

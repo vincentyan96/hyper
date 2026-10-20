@@ -108,3 +108,49 @@ def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int) -> 
     f = series["foreign"].iloc[-days:]
     out["series"] = [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in f.items()]
     return out
+
+
+def balance_summary(balance: pd.Series, years: int, periods: list[int]) -> dict[str, Any] | None:
+    """Level, 5-year position and N-day changes of a balance (margin NTD or short lots).
+
+    Each period's change is ranked among all changes of the same length in the window,
+    so a 20-day rise can be read against past 20-day moves (spec 5.6).
+    """
+    s = balance.dropna()
+    s = s[s > 0].sort_index()
+    if len(s) < 2:
+        return None
+    as_of = s.index[-1]
+    window = s[s.index >= as_of - pd.DateOffset(years=years)]
+    weekly = window.groupby(window.index.to_period("W")).tail(1)
+    out_periods = []
+    for n in periods:
+        if len(window) <= n:
+            continue
+        changes = (window / window.shift(n) - 1).dropna()
+        cur = float(changes.iloc[-1])
+        out_periods.append({
+            "days": n,
+            "change": float(window.iloc[-1] - window.iloc[-1 - n]),
+            "pct": cur,
+            "percentile": percentile_rank(changes, cur),
+        })
+    return {
+        "as_of": as_of.strftime("%Y-%m-%d"),
+        "balance": float(s.iloc[-1]),
+        "prev": float(s.iloc[-2]),
+        "percentile": percentile_rank(window, float(s.iloc[-1])),
+        "high": float(window.max()),
+        "high_date": window.idxmax().strftime("%Y-%m-%d"),
+        "low": float(window.min()),
+        "low_date": window.idxmin().strftime("%Y-%m-%d"),
+        "years": round((window.index[-1] - window.index[0]).days / 365.25, 1),
+        "series": [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in weekly.items()],
+        "periods": out_periods,
+    }
+
+
+def margin_and_short(rows: list[dict[str, Any]], years: int, periods: list[int]) -> tuple[dict | None, dict | None]:
+    """Margin purchase balance (NTD) and short sale balance (lots) of the listed market."""
+    return (balance_summary(_by_name(rows, "MarginPurchaseMoney", "TodayBalance"), years, periods),
+            balance_summary(_by_name(rows, "ShortSale", "TodayBalance"), years, periods))

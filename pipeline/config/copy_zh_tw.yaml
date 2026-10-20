@@ -230,6 +230,7 @@ ui:
     trust_net: 投信（例如 ETF、共同基金的發行公司）當天買入金額減去售出金額。
     futures_oi: 法人在臺股期貨上還沒平倉的部位，多單減空單的口數；只描述部位大小，不代表未來漲跌。
     taiex: 所有上市股票依市值加權算出來的指數，台積電這種大公司影響最大。
+    short: 投資人向券商借股票先售出、還沒買回還券的總張數。
     us_vix: 用標普 500 選擇權價格推算的「美國股市預期波動程度」，數字越高，代表市場預期接下來美股漲跌幅度越大。
   filter_label: 篩選
   filter_all: 全部
@@ -263,6 +264,30 @@ ui:
   fin_note: 金融股的專用健檢（逾放比、資本適足率、保險業 RBC）需要另外的資料源，目前先提供 ROE、股價淨值比與殖利率。ROE = 近四季歸屬母公司淨利 ÷ 最新一季權益總額。
   rules_more: 看算法
   dividends_in_progress: 進行中
+  info_label: 說明與資料來源
+  info_disclaimer: 本內容為公開資訊整理，不構成投資建議，投資決策請自行判斷。
+  info_date: 最近可得資料日：{date}
+  trend_up: 較前一期增加
+  trend_down: 較前一期減少
+  trend_flat: 與前一期相同
+  trend_legend: ↑ 較前一期增加　↓ 較前一期減少　→ 相同（箭頭只表示數字方向，不代表好壞或未來走勢）
+  periods_basis_all: 比較基準：{since} 起，每一段同長度期間的漲跌幅（共 {count} 段，期間互相重疊）。資料來源：FinMind（加權指數）。
+  hero_valuation: 估值
+  report_title: 每日大盤報告
+  report_generated: "{time} 產生"
+  report_source_template: 由站內資料依固定句型產生，只寫資料裡有的數值與已排定的日期，不推論未來走勢。
+  report_source_ai: 由 AI 依站內資料改寫，每個數字都已和資料核對，並通過禁用詞檢查；未通過的段落改用固定句型。
+  report_stale: 今日報告產生失敗，以下為最近一次成功產生的版本。
+  ahead_title: 未來三個月重大事件
+  ahead_note: 只列已公布的日期與事件名稱。資料來源：美國勞工統計局（CPI、PPI、非農）、聯準會（FOMC）、財政部（進出口）官網公告，以及證交所除權息預告。主要科技公司財報日、法說會與董事會的資料來源尚在確認授權，暫未列入。
+  ahead_none: 未來三個月沒有列入的事件。
+  ahead_soon: 即將發布
+  short_title: 融券餘額（上市）
+  margin_date_note: 融資資料由證交所在收盤後彙整，FinMind 約晚間才更新，因此有時比股價資料晚一天。資料來源：FinMind（整理自證交所）。
+  short_date_note: 融券資料與融資同時公布，因此有時比股價資料晚一天。資料來源：FinMind（整理自證交所）。
+  balance_period_line: 這 {days} 個交易日的增減幅度，高於近 5 年同長度期間的 {pct}。
+  short_chart_aria: 融券餘額近 {years} 年走勢（張）
+  short_chart_label: 融券餘額（張）
   jump_label: 跳到區塊
   learn_title: 看懂這些數字
   jump_health: 健檢
@@ -709,9 +734,41 @@ alerts:
   pb_high_text: 大盤股價淨值比 {value} 倍，高於近 5 年 {pct} 的交易日。
   margin_high_rule: 融資餘額創近 {years} 年新高
   margin_high_text: 融資餘額 {value} 億元；近 {years} 年最高為 {high} 億元（{date}）。
-  vix_high_rule: 美國 VIX 高於自 {since} 以來 {pct} 的交易日
-  vix_high_text: 美國 VIX 為 {value}；自 {since} 以來的 {pct} 分位數為 {limit}。
+  short_high_rule: 融券餘額創近 {years} 年新高
+  short_high_text: 融券餘額 {value} 張；近 {years} 年最高為 {high} 張（{date}）。
+  short_low_rule: 融券餘額創近 {years} 年新低
+  short_low_text: 融券餘額 {value} 張；近 {years} 年最低為 {low} 張（{date}）。
+  vix_high_rule: 美國 VIX 高於自 {since} 以來 {limit} 的交易日
+  vix_high_text: 美國 VIX 為 {value}，高於自 {since} 以來 {pct} 的交易日。
   foreign_sell_rule: 外資連續 {limit} 個交易日以上賣超
   foreign_sell_text: 外資目前連續 {days} 個交易日{side}。
   fast_move_rule: 加權指數近 {days} 日漲跌幅，屬於過去 10 年最大的 {limit}（上漲或下跌）
   fast_move_text: 加權指數近 {days} 日 {change}；過去 10 年有 {share} 的同長度期間變動得比這更多。
+
+# 每日大盤報告（compute/market_report.py）：只寫資料裡有的數值與已排定的日期
+report:
+  up: 上漲
+  down: 下跌
+  flat: 無漲跌
+  title_trend: 趨勢與技術面
+  title_global: 美股與全球市場
+  title_fundamentals: 基本面
+  title_flows: 籌碼面
+  title_macro: 總經與政策
+  title_events: 事件提醒
+  taiex: 加權指數收 {close} 點，{direction} {points} 點（{pct}）；今年以來 {ytd}。
+  taiex_periods: 近 5 日 {d5}、近 20 日 {d20}、近 60 日 {d60}。
+  tpex: 櫃買指數收 {close} 點，{direction} {pct}。
+  us_index: "{name}：收 {close} 點，近 5 個交易日 {pct}。"
+  vix: 美國 VIX 為 {close}，近 5 個交易日 {pct}。
+  cycle: 國發會公布 {month} 景氣對策信號為{signal}燈，綜合判斷分數 {score} 分。
+  earnings: 收錄的 {count} 檔公司（{period} 財報）營收年增率中位數 {revenue}；近四季 EPS 較一年前成長的公司占 {share}。
+  valuation: 成分股合計本益比 {pe} 倍，高於近 5 年 {pct} 的交易日。
+  foreign: 外資及陸資當日買賣超 {net} 億元，近 5 日合計 {sum5} 億元。
+  trust: 投信當日買賣超 {net} 億元。
+  margin: 融資餘額 {balance} 億元，較前一日 {change} 億元。
+  short: 融券餘額 {balance} 張，較前一日 {change} 張。
+  futures: 外資臺股期貨淨未平倉 {net} 口，較前一日 {change} 口。
+  macro: "{date}（週{weekday}）{name}"
+  event: "{date}（週{weekday}）{name}"
+  no_events: 未來 7 天沒有列入行事曆的事件。

@@ -167,10 +167,31 @@ def test_valuation_windows_and_preset_alerts():
     assert w["all"]["count"] == 30
     copy = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
     cfg = {"valuation_percentile": 0.9, "vix_percentile": 0.9, "foreign_sell_days": 5, "move_days": 5, "move_share": 0.05}
+    from compute.indicator_status import load_rules
     alerts = preset_alerts(pe={"current": 26.4, "percentile": 0.912}, pb={"current": 2.0, "percentile": 0.5},
                            margin={"balance": 7e11, "high": 7e11, "high_date": "2026-10-16", "years": 5.0},
-                           vix=None, foreign_streak={"days": 4, "side": "sell"},
-                           periods=[{"days": 5, "change": -0.05, "higher": 0.975, "lower": 0.025}], cfg=cfg, copy=copy)
-    on = {a["key"]: a["on"] for a in alerts}
-    assert on == {"pe_high": True, "pb_high": False, "margin_high": True, "foreign_sell": False, "fast_move": True}
+                           short={"balance": 9e4, "high": 3e5, "high_date": "2026-01-02", "low": 9e4, "low_date": "2026-10-19", "years": 5.0},
+                           vix_pct=None, vix_value=None, vix_since=None, foreign_streak={"days": 4, "side": "sell"},
+                           periods=[{"days": 5, "change": -0.05, "higher": 0.975, "lower": 0.025}], cfg=cfg, rules=load_rules(), copy=copy)
+    got = {a["key"]: (a["on"], a["level"]) for a in alerts}
+    assert got == {"pe_high": (True, "mid"), "pb_high": (False, "low"), "margin_high": (True, "mid"), "short_high": (False, "low"),
+                   "short_low": (True, "mid"), "foreign_sell": (False, "low"), "fast_move": (True, "mid")}
     assert next(a for a in alerts if a["key"] == "margin_high")["rule"] == "融資餘額創近 5 年新高"
+
+
+def test_balance_summary_periods_rank_against_history():
+    from compute.market_flows import balance_summary
+    s = daily([100.0] * 20 + [120.0])  # flat, then +20% on the last day
+    r = balance_summary(s, years=5, periods=[1, 5])
+    one = r["periods"][0]
+    assert one["days"] == 1 and one["change"] == 20 and one["pct"] == pytest.approx(0.2) and one["percentile"] == 1.0
+    assert r["high"] == 120 and r["percentile"] == 1.0 and r["prev"] == 100
+
+
+def test_upcoming_events_merge_sort_and_soon_flag():
+    import datetime as dt
+    from compute.market_facts import upcoming_events
+    cal = [{"date": dt.date(2026, 11, 10), "name": "CPI"}, {"date": dt.date(2027, 3, 1), "name": "far"}]
+    ex = [{"code": "2330", "ex_date": "2026-10-23", "kind": "息"}, {"code": "9999", "ex_date": "2026-10-22", "kind": "息"}]
+    out = upcoming_events(cal, ex, {"2330": "台積電"}, dt.date(2026, 10, 20), days=92, soon_days=7)
+    assert [(e["date"], e["name"], e["soon"]) for e in out] == [("2026-10-23", "台積電（2330）除息", True), ("2026-11-10", "CPI", False)]
