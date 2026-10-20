@@ -6,10 +6,14 @@
 #                          when the OpenAPI has a complete new trading day (else exits quietly)
 #   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
 #                          trading day's TWSE data if it was published overnight
+#   ./update.sh --evening  Mon-Fri 21:30: re-fetch margin, institutional and futures totals, which
+#                          are published later than the close
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements
 #
-# Run by launchd (see scheduling/). Logs go to logs/update-YYYY-MM-DD.log.
+# Run by launchd (see scheduling/). Logs go to logs/update-YYYY-MM-DD.log; every run also appends
+# one line to logs/runs.jsonl (task, start, end, ok, exit code, failed step), and the last result
+# per task is kept in pipeline/.cache/run_status.json for the site's status file.
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
@@ -35,7 +39,33 @@ if ! mkdir "$LOCK" 2>/dev/null; then
   echo "another update is running; skipping"
   exit 0
 fi
-trap 'rmdir "$LOCK"' EXIT
+TASK="${1:-daily}"; TASK="${TASK#--}"
+START="$(date '+%FT%T')"
+STEP="start"
+record() {
+  local rc=$1
+  rmdir "$LOCK" 2>/dev/null || true
+  python3 - "$ROOT" "$TASK" "$START" "$(date '+%FT%T')" "$rc" "$STEP" <<'PY'
+import json, sys
+from pathlib import Path
+root, task, start, end, rc, step = sys.argv[1:]
+rec = {"task": task, "start": start, "end": end, "ok": rc in ("0", "3"), "exit": int(rc), "step": step}
+if rc == "3":
+    rec["note"] = "nothing new"
+with open(Path(root, "logs", "runs.jsonl"), "a", encoding="utf-8") as f:
+    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+path = Path(root, "pipeline", ".cache", "run_status.json")
+status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+last = status.setdefault(task, {})
+last["last_run"] = rec
+if rec["ok"]:
+    last["last_success"] = end
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+PY
+  echo "=== $(date '+%F %T') ${TASK}: $([ "$rc" = 0 ] || [ "$rc" = 3 ] && echo ok || echo "FAILED at $STEP (exit $rc)") ==="
+}
+trap 'record $?' EXIT
 
 # hard time limit per step: a download that hangs (e.g. the Mac slept mid-request) must not
 # block every later run. macOS has no `timeout`, so use perl's alarm. Usage: limit SECONDS cmd...
@@ -55,26 +85,33 @@ if [ "${1:-}" = "--weekly" ]; then
   echo "weekly FinMind refresh: $JOBS"
   uv run python fetch.py --refresh --only "$JOBS"
 fi
+STEP="fetch"
 if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
+  # second chance for the flows if the evening run missed them
+  limit 1200 uv run python daily.py --flows || echo "flows step failed; keeping the cached copy"
   # the TWSE OpenAPI often publishes the previous trading day only overnight: pick it up before the open
   status=0
   limit 1200 uv run python daily.py --if-new || status=$?
   [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
+elif [ "${1:-}" = "--evening" ]; then
+  limit 1200 uv run python daily.py --flows
 elif [ "${1:-}" = "--poll" ]; then
   status=0
   limit 1200 uv run python daily.py --if-new || status=$?
-  [ "$status" -eq 3 ] && exit 0   # nothing new yet
+  [ "$status" -eq 3 ] && exit 3   # nothing new yet (recorded as ok)
   [ "$status" -eq 0 ] || exit "$status"
 else
   limit 1200 uv run python daily.py
 fi
 # announcements: the poll and the daily run pick up anything new and summarize it (no-op without changes)
-[ "${1:-}" = "--news" ] || limit 1200 uv run python news.py || echo "news step failed; building with the saved announcements"
+case "${1:-}" in --news|--evening) ;; *) limit 1200 uv run python news.py || echo "news step failed; building with the saved announcements" ;; esac
+STEP="build data"
 limit 1800 uv run python build.py
+STEP="build site"
 
 cd "$ROOT/web"
 limit 1200 npm run build >/dev/null
 cd "$ROOT"
+STEP="deploy"
 limit 1200 ./deploy.sh
-echo "=== $(date '+%F %T') done ==="
