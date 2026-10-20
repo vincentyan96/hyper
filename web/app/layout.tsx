@@ -5,12 +5,14 @@ import DelayNotice from "@/components/DelayNotice";
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
+import { getContent } from "@/lib/content";
 import { getCopy, getStatus, t } from "@/lib/data";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 
 import "./globals.css";
 
 const copy = getCopy();
+const content = getContent();
 
 // Display face for headings and numbers; self-hosted at build time, Latin only (Chinese uses the system font)
 const fraunces = Fraunces({
@@ -95,6 +97,7 @@ export default function RootLayout({
             portfolio: t(copy, "nav_short_portfolio"),
             about: t(copy, "nav_about"),
           }}
+          guide={{ ...content.color_guide, mood: content.mood }}
         />
         {/* bottom padding clears the phone tab bar */}
         <DelayNotice

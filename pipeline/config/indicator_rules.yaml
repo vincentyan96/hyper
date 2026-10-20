@@ -1,6 +1,7 @@
 # Indicator status rules (HYPER spec article 4). The ONLY place where levels are decided:
 # pipeline/compute/indicator_status.py reads this file, and every page shows what it returns.
-# Levels describe a historical position, never an action. Badge colours: neutral status palette.
+# Levels describe a historical position, never an action. Badge colours follow the colour guide
+# (content/indicators.yaml color_guide): low green, mid yellow, high red.
 
 # percentile indicators: below low_below = low, above high_above = high, otherwise mid (spec 4.3)
 percentile_levels: {low_below: 0.20, high_above: 0.80}

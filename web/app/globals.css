@@ -2,7 +2,8 @@
 
 @theme {
   /* System CJK fonts: no web font download, fast on mobile */
-  --font-sans: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-sans:
+    "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Warm ivory base, deep navy for hero panels, gold as the signature accent (decoration only),
@@ -28,13 +29,14 @@
   /* Two colour sets that never mix (spec 2.2):
      price change, Taiwan convention red up / green down, always with ▲ ▼ —;
      status = historical position, always as a badge (tint + words), never on the number itself.
-     Status uses neutral blues/violet so it is not read as good / bad or as a price move. */
+     Status follows the colour guide (readability spec article 3): green = historically low or
+     normal, yellow = middle, red = historically high. */
   --color-price-up: #c62828;
   --color-price-down: #11804f;
   --color-price-flat: #646b7a;
-  --color-status-low: #1d4ed8;
-  --color-status-mid: #4b5563;
-  --color-status-high: #5b21b6;
+  --color-status-low: #15803d;
+  --color-status-mid: #a16207;
+  --color-status-high: #c0352b;
   --color-status-none: #646b7a;
 
   /* good / fair / poor: error text and legacy threshold tones; never price or status */
@@ -67,7 +69,8 @@ html {
   --status-mid: var(--color-status-mid);
   --status-high: var(--color-status-high);
   --status-none: var(--color-status-none);
-  --card-shadow: 0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
+  --card-shadow:
+    0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
 }
 
 /* Dark mode follows the system setting. Every text colour is >= 4.5:1 on paper and surface. */
@@ -92,11 +95,12 @@ html {
     --color-price-up: #ff7b72;
     --color-price-down: #4fd08f;
     --color-price-flat: #9aa3b5;
-    --color-status-low: #8fb5ff;
-    --color-status-mid: #c4cad6;
-    --color-status-high: #b9a8ff;
+    --color-status-low: #5fd08f;
+    --color-status-mid: #e6bf55;
+    --color-status-high: #ff8a80;
     --color-status-none: #9aa3b5;
-    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
+    --card-shadow:
+      0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -176,8 +180,16 @@ main [class*="text-[28px]"] {
   padding: 1.5rem 1.375rem 1.75rem;
   color: #fff;
   background:
-    radial-gradient(900px 320px at 100% -10%, rgb(232 184 90 / 0.28), transparent 60%),
-    radial-gradient(600px 300px at -10% 120%, rgb(31 79 209 / 0.45), transparent 60%),
+    radial-gradient(
+      900px 320px at 100% -10%,
+      rgb(232 184 90 / 0.28),
+      transparent 60%
+    ),
+    radial-gradient(
+      600px 300px at -10% 120%,
+      rgb(31 79 209 / 0.45),
+      transparent 60%
+    ),
     linear-gradient(140deg, #0b1d36 0%, #0c2240 45%, #15396a 100%);
   box-shadow: 0 18px 40px -22px rgb(12 34 64 / 0.7);
 }
@@ -186,7 +198,8 @@ main [class*="text-[28px]"] {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent 85%);
@@ -220,9 +233,9 @@ main [class*="text-[28px]"] {
 }
 /* status badges on the navy hero use the light-on-dark tints in both schemes */
 .page-hero {
-  --color-status-low: #8fb5ff;
-  --color-status-mid: #c4cad6;
-  --color-status-high: #b9a8ff;
+  --color-status-low: #7ee2a8;
+  --color-status-mid: #f2cf6b;
+  --color-status-high: #ffa29a;
   --color-status-none: #9aa3b5;
 }
 /* white panels inside the hero (search box, popovers) keep the normal text colours */

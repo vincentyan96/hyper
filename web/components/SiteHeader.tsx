@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HyMark from "@/components/HyMark";
 import {
   EtfIcon,
   HomeIcon,
-  InfoIcon,
   MarketIcon,
   PortfolioIcon,
   StockIcon,
@@ -61,14 +61,16 @@ const SECTIONS = [
   },
 ] as const;
 
-// Top bar: brand | section links (sm and up) | calculation notes.
+// Top bar: brand | section links (sm and up) | ⓘ colour guide (with links to the notes and glossary).
 // On phones the section links move to a bottom tab bar within thumb reach.
 export default function SiteHeader({
   siteName,
   labels,
+  guide,
 }: {
   siteName: string;
   labels: NavLabels;
+  guide: ColorGuideText;
 }) {
   const path = usePathname();
   return (
@@ -101,14 +103,10 @@ export default function SiteHeader({
               );
             })}
           </ul>
-          <Link
-            href="/about/"
-            aria-label={labels.about}
-            title={labels.about}
-            className="ml-auto flex size-10 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:ml-0"
-          >
-            <InfoIcon size={20} />
-          </Link>
+          <ColorGuide
+            text={guide}
+            buttonClass="ml-auto flex size-10 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white sm:ml-0"
+          />
         </nav>
       </header>
       <nav
