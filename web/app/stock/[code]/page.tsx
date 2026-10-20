@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
@@ -75,6 +76,14 @@ export default async function StockPage({ params }: Params) {
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums text-muted">
           {t(copy, "close_latest", { date: stock.as_of })}
+          <AddToPortfolio
+            code={stock.code}
+            text={{
+              add: t(copy, "add_to_portfolio"),
+              added: t(copy, "added_to_portfolio"),
+            }}
+            className="rounded-full bg-white/12 px-3 py-1 text-sm text-white hover:bg-white/20 aria-pressed:bg-white/20"
+          />
           <a
             href={realtimeQuoteUrl(stock)}
             target="_blank"

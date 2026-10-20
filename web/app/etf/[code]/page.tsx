@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import IndexChart from "@/components/IndexChartLazy";
 import More from "@/components/More";
 import RangeBar from "@/components/RangeBar";
 import Term from "@/components/Term";
-import { getCopy, getDcaSeries, getEtf, getEtfs, t, uiStrings } from "@/lib/data";
+import {
+  getCopy,
+  getDcaSeries,
+  getEtf,
+  getEtfs,
+  t,
+  uiStrings,
+} from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import type { Copy, EtfDoc } from "@/lib/types";
 
@@ -77,6 +85,16 @@ export default async function EtfPage({ params }: Params) {
         <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-tight text-ink">
           {etf.name}
         </h1>
+        <p className="mt-2">
+          <AddToPortfolio
+            code={etf.code}
+            text={{
+              add: t(copy, "add_to_portfolio"),
+              added: t(copy, "added_to_portfolio"),
+            }}
+            className="rounded-full bg-white/12 px-3 py-1 text-sm text-white hover:bg-white/20 aria-pressed:bg-white/20"
+          />
+        </p>
         <dl className="mt-3 flex gap-2 text-sm text-ink-soft">
           <dt className="shrink-0 text-muted">
             <Term label={t(copy, "etf_index")} tip={terms.tracking_index} />
@@ -132,7 +150,12 @@ export default async function EtfPage({ params }: Params) {
 
       <section aria-labelledby="dca" className="space-y-4">
         <SectionTitle id="dca" title={t(copy, "etf_q_dca")} />
-        <DcaCalculator code={etf.code} name={etf.name} text={uiStrings(copy)} initialSeries={getDcaSeries(etf.code)} />
+        <DcaCalculator
+          code={etf.code}
+          name={etf.name}
+          text={uiStrings(copy)}
+          initialSeries={getDcaSeries(etf.code)}
+        />
       </section>
 
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
