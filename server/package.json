@@ -1,0 +1,11 @@
+{
+  "name": "hyper-functions",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.129.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.9.0"
+  }
+}
