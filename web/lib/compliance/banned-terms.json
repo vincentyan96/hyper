@@ -1,0 +1,10 @@
+{
+  "_note": "Single list for the whole site (HYPER spec article 1). advice: never in any front-end text or AI output. ai_only: also rejected in AI output (the fixed disclaimer 「不構成投資建議」 is the only front-end use of 建議).",
+  "advice": [
+    "加碼", "減碼", "持平", "買進", "賣出", "持有", "進場", "出場", "停損", "停利",
+    "目標價", "合理價", "便宜價", "昂貴價", "資金配置", "配置比例",
+    "看漲", "看跌", "必漲", "必跌", "勝率", "穩賺", "推薦",
+    "利多", "利空", "偏貴", "偏便宜", "過熱", "看好", "看壞", "看多", "看空", "逢低", "逢高", "有望", "預期股價"
+  ],
+  "ai_only": ["建議", "值得", "應該", "將會", "可望", "預計上漲", "預計下跌"]
+}

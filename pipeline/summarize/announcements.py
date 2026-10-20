@@ -21,6 +21,9 @@ import yaml
 
 PIPELINE = Path(__file__).resolve().parent.parent
 CONFIG = PIPELINE / "config" / "summary.yaml"
+# one banned-word list for the site and the AI checks (web/lib/compliance/banned-terms.json)
+BANNED_TERMS = PIPELINE.parent / "web" / "lib" / "compliance" / "banned-terms.json"
+REJECT_LOG = PIPELINE / ".cache" / "summaries" / "_rejected.jsonl"
 PROMPTS = PIPELINE / "config" / "prompts"
 STORE = PIPELINE / ".cache" / "summaries"
 SPEND = STORE / "_spend"
@@ -40,7 +43,14 @@ _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 def load_config() -> dict[str, Any]:
     cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
     cfg["prompt"] = (PROMPTS / f"{cfg['prompt_version']}.md").read_text(encoding="utf-8")
+    cfg["banned_words"] = banned_terms()
     return cfg
+
+
+def banned_terms() -> list[str]:
+    """Every word an AI text must not contain: the advice list plus the AI-only list."""
+    data = json.loads(BANNED_TERMS.read_text(encoding="utf-8"))
+    return [*data["advice"], *data["ai_only"]]
 
 
 # checks ---------------------------------------------------------------------
@@ -155,4 +165,8 @@ def run(anns: list[dict[str, Any]], cfg: dict[str, Any], client: Any, store: Pat
         counts[record["status"]] += 1
         if record["status"] == "rejected":
             log.info("rejected %s: %s", a["id"], record["reject_reason"])
+            # spec 1.3: a rejected text is not shown, and is written to the log for review
+            with (store / "_rejected.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"id": a["id"], "reason": record["reject_reason"], "summary": record["summary"],
+                                    "at": record["created_at"]}, ensure_ascii=False) + "\n")
     return counts

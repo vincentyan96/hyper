@@ -79,3 +79,15 @@ def test_run_summarizes_once_and_respects_budget(tmp_path):
     broke = FakeClient([ok])
     counts = run(normalize([{**TWSE_ROW, "發言時間": "90000"}], "twse"), {**CFG, "daily_budget_usd": 0.0}, broke, store=tmp_path)
     assert counts["skipped_budget"] == 1 and broke.calls == 0
+
+
+def test_shared_banned_terms_and_reject_log(tmp_path):
+    from summarize.announcements import banned_terms
+    terms = banned_terms()
+    assert {"加碼", "減碼", "目標價", "推薦", "建議"} <= set(terms)  # spec 1.1 words plus the AI-only list
+    a = normalize([TWSE_ROW], "twse")[0]
+    cfg = {**CFG, "banned_words": terms}
+    counts = run([a], cfg, FakeClient([json.dumps({"what": "配息屬利多，可考慮加碼", "numbers": "", "comparison": ""})]), store=tmp_path)
+    assert counts["rejected"] == 1
+    logged = (tmp_path / "_rejected.jsonl").read_text(encoding="utf-8")
+    assert "banned words" in logged and a["id"] in logged
