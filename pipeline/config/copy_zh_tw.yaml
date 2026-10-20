@@ -64,7 +64,6 @@ sources:
 
 ui:
   site_name: HYPER
-  home_title: 個股分析
   search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票
   search_empty: 查無「{query}」

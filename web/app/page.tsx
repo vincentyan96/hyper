@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
-import HomeSearch from "@/components/HomeSearch";
 import { ChevronRight } from "@/components/Icons";
 import InfoTip from "@/components/InfoTip";
 import ModuleList from "@/components/ModuleList";
@@ -82,21 +81,6 @@ export default function Home() {
   const index = market.index;
   const pe = market.valuation?.pe;
   const src = Object.fromEntries(MODULES.home.map((m) => [m.id, m.source]));
-  const etfGroup = t(copy, "portfolio_etf_group");
-  const searchItems = [
-    ...stocks.map((s) => ({
-      code: s.code,
-      name: s.name,
-      href: `/stock/${s.code}/`,
-      tag: s.industry,
-    })),
-    ...etfs.map((e) => ({
-      code: e.code,
-      name: e.name,
-      href: `/etf/${e.code}/`,
-      tag: etfGroup,
-    })),
-  ];
   const updated = news.updated_at
     ? `${news.updated_at.slice(5, 10).replace("-", "/")} ${news.updated_at.slice(11, 16)}`
     : null;
@@ -310,17 +294,7 @@ export default function Home() {
   };
   return (
     <div className="space-y-5">
-      <header className="page-hero space-y-4">
-        <h1 className="text-[22px] font-semibold leading-snug tracking-tight text-ink sm:text-[26px]">
-          {t(copy, "home_title")}
-        </h1>
-        <HomeSearch
-          items={searchItems}
-          placeholder={t(copy, "home_search_placeholder")}
-          label={t(copy, "search_label")}
-          empty={t(copy, "home_search_empty")}
-        />
-      </header>
+      <h1 className="sr-only">{t(copy, "site_name")}</h1>
 
       <ModuleList
         page="home"
