@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import StatusBadge, { type StatusLevel } from "@/components/StatusBadge";
+import { loadHoldings, onHoldingsChange } from "@/lib/portfolio/store";
 
 export interface HoldingMeta {
   name: string;
@@ -12,30 +13,6 @@ export interface HoldingMeta {
   badge: string | null;
   news: number;
   ex: { date: string; cash: number | null } | null;
-}
-
-const STORAGE_KEY = "portfolio-v2";
-
-// Codes held, in first-added order, from the same browser storage the portfolio page uses.
-function heldCodes(): string[] {
-  try {
-    const parsed = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? "[]",
-    ) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const codes = parsed
-      .map((l) => l as { code?: unknown; shares?: unknown })
-      .filter(
-        (l) =>
-          typeof l.code === "string" &&
-          typeof l.shares === "number" &&
-          l.shares > 0,
-      )
-      .map((l) => l.code as string);
-    return [...new Set(codes)];
-  } catch {
-    return [];
-  }
 }
 
 // Home "my holdings" (spec 6.3): code and name only, never amounts or share counts.
@@ -52,15 +29,9 @@ export default function HomeHoldings({
   const [codes, setCodes] = useState<string[] | null>(null);
 
   useEffect(() => {
-    const sync = () => setCodes(heldCodes());
+    const sync = () => setCodes(loadHoldings().map((h) => h.code));
     sync();
-    // other tabs change storage; returning to this tab re-reads it
-    window.addEventListener("storage", sync);
-    window.addEventListener("focus", sync);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener("focus", sync);
-    };
+    return onHoldingsChange(sync);
   }, []);
 
   if (codes === null) return <div className="h-16" aria-hidden="true" />;

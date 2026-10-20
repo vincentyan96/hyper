@@ -563,8 +563,16 @@ ui:
   dca_proj_line: 年報酬 {rate}：{years} 年後約 {value} 元（累積投入 {invested} 元）
   dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。
   portfolio_title: 我的持股
-  portfolio_intro: 上傳券商 App 的庫存截圖，自動整理成持股清單。清單只存在這個瀏覽器。
-  pf_import_title: 用截圖匯入持股
+  portfolio_intro: 搜尋代號或名稱加入持股，或在個股頁按「＋ 加入持股」。清單只存在這個瀏覽器。
+  pf_add_title: 加入持股
+  pf_add_placeholder: 輸入代號或名稱
+  pf_add_none: 未收錄。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
+  pf_add: 加入
+  pf_added: 已加入
+  pf_no_shares: 未填股數
+  add_to_portfolio: 加入持股
+  added_to_portfolio: 已在持股（再按移除）
+  pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
   pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數。
   pf_step_3: 檢查辨識結果，有錯可以直接修改，確認後加入清單。持股很多時可以分幾張截圖匯入。
