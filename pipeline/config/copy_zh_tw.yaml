@@ -385,7 +385,37 @@ ui:
   home_news_none: 最近沒有收錄股票的重大訊息。
   home_news_original: 看公告原文 →
   home_news_us_pending: 美股消息的資料來源還在確認使用授權，暫不提供。
-  home_news_note: 消息整理不代表投資建議。來源為公開資訊觀測站重大訊息（前一日公告）；有 AI 摘要時已比對原文數字，未通過檢查時顯示公告主旨。
+  home_news_note: 消息整理不代表投資建議。台股為公開資訊觀測站重大訊息（前一日公告，臺灣 50 優先）；有 AI 摘要時已比對原文數字，未通過檢查時顯示公告主旨。美股為美國聯準會與美國勞工統計局的官方新聞稿，摘要由固定句型產生，只說明發布了什麼。每天 07:30 更新。
+  home_news_source: 來源：{source}
+  home_news_source_tw: 公開資訊觀測站
+  home_news_us_none: 近 14 天沒有新的官方發布。
+  home_news_us_next: 下一個排定：{date}（{weekday}）{name}
+  home_news_us_original: 看原文（英文）→
+  home_news_macro: 總經
+  home_holdings_title: 我的持股
+  home_holdings_empty: 新增持股，看與你相關的資訊
+  home_holdings_empty_link: 前往我的持股 →
+  home_holdings_news: 近 30 天重訊 {count} 則
+  home_holdings_ex: 除息 {date}｜現金 {cash} 元
+  home_holdings_ex_stock: 除權息 {date}
+  home_holdings_no_ex: 未來 30 天無已公告的除權息
+  home_holdings_manage: 管理持股 →
+  home_holdings_info: 和「我的持股」頁共用這個瀏覽器裡的資料，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
+  home_index_info: 估值徽章是收錄股票合計本益比在近 5 年的歷史位置，說明見大盤分析頁。
+  info_source: 資料來源：{source}
+  src_twse: 臺灣證券交易所、證券櫃檯買賣中心
+  src_news: 公開資訊觀測站、美國聯準會、美國勞工統計局
+  src_report: 本站整理的大盤、籌碼、總經資料
+  src_calendar: 證交所與櫃買中心除權息預告、美國勞工統計局、美國聯準會、財政部統計處
+  src_market: 臺灣證券交易所、證券櫃檯買賣中心、FinMind
+  src_flows: 臺灣證券交易所、臺灣期貨交易所
+  src_holdings: 公開資訊觀測站、臺灣證券交易所、證券櫃檯買賣中心
+  module_edit: 調整排列
+  module_done: 完成
+  module_reset: 恢復預設排列
+  module_up: 上移
+  module_down: 下移
+  module_hint: 長按左側把手 0.3 秒後拖曳，或用 ↑ ↓ 調整順序。順序只存在這個瀏覽器。
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況
   tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較
@@ -772,3 +802,20 @@ report:
   macro: "{date}（週{weekday}）{name}"
   event: "{date}（週{weekday}）{name}"
   no_events: 未來 7 天沒有列入行事曆的事件。
+
+# US government press releases on the home page (compute/us_news.py)
+us_news:
+  sources:
+    fed: 美國聯準會
+    bls: 美國勞工統計局
+  fomc_statement: 美國聯準會發布聯邦公開市場委員會（FOMC）會後聲明。
+  fomc_minutes: 美國聯準會公布 FOMC {dates} 會議紀錄。
+  fomc_projections: 美國聯準會公布 FOMC 成員的經濟數據推估摘要。
+  discount_minutes: 美國聯準會公布理事會貼現率會議紀錄。
+  fed_other: 美國聯準會發布貨幣政策相關新聞稿。
+  bls_month: 美國勞工統計局公布 {month} 月{name}。
+  bls: 美國勞工統計局公布{name}。
+  bls_names:
+    cpi: 消費者物價指數（CPI）
+    empsit: 就業報告（含非農就業人數）
+    ppi: 生產者物價指數（PPI）

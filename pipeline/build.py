@@ -44,6 +44,8 @@ from compute.valuation import daily_per_share, percentile_rank, position_label, 
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
+from sources.us_releases import load_us_releases
+from compute.us_news import recent as recent_releases
 from sources.finmind import FinMindClient, FinMindError
 from sources.announcements import load_announcements
 from sources.ndc import load_business_cycle
@@ -704,7 +706,9 @@ def build_attribution(th: dict) -> dict[str, Any] | None:
     return result
 
 
-HOME_NEWS_MAX = 5
+HOME_NEWS_MAX = 10
+US_NEWS_DAYS = 14
+HOLDINGS_DAYS = 30
 
 
 def home_news(universe: list[dict]) -> dict[str, Any]:
@@ -714,7 +718,9 @@ def home_news(universe: list[dict]) -> dict[str, Any]:
     names = {s["code"]: (s["name"], s["industry"]) for s in universe}
     recent = [a for a in load_announcements((date.today() - timedelta(days=7)).isoformat()) if a["code"] in rank]
     last_run = PIPELINE / ".cache" / "announcements" / "_last_run.txt"
-    out: dict[str, Any] = {"updated_at": last_run.read_text(encoding="utf-8").strip() if last_run.exists() else None, "tw": []}
+    updated = last_run.read_text(encoding="utf-8").strip() if last_run.exists() else None
+    now = datetime.now().strftime("%Y-%m-%dT%H:%M")
+    out: dict[str, Any] = {"updated_at": updated, "tw": [], "us": recent_releases(load_us_releases(), now, US_NEWS_DAYS, HOME_NEWS_MAX)}
     if not recent:
         return out
     day = max(a["date"] for a in recent)
@@ -724,6 +730,20 @@ def home_news(universe: list[dict]) -> dict[str, Any]:
         ok = record is not None and record["status"] == "ok"
         out["tw"].append({"code": a["code"], "name": names[a["code"]][0], "industry": names[a["code"]][1], "date": a["date"],
                           "time": a["time"], "subject": a["subject"], "summary": summary_lines(record["summary"])[0] if ok else None})
+    return out
+
+
+def holdings_info(preview: list[dict]) -> dict[str, dict[str, Any]]:
+    """Per code, for the home holdings module: material announcements in the last 30 days and the
+    ex-dividend date when one is announced within the next 30 days."""
+    today = date.today()
+    out: dict[str, dict[str, Any]] = {}
+    for a in load_announcements((today - timedelta(days=HOLDINGS_DAYS)).isoformat()):
+        out.setdefault(a["code"], {"news_30d": 0, "ex": None})["news_30d"] += 1
+    end = (today + timedelta(days=HOLDINGS_DAYS)).isoformat()
+    for r in sorted(preview, key=lambda r: r["ex_date"], reverse=True):
+        if today.isoformat() <= r["ex_date"] <= end:
+            out.setdefault(r["code"], {"news_30d": 0, "ex": None})["ex"] = {"date": r["ex_date"], "cash": r["cash"] or None}
     return out
 
 
@@ -818,6 +838,7 @@ def main() -> None:
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th, None if args.codes else agg, list(population.values()))
+    (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings_info(preview), ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(load_universe()), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
 
