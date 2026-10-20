@@ -7,6 +7,7 @@ import DividendSection from "@/components/DividendSection";
 import IndexChart from "@/components/IndexChartLazy";
 import More from "@/components/More";
 import RangeBar from "@/components/RangeBar";
+import Info from "@/components/Info";
 import Term from "@/components/Term";
 import {
   getCopy,
@@ -41,19 +42,24 @@ function SectionTitle({
   id,
   title,
   aside,
+  info,
 }: {
   id: string;
   title: string;
   aside?: string;
+  info?: React.ReactNode;
 }) {
   return (
-    <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
-      {aside && (
-        <span className="text-xs tabular-nums text-muted">{aside}</span>
-      )}
+      <span className="flex items-center gap-2">
+        {aside && (
+          <span className="text-xs tabular-nums text-muted">{aside}</span>
+        )}
+        {info}
+      </span>
     </div>
   );
 }
@@ -67,7 +73,6 @@ export default async function EtfPage({ params }: Params) {
     etf.index && etf.index !== "不適用"
       ? etf.index
       : t(copy, "etf_index_active");
-  const terms = copy.ui.terms as unknown as Record<string, string>;
 
   return (
     <article className="space-y-5 sm:space-y-6">
@@ -97,7 +102,7 @@ export default async function EtfPage({ params }: Params) {
         </p>
         <dl className="mt-3 flex gap-2 text-sm text-ink-soft">
           <dt className="shrink-0 text-muted">
-            <Term label={t(copy, "etf_index")} tip={terms.tracking_index} />
+            <Term k="tracking_index" text={t(copy, "etf_index")} />
           </dt>
           <dd>{indexName}</dd>
         </dl>
@@ -111,16 +116,31 @@ export default async function EtfPage({ params }: Params) {
         )}
       </header>
 
-      <NowSection
-        etf={etf}
-        copy={copy}
-        terms={terms}
-        frequency={frequency[etf.frequency]}
-      />
-      <ReturnSection etf={etf} copy={copy} terms={terms} />
+      <NowSection etf={etf} copy={copy} frequency={frequency[etf.frequency]} />
+      <ReturnSection etf={etf} copy={copy} />
 
       <section aria-labelledby="dividends" className="space-y-4">
-        <SectionTitle id="dividends" title={t(copy, "etf_q_dividends")} />
+        <SectionTitle
+          id="dividends"
+          title={t(copy, "etf_q_dividends")}
+          info={
+            <Info
+              k="dividend_yield"
+              date={etf.as_of}
+              now={
+                etf.trailing_yield !== null && (
+                  <span className="block">
+                    {t(copy, "etf_yield_line", {
+                      yield: formatPercent(etf.trailing_yield),
+                      times: etf.payouts_12m,
+                      frequency: frequency[etf.frequency],
+                    })}
+                  </span>
+                )
+              }
+            />
+          }
+        />
         {etf.trailing_yield !== null && (
           <p className="text-lg font-medium leading-relaxed text-ink">
             {t(copy, "etf_lead_yield", {
@@ -130,7 +150,7 @@ export default async function EtfPage({ params }: Params) {
           </p>
         )}
         <p className="text-sm text-ink-soft">
-          <Term label={t(copy, "etf_table_yield")} tip={terms.dividend_yield} />
+          <Term k="dividend_yield" text={t(copy, "etf_table_yield")} />
           <span className="ml-2">
             {t(copy, "etf_yield_line", {
               yield: formatPercent(etf.trailing_yield),
@@ -149,7 +169,11 @@ export default async function EtfPage({ params }: Params) {
       </section>
 
       <section aria-labelledby="dca" className="space-y-4">
-        <SectionTitle id="dca" title={t(copy, "etf_q_dca")} />
+        <SectionTitle
+          id="dca"
+          title={t(copy, "etf_q_dca")}
+          info={<Info k="dca" date={etf.as_of} />}
+        />
         <DcaCalculator
           code={etf.code}
           name={etf.name}
@@ -182,12 +206,10 @@ const wan = (v: number) => formatNumber(v / 10_000, 0);
 function NowSection({
   etf,
   copy,
-  terms,
   frequency,
 }: {
   etf: EtfDoc;
   copy: Copy;
-  terms: Record<string, string>;
   frequency: string;
 }) {
   const closes = etf.series.map((p) => p.close);
@@ -208,6 +230,23 @@ function NowSection({
         id="now"
         title={t(copy, "etf_q_now")}
         aside={t(copy, "data_date", { date: etf.as_of })}
+        info={
+          <Info
+            k="price_range"
+            date={etf.as_of}
+            now={
+              closes.length > 1 && (
+                <span className="block">
+                  {t(copy, "etf_lead_price", {
+                    price: formatNumber(etf.close),
+                    years,
+                    pos: formatPercent(pos),
+                  })}
+                </span>
+              )
+            }
+          />
+        }
       />
       {r1 !== null && (
         <p className="text-xl font-semibold leading-relaxed text-ink">
@@ -255,15 +294,9 @@ function NowSection({
       <div className="space-y-1.5 rounded-xl bg-paper p-3 text-sm">
         <p className="text-xs text-muted">{t(copy, "etf_terms_title")}</p>
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-ink-soft">
-          <Term
-            label={t(copy, "term_expense_ratio")}
-            tip={terms.expense_ratio}
-          />
-          <Term
-            label={t(copy, "term_premium_discount")}
-            tip={terms.premium_discount}
-          />
-          <Term label={t(copy, "term_total_return")} tip={terms.total_return} />
+          <Term k="expense_ratio" />
+          <Term k="premium_discount" />
+          <Term k="total_return" />
         </p>
         <p className="text-xs text-muted">{t(copy, "etf_pending")}</p>
       </div>
@@ -271,15 +304,7 @@ function NowSection({
   );
 }
 
-function ReturnSection({
-  etf,
-  copy,
-  terms,
-}: {
-  etf: EtfDoc;
-  copy: Copy;
-  terms: Record<string, string>;
-}) {
+function ReturnSection({ etf, copy }: { etf: EtfDoc; copy: Copy }) {
   const rows: [string, number | null][] = [
     [t(copy, "etf_return_ytd"), etf.returns.ytd],
     [t(copy, "etf_return_one_year"), etf.returns.one_year],
@@ -288,7 +313,21 @@ function ReturnSection({
   ];
   return (
     <section aria-labelledby="returns" className="space-y-4">
-      <SectionTitle id="returns" title={t(copy, "etf_return_title")} />
+      <SectionTitle
+        id="returns"
+        title={t(copy, "etf_return_title")}
+        info={
+          <Info
+            k="total_return"
+            date={etf.as_of}
+            now={
+              <span className="block">
+                {t(copy, "etf_return_one_year")} {signed(etf.returns.one_year)}
+              </span>
+            }
+          />
+        }
+      />
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-rule text-xs text-muted">
@@ -297,10 +336,7 @@ function ReturnSection({
             </th>
             <th scope="col" className="py-2 text-right font-normal">
               <span className="inline-flex justify-end">
-                <Term
-                  label={t(copy, "etf_col_return")}
-                  tip={terms.total_return}
-                />
+                <Term k="total_return" text={t(copy, "etf_col_return")} />
               </span>
             </th>
             <th scope="col" className="py-2 text-right font-normal">

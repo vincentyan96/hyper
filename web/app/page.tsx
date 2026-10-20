@@ -3,7 +3,7 @@ import Link from "next/link";
 import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
 import { ChevronRight } from "@/components/Icons";
-import InfoTip from "@/components/InfoTip";
+import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import StatusBadge from "@/components/StatusBadge";
 import Tabs from "@/components/Tabs";
@@ -18,32 +18,6 @@ import {
 } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
-import type { Copy } from "@/lib/types";
-
-function Info({
-  copy,
-  source,
-  date,
-  children,
-}: {
-  copy: Copy;
-  source: string;
-  date?: string | null;
-  children?: React.ReactNode;
-}) {
-  return (
-    <InfoTip
-      label={t(copy, "info_label")}
-      disclaimer={t(copy, "info_disclaimer")}
-    >
-      {children}
-      {date && <span className="block">{t(copy, "info_date", { date })}</span>}
-      <span className="block">
-        {t(copy, "info_source", { source: t(copy, source) })}
-      </span>
-    </InfoTip>
-  );
-}
 
 function Title({
   id,
@@ -80,7 +54,6 @@ export default function Home() {
   const info = getHomeHoldings();
   const index = market.index;
   const pe = market.valuation?.pe;
-  const src = Object.fromEntries(MODULES.home.map((m) => [m.id, m.source]));
   const updated = news.updated_at
     ? `${news.updated_at.slice(5, 10).replace("-", "/")} ${news.updated_at.slice(11, 16)}`
     : null;
@@ -132,7 +105,25 @@ export default function Home() {
           />
         )}
       </Link>
-      <Info copy={copy} source={src.index} date={index.as_of}>
+      <Info
+        k="taiex"
+        date={index.as_of}
+        now={
+          <>
+            <span className="block">
+              {formatNumber(index.close)}（
+              {index.change !== null && index.change > 0 ? "+" : ""}
+              {formatNumber(index.change)}）
+            </span>
+            {pe?.status && (
+              <StatusBadge
+                level={pe.status.level}
+                text={`${t(copy, "hero_valuation")} ${pe.status.badge}`}
+              />
+            )}
+          </>
+        }
+      >
         <span className="block">
           {t(copy, "home_index_info", {
             low: formatPercent(market.low_below),
@@ -150,7 +141,7 @@ export default function Home() {
         id="holdings"
         title={t(copy, "home_holdings_title")}
         info={
-          <Info copy={copy} source={src.holdings}>
+          <Info k="holdings">
             <span className="block">{t(copy, "home_holdings_info")}</span>
             <span className="block">
               {t(copy, "home_holdings_rule", {
@@ -183,7 +174,7 @@ export default function Home() {
         title={t(copy, "home_news_title")}
         aside={updated && t(copy, "home_news_updated", { time: updated })}
         info={
-          <Info copy={copy} source={src.news}>
+          <Info k="news_today" date={news.updated_at?.slice(0, 10)}>
             <span className="block">{t(copy, "home_news_note")}</span>
           </Info>
         }

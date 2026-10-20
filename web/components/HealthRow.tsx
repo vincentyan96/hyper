@@ -1,11 +1,12 @@
 import HistoryBars from "@/components/HistoryBars";
-import { MetricExplainBody, QuestionMark } from "@/components/LearnList";
+import { Label } from "@/components/Term";
+import { getContent } from "@/lib/content";
 import {
   formatHundredMillion,
   formatNumber,
   formatPercent,
 } from "@/lib/format";
-import type { HealthItem } from "@/lib/types";
+import type { HealthItem, MetricExplain } from "@/lib/types";
 
 const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
   revenue_yoy: formatPercent,
@@ -19,12 +20,65 @@ const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
   positive_quarters: (v) => (v === null ? "—" : `${v} / 8`),
 };
 
+// One metric opened in place, in the ⓘ order of readability spec article 1: what it is, why it
+// matters, where it is now (with the 😊😐😢 mark), how it is computed, and the disclaimer.
+function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
+  const c = getContent();
+  const ind = c.indicators[k];
+  const head = "block text-[11px] font-semibold tracking-wide text-muted";
+  const mood = item.status ? c.mood[item.status] : null;
+  return (
+    <div className="space-y-2.5 rounded-xl bg-paper p-3 text-[13px] leading-relaxed text-ink-soft">
+      <p>
+        <span className={head}>{c.labels.what}</span>
+        <span className="block text-[14px] font-medium text-ink">
+          {ind.what}
+        </span>
+      </p>
+      <p>
+        <span className={head}>{c.labels.why}</span>
+        {ind.why}
+      </p>
+      <p>
+        <span className={head}>{c.labels.now}</span>
+        <span className="block font-medium text-ink">
+          {mood && (
+            <span className="mr-1.5 whitespace-nowrap">
+              <span aria-hidden="true">{mood.emoji}</span> {mood.word}
+            </span>
+          )}
+          {item.example}
+        </span>
+      </p>
+      <details>
+        <summary className="cursor-pointer text-xs font-medium text-brand">
+          {c.labels.calc}
+        </summary>
+        <ul className="mt-1 space-y-0.5 text-xs text-ink-soft">
+          <li>{ind.calc}</li>
+          {(item.rules ?? []).map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+          <li className="text-muted">
+            {c.labels.source}：{ind.source}
+          </li>
+          <li className="text-muted">
+            {c.labels.update}：{ind.update}
+          </li>
+        </ul>
+      </details>
+      <p className="border-t border-rule pt-2 text-[11px] text-muted">
+        {c.disclaimer}
+      </p>
+    </div>
+  );
+}
+
 interface Props {
   item: HealthItem;
   labels: Record<string, string>;
   detailsLabel: string;
   peerMedianLabel: string;
-  rulesLabel: string;
 }
 
 export default function HealthRow({
@@ -32,12 +86,12 @@ export default function HealthRow({
   labels,
   detailsLabel,
   peerMedianLabel,
-  rulesLabel,
 }: Props) {
   const values = Object.entries(item.values).filter(
     ([key]) => key in VALUE_FORMAT && key in labels,
   );
   const explain = new Map((item.details ?? []).map((d) => [d.key, d]));
+  const content = getContent();
   return (
     <details className="group border-b border-rule last:border-b-0">
       <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-start gap-x-4 py-4 [&::-webkit-details-marker]:hidden">
@@ -82,12 +136,24 @@ export default function HealthRow({
               const ex = explain.get(key);
               const row = (
                 <>
-                  <span className="flex items-center gap-1.5 text-muted">
-                    {ex && <QuestionMark />}
-                    {labels[key]}
+                  <span className="text-muted">
+                    {key in content.indicators ? (
+                      <Label k={key} />
+                    ) : (
+                      labels[key]
+                    )}
                   </span>
                   <span className="text-right">
                     <span className="font-medium tabular-nums text-ink">
+                      {ex?.status && (
+                        <span
+                          className="mr-1"
+                          role="img"
+                          aria-label={content.mood[ex.status].word}
+                        >
+                          {content.mood[ex.status].emoji}
+                        </span>
+                      )}
                       {VALUE_FORMAT[key](value)}
                     </span>
                     {item.peers?.[key] && (
@@ -109,10 +175,13 @@ export default function HealthRow({
                         {row}
                       </summary>
                       <div className="mt-2">
-                        <MetricExplainBody
-                          item={ex}
-                          rulesLabel={rulesLabel}
-                        />
+                        {key in content.indicators ? (
+                          <MetricBody k={key} item={ex} />
+                        ) : (
+                          <p className="rounded-xl bg-paper p-3 text-[13px] text-ink-soft">
+                            {ex.what} {ex.example}
+                          </p>
+                        )}
                       </div>
                     </details>
                   ) : (

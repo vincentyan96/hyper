@@ -5,7 +5,10 @@ import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
-import LearnList from "@/components/LearnList";
+import Collapsible from "@/components/Collapsible";
+import Info from "@/components/Info";
+import Term from "@/components/Term";
+import VolumeProfile from "@/components/VolumeProfile";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
 import Change from "@/components/Change";
@@ -18,8 +21,12 @@ import {
   t,
   uiStrings,
 } from "@/lib/data";
+import { getContent, summary } from "@/lib/content";
 import { formatOneDecimal, formatPercent, formatPrice } from "@/lib/format";
 import type { Copy, Stock } from "@/lib/types";
+
+const content = getContent();
+const foldLabels = { more: content.labels.more, less: content.labels.less };
 
 // Only stocks in index.json exist; any other code is a 404.
 export const dynamicParams = false;
@@ -112,6 +119,7 @@ export default async function StockPage({ params }: Params) {
               "news",
               "dividends",
               "dca",
+              "advanced",
             ] as const
           ).map((id) => (
             <li key={id}>
@@ -119,7 +127,9 @@ export default async function StockPage({ params }: Params) {
                 href={`#${id}`}
                 className="block rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-soft hover:border-stock hover:text-stock"
               >
-                {t(copy, `jump_${id}`)}
+                {id === "advanced"
+                  ? content.labels.advanced
+                  : t(copy, `jump_${id}`)}
               </a>
             </li>
           ))}
@@ -131,23 +141,56 @@ export default async function StockPage({ params }: Params) {
       )}
       <ValuationSection stock={stock} copy={copy} />
       <NewsSection stock={stock} copy={copy} />
-      <section aria-labelledby="dividends" className="space-y-4">
-        <SectionTitle id="dividends" title={t(copy, "dividends_title")} />
+      <Collapsible
+        id="dividends"
+        title={t(copy, "dividends_title")}
+        summary={dividendSummary(stock)}
+        labels={foldLabels}
+        info={<Info k="dividends" date={stock.as_of} />}
+      >
         <DividendSection
           dividends={stock.dividends}
           years={stock.valuation.years ?? 5}
           text={uiStrings(copy)}
         />
-      </section>
-      <section aria-labelledby="dca" className="space-y-4">
-        <SectionTitle id="dca" title={t(copy, "dca_title")} />
+      </Collapsible>
+      <Collapsible
+        id="dca"
+        title={t(copy, "dca_title")}
+        summary={summary("dca")}
+        labels={foldLabels}
+        info={<Info k="dca" date={stock.as_of} />}
+      >
         <DcaCalculator
           code={stock.code}
           name={stock.name}
           text={uiStrings(copy)}
           initialSeries={getDcaSeries(stock.code)}
         />
-      </section>
+      </Collapsible>
+      {stock.volume_profile && (
+        <Collapsible
+          id="advanced"
+          title={content.labels.advanced}
+          summary={summary("advanced", { days: stock.volume_profile.days })}
+          labels={foldLabels}
+          info={
+            <Info
+              k="volume_profile"
+              date={stock.volume_profile.end}
+              values={{ days: stock.volume_profile.days }}
+            />
+          }
+        >
+          <h3 className="text-sm font-semibold text-ink">
+            {content.volume_profile.title}
+          </h3>
+          <VolumeProfile
+            profile={stock.volume_profile}
+            text={content.volume_profile}
+          />
+        </Collapsible>
+      )}
       <ShareEvents stock={stock} copy={copy} />
       <Footer stock={stock} copy={copy} />
     </article>
@@ -155,15 +198,40 @@ export default async function StockPage({ params }: Params) {
 }
 
 /** External real-time quote page; we only show daily closes (PLAN.md: no real-time quotes). */
+function dividendSummary(stock: Stock): string {
+  const y = stock.dividends.yield?.current ?? stock.valuation.dividend_yield;
+  if (y === null || y === undefined) return summary("dividends_none");
+  const next = stock.dividends.next;
+  return next
+    ? summary("dividends_next", { yield: formatPercent(y), date: next.ex_date })
+    : summary("dividends", { yield: formatPercent(y) });
+}
+
+/** Announcements in the 30 days up to the stock's data date. */
+function recentNews(stock: Stock): number {
+  const since = new Date(Date.parse(stock.as_of) - 30 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  return (stock.news ?? []).filter((n) => n.date >= since).length;
+}
+
 function realtimeQuoteUrl(stock: Stock): string {
   return `https://tw.stock.yahoo.com/quote/${stock.code}.${stock.market === "twse" ? "TW" : "TWO"}`;
 }
 
 function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   const news = stock.news ?? [];
+  const recent = recentNews(stock);
   return (
-    <section aria-labelledby="news" className="space-y-4">
-      <SectionTitle id="news" title={t(copy, "news_title")} />
+    <Collapsible
+      id="news"
+      title={t(copy, "news_title")}
+      summary={
+        recent ? summary("news", { count: recent }) : summary("news_none")
+      }
+      labels={foldLabels}
+      info={<Info k="news" date={stock.as_of} />}
+    >
       {news.length === 0 ? (
         <p className="text-sm text-ink-soft">{t(copy, "news_empty_since")}</p>
       ) : (
@@ -237,7 +305,7 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
       <Footnote label={t(copy, "news_note_short")}>
         <p>{t(copy, "news_note")}</p>
       </Footnote>
-    </section>
+    </Collapsible>
   );
 }
 
@@ -245,19 +313,24 @@ function SectionTitle({
   id,
   title,
   aside,
+  info,
 }: {
   id: string;
   title: string;
   aside?: string | null;
+  info?: React.ReactNode;
 }) {
   return (
-    <div className="section-title flex items-baseline justify-between gap-3 border-b border-rule pb-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
+    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
+      <h2 id={id} className="scroll-mt-28 text-base font-semibold text-ink">
         {title}
       </h2>
-      {aside && (
-        <span className="text-xs tabular-nums text-muted">{aside}</span>
-      )}
+      <span className="flex items-center gap-2">
+        {aside && (
+          <span className="text-xs tabular-nums text-muted">{aside}</span>
+        )}
+        {info}
+      </span>
     </div>
   );
 }
@@ -272,6 +345,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
           stock.financials_period &&
           t(copy, "health_period", { period: stock.financials_period })
         }
+        info={<Info k="health" date={stock.financials_period} />}
       />
       {stock.supported ? (
         <div>
@@ -282,7 +356,6 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               labels={copy.ui.value_labels}
               detailsLabel={t(copy, "show_details")}
               peerMedianLabel={t(copy, "peer_median")}
-              rulesLabel={t(copy, "rules_more")}
             />
           ))}
         </div>
@@ -298,26 +371,30 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
                 {(
                   [
                     [
-                      t(copy, "fin_roe"),
+                      <Term key="roe" k="roe" text={t(copy, "fin_roe")} />,
                       stock.financial_basics.roe
                         ? formatPercent(stock.financial_basics.roe.value)
                         : "—",
                     ],
                     [
-                      t(copy, "fin_pb"),
+                      <Term key="pb" k="pb" text={t(copy, "fin_pb")} />,
                       stock.financial_basics.pb
                         ? `${formatOneDecimal(stock.financial_basics.pb.current)} 倍`
                         : "—",
                     ],
                     [
-                      t(copy, "fin_yield"),
+                      <Term
+                        key="yield"
+                        k="dividend_yield"
+                        text={t(copy, "fin_yield")}
+                      />,
                       stock.financial_basics.dividend_yield !== null
                         ? formatPercent(stock.financial_basics.dividend_yield)
                         : "—",
                     ],
-                  ] as [string, string][]
+                  ] as [React.ReactElement, string][]
                 ).map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-paper p-3">
+                  <div key={k.key} className="rounded-xl bg-paper p-3">
                     <dt className="text-xs text-muted">{k}</dt>
                     <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">
                       {v}
@@ -346,18 +423,44 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
 
 function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
+  const ready = v.available && v.current !== null && v.percentile !== null;
   return (
-    <section aria-labelledby="valuation" className="space-y-5">
-      <SectionTitle
-        id="valuation"
-        title={t(copy, "valuation_title")}
-        aside={v.dividend_yield_text}
-      />
-      {v.available && v.current !== null && v.percentile !== null ? (
+    <Collapsible
+      id="valuation"
+      title={t(copy, "valuation_title")}
+      summary={
+        ready
+          ? summary("valuation", {
+              metric: v.metric_name,
+              current: formatOneDecimal(v.current),
+              label: v.label ?? "",
+            })
+          : v.summary
+      }
+      labels={foldLabels}
+      info={
+        <Info
+          k="valuation"
+          date={stock.as_of}
+          now={ready && <span className="block">{v.summary}</span>}
+        />
+      }
+    >
+      {v.dividend_yield_text && (
+        <p className="text-xs tabular-nums text-muted">
+          {v.dividend_yield_text}
+        </p>
+      )}
+      {ready && v.current !== null && v.percentile !== null ? (
         <>
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs text-muted">{v.metric_name}</p>
+              <p className="text-xs text-muted">
+                <Term
+                  k={v.metric === "pb" ? "pb" : "pe"}
+                  text={v.metric_name}
+                />
+              </p>
               <p className="text-[40px] font-semibold leading-none tabular-nums tracking-tight text-ink">
                 {formatOneDecimal(v.current)}
                 <span className="ml-1 text-lg font-normal text-muted">倍</span>
@@ -407,7 +510,11 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               />
             </figure>
           )}
-          <LearnList title={t(copy, "learn_title")} items={v.explain ?? []} />
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-soft">
+            <Term k="percentile" />
+            <Term k="dividend_yield" />
+            <Term k="valuation" />
+          </p>
           {v.notes.length > 0 && (
             <ul className="space-y-1 text-xs leading-relaxed text-muted">
               {v.notes.map((n) => (
@@ -419,7 +526,7 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
       ) : (
         <p className="text-ink-soft">{v.summary}</p>
       )}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -427,8 +534,13 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
   if (stock.share_events.length === 0 && stock.warnings.length === 0)
     return null;
   return (
-    <section aria-labelledby="events" className="space-y-3">
-      <SectionTitle id="events" title={t(copy, "share_events_title")} />
+    <Collapsible
+      id="events"
+      title={t(copy, "share_events_title")}
+      summary={summary("share_events", { count: stock.share_events.length })}
+      labels={foldLabels}
+      info={<Info k="share_events" date={stock.as_of} />}
+    >
       <p className="text-xs text-muted">{t(copy, "share_events_body")}</p>
       <table className="w-full text-sm">
         <tbody>
@@ -453,7 +565,7 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
           {w}
         </p>
       ))}
-    </section>
+    </Collapsible>
   );
 }
 
@@ -481,14 +593,21 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
   const eps =
     stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ?? null;
-  const cells: [string, string][] = [
+  const cells: [React.ReactElement, string][] = [
     [
-      t(copy, "conclusion_eps"),
+      <Term key="eps" k="eps_ttm" text={t(copy, "conclusion_eps")} />,
       eps !== null && eps !== undefined ? `${formatOneDecimal(eps)} 元` : "—",
     ],
-    [t(copy, "conclusion_valuation"), v.available && v.label ? v.label : "—"],
     [
-      t(copy, "conclusion_yield"),
+      <Term key="val" k="percentile" text={t(copy, "conclusion_valuation")} />,
+      v.available && v.label ? v.label : "—",
+    ],
+    [
+      <Term
+        key="yield"
+        k="dividend_yield"
+        text={t(copy, "conclusion_yield")}
+      />,
       v.dividend_yield !== null ? formatPercent(v.dividend_yield) : "—",
     ],
   ];
@@ -499,7 +618,7 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
       </h2>
       <dl className="grid grid-cols-3 divide-x divide-rule text-center">
         {cells.map(([k, val]) => (
-          <div key={k} className="px-2">
+          <div key={k.key} className="px-2">
             <dt className="text-xs text-muted">{k}</dt>
             <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">
               {val}
@@ -518,12 +637,17 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
     high: t(copy, "percentile_high"),
   };
   return (
-    <section aria-labelledby="peers" className="space-y-3">
-      <SectionTitle
-        id="peers"
-        title={t(copy, "peer_table_title")}
-        aside={stock.industry}
-      />
+    <Collapsible
+      id="peers"
+      title={t(copy, "peer_table_title")}
+      aside={stock.industry}
+      summary={summary("peers", {
+        industry: stock.industry,
+        count: stock.peer_table!.length,
+      })}
+      labels={foldLabels}
+      info={<Info k="peers" date={stock.as_of} />}
+    >
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -585,6 +709,6 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
         </table>
       </div>
       <p className="text-xs text-muted">{t(copy, "peer_table_note")}</p>
-    </section>
+    </Collapsible>
   );
 }
