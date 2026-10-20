@@ -9,9 +9,11 @@ import Change from "@/components/Change";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term from "@/components/Term";
+import ModuleList from "@/components/ModuleList";
 import PercentileBar from "@/components/PercentileBar";
 import { getCopy, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
+import { MODULES } from "@/lib/modules/registry";
 import type {
   Attribution,
   AttributionStock,
@@ -173,6 +175,27 @@ function SectionTitle({
   );
 }
 
+function moduleLabels() {
+  return {
+    edit: t(copy, "module_edit"),
+    done: t(copy, "module_done"),
+    reset: t(copy, "module_reset"),
+    up: t(copy, "module_up"),
+    down: t(copy, "module_down"),
+    hint: t(copy, "module_hint"),
+  };
+}
+
+// Registry order and titles; modules without data are left out.
+function modules(
+  page: "market" | "market-analysis",
+  nodes: Record<string, React.ReactNode>,
+) {
+  return MODULES[page]
+    .filter((m) => nodes[m.id])
+    .map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id] }));
+}
+
 export default function MarketPage() {
   const market = getMarket();
   return (
@@ -212,94 +235,111 @@ export default function MarketPage() {
           </div>
         )}
       </header>
-      {market.report && <ReportSection report={market.report} />}
-      <EventsAheadSection events={market.events_3m} />
       <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]}>
-        <div className="space-y-5 sm:space-y-6">
-          <AlertsSection market={market} />
-          <EventsSection market={market} />
-        </div>
+        <ModuleList
+          page="market"
+          items={modules("market", {
+            report: market.report && <ReportSection report={market.report} />,
+            ahead: <EventsAheadSection events={market.events_3m} />,
+            alerts: <AlertsSection market={market} />,
+            week: <EventsSection market={market} />,
+          })}
+          labels={moduleLabels()}
+        />
         <div className="space-y-5 sm:space-y-6">
           <p className="rounded-xl bg-surface px-4 py-2 text-xs text-muted shadow-sm">
             {t(copy, "trend_legend")}
           </p>
-          <MoveSection market={market} />
-          <section aria-labelledby="position" className="space-y-4">
-            <SectionTitle id="position" title={t(copy, "mkt_position_title")} />
-            <Tabs
-              labels={[
-                t(copy, "tab_valuation"),
-                t(copy, "tab_thermo"),
-                t(copy, "tab_cycle"),
-                t(copy, "tab_vix"),
-              ]}
-            >
-              {market.valuation ? (
-                <MarketValuationSection
-                  mv={market.valuation}
-                  market={market}
-                  copy={copy}
-                />
-              ) : (
-                <p className="text-ink-soft">—</p>
-              )}
-              {market.thermometer ? (
-                <ThermometerSection market={market} copy={copy} />
-              ) : (
-                <p className="text-ink-soft">—</p>
-              )}
-              {market.cycle ? (
-                <CycleSection cycle={market.cycle} copy={copy} />
-              ) : (
-                <p className="text-ink-soft">—</p>
-              )}
-              <div className="space-y-3">
-                {market.vix && (
-                  <>
-                    <PanelHead
-                      title={t(copy, "dash_vix")}
-                      tip={terms.us_vix}
-                      date={market.vix.as_of}
-                      status={market.vix_position?.status}
-                    />
-                    <p className="flex items-baseline gap-2">
-                      <span className="font-display text-[34px] font-semibold tabular-nums text-ink">
-                        {formatNumber(market.vix.close)}
-                      </span>
-                      <Trend
-                        now={market.vix.close}
-                        prev={market.vix_position?.prev}
-                      />
-                    </p>
-                  </>
-                )}
-                <p className="text-sm text-ink-soft">
-                  {t(copy, "vix_pending")}
-                </p>
-                <p>
-                  <a
-                    href={VIX_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-ink underline underline-offset-2 hover:text-brand"
+          <ModuleList
+            page="market-analysis"
+            items={modules("market-analysis", {
+              move: <MoveSection market={market} />,
+              position: (
+                <section aria-labelledby="position" className="space-y-4">
+                  <SectionTitle
+                    id="position"
+                    title={t(copy, "mkt_position_title")}
+                  />
+                  <Tabs
+                    labels={[
+                      t(copy, "tab_valuation"),
+                      t(copy, "tab_thermo"),
+                      t(copy, "tab_cycle"),
+                      t(copy, "tab_vix"),
+                    ]}
                   >
-                    {t(copy, "vix_link")}
-                    <span aria-hidden="true"> ↗</span>
-                  </a>
-                  <span className="ml-2 text-xs text-muted">
-                    {t(copy, "vix_link_note")}
-                  </span>
-                </p>
-              </div>
-            </Tabs>
-          </section>
-          {market.index && <IndexSection index={market.index} copy={copy} />}
-          {market.attribution && (
-            <AttributionSection attr={market.attribution} copy={copy} />
-          )}
-          {(market.margin || market.foreign) && (
-            <FlowsSection market={market} copy={copy} />
-          )}
+                    {market.valuation ? (
+                      <MarketValuationSection
+                        mv={market.valuation}
+                        market={market}
+                        copy={copy}
+                      />
+                    ) : (
+                      <p className="text-ink-soft">—</p>
+                    )}
+                    {market.thermometer ? (
+                      <ThermometerSection market={market} copy={copy} />
+                    ) : (
+                      <p className="text-ink-soft">—</p>
+                    )}
+                    {market.cycle ? (
+                      <CycleSection cycle={market.cycle} copy={copy} />
+                    ) : (
+                      <p className="text-ink-soft">—</p>
+                    )}
+                    <div className="space-y-3">
+                      {market.vix && (
+                        <>
+                          <PanelHead
+                            title={t(copy, "dash_vix")}
+                            tip={terms.us_vix}
+                            date={market.vix.as_of}
+                            status={market.vix_position?.status}
+                          />
+                          <p className="flex items-baseline gap-2">
+                            <span className="font-display text-[34px] font-semibold tabular-nums text-ink">
+                              {formatNumber(market.vix.close)}
+                            </span>
+                            <Trend
+                              now={market.vix.close}
+                              prev={market.vix_position?.prev}
+                            />
+                          </p>
+                        </>
+                      )}
+                      <p className="text-sm text-ink-soft">
+                        {t(copy, "vix_pending")}
+                      </p>
+                      <p>
+                        <a
+                          href={VIX_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-ink underline underline-offset-2 hover:text-brand"
+                        >
+                          {t(copy, "vix_link")}
+                          <span aria-hidden="true"> ↗</span>
+                        </a>
+                        <span className="ml-2 text-xs text-muted">
+                          {t(copy, "vix_link_note")}
+                        </span>
+                      </p>
+                    </div>
+                  </Tabs>
+                </section>
+              ),
+              index: market.index && (
+                <IndexSection index={market.index} copy={copy} />
+              ),
+              attribution: market.attribution && (
+                <AttributionSection attr={market.attribution} copy={copy} />
+              ),
+              flows: (market.margin || market.foreign) && (
+                <FlowsSection market={market} copy={copy} />
+              ),
+            })}
+            labels={moduleLabels()}
+          />
         </div>
       </Tabs>
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
