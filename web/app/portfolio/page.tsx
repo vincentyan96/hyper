@@ -13,7 +13,7 @@ export default function PortfolioPage() {
     ...getIndex().map((s) => ({ ...s, kind: "stock" as const })),
     ...getEtfs().map((e) => ({
       code: e.code, name: e.name, industry: etfGroup, index: etfGroup, supported: false,
-      close: e.close, dividend_yield: e.trailing_yield, lights: [], valuation: null, kind: "etf" as const,
+      close: e.close, dividend_yield: e.trailing_yield, valuation: null, kind: "etf" as const,
     })),
   ];
   const firstStock = getIndex()[0];

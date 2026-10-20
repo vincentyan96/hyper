@@ -195,10 +195,3 @@ def render_text(result: Result, copy: dict[str, Any]) -> str:
     template = copy["health"][result.dimension][result.copy_key]
     fields = {k: FORMATTERS.get(k, str)(v) for k, v in result.values.items()}
     return template.format(**fields)
-
-
-def overview(results: list[Result]) -> dict[str, int]:
-    counts = {GREEN: 0, YELLOW: 0, RED: 0, NA: 0}
-    for r in results:
-        counts[r.light] += 1
-    return counts

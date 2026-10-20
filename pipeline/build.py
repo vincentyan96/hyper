@@ -39,7 +39,7 @@ from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
 from compute.explain import explain_metrics, quarterly_history, rules
-from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, overview, render_text
+from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, render_text
 from compute.valuation import daily_per_share, percentile_rank, position_label, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
@@ -200,19 +200,15 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     doc["financials_period"] = m["period"]
     if doc["supported"]:
         results = health_check(m, th)
-        counts = overview(results)
         history = quarterly_history(eps_q, income.get("Revenue", pd.Series(dtype=float)),
                                     income.get("IncomeAfterTaxes", pd.Series(dtype=float)),
                                     cash.get("CashFlowsFromOperatingActivities", pd.Series(dtype=float)), balance)
         doc["health"] = [
-            {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "light": r.light,
-             "light_label": copy["lights"][r.light], "values": r.values, "text": render_text(r, copy),
+            {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "values": r.values, "text": render_text(r, copy),
              "details": explain_metrics(r.values, th["health"], copy),
              "history": history_block(r.dimension, history[r.dimension], th["health"], copy)}
             for r in results
         ]
-        text = copy["overview"].format(**counts)
-        doc["overview"] = {**counts, "text": text + (copy["overview_na"].format(na=counts["na"]) if counts["na"] else "")}
     else:
         doc["health"] = []
         doc["unsupported_reason"] = copy["unsupported"]["financial"]
@@ -421,7 +417,7 @@ def add_peer_tables(docs: dict, population: dict) -> None:
 
     def row(d: dict) -> dict[str, Any]:
         v = d.get("valuation") or {}
-        return {"code": d["code"], "name": d["name"], "lights": [h["light"] for h in d.get("health", [])],
+        return {"code": d["code"], "name": d["name"],
                 "valuation_zone": v.get("zone") if v.get("available") else None,
                 "valuation_percentile": v.get("percentile") if v.get("available") else None,
                 "dividend_yield": v.get("dividend_yield"), "value": d.get("latest_close", 0) * shares.get(d["code"], 0)}
@@ -845,7 +841,6 @@ def main() -> None:
             "supported": doc["supported"],
             "close": doc["latest_close"],
             "dividend_yield": v["dividend_yield"],
-            "lights": [h["light"] for h in doc["health"]],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
         })
 
@@ -863,7 +858,7 @@ def main() -> None:
 
     write_status()
 
-    ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui", "guide")}
+    ui = {k: copy[k] for k in ("dimensions", "disclaimer", "sources", "unsupported", "ui", "guide")}
     ui["about"] = about_copy(th, copy)
     (OUT_DIR / "copy.json").write_text(json.dumps(ui, ensure_ascii=False), encoding="utf-8")
 

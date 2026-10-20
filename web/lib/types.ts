@@ -1,13 +1,10 @@
 // Shapes of the JSON written by pipeline/build.py
 
-export type Light = "green" | "yellow" | "red" | "na";
 export type Zone = "low" | "mid" | "high";
 
 export interface HealthItem {
   dimension: "growth" | "quality" | "safety" | "stability";
   title: string;
-  light: Light;
-  light_label: string;
   values: Record<string, number | null>;
   text: string;
   peers?: Record<string, { count: number; median: number; median_text: string; above_share: number; equal_share: number }>;
@@ -95,7 +92,7 @@ export interface NewsItem {
 export interface Stock {
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
-  peer_table?: { code: string; name: string; lights: Light[]; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
+  peer_table?: { code: string; name: string; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
   financial_basics?: {
     roe: { value: number; period: string } | null;
     pb: { current: number; percentile: number; zone: Zone; label: string } | null;
@@ -111,7 +108,6 @@ export interface Stock {
   supported: boolean;
   unsupported_reason?: string;
   health: HealthItem[];
-  overview?: { green: number; yellow: number; red: number; na: number; text: string };
   valuation: Valuation;
   dividends: Dividends;
   latest_close: number;
@@ -130,13 +126,11 @@ export interface IndexEntry {
   supported: boolean;
   close: number;
   dividend_yield: number | null;
-  lights: Light[];
   valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;
 }
 
 export interface Copy {
   dimensions: Record<string, string>;
-  lights: Record<Light, string>;
   disclaimer: string;
   sources: string[];
   unsupported: Record<string, string>;

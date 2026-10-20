@@ -8,7 +8,6 @@ from compute.health import (
     growth_light,
     health_check,
     metrics_from_statements,
-    overview,
     quality_light,
     render_text,
     safety_light,
@@ -146,7 +145,7 @@ def test_metrics_from_statements_uses_latest_quarter_and_year_ago():
 
     results = health_check(m, TH)
     assert [r.light for r in results] == ["green", "green", "green", "green"]
-    assert overview(results) == {"green": 4, "yellow": 0, "red": 0, "na": 0}
+    assert [r.light for r in results] == ["green"] * 4
 
 
 def test_metrics_with_gap_in_quarters_gives_na_stability():
