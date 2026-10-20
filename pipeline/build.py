@@ -45,6 +45,7 @@ from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMEN
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
 from sources.us_releases import load_us_releases
+from sources.holidays import load_holidays
 from compute.us_news import recent as recent_releases
 from sources.finmind import FinMindClient, FinMindError
 from sources.announcements import load_announcements
@@ -765,6 +766,24 @@ def news_by_code() -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def write_status() -> None:
+    """status.json for the "data update delayed" notice (spec 7.3): the data date of each source,
+    when the news last updated, market holidays around today, and the last result of each
+    scheduled task. The site compares these with the current time."""
+    market = json.loads((OUT_DIR / "market.json").read_text(encoding="utf-8"))
+    news = json.loads((OUT_DIR / "home_news.json").read_text(encoding="utf-8"))
+    runs = PIPELINE / ".cache" / "run_status.json"
+    lo, hi = (date.today() - timedelta(days=30)).isoformat(), (date.today() + timedelta(days=60)).isoformat()
+    status = {
+        "generated_at": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+        "dates": {k: market["dates"].get(k) for k in ("quotes", "margin", "foreign")},
+        "news_updated_at": news.get("updated_at"),
+        "holidays": [d for d in load_holidays() if lo <= d <= hi],
+        "runs": json.loads(runs.read_text(encoding="utf-8")) if runs.exists() else {},
+    }
+    (OUT_DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+
+
 def to_json(obj: Any) -> Any:
     if isinstance(obj, float) and pd.isna(obj):
         return None
@@ -841,6 +860,8 @@ def main() -> None:
     (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings_info(preview), ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(load_universe()), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
+
+    write_status()
 
     ui = {k: copy[k] for k in ("dimensions", "lights", "disclaimer", "sources", "unsupported", "ui", "guide")}
     ui["about"] = about_copy(th, copy)
