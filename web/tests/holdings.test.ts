@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { checkRequest, cleanItems, makeLimiter } from "../../server/api/_lib/recognize-core";
-import { addCode, collapse, matchCode, mergeHoldings, removeCode, toRows, toShares } from "@/lib/portfolio/holdings";
+import {
+  checkRequest,
+  cleanItems,
+  makeLimiter,
+} from "../../server/api/_lib/recognize-core";
+import {
+  addCode,
+  collapse,
+  matchCode,
+  mergeHoldings,
+  removeCode,
+  setShares,
+  toRows,
+  toShares,
+} from "@/lib/portfolio/holdings";
 
 const KNOWN = [
   { code: "2330", name: "台積電" },
@@ -56,7 +69,18 @@ describe("toRows", () => {
 
 describe("mergeHoldings", () => {
   it("updates listed codes and appends new ones", () => {
-    expect(mergeHoldings([{ code: "2330", shares: 1000 }, { code: "2317", shares: 500 }], [{ code: "2330", shares: 3000 }, { code: "0050", shares: 200 }])).toEqual([
+    expect(
+      mergeHoldings(
+        [
+          { code: "2330", shares: 1000 },
+          { code: "2317", shares: 500 },
+        ],
+        [
+          { code: "2330", shares: 3000 },
+          { code: "0050", shares: 200 },
+        ],
+      ),
+    ).toEqual([
       { code: "2330", shares: 3000 },
       { code: "2317", shares: 500 },
       { code: "0050", shares: 200 },
@@ -80,13 +104,22 @@ describe("collapse", () => {
 
 describe("recognize function checks", () => {
   it("accepts a small base64 image", () => {
-    expect(checkRequest({ image: "QUJD", media_type: "image/jpeg" })).toEqual({ image: "QUJD", mediaType: "image/jpeg" });
+    expect(checkRequest({ image: "QUJD", media_type: "image/jpeg" })).toEqual({
+      image: "QUJD",
+      mediaType: "image/jpeg",
+    });
   });
   it("rejects bad input", () => {
     expect(checkRequest(null)).toBe("bad_request");
-    expect(checkRequest({ image: "QUJD", media_type: "image/gif" })).toBe("bad_type");
-    expect(checkRequest({ image: "", media_type: "image/png" })).toBe("bad_size");
-    expect(checkRequest({ image: "a b", media_type: "image/png" })).toBe("bad_request");
+    expect(checkRequest({ image: "QUJD", media_type: "image/gif" })).toBe(
+      "bad_type",
+    );
+    expect(checkRequest({ image: "", media_type: "image/png" })).toBe(
+      "bad_size",
+    );
+    expect(checkRequest({ image: "a b", media_type: "image/png" })).toBe(
+      "bad_request",
+    );
   });
   it("keeps only well-formed rows", () => {
     expect(
@@ -96,7 +129,12 @@ describe("recognize function checks", () => {
           { code: "abc", name: "x", quantity: 1, unit: "股" },
           { code: "", name: "鴻海", quantity: 0, unit: "股" },
           { code: "", name: "", quantity: 5, unit: "股" },
-          { code: "00878", name: "國泰永續高股息", quantity: 300, unit: "other" },
+          {
+            code: "00878",
+            name: "國泰永續高股息",
+            quantity: 300,
+            unit: "other",
+          },
         ],
       }),
     ).toEqual([
@@ -107,19 +145,57 @@ describe("recognize function checks", () => {
   });
   it("limits requests per key per hour", () => {
     const allow = makeLimiter(2);
-    expect([allow("a", 0), allow("a", 1), allow("a", 2), allow("b", 3)]).toEqual([true, true, false, true]);
+    expect([
+      allow("a", 0),
+      allow("a", 1),
+      allow("a", 2),
+      allow("b", 3),
+    ]).toEqual([true, true, false, true]);
     expect(allow("a", 3_600_001)).toBe(true);
   });
 });
 
 describe("one-tap add", () => {
   it("adds a code without shares once", () => {
-    const list = addCode(addCode([{ code: "2330", shares: 1000 }], "0050"), "0050");
-    expect(list).toEqual([{ code: "2330", shares: 1000 }, { code: "0050", shares: null }]);
+    const list = addCode(
+      addCode([{ code: "2330", shares: 1000 }], "0050"),
+      "0050",
+    );
+    expect(list).toEqual([
+      { code: "2330", shares: 1000 },
+      { code: "0050", shares: null },
+    ]);
     expect(removeCode(list, "2330")).toEqual([{ code: "0050", shares: null }]);
   });
   it("keeps holdings without shares when stored and fills them on import", () => {
-    expect(collapse([{ code: "0050", shares: null }, { code: "0050", shares: 200 }])).toEqual([{ code: "0050", shares: 200 }]);
-    expect(mergeHoldings([{ code: "0050", shares: null }], [{ code: "0050", shares: 300 }])).toEqual([{ code: "0050", shares: 300 }]);
+    expect(
+      collapse([
+        { code: "0050", shares: null },
+        { code: "0050", shares: 200 },
+      ]),
+    ).toEqual([{ code: "0050", shares: 200 }]);
+    expect(
+      mergeHoldings(
+        [{ code: "0050", shares: null }],
+        [{ code: "0050", shares: 300 }],
+      ),
+    ).toEqual([{ code: "0050", shares: 300 }]);
+  });
+});
+
+describe("setShares", () => {
+  it("fills in, changes and clears a share count", () => {
+    const list = [
+      { code: "2330", shares: null },
+      { code: "0050", shares: 100 },
+    ];
+    expect(setShares(list, "2330", 1500)).toEqual([
+      { code: "2330", shares: 1500 },
+      { code: "0050", shares: 100 },
+    ]);
+    expect(setShares(list, "0050", 0)).toEqual([
+      { code: "2330", shares: null },
+      { code: "0050", shares: null },
+    ]);
   });
 });

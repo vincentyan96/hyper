@@ -569,7 +569,8 @@ ui:
   pf_add_none: 未收錄。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
   pf_add: 加入
   pf_added: 已加入
-  pf_no_shares: 未填股數
+  pf_no_shares: 填股數
+  pf_shares_unit: 股
   add_to_portfolio: 加入持股
   added_to_portfolio: 已在持股（再按移除）
   pf_import_title: 用截圖一次匯入（選用）
@@ -583,7 +584,6 @@ ui:
   pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字。
   pf_code: 代號
   pf_shares: 股數
-  pf_shares_value: "{shares} 股"
   pf_need_code: 對不到代號，請填入
   pf_skip_no_code: 沒有代號的 {count} 筆不會加入清單。
   pf_not_covered: 本站未收錄

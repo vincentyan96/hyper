@@ -120,3 +120,19 @@ export function removeCode(
 ): Holding[] {
   return current.filter((h) => h.code !== code);
 }
+
+/** Set or clear (null) the share count of a listed code. */
+export function setShares(
+  current: readonly Holding[],
+  code: string,
+  shares: number | null,
+): Holding[] {
+  return current.map((h) =>
+    h.code === code
+      ? {
+          ...h,
+          shares: shares !== null && shares > 0 ? Math.round(shares) : null,
+        }
+      : h,
+  );
+}

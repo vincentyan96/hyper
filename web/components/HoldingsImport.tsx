@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { formatNumber } from "@/lib/format";
 import {
   type Holding,
   type ImportRow,
@@ -11,6 +10,7 @@ import {
   type RecognizedItem,
   addCode,
   mergeHoldings,
+  setShares,
   toRows,
 } from "@/lib/portfolio/holdings";
 import {
@@ -35,6 +35,45 @@ async function prepare(file: File): Promise<string> {
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
+/** Share count in the list: type to fill in or change; saved when leaving the field or on Enter. */
+function SharesInput({
+  shares,
+  label,
+  placeholder,
+  unit,
+  onSave,
+}: {
+  shares: number | null;
+  label: string;
+  placeholder: string;
+  unit: string;
+  onSave: (v: number | null) => void;
+}) {
+  const [value, setValue] = useState(shares === null ? "" : String(shares));
+  const commit = () => {
+    const n = Math.round(Number(value.replace(/[^\d]/g, "")));
+    const next = n > 0 ? n : null;
+    if (next !== shares) onSave(next);
+  };
+  return (
+    <span className="flex items-center gap-1">
+      <input
+        aria-label={label}
+        inputMode="numeric"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value.replace(/[^\d,]/g, ""))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        className="w-24 rounded-lg border border-rule bg-surface px-2 py-1 text-right text-sm tabular-nums text-ink placeholder:text-muted"
+      />
+      <span className="text-xs text-muted">{unit}</span>
+    </span>
+  );
 }
 
 type Phase =
@@ -249,14 +288,14 @@ export default function HoldingsImport({
                       </span>
                     )}
                   </span>
-                  <span className="text-sm tabular-nums text-ink-soft">
-                    {h.shares === null
-                      ? text.pf_no_shares
-                      : text.pf_shares_value.replace(
-                          "{shares}",
-                          formatNumber(h.shares, 0),
-                        )}
-                  </span>
+                  <SharesInput
+                    key={`${h.code}-${h.shares}`}
+                    shares={h.shares}
+                    label={`${text.pf_shares}：${s?.name ?? h.code}`}
+                    placeholder={text.pf_no_shares}
+                    unit={text.pf_shares_unit}
+                    onSave={(v) => update(setShares(list, h.code, v))}
+                  />
                   <button
                     type="button"
                     aria-label={`${text.pf_remove}：${s?.name ?? h.code}`}
