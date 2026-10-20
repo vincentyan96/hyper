@@ -11,12 +11,21 @@ import argparse
 import logging
 import os
 from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import yaml
 
 from fetch import load_universe
 from sources.announcements import CACHE_DIR, fetch_announcements, load_announcements
+from sources.us_releases import fetch_us_releases
 from summarize.announcements import load_config, run
 
 log = logging.getLogger("news")
+COPY = Path(__file__).resolve().parent / "config" / "copy_zh_tw.yaml"
+
+
+def load_copy() -> dict:
+    return yaml.safe_load(COPY.read_text(encoding="utf-8"))
 LAST_RUN = CACHE_DIR / "_last_run.txt"
 
 
@@ -29,6 +38,7 @@ def main() -> None:
 
     if not args.no_fetch:
         log.info("new announcements saved: %d", fetch_announcements())
+        log.info("new US releases saved: %d", fetch_us_releases(load_copy()))
         # shown on the home page as "updated at"
         LAST_RUN.parent.mkdir(parents=True, exist_ok=True)
         LAST_RUN.write_text(datetime.now().isoformat(timespec="minutes"), encoding="utf-8")
