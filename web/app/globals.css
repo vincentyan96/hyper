@@ -37,7 +37,7 @@
   --color-status-high: #5b21b6;
   --color-status-none: #646b7a;
 
-  /* Light colors, also distinguished by shape (LightMark) */
+  /* good / fair / poor: error text and legacy threshold tones; never price or status */
   --color-good: #15803d;
   --color-fair: #a16207;
   --color-poor: #c0352b;
@@ -48,6 +48,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* fills the area below a page shorter than the screen */
+  background: var(--color-paper);
 }
 @media (prefers-reduced-motion: reduce) {
   html {

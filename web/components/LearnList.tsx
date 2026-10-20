@@ -1,9 +1,9 @@
 import type { MetricExplain } from "@/lib/types";
 
 const STATUS_STYLE: Record<string, string> = {
-  green: "bg-good/10 text-good",
-  yellow: "bg-fair/10 text-fair",
-  red: "bg-poor/10 text-poor",
+  green: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
+  yellow: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
+  red: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
 };
 
 /** Tap a metric to read what it is, what this company's number means, and the light thresholds. */

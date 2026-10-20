@@ -10,10 +10,11 @@ export const metadata: Metadata = { title: copy.about.title };
 
 type Card = Copy["about"]["cards"][number];
 
+// threshold bands are told apart by their words, not colour: red and green are price colours (spec 2.2, 9.5)
 const TONE_BG: Record<string, string> = {
-  green: "bg-good/12 text-good",
-  yellow: "bg-fair/12 text-fair",
-  red: "bg-poor/12 text-poor",
+  green: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
+  yellow: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
+  red: "bg-paper text-ink-soft ring-1 ring-inset ring-rule",
   low: "bg-brand/8 text-brand",
   mid: "bg-brand/15 text-brand",
   high: "bg-brand/25 text-brand",
