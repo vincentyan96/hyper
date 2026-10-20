@@ -4,10 +4,13 @@ import pandas as pd
 import pytest
 import yaml
 
+from compute.indicator_status import load_rules
+
 from compute.dividends import history_by_year, next_ex_dividend, yield_position
 from sources.exchange import normalize_tpex, normalize_twse, roc_to_iso
 
 TH = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "thresholds.yaml").read_text(encoding="utf-8"))["valuation"]
+TH.update(load_rules()["percentile_levels"])  # cut-offs live in indicator_rules.yaml
 
 
 def div(ex, cash=0.0, stock=0.0):

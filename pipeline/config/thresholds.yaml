@@ -33,8 +33,7 @@ health:
 valuation:
   years: 5
   band_percentiles: [10, 25, 50, 75, 90]
-  low_below: 0.25
-  high_above: 0.75
+  # low_below / high_above come from config/indicator_rules.yaml (percentile_levels), the single source
   # need at least this many daily points to compute percentiles
   min_history_days: 120
   # look-back choices for the market valuation position (半個月、1 個月、1、3、5 年)

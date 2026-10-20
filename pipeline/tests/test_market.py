@@ -4,9 +4,12 @@ import pandas as pd
 import pytest
 import yaml
 
+from compute.indicator_status import load_rules
+
 from compute.market import index_summary, industry_overview, thermometer
 
 TH = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "thresholds.yaml").read_text(encoding="utf-8"))["valuation"]
+TH.update(load_rules()["percentile_levels"])  # cut-offs live in indicator_rules.yaml
 
 
 def test_index_summary_returns_and_range():
@@ -29,7 +32,7 @@ def test_index_summary_returns_and_range():
 def test_thermometer_counts_and_histogram():
     out = thermometer([0.05, 0.2, 0.5, 0.6, 0.8, 0.99, 1.0, None], TH)
     assert out["count"] == 7
-    assert out["zones"] == {"low": 2, "mid": 2, "high": 3}
+    assert out["zones"] == {"low": 1, "mid": 4, "high": 2}  # 20% / 80% cut-offs
     assert out["median"] == 0.6 and out["zone"] == "mid"
     assert sum(out["histogram"]) == 7 and out["histogram"][-1] == 2  # 0.99 and 1.0 in the top bin
     assert thermometer([None], TH) is None
@@ -44,5 +47,5 @@ def test_industry_overview_sorted_by_median():
     ]
     out = industry_overview(stocks, TH)
     assert [o["industry"] for o in out] == ["半導體業", "金融保險業", "其他業"]
-    assert out[0]["median"] == pytest.approx(0.8) and out[0]["zone"] == "high" and out[0]["count"] == 2
+    assert out[0]["median"] == pytest.approx(0.8) and out[0]["zone"] == "mid" and out[0]["count"] == 2  # high is above 80%
     assert out[2]["median"] is None and out[2]["zone"] is None

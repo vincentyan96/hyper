@@ -64,7 +64,7 @@ def metric_status(key: str, value: float, rule: dict[str, tuple[str, float] | No
 
 def _example_fields(key: str, value: float) -> dict[str, str]:
     fields = {"value": fmt(KIND[key], value) if key in KIND else f"{value}", "abs": fmt("pct", abs(value))}
-    fields["direction"] = "增加" if value > 0 else "減少" if value < 0 else "持平"
+    fields["direction"] = "增加" if value > 0 else "減少" if value < 0 else "沒有變化"
     fields["per100"] = f"{value * 100:,.0f}"
     fields["value_plain"] = f"{value:,.2f}" if key != "positive_quarters" else f"{value:g}"
     return fields

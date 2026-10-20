@@ -1,0 +1,80 @@
+# Indicator status rules (HYPER spec article 4). The ONLY place where levels are decided:
+# pipeline/compute/indicator_status.py reads this file, and every page shows what it returns.
+# Levels describe a historical position, never an action. Badge colours: neutral status palette.
+
+# percentile indicators: below low_below = low, above high_above = high, otherwise mid (spec 4.3)
+percentile_levels: {low_below: 0.20, high_above: 0.80}
+
+# history-position alerts (spec 4.4): not past the threshold = low; past it by at most
+# near_pp percentage points = mid; further = high
+alert_levels: {near_pp: 0.10}
+
+words:
+  low: 歷史偏低
+  mid: 中間
+  high: 歷史偏高
+  none: 資料不足
+  alert_low: 未達提醒條件
+  alert_mid: 剛超過提醒條件
+  alert_high: 明顯超過提醒條件
+
+indicators:
+  market_pe:
+    name: 大盤本益比
+    kind: percentile
+    period: 近 5 年
+    calc: 成分股中近四季 EPS 為正的公司總市值 ÷ 這些公司近四季淨利合計，再看目前數值高於近 5 年多少比例的交易日。
+    direction: 數值越高，代表目前股價相對獲利在歷史上越高。
+  market_pb:
+    name: 大盤股價淨值比
+    kind: percentile
+    period: 近 5 年
+    calc: 成分股總市值 ÷ 淨值合計，再看目前數值高於近 5 年多少比例的交易日。
+    direction: 數值越高，代表目前股價相對淨值在歷史上越高。
+  thermometer:
+    name: 估值溫度計
+    kind: percentile
+    period: 各股近 5 年
+    calc: 每檔股票的本益比（虧損時用股價淨值比）只和自己近 5 年比較，取所有股票位置的中位數。
+    direction: 數值越高，代表多數股票的估值在各自歷史上越高。
+  margin_balance:
+    name: 融資餘額
+    kind: percentile
+    period: 近 5 年
+    calc: 上市市場融資金額，看目前高於近 5 年多少比例的交易日。
+    direction: 數值越高，代表借錢買股的金額在歷史上越高。
+  short_balance:
+    name: 融券餘額
+    kind: percentile
+    period: 近 5 年
+    calc: 上市市場融券張數，看目前高於近 5 年多少比例的交易日。
+    direction: 數值越高，代表借券賣出的部位在歷史上越大。
+  us_vix:
+    name: 美國 VIX
+    kind: percentile
+    period: 2025 年以來
+    calc: 標普 500 選擇權推算的預期波動率，看目前高於 2025 年以來多少比例的交易日。
+    direction: 數值越高，代表市場預期的波動在這段期間中越大。
+  index_move:
+    name: 加權指數期間漲跌幅
+    kind: percentile
+    period: 近 10 年
+    calc: 近 N 個交易日的漲跌幅，和過去 10 年每一段同長度期間的漲跌幅比較。
+    direction: 數值越高，代表這段期間的漲幅在歷史上越大；越低代表跌幅越大。
+  stock_valuation:
+    name: 個股估值位置
+    kind: percentile
+    period: 近 5 年
+    calc: 個股本益比（近四季 EPS 不為正時用股價淨值比），看目前高於近 5 年多少比例的交易日。
+    direction: 數值越高，代表股價相對獲利在這檔股票自己的歷史上越高。
+  cycle_signal:
+    name: 景氣對策信號
+    kind: bands
+    period: 國發會每月公布
+    calc: 國發會以 9 項經濟數據計算的綜合判斷分數（9–45 分）。
+    direction: 分數越高，代表國發會判斷的景氣越熱絡。
+    # NDC's own score bands and words
+    bands:
+      - {max: 22, level: low, word: 景氣低迷或轉弱（藍燈、黃藍燈）}
+      - {max: 31, level: mid, word: 景氣穩定（綠燈）}
+      - {max: 45, level: high, word: 景氣活絡或熱絡（黃紅燈、紅燈）}

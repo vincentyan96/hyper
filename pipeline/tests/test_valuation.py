@@ -5,9 +5,12 @@ import pandas as pd
 import pytest
 import yaml
 
+from compute.indicator_status import load_rules
+
 from compute.valuation import available_from, daily_per_share, percentile_rank, position_label, valuation
 
 TH = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "thresholds.yaml").read_text(encoding="utf-8"))["valuation"]
+TH.update(load_rules()["percentile_levels"])  # cut-offs live in indicator_rules.yaml
 
 
 def test_available_from_filing_deadlines():
@@ -28,10 +31,11 @@ def test_daily_per_share_uses_value_only_after_filing():
 def test_percentile_rank_and_label():
     h = pd.Series(range(1, 101), dtype=float)
     assert percentile_rank(h, 85) == 0.85
-    assert position_label(0.2499, TH) == "low"
-    assert position_label(0.25, TH) == "mid"
-    assert position_label(0.75, TH) == "mid"
-    assert position_label(0.7501, TH) == "high"
+    # 20% / 80% cut-offs (indicator_rules.yaml)
+    assert position_label(0.1999, TH) == "low"
+    assert position_label(0.20, TH) == "mid"
+    assert position_label(0.80, TH) == "mid"
+    assert position_label(0.8001, TH) == "high"
 
 
 def trading_days(years: float, end="2026-10-16") -> pd.DatetimeIndex:

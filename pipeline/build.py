@@ -22,6 +22,7 @@ import pandas as pd
 import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
+from compute.indicator_status import load_rules
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
@@ -77,6 +78,8 @@ def valuation_rows_for(client: FinMindClient, code: str) -> list[dict]:
 
 def load_config() -> tuple[dict, dict]:
     th = yaml.safe_load((PIPELINE / "config" / "thresholds.yaml").read_text(encoding="utf-8"))
+    # percentile cut-offs live only in indicator_rules.yaml (spec 4.1)
+    th["valuation"].update(load_rules()["percentile_levels"])
     copy = yaml.safe_load((PIPELINE / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
     return th, copy
 
