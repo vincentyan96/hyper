@@ -1,4 +1,5 @@
 import type { DcaSeries } from "@/lib/dca/backtest";
+import type { SiteStatus } from "@/lib/status/delay";
 // Build-time data access: reads the JSON produced by pipeline/build.py.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -41,6 +42,10 @@ export type HomeHoldingsInfo = Record<string, { news_30d: number; ex: { date: st
 
 export function getHomeNews(): HomeNews {
   return readJson<HomeNews>("home_news.json");
+}
+
+export function getStatus(): SiteStatus {
+  return readJson<SiteStatus>("status.json");
 }
 
 export function getHomeHoldings(): HomeHoldingsInfo {
