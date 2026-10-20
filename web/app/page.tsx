@@ -149,7 +149,12 @@ export default function Home() {
         )}
       </Link>
       <Info copy={copy} source={src.index} date={index.as_of}>
-        <span className="block">{t(copy, "home_index_info")}</span>
+        <span className="block">
+          {t(copy, "home_index_info", {
+            low: formatPercent(market.low_below),
+            high: formatPercent(market.high_above),
+          })}
+        </span>
       </Info>
       <ChevronRight size={18} className="shrink-0 text-muted" />
     </div>
@@ -163,6 +168,12 @@ export default function Home() {
         info={
           <Info copy={copy} source={src.holdings}>
             <span className="block">{t(copy, "home_holdings_info")}</span>
+            <span className="block">
+              {t(copy, "home_holdings_rule", {
+                low: formatPercent(market.low_below),
+                high: formatPercent(market.high_above),
+              })}
+            </span>
           </Info>
         }
       />

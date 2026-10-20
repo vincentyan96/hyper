@@ -7,11 +7,6 @@ dimensions:
   safety: 財務安全
   stability: 獲利穩定度
 
-lights:
-  green: 綠燈
-  yellow: 黃燈
-  red: 紅燈
-  na: 不適用
 
 health:
   growth:
@@ -39,8 +34,6 @@ health:
     red: 近 8 季僅 {positive_quarters} 季 EPS 為正。
     na: 財報不足 8 季。
 
-overview: 4 項中 {green} 綠、{yellow} 黃、{red} 紅
-overview_na: ，{na} 項不適用
 
 valuation:
   metric_name:
@@ -401,7 +394,8 @@ ui:
   home_holdings_no_ex: 未來 30 天無已公告的除權息
   home_holdings_manage: 管理持股 →
   home_holdings_info: 和「我的持股」頁共用這個瀏覽器裡的資料，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
-  home_index_info: 估值徽章是收錄股票合計本益比在近 5 年的歷史位置，說明見大盤分析頁。
+  home_holdings_rule: 估值徽章：每檔股票的本益比（虧損時用股價淨值比）和自己近 5 年比較，位置低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
+  home_index_info: 估值徽章：收錄股票合計本益比在近 5 年交易日中的位置，低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   info_source: 資料來源：{source}
   src_twse: 臺灣證券交易所、證券櫃檯買賣中心
   src_news: 公開資訊觀測站、美國聯準會、美國勞工統計局
@@ -625,7 +619,7 @@ about:
   tone_yellow: 普通
   tone_red: 警示
   valuation_scale: 目前本益比在近 5 年的百分位
-  scale_note: 兩項都綠才是良好，任一項紅就是警示
+  scale_note: 兩項都在良好範圍才算良好，任一項落在警示範圍就算警示
   cards:
     growth: {title: 獲利成長, question: 公司有沒有在長大？, formula: 營收、近四季 EPS 和去年比}
     quality: {title: 獲利品質, question: 賺的錢有沒有真的收到現金？, formula: 營業現金流 ÷ 稅後淨利}
