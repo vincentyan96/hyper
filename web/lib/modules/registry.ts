@@ -2,7 +2,7 @@
 // Titles and source names are copy keys in copy_zh_tw.yaml; the data date is read at render time.
 export interface ModuleDef {
   id: string;
-  /** copy key of the title */
+  /** copy key of the title, or an indicator key in content/indicators.yaml */
   title: string;
   /** copy key of the data source line shown in the module's ⓘ */
   source: string;
@@ -23,6 +23,8 @@ export const MODULES = {
   "market-analysis": [
     { id: "move", title: "move_title", source: "src_market" },
     { id: "position", title: "mkt_position_title", source: "src_market" },
+    // title from content/indicators.yaml (the indicator with the same id)
+    { id: "industry_map", title: "industry_map", source: "src_market" },
     { id: "index", title: "market_index_title", source: "src_twse" },
     { id: "attribution", title: "attr_title", source: "src_twse" },
     { id: "flows", title: "flows_title", source: "src_flows" },

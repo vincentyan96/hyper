@@ -34,6 +34,15 @@ export interface SeriesPoint {
   bands: (number | null)[];
 }
 
+/** Volume by price over the last N trading days (readability spec article 6). */
+export interface VolumeProfile {
+  days: number;
+  start: string;
+  end: string;
+  last_close: number;
+  bins: { low: number; high: number; lots: number }[];
+}
+
 export interface Valuation {
   explain?: MetricExplain[];
   pb_position?: { current: number; percentile: number; zone: Zone; label: string };
@@ -90,6 +99,7 @@ export interface NewsItem {
 }
 
 export interface Stock {
+  volume_profile?: VolumeProfile | null;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
   peer_table?: { code: string; name: string; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
@@ -157,7 +167,23 @@ export interface UiCopy {
   [key: string]: string | Record<string, string>;
 }
 
+/** Industry map (readability spec article 5): one tile per official industry. */
+export interface IndustryMapDoc {
+  as_of: string;
+  min_count: number;
+  industries: {
+    industry: string;
+    count: number;
+    valuation_median: number | null;
+    valuation_zone: Zone | null;
+    revenue_yoy_median: number | null;
+    revenue_count: number;
+    change: number | null;
+  }[];
+}
+
 export interface MarketDoc {
+  industry_map?: IndustryMapDoc | null;
   generated_at: string;
   index: {
     as_of: string;
