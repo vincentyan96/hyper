@@ -301,7 +301,7 @@ export default function Home() {
     <div className="space-y-5">
       <header className="page-hero space-y-4">
         <h1 className="text-[22px] font-semibold leading-snug tracking-tight text-ink sm:text-[26px]">
-          {t(copy, "tagline")}
+          {t(copy, "home_title")}
         </h1>
         <HomeSearch
           items={searchItems}
