@@ -25,9 +25,17 @@
   --color-etf: #6941c6;
   --color-portfolio: #b45309;
 
-  /* price change, Taiwan convention: red up, green down (with arrows) */
-  --color-up: #c62828;
-  --color-down: #11804f;
+  /* Two colour sets that never mix (spec 2.2):
+     price change, Taiwan convention red up / green down, always with ▲ ▼ —;
+     status = historical position, always as a badge (tint + words), never on the number itself.
+     Status uses neutral blues/violet so it is not read as good / bad or as a price move. */
+  --color-price-up: #c62828;
+  --color-price-down: #11804f;
+  --color-price-flat: #646b7a;
+  --color-status-low: #1d4ed8;
+  --color-status-mid: #4b5563;
+  --color-status-high: #5b21b6;
+  --color-status-none: #646b7a;
 
   /* Light colors, also distinguished by shape (LightMark) */
   --color-good: #15803d;
@@ -44,6 +52,69 @@ html {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+
+/* names used in the spec, for code outside Tailwind */
+:root {
+  color-scheme: light dark;
+  --price-up: var(--color-price-up);
+  --price-down: var(--color-price-down);
+  --price-flat: var(--color-price-flat);
+  --status-low: var(--color-status-low);
+  --status-mid: var(--color-status-mid);
+  --status-high: var(--color-status-high);
+  --status-none: var(--color-status-none);
+  --card-shadow: 0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
+}
+
+/* Dark mode follows the system setting. Every text colour is >= 4.5:1 on paper and surface. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #0e131d;
+    --color-surface: #161d2b;
+    --color-ink: #e9ecf2;
+    --color-ink-soft: #c4cad6;
+    --color-muted: #9aa3b5;
+    --color-rule: #283146;
+    --color-accent: #8aaaff;
+    --color-brand: #8aaaff;
+    --color-navy: #0a1424;
+    --color-market: #8aaaff;
+    --color-stock: #4fc9b6;
+    --color-etf: #bba6ff;
+    --color-portfolio: #f2ad66;
+    --color-good: #5fd08f;
+    --color-fair: #e6bf55;
+    --color-poor: #ff8a80;
+    --color-price-up: #ff7b72;
+    --color-price-down: #4fd08f;
+    --color-price-flat: #9aa3b5;
+    --color-status-low: #8fb5ff;
+    --color-status-mid: #c4cad6;
+    --color-status-high: #b9a8ff;
+    --color-status-none: #9aa3b5;
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  }
+}
+
+/* Modules fade in and rise a little (spec 2.5); nothing moves for people who ask for less motion */
+@keyframes module-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+main section[aria-labelledby] {
+  animation: module-in 260ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  main section[aria-labelledby] {
+    animation: none;
   }
 }
 
@@ -75,7 +146,7 @@ main section[aria-labelledby] {
   background: var(--color-surface);
   border-radius: var(--radius-card);
   padding: 1.375rem;
-  box-shadow: 0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
+  box-shadow: var(--card-shadow);
   scroll-margin-top: 7.5rem; /* clear the sticky header and section chips */
 }
 @media (min-width: 640px) {
@@ -146,10 +217,10 @@ main [class*="text-[28px]"] {
   color: var(--color-gold);
 }
 /* white panels inside the hero (search box, popovers) keep the normal text colours */
-.page-hero .text-up {
+.page-hero .text-price-up {
   color: #ff8a80;
 }
-.page-hero .text-down {
+.page-hero .text-price-down {
   color: #6fe0a8;
 }
 .page-hero .not-hero .text-ink {

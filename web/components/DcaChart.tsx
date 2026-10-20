@@ -64,6 +64,8 @@ export default function DcaChart({
           />
           <Tooltip
             contentStyle={{
+              background: "var(--color-surface)",
+              color: "var(--color-ink)",
               border: `1px solid ${GRID}`,
               borderRadius: 2,
               fontSize: 12,

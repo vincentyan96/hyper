@@ -48,7 +48,7 @@ function toRows(series: SeriesPoint[]): Row[] {
 const COLORS = {
   outer: THEME.brandFaint,
   inner: THEME.brandSoft,
-  median: "#7b93d9",
+  median: THEME.brand,
   price: THEME.ink,
   grid: THEME.grid,
   axis: THEME.muted,
@@ -92,6 +92,8 @@ export default function RiverChart({
             />
             <Tooltip
               contentStyle={{
+                background: "var(--color-surface)",
+                color: "var(--color-ink)",
                 border: `1px solid ${COLORS.grid}`,
                 borderRadius: 2,
                 fontSize: 12,

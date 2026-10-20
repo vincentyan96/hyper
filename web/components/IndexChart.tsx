@@ -51,6 +51,8 @@ export default function IndexChart({
           />
           <Tooltip
             contentStyle={{
+              background: "var(--color-surface)",
+              color: "var(--color-ink)",
               border: `1px solid ${COLORS.grid}`,
               borderRadius: 2,
               fontSize: 12,

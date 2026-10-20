@@ -3,7 +3,7 @@ import type { HealthItem } from "@/lib/types";
 
 type History = NonNullable<HealthItem["history"]>;
 
-const LINE_COLOR = { green: "#15803d", red: "#c0352b", zero: THEME.muted };
+const LINE_COLOR = { green: THEME.good, red: THEME.poor, zero: THEME.muted };
 
 function fmt(kind: History["kind"], v: number): string {
   if (kind === "pct") return `${(v * 100).toFixed(1)}%`;

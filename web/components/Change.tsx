@@ -12,16 +12,17 @@ export default function Change({
   if (value === null) return <span className="text-muted">—</span>;
   const up = value > 0;
   const down = value < 0;
+  // price colours only (spec 2.2): red up, green down, grey flat
   const tone = up
-    ? "bg-up/10 text-up"
+    ? "bg-price-up/10 text-price-up"
     : down
-      ? "bg-down/10 text-down"
-      : "bg-paper text-ink-soft";
+      ? "bg-price-down/10 text-price-down"
+      : "bg-price-flat/10 text-price-flat";
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${tone} ${size === "lg" ? "text-base" : "text-sm"}`}
     >
-      <span aria-hidden="true">{up ? "▲" : down ? "▼" : "–"}</span>
+      <span aria-hidden="true">{up ? "▲" : down ? "▼" : "—"}</span>
       {text}
     </span>
   );

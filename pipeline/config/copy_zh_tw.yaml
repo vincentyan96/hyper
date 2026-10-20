@@ -118,7 +118,7 @@ ui:
   mkt_lead_index: 加權指數 {close} 點，{date} {direction} {change} 點（{pct}）。
   mkt_dir_up: 上漲
   mkt_dir_down: 下跌
-  mkt_dir_flat: 持平
+  mkt_dir_flat: 無漲跌
   mkt_lead_margin: 融資餘額 {value} 億元，比過去 {years} 年中 {pct} 的交易日都高。
   mkt_lead_foreign: "{who}近 {days} 個交易日合計{direction} {amount} 億元。"
   mkt_position_title: 現在市場在什麼位置？
@@ -220,14 +220,14 @@ ui:
     expense_ratio: ETF 每年從你的錢裡自動扣掉的管理費，你看不到但一直在扣。
     premium_discount: ETF 的市價比它實際裝的東西貴還是便宜。
     margin: 投資人跟券商借錢買股票，還沒還的總金額。
-    foreign_net: 外資當天買進減掉賣出的金額；正的代表買得比賣得多。
+    foreign_net: 外資當天買入金額減去售出金額；正的代表買得比賣得多。
     cycle_signal: 國發會用 9 項經濟數據打分數，像紅綠燈一樣標示景氣冷熱。
     percentile: 把過去每一天排成一列，看現在排在第幾 %；90% 代表比九成的日子都高。
     attribution: 指數漲跌是各家公司的漲跌依市值大小加總出來的，公司越大影響越大。
     market_valuation: 把大型股合在一起看的本益比：整體股價相對於整體獲利有多高，再和過去幾年比。
     thermometer: 每檔股票只和自己的過去比，統計有多少檔在自己的歷史高檔或低檔。
     vix: 用選擇權價格推算的「市場預期波動程度」，數字越高，代表市場預期接下來漲跌幅度越大。
-    trust_net: 投信（例如 ETF、共同基金的發行公司）當天買進減掉賣出的金額。
+    trust_net: 投信（例如 ETF、共同基金的發行公司）當天買入金額減去售出金額。
     futures_oi: 法人在臺股期貨上還沒平倉的部位，多單減空單的口數；只描述部位大小，不代表未來漲跌。
     taiex: 所有上市股票依市值加權算出來的指數，台積電這種大公司影響最大。
     us_vix: 用標普 500 選擇權價格推算的「美國股市預期波動程度」，數字越高，代表市場預期接下來美股漲跌幅度越大。
@@ -348,11 +348,11 @@ ui:
     none: 不配息
     other: 不固定
   home_button: 回首頁
-  home_search_placeholder: 輸入代號或名稱，例如 2330 或 台積電
+  home_search_placeholder: 輸入代號或名稱
   home_search_empty: 未收錄「{query}」。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
   home_valuation: 目前估值：{zone}
   home_valuation_how: 估值怎麼看？
-  home_valuation_tip: 收錄的 {count} 檔股票，各自和自己過去 5 年的本益比比較，位置的中位數是 {median}；低於 25% 為歷史偏低、高於 75% 為歷史偏高。
+  home_valuation_tip: 收錄的 {count} 檔股票，各自和自己過去 5 年的本益比比較，位置的中位數是 {median}；低於 {low} 為歷史偏低、高於 {high} 為歷史偏高。
   home_news_title: 今日消息
   home_news_updated: "{time} 更新"
   home_news_tw: 台股
@@ -437,7 +437,7 @@ ui:
   attr_date: 資料日期 {date}
   attr_summary_up: 當日加權指數上漲 {points} 點（{pct}）。
   attr_summary_down: 當日加權指數下跌 {points} 點（{pct}）。
-  attr_summary_flat: 當日加權指數持平。
+  attr_summary_flat: 當日加權指數無漲跌。
   attr_largest: "{name}占加權指數市值 {weight}，當日漲跌 {ret}，影響指數 {points} 點。"
   attr_up_title: 貢獻點數最多
   attr_down_title: 減少點數最多
@@ -475,10 +475,10 @@ ui:
   dca_loading: 載入中
   dca_error: 回測資料載入失敗。
   dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
-  dca_note: 歷史回測，不代表未來報酬。每月指定日買進（遇休市順延），以零股計算；手續費自動以 0.1425% 計算（定期定額常見最低 1 元，無條件捨去）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
+  dca_note: 歷史回測，不代表未來報酬。每月指定日投入（遇休市順延），以零股計算；手續費自動以 0.1425% 計算（定期定額常見最低 1 元，無條件捨去）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
   dca_rules: 計算規則（手續費、二代健保等）
   dca_tab_backtest: 歷史回測
-  dca_tab_projection: 未來推估
+  dca_tab_projection: 假設試算
   dca_compare: 比較標的
   dca_compare_none: 不比較
   dca_fee: 手續費折扣
@@ -526,10 +526,10 @@ ui:
   portfolio_yield: 加權殖利率
   portfolio_income: 預估年股利
   portfolio_remove: 移除
-  portfolio_price: 買進價
+  portfolio_price: 成交價
   portfolio_fee: 手續費
   portfolio_fee_placeholder: 自動 {fee} 元
-  portfolio_price_invalid: 請輸入買進價。
+  portfolio_price_invalid: 請輸入成交價。
   portfolio_fee_settings: 手續費折扣
   portfolio_discount_unit: 折
   portfolio_min_fee: 最低
@@ -541,18 +541,18 @@ ui:
   portfolio_less: 少
   portfolio_cost: 投入成本
   portfolio_unrealized: 帳面損益
-  portfolio_sell_costs: 預估賣出費用
-  portfolio_net: 扣除賣出費用後損益
-  portfolio_holding_cost: 成本 {cost}（每股 {avg}，含買進手續費 {fee}）
-  portfolio_holding_net: 帳面 {unrealized}（{pct}），扣除賣出費用 {costs} 後 {net}
-  portfolio_lots: 買進紀錄 {count} 筆
+  portfolio_sell_costs: 預估出售費用
+  portfolio_net: 扣除出售費用後損益
+  portfolio_holding_cost: 成本 {cost}（每股 {avg}，含交易手續費 {fee}）
+  portfolio_holding_net: 帳面 {unrealized}（{pct}），扣除出售費用 {costs} 後 {net}
+  portfolio_lots: 交易紀錄 {count} 筆
   portfolio_lot: "{shares} 股 × {price}，手續費 {fee}"
   portfolio_fee_entered: 自填
   portfolio_fee_calculated: 自動計算
-  portfolio_no_price: 未填買進價（舊版只記股數），可刪除後重新加入
+  portfolio_no_price: 未填成交價（舊版只記股數），可刪除後重新加入
   portfolio_remove_lot: 刪除
-  portfolio_missing_cost: 有 {count} 檔持股未填買進價，投入成本與損益不含這些持股。
-  portfolio_cost_note: 手續費自動以成交金額 × 0.1425% × 6 折計算（多數券商電子下單的常見優惠），無條件捨去至整數，最低 20 元，每筆買進分開計算；實際以你的券商為準。預估賣出費用以收盤價一次全部賣出計算，含手續費與證交稅（股票 0.3%、ETF 0.1%）。未計入已領股利、股利所得稅與二代健保補充保費。
+  portfolio_missing_cost: 有 {count} 檔持股未填成交價，投入成本與損益不含這些持股。
+  portfolio_cost_note: 手續費自動以成交金額 × 0.1425% × 6 折計算（多數券商電子下單的常見優惠），無條件捨去至整數，最低 20 元，每筆交易分開計算；實際以你的券商為準。預估出售費用以收盤價一次全部出售計算，含手續費與證交稅（股票 0.3%、ETF 0.1%）。未計入已領股利、股利所得稅與二代健保補充保費。
   portfolio_price_date: 以 {date} 收盤價計算；預估年股利為市值乘以目前殖利率。
 
 about:
@@ -676,7 +676,7 @@ guide:
       method: 顯示當日餘額、較前一日與近 20 個交易日的變化，以及目前高於近 5 年多少比例的交易日。
     - name: 外資、投信買賣超
       data: 上市市場三大法人買賣金額（FinMind，整理自證交所）。外資為「外資及陸資（不含外資自營商）」加「外資自營商」。
-      method: 買賣超 = 買進金額 − 賣出金額；顯示當日、近 5、20、60 日合計與今年以來合計。只描述金額變化，不推論法人意圖。
+      method: 買賣超 = 買入金額 − 售出金額；顯示當日、近 5、20、60 日合計與今年以來合計。只描述金額變化，不推論法人意圖。
     - name: 歷史位置提醒
       data: 本頁的大盤估值、融資餘額、美國 VIX、外資買賣超、加權指數多期間漲跌。
       method: 固定條件（本站設定、公開）：大盤本益比或股價淨值比高於近 5 年 90% 的交易日；融資餘額創近 5 年新高；美國 VIX 高於自 2025 年以來 90% 的交易日；外資連續 5 個交易日以上賣超；加權指數近 5 日漲跌幅屬於過去 10 年最大的 5%。條件符合只代表數字在歷史上的位置，不是買賣建議。
@@ -688,7 +688,7 @@ guide:
 events:
   up: 上漲
   down: 下跌
-  flat: 持平
+  flat: 沒有變化
   rise: 上升
   fall: 下降
   buy: 買超

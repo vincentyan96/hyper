@@ -34,7 +34,7 @@ export default function AllocationPie({
             outerRadius="100%"
             startAngle={90}
             endAngle={-270}
-            stroke="#ffffff"
+            stroke="var(--color-surface)"
             strokeWidth={2}
             isAnimationActive={false}
           >
@@ -44,7 +44,9 @@ export default function AllocationPie({
           </Pie>
           <Tooltip
             contentStyle={{
-              border: "1px solid #e3e1dc",
+              background: "var(--color-surface)",
+              color: "var(--color-ink)",
+              border: "1px solid var(--color-rule)",
               borderRadius: 2,
               fontSize: 12,
               boxShadow: "none",

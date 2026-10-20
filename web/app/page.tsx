@@ -46,7 +46,7 @@ export default function Home() {
                 <span className="relative h-1.5 w-24 rounded-full bg-gradient-to-r from-brand/15 via-brand/35 to-brand/70" aria-hidden="true">
                   <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand" style={{ left: `${th.median * 100}%` }} />
                 </span>
-                <span className="text-xs text-muted">{t(copy, "snapshot_date", { date: index.as_of })}</span>
+                <span className="whitespace-nowrap text-xs tabular-nums text-muted">{index.as_of.slice(5).replace("-", "/")}</span>
               </span>
             )}
           </span>
@@ -55,7 +55,7 @@ export default function Home() {
       )}
       {th && (
         <p className="-mt-3 px-1 text-xs text-muted">
-          <Term label={t(copy, "home_valuation_how")} tip={t(copy, "home_valuation_tip", { median: formatPercent(th.median), count: th.count })} />
+          <Term label={t(copy, "home_valuation_how")} tip={t(copy, "home_valuation_tip", { median: formatPercent(th.median), count: th.count, low: formatPercent(market.low_below), high: formatPercent(market.high_above) })} />
         </p>
       )}
 

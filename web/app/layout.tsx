@@ -19,7 +19,11 @@ export const metadata: Metadata = {
   description: t(copy, "tagline"),
   applicationName: t(copy, "site_name"),
   icons: {
-    icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+    // light and dark versions of the mark, following the system setting (spec 2.4)
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/favicon-32-dark.png", sizes: "32x32", type: "image/png", media: "(prefers-color-scheme: dark)" },
+    ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   // iPhone "Add to Home Screen": full screen, HYPER as the icon label
@@ -29,7 +33,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0c2240",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0c2240" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1424" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

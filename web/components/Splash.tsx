@@ -76,7 +76,7 @@ export default function Splash({
       role="img"
       aria-label={alt}
       onClick={skip}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-white text-[#111] transition-opacity ease-out ${phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-paper text-ink transition-opacity ease-out ${phase === "fading" ? "pointer-events-none opacity-0" : "opacity-100"}`}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
       {/* stage with the original's aspect ratio; positions in % and font sizes in cqw of its width */}

@@ -101,18 +101,25 @@ export default async function StockPage({ params }: Params) {
         className="sticky top-14 z-30 -mx-4 overflow-x-auto bg-paper/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
       >
         <ul className="flex gap-2 whitespace-nowrap">
-          {(["health", "valuation", "news", "dividends", "dca"] as const).map(
-            (id) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="block rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-soft hover:border-stock hover:text-stock"
-                >
-                  {t(copy, `jump_${id}`)}
-                </a>
-              </li>
-            ),
-          )}
+          {(
+            [
+              "health",
+              "peers",
+              "valuation",
+              "news",
+              "dividends",
+              "dca",
+            ] as const
+          ).map((id) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                className="block rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-soft hover:border-stock hover:text-stock"
+              >
+                {t(copy, `jump_${id}`)}
+              </a>
+            </li>
+          ))}
         </ul>
       </nav>
       <HealthSection stock={stock} copy={copy} />
@@ -469,11 +476,18 @@ function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
 
 function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
-  const eps = stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ?? null;
+  const eps =
+    stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ?? null;
   const cells: [string, string][] = [
-    [t(copy, "conclusion_eps"), eps !== null && eps !== undefined ? `${formatOneDecimal(eps)} 元` : "—"],
+    [
+      t(copy, "conclusion_eps"),
+      eps !== null && eps !== undefined ? `${formatOneDecimal(eps)} 元` : "—",
+    ],
     [t(copy, "conclusion_valuation"), v.available && v.label ? v.label : "—"],
-    [t(copy, "conclusion_yield"), v.dividend_yield !== null ? formatPercent(v.dividend_yield) : "—"],
+    [
+      t(copy, "conclusion_yield"),
+      v.dividend_yield !== null ? formatPercent(v.dividend_yield) : "—",
+    ],
   ];
   return (
     <section aria-labelledby="conclusion">
@@ -484,7 +498,9 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
         {cells.map(([k, val]) => (
           <div key={k} className="px-2">
             <dt className="text-xs text-muted">{k}</dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">{val}</dd>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">
+              {val}
+            </dd>
           </div>
         ))}
       </dl>
@@ -506,7 +522,7 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
         aside={stock.industry}
       />
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[22rem] text-sm">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-rule text-xs text-muted">
               <th scope="col" className="py-2 text-left font-normal">
@@ -542,9 +558,18 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
                   </span>
                 </th>
                 <td className="py-2 text-right text-ink-soft">
-                  {r.valuation_zone
-                    ? `${zones[r.valuation_zone]}（${formatPercent(r.valuation_percentile)}）`
-                    : "—"}
+                  {r.valuation_zone ? (
+                    <>
+                      <span className="block whitespace-nowrap">
+                        {zones[r.valuation_zone]}
+                      </span>
+                      <span className="block text-xs tabular-nums text-muted">
+                        {formatPercent(r.valuation_percentile)}
+                      </span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="py-2 text-right tabular-nums text-ink-soft">
                   {r.dividend_yield !== null
