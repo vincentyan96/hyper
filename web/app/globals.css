@@ -216,6 +216,13 @@ main [class*="text-[28px]"] {
 .page-hero .text-accent {
   color: var(--color-gold);
 }
+/* status badges on the navy hero use the light-on-dark tints in both schemes */
+.page-hero {
+  --color-status-low: #8fb5ff;
+  --color-status-mid: #c4cad6;
+  --color-status-high: #b9a8ff;
+  --color-status-none: #9aa3b5;
+}
 /* white panels inside the hero (search box, popovers) keep the normal text colours */
 .page-hero .text-price-up {
   color: #ff8a80;
