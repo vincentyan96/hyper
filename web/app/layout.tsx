@@ -16,7 +16,6 @@ const fraunces = Fraunces({ subsets: ["latin"], weight: ["500", "600"], display:
 
 export const metadata: Metadata = {
   title: { default: t(copy, "site_name"), template: `%s｜${t(copy, "site_name")}` },
-  description: t(copy, "tagline"),
   applicationName: t(copy, "site_name"),
   icons: {
     // light and dark versions of the mark, following the system setting (spec 2.4)

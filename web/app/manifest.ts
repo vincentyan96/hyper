@@ -10,7 +10,6 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: t(copy, "site_name"),
     short_name: t(copy, "site_name"),
-    description: t(copy, "tagline"),
     lang: "zh-Hant-TW",
     start_url: "/",
     scope: "/",

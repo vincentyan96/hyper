@@ -71,7 +71,6 @@ sources:
 
 ui:
   site_name: HYPER
-  tagline: 台股財報體質與估值位置
   home_title: 個股分析
   search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票
