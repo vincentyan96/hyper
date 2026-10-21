@@ -114,6 +114,17 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 - 每則只摘要一次，存 `.cache/summaries/{id}.json`（含模型、提示詞版本、token、費用、request id）；每日預算上限在設定檔，花費記在 `.cache/summaries/_spend/`。
 - 沒有 `ANTHROPIC_API_KEY` 時只抓取，不摘要。
 
+### A.10 HYPER 功能更新（2026-10-21，branch `hyper-update`）
+
+| 用途 | 來源 | 結果 |
+|---|---|---|
+| 自營商買賣超 | FinMind `TaiwanStockTotalInstitutionalInvestors`（既有快取） | ✅ `Dealer_self`（自行買賣）+ `Dealer_Hedging`（避險）= 證交所的「自營商合計」。不需新來源 |
+| 美股指數當日漲跌 | FinMind 美股日收盤（既有） | ✅ `recent_change` 另輸出 `change_1d`，表情指標用當日數字 |
+| 今日消息 AI 報導標題 | Google News RSS `news.google.com/rss/search?q=…&hl=zh-TW` | 🛑 **授權不符**：feed 的 `<copyright>` 寫明「solely for … a personal feed reader for personal, non-commercial use. Any other use of the feed is expressly prohibited.」（2026-10-21 再次確認，與 A.9 相同）。程式已寫好（`sources/google_news.py`、`compute/ai_news.py`），**上線前要換來源或取得授權**。挑選與去重邏輯（媒體白名單、禁用詞、bigram 重疊係數 ≥ 0.2 視為同一事件）與來源無關，可沿用 |
+| 整體市場現金持股比例 | 投信投顧公會（SITCA）國內股票型基金資產配置 | ⚠️ 未找到報表入口：`sitca.org.tw/ROC/Industry/IN2xxx.aspx` 是 ASP.NET 表單（需 `__VIEWSTATE` 回傳），試過 IN2105、IN2211、IN2213、IN2629，都不是股票／現金比例表。需要報表名稱或網址才能繼續；未實作 |
+| AI 題材產業 | `pipeline/config/themes.yaml`（人工整理） | ABF、CCL、CPO、被動元件；代號已和證交所／櫃買公司清單比對。2456 奇力新已併入國巨，不列入。數值只計入 universe 內的公司 |
+| 每日大盤分析報告 | `prompts/market_report_v2.md` | `.env` 目前**沒有 `ANTHROPIC_API_KEY`**，所以報告一直是固定句型版本；v2 只用假的 client 測過，尚未用真實模型驗證 |
+
 ## B. 完整版（PLAN.md）驗證結果
 
 > 驗證日期：2026-10-18（週日）。所有結論都來自實際呼叫，樣本存在 `research/phase0/samples/`，重跑方式見 `research/phase0/README.md`。
