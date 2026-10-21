@@ -9,7 +9,7 @@
   /* Neutral grey base and white cards, one brand blue for links and actions; colour is kept
      for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #f4f5f7;
+  --color-paper: #f3f5f8;
   --color-surface: #ffffff;
   --color-ink: #16181d;
   --color-ink-soft: #3d424d;
@@ -74,12 +74,16 @@ html {
   --status-none: var(--color-status-none);
   --card-shadow:
     0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
+  /* page backdrop: a cool grey fading down the page, a faint brand-blue light at the top */
+  --bg-top: #f8f9fb;
+  --bg-bottom: #eff2f6;
+  --bg-glow: rgb(31 79 209 / 0.1);
 }
 
 /* Dark mode follows the system setting. Every text colour is >= 4.5:1 on paper and surface. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: #0c0f15;
+    --color-paper: #0a0d13;
     --color-surface: #161a22;
     --color-ink: #e9ecf2;
     --color-ink-soft: #c4cad6;
@@ -104,6 +108,9 @@ html {
     --color-status-none: #9aa3b5;
     --card-shadow:
       0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
+    --bg-top: #0e121a;
+    --bg-bottom: #080a0f;
+    --bg-glow: rgb(110 150 255 / 0.16);
   }
 }
 
@@ -143,11 +150,27 @@ html {
 }
 
 body {
-  background: var(--color-paper);
+  position: relative;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum";
   -webkit-text-size-adjust: 100%;
+}
+
+/* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      1200px 560px at 50% -40px,
+      var(--bg-glow),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
 }
 
 /* Avoid a single CJK character dangling on the last line on narrow screens.
