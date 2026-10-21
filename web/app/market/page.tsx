@@ -454,6 +454,11 @@ function SummaryStats({ market }: { market: MarketDoc }) {
         index={0}
         label={t(copy, "home_stat_valuation")}
         value={pe ? <StatusBadge level={pe.level} text={pe.badge} /> : "—"}
+        detail={
+          market.valuation?.pe && (
+            <Mood level={mood("market_pe", market.valuation.pe.percentile)} />
+          )
+        }
       />
       {f && (
         <StatTile

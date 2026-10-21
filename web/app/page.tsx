@@ -7,6 +7,7 @@ import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
+import Mood from "@/components/Mood";
 import StatusBadge from "@/components/StatusBadge";
 import Tabs from "@/components/Tabs";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
+import { mood } from "@/lib/status/moodRules";
 
 function Title({
   id,
@@ -142,6 +144,7 @@ export default function Home() {
             "—"
           )
         }
+        detail={pe && <Mood level={mood("market_pe", pe.percentile)} />}
       />
       <StatTile
         icon={Newspaper}
