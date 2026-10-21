@@ -24,7 +24,7 @@ export function tileTone(row: Row, mode: MapMode): MapTone {
 }
 
 /** Tiles in display order: by the selected value, highest first; missing values last. */
-export function sortTiles(rows: Row[], mode: MapMode): Row[] {
+export function sortTiles<T extends Row>(rows: T[], mode: MapMode): T[] {
   return [...rows].sort((a, b) => {
     const va = tileValue(a, mode);
     const vb = tileValue(b, mode);

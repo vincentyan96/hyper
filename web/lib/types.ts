@@ -180,6 +180,21 @@ export interface IndustryMapDoc {
     revenue_count: number;
     change: number | null;
   }[];
+  /** AI theme tiles (pipeline config/themes.yaml), same values as the industry tiles */
+  themes?: ThemeTile[];
+}
+
+export interface ThemeTile {
+  industry: string;
+  key: string;
+  note: string | null;
+  count: number;
+  valuation_median: number | null;
+  valuation_zone: Zone | null;
+  revenue_yoy_median: number | null;
+  revenue_count: number;
+  change: number | null;
+  members: { code: string; name: string; covered: boolean }[];
 }
 
 export interface MarketDoc {

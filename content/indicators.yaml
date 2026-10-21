@@ -551,6 +551,9 @@ industry_map:
   mode_label: 顏色模式
   count: "{count} 檔"
   none: 資料不足
+  themes_title: AI 相關產業
+  themes_note: 依產業題材整理的代表性公司，不是官方產業分類。顏色與數值只計算本站收錄的公司（可點選）；其他公司僅列名稱。列入名單只代表與題材相關，不是對個股的評價。
+  themes_count: "收錄 {count} 檔"
   modes:
     valuation: 估值位置
     revenue_yoy: 營收年增率（季）

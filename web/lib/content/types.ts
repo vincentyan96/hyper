@@ -45,6 +45,9 @@ export interface Content {
     mode_label: string;
     count: string;
     none: string;
+    themes_title: string;
+    themes_note: string;
+    themes_count: string;
     modes: Record<string, string>;
     legend: Record<string, { tone: Tone; text: string }[]>;
   };

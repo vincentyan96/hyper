@@ -87,4 +87,4 @@ volume_profile:
 
 # industry map (readability spec article 5): industries with at least this many covered stocks
 industry_map:
-  min_count: 3
+  min_count: 1  # every official industry with a covered stock; tiles show the stock count

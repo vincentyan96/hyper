@@ -27,7 +27,7 @@ from compute.indicator_status import load_rules
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
-from compute.industry_map import industry_map
+from compute.industry_map import industry_map, theme_tiles
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
@@ -699,6 +699,8 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
         th["industry_map"]["min_count"],
         doc["attribution"]["as_of"] if doc["attribution"] else doc["generated_at"],
     )
+    themes = yaml.safe_load((PIPELINE / "config" / "themes.yaml").read_text(encoding="utf-8"))["themes"]
+    doc["industry_map"]["themes"] = theme_tiles(themes, stocks_docs or [], th["valuation"])
     doc["valuation"] = market_valuation(agg, th)
     doc["margin"], doc["short"], doc["foreign"], doc["trust"], doc["dealer"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])

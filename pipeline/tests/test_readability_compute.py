@@ -48,3 +48,24 @@ def test_industry_map():
         "revenue_yoy_median": 0.2, "revenue_count": 2, "change": 0.012,
     }]
     assert industry_map(overview, [], None, 3, "x")["industries"][0]["change"] is None
+
+
+def test_theme_tiles_use_covered_members_only():
+    from compute.industry_map import theme_tiles
+    themes = [{"key": "ccl", "name": "CCL 銅箔基板", "members": [
+        {"code": "2383", "name": "台光電"}, {"code": "6213", "name": "聯茂"}, {"code": "6274", "name": "台燿"}]}]
+    def doc(code, pct, yoy, chg):
+        return {"code": code, "valuation": {"percentile": pct}, "price": {"change_pct": chg},
+                "health": [{"dimension": "growth", "values": {"revenue_yoy": yoy}}]}
+    docs = [doc("2383", 0.9, 0.5, -0.03), doc("6213", 0.7, 0.3, -0.01), doc("2330", 0.1, 0.1, 0.0)]
+    [t] = theme_tiles(themes, docs, {"low_below": 0.2, "high_above": 0.8})
+    assert t["industry"] == "CCL 銅箔基板" and t["count"] == 2
+    assert round(t["valuation_median"], 2) == 0.8 and t["valuation_zone"] == "mid"
+    assert round(t["revenue_yoy_median"], 2) == 0.4 and round(t["change"], 3) == -0.02
+    assert [m["covered"] for m in t["members"]] == [True, True, False]
+
+
+def test_theme_tile_without_covered_members_has_no_values():
+    from compute.industry_map import theme_tiles
+    [t] = theme_tiles([{"key": "x", "name": "X", "members": [{"code": "9999", "name": "某公司"}]}], [], {"low_below": 0.2, "high_above": 0.8})
+    assert t["count"] == 0 and t["valuation_median"] is None and t["change"] is None
