@@ -46,6 +46,7 @@ from compute.valuation import daily_per_share, percentile_rank, position_label, 
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
+from sources.ex_rights import load_official_cash
 from sources.google_news import ai_news_fetched_at, load_ai_news
 from sources.holidays import load_holidays
 from compute.ai_news import pick as pick_news
@@ -65,6 +66,7 @@ from transform.adjust import (
     stock_dividend_events,
     to_current_basis,
 )
+from transform.dividends import clean_dividends
 from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
 
 PIPELINE = Path(__file__).resolve().parent
@@ -78,10 +80,17 @@ log = logging.getLogger("build")
 
 # Daily closes from the exchange OpenAPI, appended after the FinMind history (set in main)
 DAILY: dict[str, list[dict]] = {}
+# exchange cash dividends for FinMind rows that have none; loaded in main()
+OFFICIAL_CASH: dict[tuple[str, str], float] = {}
 
 
 def price_rows_for(client: FinMindClient, code: str) -> list[dict]:
     return merge_prices(client.prices(code, PRICES_START), DAILY.get(code, []))
+
+
+def dividend_rows_for(client: FinMindClient, code: str) -> list[dict]:
+    """FinMind dividends with repeated rows merged and missing cash filled from TWSE (transform/dividends.py)."""
+    return clean_dividends(client.dividends(code, EVENTS_START), code, OFFICIAL_CASH)
 
 
 def valuation_rows_for(client: FinMindClient, code: str) -> list[dict]:
@@ -109,7 +118,7 @@ def share_events(client: FinMindClient, code: str, splits_all: list[dict], ordin
     splits = split_events(splits_all, code)
     reductions, unresolved = reduction_events(client.capital_reductions(code, EVENTS_START))
     derived, unresolved = resolve_reductions(unresolved, ordinary_share)
-    dividends = stock_dividend_events(client.dividends(code, EVENTS_START), splits)
+    dividends = stock_dividend_events(dividend_rows_for(client, code), splits)
     return sorted(splits + reductions + derived + dividends, key=lambda e: e.date), unresolved
 
 
@@ -144,7 +153,7 @@ def dca_payload(code: str, name: str, prices: pd.Series, dividend_rows: list[dic
 def build_benchmark(code: str, name: str, client: FinMindClient, splits_all: list[dict]) -> dict[str, Any]:
     events = split_events(splits_all, code)
     prices = to_current_basis(series(price_rows_for(client, code), "close", positive_only=True), events)
-    return dca_payload(code, name, prices, client.dividends(code, EVENTS_START), events)
+    return dca_payload(code, name, prices, dividend_rows_for(client, code), events)
 
 
 def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
@@ -252,7 +261,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     }
 
     # dividends -------------------------------------------------------------
-    dividend_rows = client.dividends(code, EVENTS_START)
+    dividend_rows = dividend_rows_for(client, code)
     as_of = prices.index[-1]
     position = yield_position(yields, th["valuation"])
     doc["dividends"] = {
@@ -452,7 +461,7 @@ def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview:
     prices = to_current_basis(series(price_rows_for(client, code), "close", positive_only=True), events)
     if prices.empty:
         raise ValueError("沒有價格資料")
-    dividend_rows = client.dividends(code, EVENTS_START)
+    dividend_rows = dividend_rows_for(client, code)
     as_of = prices.index[-1]
     summary = etf_summary(prices, cash_series(dividend_rows, events), th["valuation"]["years"])
     return {
@@ -810,6 +819,7 @@ def main() -> None:
     th, copy = load_config()
     client = FinMindClient(offline=True)
     DAILY.update(load_overlay())
+    OFFICIAL_CASH.update(load_official_cash())
     splits_all = client.splits(EVENTS_START)
     _, preview = load_ex_dividend_preview()
     DCA_DIR.mkdir(parents=True, exist_ok=True)

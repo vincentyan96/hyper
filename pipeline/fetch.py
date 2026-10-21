@@ -22,8 +22,10 @@ from pathlib import Path
 
 import yaml
 
+from sources.ex_rights import fetch_months
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient, FinMindError
+from transform.dividends import zero_cash_dates
 
 ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE = ROOT / "config" / "universe.yaml"
@@ -80,6 +82,19 @@ def fetch_stock(client: FinMindClient, code: str, refresh: bool, only: set[str] 
     return result
 
 
+def fill_dividend_gaps(client: FinMindClient, codes: list[str]) -> None:
+    """Fetch the TWSE ex-dividend results of months where a cached FinMind row has no amount."""
+    today = date.today().isoformat()
+    ex_dates = set()
+    for code in codes:
+        try:
+            ex_dates.update(zero_cash_dates(client.dividends(code, EVENTS_START), today))
+        except FinMindError as exc:
+            log.error("%s dividends: %s", code, exc)
+    log.info("dividend rows without an amount on %d ex-dates; TWT49U months fetched: %d",
+             len(ex_dates), fetch_months(sorted(ex_dates)))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("codes", nargs="*")
@@ -132,6 +147,9 @@ def main() -> None:
         log.info("[%d/%d] %s %s done (%.0f min elapsed)", i, len(stocks), stock["code"], stock["name"], (time.monotonic() - t0) / 60)
         REPORT.parent.mkdir(parents=True, exist_ok=True)
         REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    if not only or "dividends" in only:
+        fill_dividend_gaps(client, [s["code"] for s in stocks] + list(BENCHMARKS) + [e["code"] for e in load_etfs()])
 
     failed = {c: [k for k, v in r.items() if "error" in v] for c, r in report["stocks"].items()}
     failed = {c: ks for c, ks in failed.items() if ks}
