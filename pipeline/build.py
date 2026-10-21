@@ -30,7 +30,7 @@ from compute.index_attribution import attribute
 from compute.industry_map import industry_map
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
-from compute.market_flows import TRUST, foreign_summary, futures_summary, margin_and_short
+from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
 )
@@ -536,15 +536,16 @@ def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, ...]:
         inst = client.total_institutional(PRICES_START)
         foreign = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]))
         trust = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), TRUST)
+        dealer = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), DEALER)
     except FinMindError as exc:
         log.warning("institutional totals not built: %s", exc)
-        foreign = trust = None
+        foreign = trust = dealer = None
     try:
         futures = futures_summary(client.futures_institutional(FUTURES_START), m["foreign_days"], m["recent_days"])
     except FinMindError as exc:
         log.warning("futures open interest not built: %s", exc)
         futures = None
-    return margin, short, foreign, trust, futures
+    return margin, short, foreign, trust, dealer, futures
 
 
 LONG_START = "2015-06-01"  # daily.py fetches TAIEX from the same date (cache key)
@@ -697,7 +698,7 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
         doc["attribution"]["as_of"] if doc["attribution"] else doc["generated_at"],
     )
     doc["valuation"] = market_valuation(agg, th)
-    doc["margin"], doc["short"], doc["foreign"], doc["trust"], doc["futures"] = market_flows(client, th)
+    doc["margin"], doc["short"], doc["foreign"], doc["trust"], doc["dealer"], doc["futures"] = market_flows(client, th)
     doc["cycle"] = cycle_summary(load_business_cycle(), th["market"]["cycle_months"])
     doc.update(market_facts(client, th, doc))
     add_statuses(doc)

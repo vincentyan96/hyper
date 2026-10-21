@@ -182,6 +182,9 @@ ui:
   guide_data: 使用資料
   guide_method: 計算方式
   trust_title: 投信買賣超
+  dealer_title: 自營商買賣超
+  net_day_line: "{date} {direction} {amount} 億元；前一交易日{prev_direction} {prev_amount} 億元。"
+  net_day_only: "{date} {direction} {amount} 億元。"
   futures_title: 臺股期貨未平倉（三大法人）
   futures_lead: 外資臺股期貨淨{side} {net} 口，較前一日 {change} 口。
   futures_long: 多單

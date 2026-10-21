@@ -195,3 +195,21 @@ def test_upcoming_events_merge_sort_and_soon_flag():
     ex = [{"code": "2330", "ex_date": "2026-10-23", "kind": "息"}, {"code": "9999", "ex_date": "2026-10-22", "kind": "息"}]
     out = upcoming_events(cal, ex, {"2330": "台積電"}, dt.date(2026, 10, 20), days=92, soon_days=7)
     assert [(e["date"], e["name"], e["soon"]) for e in out] == [("2026-10-23", "台積電（2330）除息", True), ("2026-11-10", "CPI", False)]
+
+
+def test_dealer_summary_adds_self_and_hedging_with_previous_day():
+    from compute.market_flows import DEALER
+    rows = [{"date": "2026-10-19", "name": "Dealer_self", "buy": 50, "sell": 10},
+            {"date": "2026-10-19", "name": "Dealer_Hedging", "buy": 0, "sell": 100},
+            {"date": "2026-10-20", "name": "Dealer_self", "buy": 300, "sell": 100},
+            {"date": "2026-10-20", "name": "Dealer_Hedging", "buy": 80, "sell": 30},
+            {"date": "2026-10-20", "name": "Investment_Trust", "buy": 0, "sell": 999}]
+    r = foreign_summary(rows, days=60, sums=(), names=DEALER)
+    assert r["as_of"] == "2026-10-20"
+    assert r["net"] == 250
+    assert r["prev"] == -60
+
+
+def test_summary_has_no_previous_day_with_one_day_of_data():
+    rows = [{"date": "2026-10-20", "name": "Foreign_Investor", "buy": 5, "sell": 1}]
+    assert foreign_summary(rows, days=60, sums=())["prev"] is None

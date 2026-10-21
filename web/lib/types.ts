@@ -211,6 +211,7 @@ export interface MarketDoc {
   margin: MarginSummary | null;
   foreign: ForeignSummary | null;
   trust: ForeignSummary | null;
+  dealer?: ForeignSummary | null;
   short: BalanceSummary | null;
   report: MarketReport | null;
   events_3m: MarketEvent[];
@@ -275,7 +276,9 @@ export type MarginSummary = BalanceSummary;
 
 export interface ForeignSummary {
   as_of: string;
+  /** latest trading day; `prev` is the one before */
   net: number;
+  prev: number | null;
   sums: { days: number; net: number }[];
   ytd: number;
   buy_days: number;

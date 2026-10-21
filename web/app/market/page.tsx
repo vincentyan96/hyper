@@ -1189,7 +1189,7 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
 
 function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   const { margin, foreign, trust, futures } = market;
-  const f5 = foreign?.sums.find((x) => x.days === 5);
+  const dealer = market.dealer;
   const marginBadge = margin?.status?.badge ?? "—";
   return (
     <Fold
@@ -1198,11 +1198,11 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
       title={t(copy, "flows_title")}
       date={(margin ?? foreign)!.as_of}
       summary={
-        f5
+        foreign
           ? summary("flows", {
               margin: marginBadge,
-              direction: summary(f5.net >= 0 ? "buy" : "sell"),
-              amount: hundredMillion(Math.abs(f5.net)),
+              direction: summary(foreign.net >= 0 ? "buy" : "sell"),
+              amount: hundredMillion(Math.abs(foreign.net)),
             })
           : summary("flows_margin_only", { margin: marginBadge })
       }
@@ -1216,99 +1216,68 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
       <div className="grid gap-6 lg:grid-cols-2">
         {margin && <BalanceCard b={margin} kind="margin" />}
         {market.short && <BalanceCard b={market.short} kind="short" />}
-      </div>
-      {futures && <FuturesBlock futures={futures} copy={copy} />}
-      <div className="grid gap-8 sm:grid-cols-2">
-        {foreign && (
-          <ForeignBlock foreign={foreign} copy={copy} k="foreign_net" />
-        )}
-        {trust && <ForeignBlock foreign={trust} copy={copy} k="trust_net" />}
+        {futures && <FuturesBlock futures={futures} copy={copy} />}
+        {foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />}
+        {trust && <NetCard flow={trust} copy={copy} k="trust_net" />}
+        {dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />}
       </div>
     </Fold>
   );
 }
 
-function ForeignBlock({
-  foreign,
+// One investor group's net buy on the latest trading day, laid out like the balance cards
+function NetCard({
+  flow,
   copy,
   k,
 }: {
-  foreign: ForeignSummary;
+  flow: ForeignSummary;
   copy: Copy;
-  k: "foreign_net" | "trust_net";
+  k: "foreign_net" | "trust_net" | "dealer_net";
 }) {
-  const title = t(copy, k === "foreign_net" ? "foreign_title" : "trust_title");
-  const max = Math.max(...foreign.series.map((p) => Math.abs(p.value)), 1);
-  const rows: [string, number][] = [
-    [t(copy, "foreign_today", { date: foreign.as_of }), foreign.net],
-    ...foreign.sums.map((s): [string, number] => [
-      t(copy, "foreign_sum", { days: s.days }),
-      s.net,
-    ]),
-    [t(copy, "foreign_ytd"), foreign.ytd],
-  ];
-  // headline: the 20-day sum when available, else the longest sum
-  const lead =
-    foreign.sums.find((x) => x.days === 20) ??
-    foreign.sums[foreign.sums.length - 1];
+  const max = Math.max(...flow.series.map((p) => Math.abs(p.value)), 1);
+  const side = (v: number) => t(copy, v >= 0 ? "mkt_buy" : "mkt_sell");
+  const line =
+    flow.prev === null
+      ? t(copy, "net_day_only", {
+          date: flow.as_of,
+          direction: side(flow.net),
+          amount: hundredMillion(Math.abs(flow.net)),
+        })
+      : t(copy, "net_day_line", {
+          date: flow.as_of,
+          direction: side(flow.net),
+          amount: hundredMillion(Math.abs(flow.net)),
+          prev_direction: side(flow.prev),
+          prev_amount: hundredMillion(Math.abs(flow.prev)),
+        });
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">
-          <Label k={k} />
-        </h3>
-        <Info
-          k={k}
-          date={foreign.as_of}
-          now={
-            lead && (
-              <span className="block">
-                {t(copy, "mkt_lead_foreign", {
-                  who: title,
-                  days: lead.days,
-                  direction: t(copy, lead.net >= 0 ? "mkt_buy" : "mkt_sell"),
-                  amount: hundredMillion(Math.abs(lead.net)),
-                })}
-              </span>
-            )
-          }
-        />
-      </div>
-      {lead && (
-        <p className="text-lg font-semibold leading-relaxed text-ink">
-          {t(copy, "mkt_lead_foreign", {
-            who: title,
-            days: lead.days,
-            direction: t(copy, lead.net >= 0 ? "mkt_buy" : "mkt_sell"),
-            amount: hundredMillion(Math.abs(lead.net)),
-          })}
-        </p>
-      )}
+    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+      <PanelHead
+        k={k}
+        title={<Term k={k} />}
+        date={flow.as_of}
+        now={<span className="block">{line}</span>}
+      />
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-display text-[28px] font-semibold tabular-nums text-ink">
+          {signedHundredMillion(flow.net)} {t(copy, "margin_unit")}
+        </span>
+        <Trend now={flow.net} prev={flow.prev} />
+      </p>
+      <p className="text-[15px] font-medium leading-relaxed text-ink">{line}</p>
       <More label={t(copy, "more")}>
-        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-          {rows.map(([label, value]) => (
-            <div
-              key={label}
-              className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
-            >
-              <dt className="text-muted">{label}</dt>
-              <dd className="font-medium tabular-nums text-ink">
-                {signedHundredMillion(value)} {t(copy, "margin_unit")}
-              </dd>
-            </div>
-          ))}
-        </dl>
         <figure className="space-y-2">
           <div
             className="relative flex h-28 items-stretch gap-px"
             role="img"
-            aria-label={t(copy, "foreign_chart_aria", { days: foreign.days })}
+            aria-label={t(copy, "foreign_chart_aria", { days: flow.days })}
           >
             <span
               aria-hidden="true"
               className="absolute inset-x-0 top-1/2 h-px bg-rule"
             />
-            {foreign.series.map((p) => (
+            {flow.series.map((p) => (
               <span
                 key={p.date}
                 title={`${p.date} ${p.value > 0 ? "+" : ""}${formatOneDecimal(p.value)} 億元`}
@@ -1322,14 +1291,14 @@ function ForeignBlock({
             ))}
           </div>
           <div className="flex justify-between text-[10px] tabular-nums text-muted">
-            <span>{foreign.series[0]?.date}</span>
-            <span>{foreign.series[foreign.series.length - 1]?.date}</span>
+            <span>{flow.series[0]?.date}</span>
+            <span>{flow.series[flow.series.length - 1]?.date}</span>
           </div>
           <figcaption className="text-sm text-ink-soft">
             {t(copy, "foreign_days", {
-              days: foreign.days,
-              buy: foreign.buy_days,
-              sell: foreign.sell_days,
+              days: flow.days,
+              buy: flow.buy_days,
+              sell: flow.sell_days,
             })}
           </figcaption>
         </figure>
@@ -1445,33 +1414,26 @@ function FuturesBlock({
   const side = (v: number) =>
     t(copy, v >= 0 ? "futures_long" : "futures_short");
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-ink">
-          <Label k="futures_oi" />
-        </h3>
-        <Info
-          k="futures_oi"
-          date={futures.as_of}
-          now={
-            foreign && (
-              <span className="block">
-                {t(copy, "futures_lead", {
-                  net: formatNumber(Math.abs(foreign.net), 0),
-                  side: side(foreign.net),
-                  change:
-                    foreign.change_1d === null ? "—" : lots(foreign.change_1d),
-                })}
-              </span>
-            )
-          }
-        />
-      </div>
-      <p className="text-xs tabular-nums text-muted">
-        {t(copy, "flows_date", { date: futures.as_of })}
-      </p>
+    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+      <PanelHead
+        k="futures_oi"
+        title={<Term k="futures_oi" />}
+        date={futures.as_of}
+        now={
+          foreign && (
+            <span className="block">
+              {t(copy, "futures_lead", {
+                net: formatNumber(Math.abs(foreign.net), 0),
+                side: side(foreign.net),
+                change:
+                  foreign.change_1d === null ? "—" : lots(foreign.change_1d),
+              })}
+            </span>
+          )
+        }
+      />
       {foreign && (
-        <p className="text-lg font-semibold leading-relaxed text-ink">
+        <p className="text-[15px] font-medium leading-relaxed text-ink">
           {t(copy, "futures_lead", {
             net: formatNumber(Math.abs(foreign.net), 0),
             side: side(foreign.net),

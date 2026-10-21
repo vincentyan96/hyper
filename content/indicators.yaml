@@ -121,7 +121,7 @@ indicators:
     glossary: false
   flows:
     label: 資金部位調控
-    what: 融資融券、外資與投信買賣超、期貨未平倉，整理不同資金的動向。
+    what: 融資融券、臺股期貨未平倉，以及外資、投信、自營商前一個交易日的買賣超。
     why: 不同類型的投資人怎麼動，會影響股票的供需。
     calc: 各項的算法見每張卡片的 ⓘ。只描述金額與部位的變化，不推論意圖。
     source: 臺灣證券交易所、臺灣期貨交易所（經 FinMind 整理）
@@ -172,7 +172,7 @@ indicators:
     term: 外資買賣超
     what: 外資當天買入金額減去售出金額；正數代表買得比賣得多。
     why: 外資在台股的占比高、交易金額大，對大型股的價格影響明顯。
-    calc: 外資及陸資（不含外資自營商）加外資自營商的買入金額 − 售出金額；顯示當日、近 5、20、60 日與今年以來合計。只描述金額，不推論意圖。
+    calc: 外資及陸資（不含外資自營商）加外資自營商的買入金額 − 售出金額；顯示前一個交易日，展開可看近期每日金額。只描述金額，不推論意圖。
     source: FinMind（整理自臺灣證券交易所）
     update: 每個交易日晚間
   trust_net:
@@ -180,7 +180,15 @@ indicators:
     term: 投信買賣超
     what: 投信（發行基金、ETF 的公司）當天買入減去售出的金額。
     why: 投信多為國內基金與 ETF 的交易，金額變化反映這些資金的動向。
-    calc: 投信買入金額 − 售出金額；顯示當日、近 5、20、60 日與今年以來合計。
+    calc: 投信買入金額 − 售出金額；顯示前一個交易日，展開可看近期每日金額。
+    source: FinMind（整理自臺灣證券交易所）
+    update: 每個交易日晚間
+  dealer_net:
+    label: 券商自有資金買的比賣的多多少
+    term: 自營商買賣超
+    what: 證券商用自己的資金買賣股票，當天買入減去售出的金額。
+    why: 自營商的部位常用來避險或短線交易，金額變化反映券商自有資金的動向。
+    calc: 自營商（自行買賣）加自營商（避險）的買入金額 − 售出金額；顯示前一個交易日，展開可看近期每日金額。只描述金額，不推論意圖。
     source: FinMind（整理自臺灣證券交易所）
     update: 每個交易日晚間
   futures_oi:
@@ -576,7 +584,7 @@ summaries:
   position: 大盤本益比{pe}，估值溫度計{thermo}，景氣燈號{signal}燈
   index: 今年以來{ytd}，距近一年高點{from_high}
   attribution: 今天指數{change} 點；影響最大的是{name}（{points} 點）
-  flows: 融資餘額{margin}；外資近 5 日{direction} {amount} 億元
+  flows: 融資餘額{margin}；外資前一交易日{direction} {amount} 億元
   flows_margin_only: 融資餘額{margin}
   report: "{first}"
   ahead: 未來一個月 {count} 項事件；最近是 {date} {name}

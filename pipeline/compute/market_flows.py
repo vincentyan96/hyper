@@ -15,6 +15,8 @@ from compute.valuation import percentile_rank
 # FinMind names; 外資及陸資合計 = 外資及陸資（不含外資自營商）+ 外資自營商, as the exchange reports it
 FOREIGN = ("Foreign_Investor", "Foreign_Dealer_Self")
 TRUST = ("Investment_Trust",)
+# 自營商合計 = 自行買賣 + 避險, as the exchange reports it
+DEALER = ("Dealer_self", "Dealer_Hedging")
 # TaiwanFuturesInstitutionalInvestors names
 FUTURES_INVESTORS = {"foreign": "外資", "trust": "投信", "dealer": "自營商"}
 
@@ -63,7 +65,8 @@ def margin_summary(rows: list[dict[str, Any]], years: int, recent_days: int) -> 
 
 
 def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...], names: tuple[str, ...] = FOREIGN) -> dict[str, Any] | None:
-    """Daily net buy (buy - sell, NTD) of one investor group: foreign and mainland investors by default, or TRUST."""
+    """Daily net buy (buy - sell, NTD) of one investor group: foreign and mainland investors by default, TRUST or DEALER.
+    `net` is the latest trading day, `prev` the one before."""
     net = None
     for name in names:
         s = _by_name(rows, name, "buy") - _by_name(rows, name, "sell")
@@ -77,6 +80,7 @@ def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...]
     return {
         "as_of": as_of.strftime("%Y-%m-%d"),
         "net": float(net.iloc[-1]),
+        "prev": float(net.iloc[-2]) if len(net) > 1 else None,
         "sums": [{"days": n, "net": float(net.iloc[-n:].sum())} for n in sums if len(net) >= n],
         "ytd": float(ytd.sum()),
         "buy_days": int((recent > 0).sum()),
