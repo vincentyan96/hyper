@@ -22,6 +22,8 @@ from compute.us_news import to_taipei
 
 log = logging.getLogger(__name__)
 CACHE = Path(__file__).resolve().parent.parent / ".cache" / "ai_news.json"
+# when a feed was last fetched successfully; shown on the home page as "updated at"
+FETCHED_AT = CACHE.with_name("ai_news_fetched_at.txt")
 URL = "https://news.google.com/rss/search?q={q}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; HYPER data pipeline; +https://hyper-self.vercel.app)"}
 KEEP_DAYS = 7
@@ -43,6 +45,7 @@ def fetch_ai_news(cfg: dict, timeout_s: float = 30.0) -> int:
     """Fetch each feed in news.yaml and merge into the cache; returns the number of new items."""
     saved: dict[str, Any] = {i["link"]: i for i in load_ai_news()}
     new = 0
+    fetched = False
     with httpx.Client(timeout=timeout_s, headers=HEADERS, follow_redirects=True) as client:
         for n, (market, feed) in enumerate(cfg["feeds"].items()):
             if n:
@@ -57,6 +60,7 @@ def fetch_ai_news(cfg: dict, timeout_s: float = 30.0) -> int:
                     time.sleep(3)
             else:
                 continue
+            fetched = True
             for i in parse_rss(resp.text, market):
                 if i["link"] not in saved:
                     saved[i["link"]] = i
@@ -66,6 +70,8 @@ def fetch_ai_news(cfg: dict, timeout_s: float = 30.0) -> int:
     kept = sorted((i for i in saved.values() if i["published"] >= cutoff), key=lambda i: i["published"], reverse=True)
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     CACHE.write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
+    if fetched:
+        FETCHED_AT.write_text(datetime.now().isoformat(timespec="minutes"), encoding="utf-8")
     return new
 
 
@@ -73,6 +79,15 @@ def _days_before(iso: str, days: int) -> str:
     if not iso:
         return ""
     return (datetime.fromisoformat(iso) - timedelta(days=days)).isoformat(timespec="minutes")
+
+
+def ai_news_fetched_at() -> str | None:
+    if FETCHED_AT.exists():
+        return FETCHED_AT.read_text(encoding="utf-8").strip()
+    # caches written before the marker existed
+    if CACHE.exists():
+        return datetime.fromtimestamp(CACHE.stat().st_mtime).isoformat(timespec="minutes")
+    return None
 
 
 def load_ai_news() -> list[dict[str, Any]]:

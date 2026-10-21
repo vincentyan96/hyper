@@ -46,7 +46,7 @@ from compute.valuation import daily_per_share, percentile_rank, position_label, 
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
-from sources.google_news import load_ai_news
+from sources.google_news import ai_news_fetched_at, load_ai_news
 from sources.holidays import load_holidays
 from compute.ai_news import pick as pick_news
 from sources.finmind import FinMindClient, FinMindError
@@ -733,8 +733,8 @@ def home_news() -> dict[str, Any]:
     """AI-related headlines for the home page, Taiwan and US tabs (config/news.yaml): allowed outlets,
     no advice or tip words, one headline per story."""
     cfg = yaml.safe_load((PIPELINE / "config" / "news.yaml").read_text(encoding="utf-8"))
-    last_run = PIPELINE / ".cache" / "announcements" / "_last_run.txt"
-    updated = last_run.read_text(encoding="utf-8").strip() if last_run.exists() else None
+    # the headlines' own fetch time, not the announcements run (they are fetched at different times)
+    updated = ai_news_fetched_at()
     now = datetime.now().strftime("%Y-%m-%dT%H:%M")
     items = load_ai_news()
     banned = json.loads(BANNED_TERMS.read_text(encoding="utf-8"))["advice"]
