@@ -222,8 +222,8 @@ export interface MarketDoc {
     years: number;
     items: { days: number; change: number; higher: number; lower: number; percentile: number; count: number; since: string; status?: IndicatorStatus }[];
   } | null;
-  us: { symbol: string; name: string; close: number; change: number; as_of: string }[];
-  vix: { close: number; change: number; as_of: string } | null;
+  us: { symbol: string; name: string; close: number; change: number; change_1d?: number; as_of: string }[];
+  vix: { close: number; change: number; change_1d?: number; as_of: string } | null;
   calendar: {
     week_start: string;
     week_end: string;

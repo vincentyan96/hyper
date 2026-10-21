@@ -213,3 +213,12 @@ def test_dealer_summary_adds_self_and_hedging_with_previous_day():
 def test_summary_has_no_previous_day_with_one_day_of_data():
     rows = [{"date": "2026-10-20", "name": "Foreign_Investor", "buy": 5, "sell": 1}]
     assert foreign_summary(rows, days=60, sums=())["prev"] is None
+
+
+def test_recent_change_has_period_and_one_day_change():
+    from compute.market_facts import recent_change
+    close = pd.Series([100.0, 110.0, 99.0], index=pd.to_datetime(["2026-10-16", "2026-10-19", "2026-10-20"]))
+    r = recent_change(close, 2)
+    assert r["as_of"] == "2026-10-20"
+    assert round(r["change"], 4) == -0.01
+    assert round(r["change_1d"], 4) == -0.1

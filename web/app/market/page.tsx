@@ -17,7 +17,9 @@ import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
 import { getCopy, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
+import Mood from "@/components/Mood";
 import { MODULES } from "@/lib/modules/registry";
+import { mood } from "@/lib/status/moodRules";
 import {
   ALERT_THRESHOLDS,
   dailyMoveAlert,
@@ -132,6 +134,7 @@ function PanelHead({
   date,
   status,
   now,
+  mood: face,
   children,
 }: {
   /** indicator key in content/indicators.yaml */
@@ -141,6 +144,8 @@ function PanelHead({
   date?: string | null;
   status?: Status | null;
   now?: React.ReactNode;
+  /** 😊😐😢 reading beside the badge */
+  mood?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -148,6 +153,7 @@ function PanelHead({
       <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
         {title ?? <Label k={k} />}
         {status && <StatusBadge level={status.level} text={status.badge} />}
+        {face}
       </h3>
       <StatusInfo k={k} status={status} date={date} now={now}>
         {children}
@@ -899,8 +905,14 @@ function MarketValuationSection({
           <p className="text-xs text-muted">
             <Label k={key === "mv_pe" ? "market_pe" : "market_pb"} />
           </p>
-          <p className="text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+          <p className="flex items-baseline gap-2 text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
             {formatNumber(pos.current)}
+            <Mood
+              level={mood(
+                key === "mv_pe" ? "market_pe" : "market_pb",
+                pos.percentile,
+              )}
+            />
           </p>
         </div>
         <p className="pb-1 text-base font-semibold text-accent">
@@ -942,6 +954,7 @@ function MarketValuationSection({
         title={t(copy, "mv_title")}
         date={mv.as_of}
         status={mv.pe?.status}
+        mood={mv.pe && <Mood level={mood("market_pe", mv.pe.percentile)} />}
       >
         <p>
           {t(copy, "mv_scope", {
@@ -951,6 +964,7 @@ function MarketValuationSection({
           })}
         </p>
         <p>{t(copy, "mv_definition")}</p>
+        <p>{t(copy, "mood_note")}</p>
         {fm && (
           <p className="tabular-nums">
             {t(copy, "mv_full_market", {
@@ -1215,6 +1229,7 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
         <>
           <span className="block">{t(copy, "flows_note")}</span>
           <span className="block">{t(copy, "futures_note")}</span>
+          <span className="block">{t(copy, "mood_note")}</span>
         </>
       }
     >
@@ -1269,6 +1284,7 @@ function NetCard({
           {signedHundredMillion(flow.net)} {t(copy, "margin_unit")}
         </span>
         <Trend now={flow.net} prev={flow.prev} />
+        <Mood level={mood(k, flow.net)} />
       </p>
       <p className="text-[15px] font-medium leading-relaxed text-ink">{line}</p>
       <More label={t(copy, "more")}>
@@ -1437,6 +1453,7 @@ function FuturesBlock({
           )
         }
       />
+      {foreign && <Mood level={mood("futures_oi", foreign.net)} />}
       {foreign && (
         <p className="text-[15px] font-medium leading-relaxed text-ink">
           {t(copy, "futures_lead", {
@@ -1636,14 +1653,23 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
         date={market.us[0]?.as_of}
       >
         <span className="block">{t(copy, "dash_note")}</span>
+        <span className="block">{t(copy, "mood_note")}</span>
       </PanelHead>
       <div className="grid grid-cols-2 gap-3">
         {market.us.map((u) => (
           <div key={u.symbol} className={card}>
-            <p className="text-xs text-muted">{u.name}</p>
+            <p className="flex items-center justify-between gap-2 text-xs text-muted">
+              {u.name}
+              <Mood level={mood("us_index_day", u.change_1d)} />
+            </p>
             <p className="text-lg font-semibold tabular-nums text-ink">
               {formatNumber(u.close)}
             </p>
+            {u.change_1d !== undefined && (
+              <p className="text-xs tabular-nums text-ink-soft">
+                {t(copy, "dash_1d")} {signed(u.change_1d)}
+              </p>
+            )}
             <p className="flex items-center gap-1.5 text-xs text-muted">
               {t(copy, "dash_5d")}
               <Change
@@ -1655,8 +1681,9 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
         ))}
         {market.vix && (
           <div className={card}>
-            <p className="text-xs text-muted">
+            <p className="flex items-center justify-between gap-2 text-xs text-muted">
               <Term k="us_vix" />
+              <Mood level={mood("us_vix", market.vix.close)} />
             </p>
             <p className="text-lg font-semibold tabular-nums text-ink">
               {formatNumber(market.vix.close)}
@@ -1669,8 +1696,9 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
         )}
         {f && (
           <div className={card}>
-            <p className="text-xs text-muted">
+            <p className="flex items-center justify-between gap-2 text-xs text-muted">
               <Term k="foreign_net" />
+              <Mood level={mood("foreign_net", f.net)} />
             </p>
             <p className="text-lg font-semibold tabular-nums text-ink">
               {signedHundredMillion(f.net)} 億
@@ -1738,6 +1766,7 @@ function BalanceCard({
           {fmt(b.balance)}
         </span>
         <Trend now={b.balance} prev={b.prev} />
+        <Mood level={mood(kind, b.percentile)} />
       </p>
       <Tabs
         labels={b.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}

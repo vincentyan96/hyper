@@ -65,6 +65,7 @@ def recent_change(close: pd.Series, days: int) -> dict[str, Any] | None:
     if len(close) <= days:
         return None
     return {"close": float(close.iloc[-1]), "change": float(close.iloc[-1] / close.iloc[-1 - days] - 1),
+            "change_1d": float(close.iloc[-1] / close.iloc[-2] - 1),
             "as_of": close.index[-1].strftime("%Y-%m-%d")}
 
 
