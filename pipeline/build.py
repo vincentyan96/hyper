@@ -216,6 +216,8 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         balance,
     )
     doc["financials_period"] = m["period"]
+    # shown on every stock page, including financials that have no health check
+    doc["eps_ttm"] = m.get("eps_ttm")
     if doc["supported"]:
         results = health_check(m, th)
         history = quarterly_history(eps_q, income.get("Revenue", pd.Series(dtype=float)),

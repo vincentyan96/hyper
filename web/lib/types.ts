@@ -115,6 +115,8 @@ export interface Stock {
   index: string;
   as_of: string;
   financials_period: string | null;
+  // TTM EPS on the current share basis; absent in data built before it was added
+  eps_ttm?: number | null;
   supported: boolean;
   unsupported_reason?: string;
   health: HealthItem[];

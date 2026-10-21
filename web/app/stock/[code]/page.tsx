@@ -593,7 +593,9 @@ function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
 function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   const v = stock.valuation;
   const eps =
-    stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ?? null;
+    stock.eps_ttm ??
+    stock.health.find((h) => h.dimension === "growth")?.values.eps_ttm ??
+    null;
   const cells: [React.ReactElement, string][] = [
     [
       <Term key="eps" k="eps_ttm" text={t(copy, "conclusion_eps")} />,
