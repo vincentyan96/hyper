@@ -415,12 +415,6 @@ export default function MarketPage() {
           />
         </div>
         <div className="space-y-5 sm:space-y-6">
-          <details className="text-xs text-muted">
-            <summary className="w-fit cursor-pointer select-none hover:text-ink">
-              {t(copy, "trend_legend_toggle")}
-            </summary>
-            <p className="mt-1.5 leading-relaxed">{t(copy, "trend_legend")}</p>
-          </details>
           <ModuleList
             page="market-analysis"
             items={modules("market-analysis", {
