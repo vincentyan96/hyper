@@ -2,12 +2,10 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import GlassCard from "@/components/GlassCard";
-import { GLASS, GLASS_SM } from "@/lib/glass";
 
-const COLS = { 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" } as const;
+const COLS = { 3: "grid-cols-1 sm:grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4" } as const;
 
-// A set of summary numbers. Phones: one grouped panel, a row per number (label left, value
-// right), so four numbers fit on one screen. From sm up: a grid of separate glass tiles.
+// A set of summary numbers: a grid of separate glass tiles on every screen size.
 export function StatGroup({
   cols,
   children,
@@ -16,9 +14,7 @@ export function StatGroup({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${GLASS} divide-y divide-rule sm:grid sm:gap-3 sm:divide-y-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:shadow-none sm:backdrop-blur-none sm:dark:bg-transparent ${COLS[cols]}`}
-    >
+    <div className={`grid gap-3 ${COLS[cols]}`}>
       {children}
     </div>
   );
@@ -45,25 +41,20 @@ export default function StatTile({
   corner?: React.ReactNode;
 }) {
   const body = (
-    <span className="block text-right sm:mt-3 sm:text-left">
-      <span className="block text-[17px] font-semibold tabular-nums tracking-tight text-ink sm:font-display sm:text-[26px] sm:leading-tight">
+    <span className="mt-3 block">
+      <span className="block font-display text-[26px] font-semibold leading-tight tabular-nums tracking-tight text-ink">
         {value}
       </span>
       {detail && (
-        <span className="mt-0.5 block text-xs text-ink-soft sm:mt-1.5">
+        <span className="mt-1.5 block text-xs text-ink-soft">
           {detail}
         </span>
       )}
     </span>
   );
   return (
-    <GlassCard
-      tile
-      index={index}
-      surface={GLASS_SM}
-      className="flex items-center justify-between gap-3 px-4 py-3.5 sm:block sm:p-5"
-    >
-      <span className="flex min-w-0 items-center gap-2 text-sm text-ink-soft sm:text-[13px] sm:text-muted">
+    <GlassCard tile index={index} className="p-4 sm:p-5">
+      <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
         <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <span className="truncate">{label}</span>
         {corner}
