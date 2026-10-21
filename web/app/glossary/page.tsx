@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import GlassCard from "@/components/GlassCard";
+
 import { getContent, glossaryEntries } from "@/lib/content";
 import { getIndex, getMarket, getStock } from "@/lib/data";
 import { formatPercent } from "@/lib/format";
@@ -43,11 +45,13 @@ export default function GlossaryPage() {
         ))}
       </nav>
       <dl className="space-y-3">
-        {entries.map((e) => (
-          <div
+        {entries.map((e, i) => (
+          <GlassCard
+            tile
+            index={i}
             key={e.key}
             id={e.key}
-            className="scroll-mt-20 space-y-1.5 rounded-xl bg-surface p-4 shadow-sm"
+            className="scroll-mt-20 space-y-1.5 p-4"
           >
             <dt className="text-base font-semibold text-ink">
               {e.term}
@@ -71,7 +75,7 @@ export default function GlossaryPage() {
                 </details>
               </dd>
             )}
-          </div>
+          </GlassCard>
         ))}
       </dl>
       <p className="text-xs leading-relaxed text-muted">

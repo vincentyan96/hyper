@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+
+import { GLASS } from "@/lib/glass";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 
@@ -167,7 +169,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
         // Each row is one link laid out on a grid. (An overlay link inside a <table>
         // relies on position: relative on <tr>, which Safari ignores: every overlay
         // then covered the whole table and all clicks went to the last row.)
-        <div className="rounded-[1.375rem] bg-surface px-4 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)]">
+        <div className={`${GLASS} px-4`}>
           <div
             aria-hidden="true"
             className={`${ROW_GRID} border-b border-rule py-2.5 text-xs text-muted`}

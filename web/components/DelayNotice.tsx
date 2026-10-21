@@ -1,7 +1,9 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { GLASS } from "@/lib/glass";
 import {
   type Delay,
   type DelayKey,
@@ -33,13 +35,14 @@ export default function DelayNotice({
       : "—";
   return (
     <div role="status" className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
-      <p className="flex gap-2 rounded-xl border border-rule bg-surface px-3 py-2 text-xs leading-relaxed text-ink-soft shadow-sm">
-        <span
+      <p
+        className={`${GLASS} flex gap-2 px-3 py-2 text-xs leading-relaxed text-ink-soft`}
+      >
+        <TriangleAlert
+          size={16}
           aria-hidden="true"
-          className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full border border-muted text-[10px] font-bold text-muted"
-        >
-          !
-        </span>
+          className="mt-px shrink-0 text-status-mid"
+        />
         <span>
           <span className="font-semibold text-ink">{text.title}</span>
           {"："}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { getCopy, getEtfs, t } from "@/lib/data";
+import { GLASS } from "@/lib/glass";
 import { formatPercent } from "@/lib/format";
 
 const copy = getCopy();
@@ -24,8 +25,8 @@ export default function EtfsPage() {
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "etfs_title")}</h1>
         <p className="text-sm text-muted">{t(copy, "etfs_hint", { count: etfs.length })}</p>
       </header>
-      <div>
-        <div aria-hidden="true" className={`${ROW_GRID} border-b border-rule py-2 text-xs text-muted`}>
+      <div className={`${GLASS} px-4`}>
+        <div aria-hidden="true" className={`${ROW_GRID} border-b border-rule py-2.5 text-xs text-muted`}>
           <span>{t(copy, "table_code")}</span>
           <span>{t(copy, "table_name")}</span>
           <span className="text-right">{t(copy, "etf_table_yield")}</span>
@@ -33,8 +34,8 @@ export default function EtfsPage() {
         </div>
         <ul>
           {etfs.map((e) => (
-            <li key={e.code} className="border-b border-rule">
-              <Link href={`/etf/${e.code}/`} className={`${ROW_GRID} group py-3 hover:bg-surface focus-visible:bg-surface focus-visible:outline-none`}>
+            <li key={e.code} className="border-b border-rule last:border-b-0">
+              <Link href={`/etf/${e.code}/`} className={`${ROW_GRID} group py-3 focus-visible:outline-none`}>
                 <span className="text-sm tabular-nums text-muted">{e.code}</span>
                 <span className="min-w-0">
                   <span className="block font-medium text-ink group-hover:text-accent">{e.name}</span>
