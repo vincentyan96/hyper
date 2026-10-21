@@ -161,6 +161,18 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Theme switch: the whole page cross-fades (lib/colorScheme.ts switchTheme) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: ease-in-out;
+}
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 /* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS) */
 body::before {
   content: "";

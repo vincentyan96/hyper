@@ -9,6 +9,7 @@ import {
   applyTheme,
   loadThemePref,
   saveThemePref,
+  switchTheme,
   systemDark,
 } from "@/lib/colorScheme";
 
@@ -33,7 +34,7 @@ export default function ThemeToggle({
   useEffect(() => {
     if (pref !== "system") return;
     const mq = systemDark();
-    const onChange = () => applyTheme("system");
+    const onChange = () => switchTheme("system");
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [pref]);
@@ -48,7 +49,7 @@ export default function ThemeToggle({
           THEME_PREFS[(THEME_PREFS.indexOf(current) + 1) % THEME_PREFS.length];
         setPref(next);
         saveThemePref(next);
-        applyTheme(next);
+        switchTheme(next);
       }}
       aria-label={`${labels.toggle}：${labels[current]}`}
       title={`${labels.toggle}：${labels[current]}`}
