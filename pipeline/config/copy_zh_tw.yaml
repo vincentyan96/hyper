@@ -115,6 +115,10 @@ ui:
   mkt_lead_foreign: "{who}近 {days} 個交易日合計{direction} {amount} 億元。"
   mkt_position_title: 市場位階
   periods_title: 大盤漲跌歷史位置
+  move_alert_rule: 方塊顏色依加權指數當日漲跌幅：絕對值 {yellow} 以內為綠色，超過 {yellow} 為黃色，超過 {red} 為紅色。顏色只表示當日波動大小，不是買賣訊號。
+  move_alert_green: 當日漲跌 {pct}，未達 {yellow} 提醒條件
+  move_alert_yellow: 當日漲跌 {pct}，超過 {yellow} 提醒條件
+  move_alert_red: 當日漲跌 {pct}，幅度超過 {red}
   periods_tab: "{days} 日"
   periods_up: 近 {days} 個交易日加權指數上漲 {pct}；過去 {years} 年中，有 {share} 的同長度期間漲得比這更多。
   periods_down: 近 {days} 個交易日加權指數下跌 {pct}；過去 {years} 年中，有 {share} 的同長度期間跌得比這更多。

@@ -18,6 +18,11 @@ import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
 import { getCopy, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
+import {
+  ALERT_THRESHOLDS,
+  dailyMoveAlert,
+  type MoveAlert,
+} from "@/lib/status/alertThresholds";
 import type {
   Attribution,
   AttributionStock,
@@ -1522,6 +1527,13 @@ function FuturesBlock({
   );
 }
 
+// tinted box per daily-move alert; the words beside it carry the same meaning
+const MOVE_ALERT_TONE: Record<MoveAlert, string> = {
+  green: "border-status-low/30 bg-status-low/10",
+  yellow: "border-status-mid/40 bg-status-mid/15",
+  red: "border-status-high/40 bg-status-high/15",
+};
+
 function PeriodPanel({
   periods,
   market,
@@ -1531,14 +1543,25 @@ function PeriodPanel({
   market: MarketDoc;
   copy: Copy;
 }) {
+  const day = market.index?.change_pct;
+  const alert = dailyMoveAlert(day);
+  const pct = (v: number) => formatPercent(v);
   return (
-    <div className="space-y-4">
+    <div
+      className={`space-y-4 ${alert ? `rounded-xl border p-4 ${MOVE_ALERT_TONE[alert]}` : ""}`}
+    >
       <PanelHead
         k="index_move"
         title={t(copy, "periods_title")}
         date={periods.as_of}
         now={<Now status={periods.items[0]?.status} />}
       >
+        <span className="block">
+          {t(copy, "move_alert_rule", {
+            yellow: pct(ALERT_THRESHOLDS.yellow),
+            red: pct(ALERT_THRESHOLDS.red),
+          })}
+        </span>
         {periods.items[0]?.status?.rule && (
           <span className="block">{periods.items[0].status.rule}</span>
         )}
@@ -1549,6 +1572,15 @@ function PeriodPanel({
           })}
         </span>
       </PanelHead>
+      {alert && day !== null && day !== undefined && (
+        <p className="text-sm font-medium text-ink">
+          {t(copy, `move_alert_${alert}`, {
+            pct: signed(day),
+            yellow: pct(ALERT_THRESHOLDS.yellow),
+            red: pct(ALERT_THRESHOLDS.red),
+          })}
+        </p>
+      )}
       <Tabs
         labels={periods.items.map((p) =>
           t(copy, "periods_tab", { days: p.days }),
