@@ -1,4 +1,5 @@
 import HistoryBars from "@/components/HistoryBars";
+import MoodIcon from "@/components/MoodIcon";
 import { Label } from "@/components/Term";
 import { getContent } from "@/lib/content";
 import {
@@ -21,7 +22,7 @@ const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
 };
 
 // One metric opened in place, in the ⓘ order of readability spec article 1: what it is, why it
-// matters, where it is now (with the 😊😐😢 mark), how it is computed, and the disclaimer.
+// matters, where it is now (with the mood face icon), how it is computed, and the disclaimer.
 function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
   const c = getContent();
   const ind = c.indicators[k];
@@ -44,7 +45,7 @@ function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
         <span className="block font-medium text-ink">
           {mood && (
             <span className="mr-1.5 whitespace-nowrap">
-              <span aria-hidden="true">{mood.emoji}</span> {mood.word}
+              <MoodIcon level={item.status!} /> {mood.word}
             </span>
           )}
           {item.example}
@@ -151,7 +152,7 @@ export default function HealthRow({
                           role="img"
                           aria-label={content.mood[ex.status].word}
                         >
-                          {content.mood[ex.status].emoji}
+                          <MoodIcon level={ex.status} />
                         </span>
                       )}
                       {VALUE_FORMAT[key](value)}

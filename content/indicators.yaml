@@ -521,7 +521,7 @@ color_guide:
       text: 綠色代表歷史偏低或正常，黃色代表中間，紅色代表歷史偏高或明顯偏高。只描述數字在歷史上的位置。
     - key: mood
       title: 表情
-      text: 😊 偏正面、😐 中性、😢 偏負面，只描述這個指標本身的數字，不代表股價會漲或跌。
+      text: 笑臉偏正面、平臉中性、哭臉偏負面，只描述這個指標本身的數字，不代表股價會漲或跌。
     - key: official
       title: 官方燈號
       text: 景氣燈號使用國發會原本的五種顏色（紅、黃紅、綠、黃藍、藍），意義由國發會定義，和本站的狀態色不同。
@@ -534,9 +534,9 @@ color_guide:
 
 # 狀態色與表情的文字（色盲友善：顏色旁一定有文字）
 mood:
-  green: { emoji: 😊, word: 偏正面 }
-  yellow: { emoji: 😐, word: 中性 }
-  red: { emoji: 😢, word: 偏負面 }
+  green: { word: 偏正面 }
+  yellow: { word: 中性 }
+  red: { word: 偏負面 }
 
 # 景氣燈號（細則第 4 條）
 cycle:

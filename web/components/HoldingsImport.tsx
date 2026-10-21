@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { Check, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+
 import GlassCard from "@/components/GlassCard";
 
 import {
@@ -232,7 +234,15 @@ export default function HoldingsImport({
                       onClick={() => list && update(addCode(list, s.code))}
                       className="rounded-full bg-navy px-3 py-1 text-sm text-white disabled:bg-paper disabled:text-muted"
                     >
-                      {held ? `✓ ${text.pf_added}` : `＋ ${text.pf_add}`}
+                      {held ? (
+                        <>
+                          <Check size={14} aria-hidden="true" className="inline-block align-[-0.15em]" /> {text.pf_added}
+                        </>
+                      ) : (
+                        <>
+                          <Plus size={14} aria-hidden="true" className="inline-block align-[-0.15em]" /> {text.pf_add}
+                        </>
+                      )}
                     </button>
                   </li>
                 );
@@ -305,7 +315,7 @@ export default function HoldingsImport({
                       update(list.filter((x) => x.code !== h.code))
                     }
                   >
-                    ✕
+                    <X size={16} aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -419,7 +429,7 @@ export default function HoldingsImport({
                     })
                   }
                 >
-                  ✕
+                  <X size={16} aria-hidden="true" />
                 </button>
               </li>
             ))}

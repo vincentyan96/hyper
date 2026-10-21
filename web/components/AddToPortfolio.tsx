@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { addCode, removeCode } from "@/lib/portfolio/holdings";
@@ -36,7 +37,15 @@ export default function AddToPortfolio({
       }}
       className={className}
     >
-      {held ? `✓ ${text.added}` : `＋ ${text.add}`}
+      {held ? (
+        <>
+          <Check size={14} aria-hidden="true" className="inline-block align-[-0.15em]" /> {text.added}
+        </>
+      ) : (
+        <>
+          <Plus size={14} aria-hidden="true" className="inline-block align-[-0.15em]" /> {text.add}
+        </>
+      )}
     </button>
   );
 }

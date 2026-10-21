@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import MoodIcon from "@/components/MoodIcon";
 import StatusBadge from "@/components/StatusBadge";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
 
@@ -16,7 +17,7 @@ export interface ColorGuideText {
   note: string;
   links: Record<string, string>;
   status: { low: string; mid: string; high: string };
-  mood: Record<"green" | "yellow" | "red", { emoji: string; word: string }>;
+  mood: Record<"green" | "yellow" | "red", { word: string }>;
   price: { up: string; down: string; flat: string };
 }
 
@@ -52,7 +53,7 @@ function Swatches({ k, text }: { k: string; text: ColorGuideText }) {
       <span className="flex flex-wrap gap-3 text-sm text-ink">
         {(["green", "yellow", "red"] as const).map((m) => (
           <span key={m}>
-            <span aria-hidden="true">{text.mood[m].emoji}</span>{" "}
+            <MoodIcon level={m} />{" "}
             {text.mood[m].word}
           </span>
         ))}

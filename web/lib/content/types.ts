@@ -36,7 +36,7 @@ export interface Content {
     price: { up: string; down: string; flat: string };
     status: { low: string; mid: string; high: string };
   };
-  mood: Record<"green" | "yellow" | "red", { emoji: string; word: string }>;
+  mood: Record<"green" | "yellow" | "red", { word: string }>;
   cycle: Record<string, string>;
   industry_map: {
     title: string;

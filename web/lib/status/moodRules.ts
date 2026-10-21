@@ -1,4 +1,4 @@
-// 😊 偏正面 / 😐 中性 / 😢 偏負面 for market data: what a number usually means for the market
+// 偏正面 / 中性 / 偏負面 (smile / meh / frown icons) for market data: what a number usually means for the market
 // as a whole. It describes the number only; it is not a buy or sell signal and does not say
 // where prices go next. All cut-offs live here so they can be reviewed and changed in one place.
 // Each indicator uses its latest trading day (the data files already hold the latest day).
