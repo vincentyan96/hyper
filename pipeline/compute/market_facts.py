@@ -160,10 +160,9 @@ def preset_alerts(*, pe: dict | None, pb: dict | None, margin: dict | None, shor
         add("margin_high", margin["balance"] >= margin["high"], value=f"{margin['balance'] / 1e8:,.1f}",
             high=f"{margin['high'] / 1e8:,.1f}", date=margin["high_date"], years=f"{margin['years']:g}")
     if short:
-        add("short_high", short["balance"] >= short["high"], value=f"{short['balance']:,.0f}", high=f"{short['high']:,.0f}",
-            date=short["high_date"], years=f"{short['years']:g}")
-        add("short_low", short["balance"] <= short["low"], value=f"{short['balance']:,.0f}", low=f"{short['low']:,.0f}",
-            date=short["low_date"], years=f"{short['years']:g}")
+        add("short_extreme", short["balance"] >= short["high"] or short["balance"] <= short["low"],
+            value=f"{short['balance']:,.0f}", high=f"{short['high']:,.0f}", high_date=short["high_date"],
+            low=f"{short['low']:,.0f}", low_date=short["low_date"], years=f"{short['years']:g}")
     if vix_pct is not None:
         add("vix_high", vix_pct >= cfg["vix_percentile"], alert_status(vix_pct, cfg["vix_percentile"], rules),
             value=f"{vix_value:.2f}", pct=pct(vix_pct), limit=pct(cfg["vix_percentile"]), since=vix_since)

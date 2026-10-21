@@ -177,8 +177,8 @@ def test_valuation_windows_and_preset_alerts():
                            vix_pct=None, vix_value=None, vix_since=None, foreign_streak={"days": 4, "side": "sell"},
                            periods=[{"days": 5, "change": -0.05, "higher": 0.975, "lower": 0.025}], cfg=cfg, rules=load_rules(), copy=copy)
     got = {a["key"]: (a["on"], a["level"]) for a in alerts}
-    assert got == {"pe_high": (True, "mid"), "pb_high": (False, "low"), "margin_high": (True, "mid"), "short_high": (False, "low"),
-                   "short_low": (True, "mid"), "foreign_sell": (False, "low"), "fast_move": (True, "mid")}
+    assert got == {"pe_high": (True, "mid"), "pb_high": (False, "low"), "margin_high": (True, "mid"), "short_extreme": (True, "mid"),
+                   "foreign_sell": (False, "low"), "fast_move": (True, "mid")}
     assert next(a for a in alerts if a["key"] == "margin_high")["rule"] == "融資餘額創近 5 年新高"
 
 

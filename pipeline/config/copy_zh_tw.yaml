@@ -737,10 +737,8 @@ alerts:
   pb_high_text: 大盤股價淨值比 {value} 倍，高於近 5 年 {pct} 的交易日。
   margin_high_rule: 融資餘額創近 {years} 年新高
   margin_high_text: 融資餘額 {value} 億元；近 {years} 年最高為 {high} 億元（{date}）。
-  short_high_rule: 融券餘額創近 {years} 年新高
-  short_high_text: 融券餘額 {value} 張；近 {years} 年最高為 {high} 張（{date}）。
-  short_low_rule: 融券餘額創近 {years} 年新低
-  short_low_text: 融券餘額 {value} 張；近 {years} 年最低為 {low} 張（{date}）。
+  short_extreme_rule: 融券餘額創近 {years} 年新高或新低
+  short_extreme_text: 融券餘額 {value} 張；近 {years} 年最高為 {high} 張（{high_date}），最低為 {low} 張（{low_date}）。
   vix_high_rule: 美國 VIX 高於自 {since} 以來 {limit} 的交易日
   vix_high_text: 美國 VIX 為 {value}，高於自 {since} 以來 {pct} 的交易日。
   foreign_sell_rule: 外資連續 {limit} 個交易日以上賣超
