@@ -32,7 +32,11 @@ def _ratio(numerator: pd.DataFrame, denominator: pd.DataFrame, mask: pd.DataFram
 
 
 def _windows(series: pd.Series, windows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Position of the latest value within each look-back window (trading days or years)."""
+    """Position of the latest value within each look-back window (trading days or years).
+
+    The percentile is the share of the window's earlier days strictly below the latest value, as the
+    copy says ("higher than X% of the days"): the window's lowest value is 0%, its highest 100%.
+    """
     s = series.dropna()
     out = []
     for w in windows:
@@ -40,7 +44,7 @@ def _windows(series: pd.Series, windows: list[dict[str, Any]]) -> list[dict[str,
         if len(part) < 2:
             continue
         cur = float(part.iloc[-1])
-        out.append({"key": w["key"], "percentile": percentile_rank(part, cur), "low": float(part.min()), "high": float(part.max()),
+        out.append({"key": w["key"], "percentile": float((part.iloc[:-1] < cur).mean()), "low": float(part.min()), "high": float(part.max()),
                     "count": len(part), "since": part.index[0].strftime("%Y-%m-%d")})
     return out
 

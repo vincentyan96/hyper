@@ -5,12 +5,15 @@ import { Children, useId, useState } from "react";
 // One panel at a time. All panels are in the server HTML; inactive ones are hidden.
 export default function Tabs({
   labels,
+  initial = 0,
   children,
 }: {
   labels: string[];
+  // index of the tab shown first
+  initial?: number;
   children: React.ReactNode;
 }) {
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(initial);
   const id = useId();
   const panels = Children.toArray(children);
   return (

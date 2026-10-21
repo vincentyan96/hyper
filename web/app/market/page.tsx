@@ -980,7 +980,11 @@ function MarketValuationSection({
         )}
       </PanelHead>
       {mv.pe && mv.pe.windows.length > 0 && (
-        <Tabs labels={mv.pe.windows.map((w) => t(copy, `win_${w.key}`))}>
+        <Tabs
+          labels={mv.pe.windows.map((w) => t(copy, `win_${w.key}`))}
+          // the longest window first: the same period as the status badge above
+          initial={mv.pe.windows.length - 1}
+        >
           {mv.pe.windows.map((w) => (
             <div key={w.key} className="space-y-3">
               <p className="text-lg font-semibold leading-relaxed text-ink">

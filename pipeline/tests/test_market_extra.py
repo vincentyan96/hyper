@@ -165,6 +165,9 @@ def test_valuation_windows_and_preset_alerts():
     w = {x["key"]: x for x in _windows(s, [{"key": "short", "days": 10}, {"key": "all", "years": 5}])}
     assert (w["short"]["low"], w["short"]["high"], w["short"]["percentile"], w["short"]["count"]) == (21, 30, 1.0, 10)
     assert w["all"]["count"] == 30
+    # falling: the last value is the lowest, higher than none of the earlier days
+    w = _windows(daily(list(range(30, 0, -1))), [{"key": "short", "days": 10}])[0]
+    assert (w["low"], w["percentile"]) == (1, 0.0)
     copy = yaml.safe_load((Path(__file__).resolve().parent.parent / "config" / "copy_zh_tw.yaml").read_text(encoding="utf-8"))
     cfg = {"valuation_percentile": 0.9, "vix_percentile": 0.9, "foreign_sell_days": 5, "move_days": 5, "move_share": 0.05}
     from compute.indicator_status import load_rules
