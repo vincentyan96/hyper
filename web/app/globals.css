@@ -164,7 +164,7 @@ body {
 /* Theme switch: the whole page cross-fades (lib/colorScheme.ts switchTheme) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 450ms;
+  animation-duration: 2s;
   animation-timing-function: ease-in-out;
 }
 .theme-switching *,
