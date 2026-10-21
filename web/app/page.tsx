@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { Gauge, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
+import GlassCard from "@/components/GlassCard";
 
 import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
-import { ChevronRight } from "@/components/Icons";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import StatusBadge from "@/components/StatusBadge";
@@ -80,59 +81,96 @@ export default function Home() {
       news: info[e.code]?.news_30d ?? 0,
       ex: info[e.code]?.ex ?? null,
     };
+  const newsCount = news.tw.length + news.us.length;
+  const IndexIcon =
+    !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
+  const iconChip =
+    "flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand";
+  const statLabel = "text-xs text-muted";
   const indexModule = index && (
-    <div className="flex items-center gap-2 rounded-[1.375rem] bg-surface py-3 pl-4 pr-3 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)]">
-      <Link
-        href="/market/"
-        className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1"
-      >
-        <span className="text-xs text-muted">{t(copy, "snapshot_index")}</span>
-        <span className="font-display text-xl font-semibold tabular-nums text-ink">
-          {formatNumber(index.close)}
-        </span>
-        <Change
-          value={index.change}
-          text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
-        />
-        {pe?.status && (
-          <StatusBadge
-            level={pe.status.level}
-            text={`${t(copy, "hero_valuation")} ${pe.status.badge}`}
-          />
-        )}
-      </Link>
-      <Info
-        k="taiex"
-        date={index.as_of}
-        now={
-          <>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <GlassCard tile index={0} className="col-span-2 p-4 sm:col-span-1">
+        <div className="flex items-start justify-between gap-2">
+          <span className={iconChip}>
+            <IndexIcon size={18} aria-hidden="true" />
+          </span>
+          <Info
+            k="taiex"
+            date={index.as_of}
+            now={
+              <>
+                <span className="block">
+                  {formatNumber(index.close)}（
+                  {index.change !== null && index.change > 0 ? "+" : ""}
+                  {formatNumber(index.change)}）
+                </span>
+                {pe?.status && (
+                  <StatusBadge
+                    level={pe.status.level}
+                    text={`${t(copy, "hero_valuation")} ${pe.status.badge}`}
+                  />
+                )}
+              </>
+            }
+          >
             <span className="block">
-              {formatNumber(index.close)}（
-              {index.change !== null && index.change > 0 ? "+" : ""}
-              {formatNumber(index.change)}）
+              {t(copy, "home_index_info", {
+                low: formatPercent(market.low_below),
+                high: formatPercent(market.high_above),
+              })}
             </span>
-            {pe?.status && (
-              <StatusBadge
-                level={pe.status.level}
-                text={`${t(copy, "hero_valuation")} ${pe.status.badge}`}
-              />
+          </Info>
+        </div>
+        <Link href="/market/" className="mt-3 block space-y-1">
+          <span className={statLabel}>{t(copy, "snapshot_index")}</span>
+          <span className="block font-display text-2xl font-semibold tabular-nums text-ink">
+            {formatNumber(index.close)}
+          </span>
+          <Change
+            value={index.change}
+            text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
+          />
+        </Link>
+      </GlassCard>
+
+      <GlassCard tile index={1} className="p-4">
+        <Link href="/market/" className="block space-y-3">
+          <span className={iconChip}>
+            <Gauge size={18} aria-hidden="true" />
+          </span>
+          <span className="block space-y-1.5">
+            <span className={`block ${statLabel}`}>
+              {t(copy, "home_stat_valuation")}
+            </span>
+            {pe?.status ? (
+              <StatusBadge level={pe.status.level} text={pe.status.badge} />
+            ) : (
+              <span className="block text-ink-soft">—</span>
             )}
-          </>
-        }
-      >
-        <span className="block">
-          {t(copy, "home_index_info", {
-            low: formatPercent(market.low_below),
-            high: formatPercent(market.high_above),
-          })}
-        </span>
-      </Info>
-      <ChevronRight size={18} className="shrink-0 text-muted" />
+          </span>
+        </Link>
+      </GlassCard>
+
+      <GlassCard tile index={2} className="p-4">
+        <a href="#news" className="block space-y-3">
+          <span className={iconChip}>
+            <Newspaper size={18} aria-hidden="true" />
+          </span>
+          <span className="block space-y-1">
+            <span className={`block ${statLabel}`}>
+              {t(copy, "home_stat_news")}
+            </span>
+            <span className="block font-display text-2xl font-semibold tabular-nums text-ink">
+              {t(copy, "home_stat_news_count", { n: String(newsCount) })}
+            </span>
+          </span>
+        </a>
+      </GlassCard>
     </div>
   );
 
   const holdingsModule = (
-    <section aria-labelledby="holdings" className="space-y-3">
+    <GlassCard aria-labelledby="holdings" className="space-y-3">
       <Title
         id="holdings"
         title={t(copy, "home_holdings_title")}
@@ -160,11 +198,11 @@ export default function Home() {
           manage: t(copy, "home_holdings_manage"),
         }}
       />
-    </section>
+    </GlassCard>
   );
 
   const newsModule = (
-    <section aria-labelledby="news" className="space-y-4">
+    <GlassCard aria-labelledby="news" className="space-y-4">
       <Title
         id="news"
         title={t(copy, "home_news_title")}
@@ -205,7 +243,7 @@ export default function Home() {
           ),
         )}
       </Tabs>
-    </section>
+    </GlassCard>
   );
 
   const nodes: Record<string, React.ReactNode> = {

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import GlassCard from "@/components/GlassCard";
 
 import {
   type Holding,
@@ -194,7 +195,7 @@ export default function HoldingsImport({
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="pf-add" className="space-y-3">
+      <GlassCard aria-labelledby="pf-add" className="space-y-3">
         <h2 id="pf-add" className="text-base font-semibold text-ink">
           {text.pf_add_title}
         </h2>
@@ -239,9 +240,9 @@ export default function HoldingsImport({
             )}
           </ul>
         )}
-      </section>
+      </GlassCard>
 
-      <section aria-labelledby="pf-list" className="space-y-4">
+      <GlassCard aria-labelledby="pf-list" className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="pf-list" className="text-base font-semibold text-ink">
             {text.pf_list_title}
@@ -311,9 +312,9 @@ export default function HoldingsImport({
             })}
           </ul>
         )}
-      </section>
+      </GlassCard>
 
-      <section aria-labelledby="pf-import" className="space-y-4">
+      <GlassCard aria-labelledby="pf-import" className="space-y-4">
         <h2 id="pf-import" className="text-base font-semibold text-ink">
           {text.pf_import_title}
         </h2>
@@ -348,10 +349,10 @@ export default function HoldingsImport({
             {phase.message}
           </p>
         )}
-      </section>
+      </GlassCard>
 
       {phase.kind === "review" && (
-        <section
+        <GlassCard
           ref={reviewRef}
           aria-labelledby="pf-review"
           className="space-y-4"
@@ -447,7 +448,7 @@ export default function HoldingsImport({
               {text.pf_confirm}
             </button>
           </div>
-        </section>
+        </GlassCard>
       )}
     </div>
   );

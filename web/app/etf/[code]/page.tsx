@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import GlassCard from "@/components/GlassCard";
 
 import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
@@ -119,7 +120,7 @@ export default async function EtfPage({ params }: Params) {
       <NowSection etf={etf} copy={copy} frequency={frequency[etf.frequency]} />
       <ReturnSection etf={etf} copy={copy} />
 
-      <section aria-labelledby="dividends" className="space-y-4">
+      <GlassCard aria-labelledby="dividends" className="space-y-4">
         <SectionTitle
           id="dividends"
           title={t(copy, "etf_q_dividends")}
@@ -166,9 +167,9 @@ export default async function EtfPage({ params }: Params) {
             text={uiStrings(copy)}
           />
         </More>
-      </section>
+      </GlassCard>
 
-      <section aria-labelledby="dca" className="space-y-4">
+      <GlassCard aria-labelledby="dca" className="space-y-4">
         <SectionTitle
           id="dca"
           title={t(copy, "etf_q_dca")}
@@ -180,7 +181,7 @@ export default async function EtfPage({ params }: Params) {
           text={uiStrings(copy)}
           initialSeries={getDcaSeries(etf.code)}
         />
-      </section>
+      </GlassCard>
 
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
         <p className="tabular-nums">
@@ -225,7 +226,7 @@ function NowSection({
   const pos = high > low ? (etf.close - low) / (high - low) : 0.5;
   const r1 = etf.returns.one_year;
   return (
-    <section aria-labelledby="now" className="space-y-4">
+    <GlassCard aria-labelledby="now" className="space-y-4">
       <SectionTitle
         id="now"
         title={t(copy, "etf_q_now")}
@@ -300,7 +301,7 @@ function NowSection({
         </p>
         <p className="text-xs text-muted">{t(copy, "etf_pending")}</p>
       </div>
-    </section>
+    </GlassCard>
   );
 }
 
@@ -312,7 +313,7 @@ function ReturnSection({ etf, copy }: { etf: EtfDoc; copy: Copy }) {
     [t(copy, "etf_return_five_year"), etf.returns.five_year],
   ];
   return (
-    <section aria-labelledby="returns" className="space-y-4">
+    <GlassCard aria-labelledby="returns" className="space-y-4">
       <SectionTitle
         id="returns"
         title={t(copy, "etf_return_title")}
@@ -379,6 +380,6 @@ function ReturnSection({ etf, copy }: { etf: EtfDoc; copy: Copy }) {
           {t(copy, "etf_return_note")}
         </p>
       </More>
-    </section>
+    </GlassCard>
   );
 }

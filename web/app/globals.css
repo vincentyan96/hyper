@@ -104,26 +104,6 @@ html {
   }
 }
 
-/* Modules fade in and rise a little (spec 2.5); nothing moves for people who ask for less motion */
-@keyframes module-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-main section[aria-labelledby] {
-  animation: module-in 260ms ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  main section[aria-labelledby] {
-    animation: none;
-  }
-}
-
 /* Module edit mode (home-screen style): modules wiggle; the lifted one casts a shadow */
 @keyframes module-wiggle {
   0%,
@@ -159,8 +139,26 @@ main section[aria-labelledby] {
   }
 }
 
+/* Soft colour wash behind the glass cards, so the frosted blur has something to show */
 body {
-  background: var(--color-paper);
+  background:
+    radial-gradient(
+      700px 480px at 92% 4%,
+      rgb(232 184 90 / 0.22),
+      transparent 65%
+    ),
+    radial-gradient(
+      640px 520px at 0% 38%,
+      rgb(31 79 209 / 0.14),
+      transparent 65%
+    ),
+    radial-gradient(
+      560px 460px at 100% 82%,
+      rgb(11 122 111 / 0.12),
+      transparent 65%
+    ),
+    var(--color-paper);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum";
@@ -182,18 +180,9 @@ h3 {
   text-wrap-style: balance;
 }
 
-/* Every page section is a card: no hairline box, a soft lift instead. Nested sections stay flat. */
-main section[aria-labelledby] {
-  background: var(--color-surface);
-  border-radius: var(--radius-card);
-  padding: 1.375rem;
-  box-shadow: var(--card-shadow);
+/* Every page section is a glass card (components/GlassCard.tsx); anchors clear the sticky bars */
+.glass-section {
   scroll-margin-top: 7.5rem; /* clear the sticky header and section chips */
-}
-@media (min-width: 640px) {
-  main section[aria-labelledby] {
-    padding: 1.875rem;
-  }
 }
 
 /* Display face for headings and big numbers: Latin digits in Fraunces, Chinese falls back to the system font */

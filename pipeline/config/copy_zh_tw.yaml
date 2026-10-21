@@ -392,6 +392,9 @@ ui:
   tile_portfolio_stat: 資料只存在這台裝置
   snapshot_title: 市場概況
   snapshot_index: 加權指數
+  home_stat_valuation: 大盤估值位置
+  home_stat_news: 今日 AI 相關報導
+  home_stat_news_count: "{n} 篇"
   snapshot_thermo: 估值百分位中位數
   snapshot_date: 資料日期 {date}
   stocks_title: 個股分析

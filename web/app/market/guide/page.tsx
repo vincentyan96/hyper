@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import GlassCard from "@/components/GlassCard";
 
 import { getCopy, t } from "@/lib/data";
 
@@ -37,7 +38,7 @@ export default function GuidePage() {
         </p>
       </header>
       {guide.items.map((it, i) => (
-        <section key={it.name} aria-labelledby={`g${i}`} className="space-y-3">
+        <GlassCard key={it.name} aria-labelledby={`g${i}`} className="space-y-3">
           <h2 id={`g${i}`} className="text-base font-semibold text-ink">
             {it.name}
           </h2>
@@ -51,7 +52,7 @@ export default function GuidePage() {
               <dd className="text-ink-soft">{it.method}</dd>
             </div>
           </dl>
-        </section>
+        </GlassCard>
       ))}
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </article>

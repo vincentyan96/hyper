@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import GlassCard from "@/components/GlassCard";
 
 import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
@@ -337,7 +338,7 @@ function SectionTitle({
 
 function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
-    <section aria-labelledby="health">
+    <GlassCard aria-labelledby="health">
       <SectionTitle
         id="health"
         title={t(copy, "health_title")}
@@ -417,7 +418,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
           )}
         </div>
       )}
-    </section>
+    </GlassCard>
   );
 }
 
@@ -612,7 +613,7 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
     ],
   ];
   return (
-    <section aria-labelledby="conclusion">
+    <GlassCard aria-labelledby="conclusion">
       <h2 id="conclusion" className="sr-only">
         {t(copy, "conclusion_title")}
       </h2>
@@ -626,7 +627,7 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
           </div>
         ))}
       </dl>
-    </section>
+    </GlassCard>
   );
 }
 

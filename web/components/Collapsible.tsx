@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import GlassCard from "@/components/GlassCard";
 
 // A section folded by default with a one-line summary, so a reader knows the gist without opening
 // it (readability spec article 8.4). It opens by itself when the page is reached at #id.
@@ -33,7 +34,7 @@ export default function Collapsible({
     return () => window.removeEventListener("hashchange", check);
   }, [id]);
   return (
-    <section aria-labelledby={id} className={open ? "space-y-4" : ""}>
+    <GlassCard aria-labelledby={id} className={open ? "space-y-4" : ""}>
       <div
         className={`section-title space-y-2 pb-3 ${open ? "border-b border-rule" : ""}`}
       >
@@ -84,6 +85,6 @@ export default function Collapsible({
       <div id={`${id}-body`} hidden={!open} className="space-y-5">
         {children}
       </div>
-    </section>
+    </GlassCard>
   );
 }

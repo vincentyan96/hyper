@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import GlassCard from "@/components/GlassCard";
 
 import Footnote from "@/components/Footnote";
 import { getCopy } from "@/lib/data";
@@ -86,7 +87,7 @@ export default function AboutPage() {
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
         {about.cards.map((c) => (
-          <section key={c.key} aria-labelledby={`about-${c.key}`} className="space-y-4">
+          <GlassCard key={c.key} aria-labelledby={`about-${c.key}`} className="space-y-4">
             <div className="flex items-start gap-3">
               <Icon k={c.key} />
               <div>
@@ -101,7 +102,7 @@ export default function AboutPage() {
               <Scale key={s.name} scale={s} />
             ))}
             {c.scales.length > 1 && <p className="text-xs text-muted">{about.scale_note}</p>}
-          </section>
+          </GlassCard>
         ))}
       </div>
       <Footnote label={about.rules_label}>
