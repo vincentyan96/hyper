@@ -44,3 +44,34 @@ def test_banned_word_drops_the_section(tmp_path, monkeypatch):
                "macro": "10/28（週三）美國聯準會利率決策。"}, tmp_path, monkeypatch)
     assert [s.get("source") for s in got["sections"]] == ["ai", None, "ai"]
     assert "看空" in (tmp_path / "rejected.jsonl").read_text(encoding="utf-8")
+
+
+COPY = {"report": {"groups": {"tw": "台股", "global": "美股與全球市場"},
+                   "analysis": {k: k for k, _ in mr.ANALYSIS}}}
+NEWS = {"tw": [{"title": "外銷訂單年增 62.4% AI 需求強", "source": "x"}], "us": []}
+GOOD = {k: "加權指數收 46,822.08 點，外資賣超 767.4 億元，報導指出外銷訂單年增 62.4%。" for k, _ in mr.ANALYSIS}
+
+
+def run_analysis(out, tmp_path, monkeypatch):
+    monkeypatch.setattr(mr, "REJECT_LOG", tmp_path / "rejected.jsonl")
+    return mr.analyze(REPORT, NEWS, FakeClient(out), "test-model", COPY)
+
+
+def test_analysis_replaces_the_template_and_marks_scenarios(tmp_path, monkeypatch):
+    got = run_analysis(GOOD, tmp_path, monkeypatch)
+    assert got["kind"] == "analysis" and got["prompt_version"] == "market_report_v2"
+    assert [s["key"] for s in got["sections"]] == [k for k, _ in mr.ANALYSIS]
+    assert [s["scenario"] for s in got["sections"]].count(True) == 2
+    assert got["sections"][0]["group"] == "台股" and got["sections"][-1]["group"] == "美股與全球市場"
+
+
+def test_analysis_drops_sections_with_invented_numbers_or_advice(tmp_path, monkeypatch):
+    out = {**GOOD, "tw_reasons": "外資賣超 900 億元。", "gl_outlook": "可逢低布局，建議買進。"}
+    got = run_analysis(out, tmp_path, monkeypatch)
+    keys = [s["key"] for s in got["sections"]]
+    assert "tw_reasons" not in keys and "gl_outlook" not in keys and len(keys) == 6
+
+
+def test_analysis_keeps_the_template_when_too_few_pass(tmp_path, monkeypatch):
+    out = {k: "指數跌 9.9%。" for k, _ in mr.ANALYSIS}
+    assert run_analysis(out, tmp_path, monkeypatch) is REPORT

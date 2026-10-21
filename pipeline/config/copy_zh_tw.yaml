@@ -246,7 +246,9 @@ ui:
   report_title: 每日大盤分析報告
   report_generated: "{time} 產生"
   report_source_template: 由站內資料依固定句型產生，只寫資料裡有的數值與已排定的日期，不推論未來走勢。
-  report_source_ai: 由 AI 依站內資料改寫，每個數字都已和資料核對，並通過禁用詞檢查；未通過的段落改用固定句型。
+  report_source_ai: 由 AI 依站內資料與近 48 小時主要媒體的 AI 與市場報導標題撰寫分析；每個數字都已和資料或標題核對，並通過禁用詞檢查，未通過的段落不顯示。原因解讀只轉述資料與報導，情境為假設，不是預測。
+  report_scenario: 假設情境，非預測
+  report_disclaimer: 本內容僅為市場資訊整理與分析，不構成任何投資建議，投資人應自行判斷並承擔風險。
   report_stale: 今日報告產生失敗，以下為最近一次成功產生的版本。
   ahead_title: 未來一個月重大事件
   ahead_note: 只列已公布的日期與事件名稱。資料來源：美國勞工統計局（CPI、PPI、非農）、聯準會（FOMC）、財政部（進出口）官網公告，以及證交所除權息預告。主要科技公司財報日、法說會與董事會的資料來源尚在確認授權，暫未列入。
@@ -753,20 +755,35 @@ report:
   title_events: 事件提醒
   taiex: 加權指數收 {close} 點，{direction} {points} 點（{pct}）；今年以來 {ytd}。
   taiex_periods: 近 5 日 {d5}、近 20 日 {d20}、近 60 日 {d60}。
+  taiex_high: 距近一年高點 {from_high}，距近一年低點 {from_low}。
   tpex: 櫃買指數收 {close} 點，{direction} {pct}。
-  us_index: "{name}：收 {close} 點，近 5 個交易日 {pct}。"
+  us_index: "{name}：收 {close} 點，當日 {day}，近 5 個交易日 {pct}。"
   vix: 美國 VIX 為 {close}，近 5 個交易日 {pct}。
   cycle: 國發會公布 {month} 景氣對策信號為{signal}燈，綜合判斷分數 {score} 分。
   earnings: 收錄的 {count} 檔公司（{period} 財報）營收年增率中位數 {revenue}；近四季 EPS 較一年前成長的公司占 {share}。
   valuation: 成分股合計本益比 {pe} 倍，高於近 5 年 {pct} 的交易日。
   foreign: 外資及陸資當日買賣超 {net} 億元，近 5 日合計 {sum5} 億元。
   trust: 投信當日買賣超 {net} 億元。
+  dealer: 自營商當日買賣超 {net} 億元。
   margin: 融資餘額 {balance} 億元，較前一日 {change} 億元。
   short: 融券餘額 {balance} 張，較前一日 {change} 張。
   futures: 外資臺股期貨淨未平倉 {net} 口，較前一日 {change} 口。
   macro: "{date}（週{weekday}）{name}"
   event: "{date}（週{weekday}）{name}"
   no_events: 未來 7 天沒有列入行事曆的事件。
+  # AI analysis (summarize/market_report.py, prompt market_report_v2): section titles
+  groups:
+    tw: 台股
+    global: 美股與全球市場
+  analysis:
+    tw_trend: 趨勢與技術面分析
+    tw_reasons: 漲跌原因解讀
+    tw_balance: 基本面平衡觀點
+    tw_outlook: 後續觀察重點與可能情境
+    gl_trend: 趨勢與技術面分析
+    gl_reasons: 漲跌原因解讀
+    gl_balance: 基本面、籌碼面與總經政策
+    gl_outlook: 後續觀察重點與可能情境
 
 # US government press releases on the home page (compute/us_news.py)
 us_news:

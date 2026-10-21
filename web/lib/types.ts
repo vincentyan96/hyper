@@ -408,6 +408,17 @@ export interface MarketReport {
   as_of: string;
   generated_at: string;
   source: "template" | "ai";
+  /** "analysis": AI analysis sections (prompt v2); absent: the fixed-sentence fact list */
+  kind?: "analysis";
   stale: boolean;
-  sections: { key: string; title: string; lines: string[]; text?: string }[];
+  sections: {
+    key: string;
+    title: string;
+    lines: string[];
+    text?: string;
+    /** 台股 / 美股與全球市場, analysis sections only */
+    group?: string;
+    /** an outlook section with conditional scenarios */
+    scenario?: boolean;
+  }[];
 }

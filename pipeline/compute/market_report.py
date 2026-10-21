@@ -41,12 +41,15 @@ def build_report(m: dict[str, Any], tpex: dict[str, Any] | None, earnings: dict[
     periods = {p["days"]: p for p in (m.get("periods") or {}).get("items", [])}
     if 5 in periods and 20 in periods and 60 in periods:
         lines.append(c["taiex_periods"].format(d5=_pct(periods[5]["change"]), d20=_pct(periods[20]["change"]), d60=_pct(periods[60]["change"])))
+    if idx and idx.get("from_high_52w") is not None and idx.get("from_low_52w") is not None:
+        lines.append(c["taiex_high"].format(from_high=_pct(idx["from_high_52w"]), from_low=_pct(idx["from_low_52w"])))
     if tpex:
         lines.append(c["tpex"].format(close=f"{tpex['close']:,.2f}", direction=up(tpex["change"]), pct=_abs_pct(tpex["change_pct"])))
     add("trend", lines)
 
     # 2. US and global
-    lines = [c["us_index"].format(name=u["name"], close=f"{u['close']:,.2f}", pct=_pct(u["change"])) for u in m.get("us", [])]
+    lines = [c["us_index"].format(name=u["name"], close=f"{u['close']:,.2f}", day=_pct(u["change_1d"]) if u.get("change_1d") is not None else "—",
+                                  pct=_pct(u["change"])) for u in m.get("us", [])]
     if m.get("vix"):
         lines.append(c["vix"].format(close=f"{m['vix']['close']:.2f}", pct=_pct(m["vix"]["change"])))
     add("global", lines)
@@ -72,6 +75,9 @@ def build_report(m: dict[str, Any], tpex: dict[str, Any] | None, earnings: dict[
     t = m.get("trust")
     if t:
         lines.append(c["trust"].format(net=_yi(t["net"])))
+    d = m.get("dealer")
+    if d:
+        lines.append(c["dealer"].format(net=_yi(d["net"])))
     mg, sh = m.get("margin"), m.get("short")
     if mg:
         lines.append(c["margin"].format(balance=_yi(mg["balance"]), change=_yi(mg["balance"] - mg["prev"])))

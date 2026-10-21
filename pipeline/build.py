@@ -659,8 +659,10 @@ def market_report(doc: dict, stocks_docs: list[dict]) -> dict[str, Any] | None:
             try:
                 import anthropic
 
-                from summarize.market_report import rewrite
-                report = {**rewrite(report, anthropic.Anthropic(), load_summary_config()["model"]), "source": "ai"}
+                from summarize.market_report import analyze
+                analysed = analyze(report, home_news(), anthropic.Anthropic(), load_summary_config()["model"], copy)
+                if analysed is not report:
+                    report = {**analysed, "source": "ai"}
             except Exception as exc:  # noqa: BLE001 - the template report stays valid
                 log.warning("report rewrite failed, keeping the template: %s", exc)
         (REPORT_DIR / f"{report['as_of']}.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")

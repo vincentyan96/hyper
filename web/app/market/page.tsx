@@ -1850,9 +1850,21 @@ function ReportSection({ report }: { report: MarketReport }) {
         </p>
       )}
       <div className="space-y-4">
-        {report.sections.map((sec) => (
+        {report.sections.map((sec, i) => (
           <div key={sec.key} className="space-y-1">
-            <h3 className="text-sm font-semibold text-ink">{sec.title}</h3>
+            {sec.group && sec.group !== report.sections[i - 1]?.group && (
+              <h3 className="pt-2 text-base font-semibold text-ink first:pt-0">
+                {sec.group}
+              </h3>
+            )}
+            <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+              {sec.title}
+              {sec.scenario && (
+                <span className="rounded border border-rule px-1.5 text-[11px] font-normal text-muted">
+                  {t(copy, "report_scenario")}
+                </span>
+              )}
+            </h4>
             {sec.text ? (
               <p className="text-[15px] leading-relaxed text-ink-soft">
                 {sec.text}
@@ -1867,6 +1879,9 @@ function ReportSection({ report }: { report: MarketReport }) {
           </div>
         ))}
       </div>
+      <p className="border-t border-rule pt-3 text-xs leading-relaxed text-muted">
+        {t(copy, "report_disclaimer")}
+      </p>
     </Fold>
   );
 }
