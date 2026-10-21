@@ -113,9 +113,10 @@ html {
   --color-status-none: #9aa3b5;
   --card-shadow:
     0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
-  --bg-top: #0e121a;
-  --bg-bottom: #080a0f;
-  --bg-glow: rgb(110 150 255 / 0.16);
+  /* flat backdrop in the dark scheme: no gradient, no glow */
+  --bg-top: #0a0d13;
+  --bg-bottom: #0a0d13;
+  --bg-glow: transparent;
 }
 
 /* Module edit mode (home-screen style): modules wiggle; the lifted one casts a shadow */
