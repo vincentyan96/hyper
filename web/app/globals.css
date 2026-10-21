@@ -124,6 +124,41 @@ main section[aria-labelledby] {
   }
 }
 
+/* Module edit mode (home-screen style): modules wiggle; the lifted one casts a shadow */
+@keyframes module-wiggle {
+  0%,
+  100% {
+    transform: rotate(-0.35deg);
+  }
+  50% {
+    transform: rotate(0.35deg);
+  }
+}
+.module-wiggle {
+  animation: module-wiggle 260ms ease-in-out infinite;
+  outline: 1.5px dashed var(--color-rule);
+  outline-offset: 4px;
+  cursor: grab;
+}
+.module-wiggle-odd {
+  animation-delay: -130ms;
+}
+.module-lifted {
+  animation: none;
+  cursor: grabbing;
+  transform: scale(1.02);
+  box-shadow: var(--card-shadow);
+}
+.module-slot {
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-wiggle {
+    animation: none;
+  }
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);

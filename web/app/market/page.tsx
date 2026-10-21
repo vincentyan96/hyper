@@ -229,9 +229,9 @@ function moduleLabels() {
     edit: t(copy, "module_edit"),
     done: t(copy, "module_done"),
     reset: t(copy, "module_reset"),
-    up: t(copy, "module_up"),
-    down: t(copy, "module_down"),
     hint: t(copy, "module_hint"),
+    tip: t(copy, "module_tip"),
+    drag: t(copy, "module_drag"),
   };
 }
 

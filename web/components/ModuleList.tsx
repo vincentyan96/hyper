@@ -1,6 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 import {
   mergeOrder,
@@ -16,19 +33,26 @@ export interface ModuleItem {
 }
 
 interface Labels {
+  /** keyboard entry into edit mode (only visible on focus) */
   edit: string;
   done: string;
   reset: string;
-  up: string;
-  down: string;
+  /** shown while editing */
   hint: string;
+  /** shown under the modules: long-press to rearrange */
+  tip: string;
+  /** aria-roledescription of a module while editing */
+  drag: string;
 }
 
-const LONG_PRESS_MS = 300;
+// Long press that starts a drag (and edit mode) outside edit mode; inside edit mode a short
+// press is enough, while still letting a quick swipe scroll the page.
+const LONG_PRESS_MS = 450;
+const EDIT_PRESS_MS = 120;
 
-// Reorderable modules (spec article 3). The server HTML uses the default order; the saved
-// order is applied after mount. Reordering happens in a compact list: long-press the handle
-// 300 ms and drag, or use the up/down buttons (keyboard friendly).
+// Home-screen style reordering: long-press any module to enter edit mode (modules wiggle) and
+// drag it; the others make room. "完成", Esc or a tap outside the modules leaves edit mode.
+// The server HTML uses the default order; the saved order is applied after mount.
 export default function ModuleList({
   page,
   items,
@@ -41,10 +65,8 @@ export default function ModuleList({
   const defaults = items.map((i) => i.id);
   const [order, setOrder] = useState<string[]>(defaults);
   const [editing, setEditing] = useState(false);
-  const [dragging, setDragging] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const start = useRef<number>(0);
-  const rows = useRef<(HTMLLIElement | null)[]>([]);
+  // a click that ends a long press must not reach the module's own buttons and links
+  const swallowClick = useRef(false);
   const byId = new Map(items.map((i) => [i.id, i]));
   const key = storageKey(page);
   const defaultsKey = defaults.join(",");
@@ -58,6 +80,24 @@ export default function ModuleList({
     }
     setOrder(mergeOrder(saved, defaultsKey.split(",")));
   }, [key, defaultsKey]);
+
+  // leave edit mode on a tap outside the modules or on Esc
+  useEffect(() => {
+    if (!editing) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (!el?.closest("[data-module], [data-module-bar]")) setEditing(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEditing(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [editing]);
 
   const save = (next: string[]) => {
     setOrder(next);
@@ -77,141 +117,157 @@ export default function ModuleList({
     }
   };
 
-  const clearTimer = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
+  const delay = editing ? EDIT_PRESS_MS : LONG_PRESS_MS;
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { delay, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay, tolerance: 8 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const onDragStart = () => {
+    swallowClick.current = true;
+    if (!editing) navigator.vibrate?.(10);
+    setEditing(true);
   };
 
-  const onPointerDown = (e: React.PointerEvent<HTMLElement>, i: number) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    start.current = e.clientY;
-    clearTimer();
-    timer.current = setTimeout(() => {
-      setDragging(i);
-      navigator.vibrate?.(10);
-    }, LONG_PRESS_MS);
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (dragging === null) {
-      if (Math.abs(e.clientY - start.current) > 8) clearTimer();
-      return;
-    }
-    // the row whose middle the pointer has passed
-    let target = dragging;
-    rows.current.forEach((row, i) => {
-      if (!row) return;
-      const r = row.getBoundingClientRect();
-      if (i < dragging && e.clientY < r.top + r.height / 2)
-        target = Math.min(target, i);
-      if (i > dragging && e.clientY > r.top + r.height / 2)
-        target = Math.max(target, i);
-    });
-    if (target !== dragging) {
-      setOrder(moveTo(order, dragging, target));
-      setDragging(target);
-    }
-  };
-
-  const onPointerEnd = () => {
-    clearTimer();
-    if (dragging !== null) save(order);
-    setDragging(null);
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    // the click event follows pointerup; release the guard just after it
+    setTimeout(() => (swallowClick.current = false), 0);
+    if (!over || active.id === over.id) return;
+    save(
+      moveTo(
+        order,
+        order.indexOf(String(active.id)),
+        order.indexOf(String(over.id)),
+      ),
+    );
   };
 
   const button =
-    "rounded-lg border border-rule px-2.5 py-1.5 text-sm text-ink-soft hover:text-ink disabled:opacity-30";
+    "rounded-full border border-rule bg-surface px-3 py-1.5 text-sm text-ink-soft shadow-sm hover:text-ink";
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {order.map((id) => (
-        <div key={id} data-module={id} className="min-w-0">
-          {byId.get(id)?.node}
-        </div>
-      ))}
-      {editing ? (
-        <div className="space-y-3 rounded-[1.375rem] bg-surface p-4 shadow-sm">
+    <div
+      className="space-y-5 sm:space-y-6"
+      onClickCapture={(e) => {
+        if (swallowClick.current) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
+      {editing && (
+        <div
+          data-module-bar
+          className="sticky top-16 z-20 flex items-center justify-between gap-3 rounded-full bg-surface/95 py-1.5 pl-4 pr-1.5 shadow-md backdrop-blur"
+        >
           <p className="text-xs text-muted">{labels.hint}</p>
-          <ul className="space-y-2">
-            {order.map((id, i) => (
-              <li
-                key={id}
-                ref={(el) => {
-                  rows.current[i] = el;
-                }}
-                className={`flex items-center gap-2 rounded-xl border px-2 py-2 transition-shadow ${dragging === i ? "border-brand bg-brand/5 shadow-md" : "border-rule bg-paper"}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex size-9 shrink-0 cursor-grab touch-none select-none items-center justify-center text-muted"
-                  onPointerDown={(e) => onPointerDown(e, i)}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerEnd}
-                  onPointerCancel={onPointerEnd}
-                  onContextMenu={(e) => e.preventDefault()}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
-                  >
-                    {[3, 8, 13].map((y) => (
-                      <g key={y}>
-                        <circle cx="5.5" cy={y} r="1.4" />
-                        <circle cx="10.5" cy={y} r="1.4" />
-                      </g>
-                    ))}
-                  </svg>
-                </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">
-                  {byId.get(id)?.title}
-                </span>
-                <button
-                  type="button"
-                  className={button}
-                  disabled={i === 0}
-                  aria-label={`${labels.up}：${byId.get(id)?.title}`}
-                  onClick={() => save(moveTo(order, i, i - 1))}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className={button}
-                  disabled={i === order.length - 1}
-                  aria-label={`${labels.down}：${byId.get(id)?.title}`}
-                  onClick={() => save(moveTo(order, i, i + 1))}
-                >
-                  ↓
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="flex justify-between gap-3">
+          <span className="flex shrink-0 gap-2">
             <button type="button" className={button} onClick={reset}>
               {labels.reset}
             </button>
             <button
               type="button"
-              className="rounded-lg bg-navy px-4 py-1.5 text-sm font-medium text-white"
+              className="rounded-full bg-navy px-4 py-1.5 text-sm font-medium text-white"
               onClick={() => setEditing(false)}
             >
               {labels.done}
             </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            className="rounded-full px-3 py-1.5 text-xs text-muted hover:text-ink"
-            onClick={() => setEditing(true)}
-          >
-            ⇅ {labels.edit}
-          </button>
+          </span>
         </div>
       )}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setTimeout(() => (swallowClick.current = false), 0)}
+        accessibility={{
+          screenReaderInstructions: { draggable: labels.hint },
+        }}
+      >
+        <SortableContext items={order} strategy={verticalListSortingStrategy}>
+          {order.map((id, i) => {
+            const item = byId.get(id);
+            return item ? (
+              <SortableModule
+                key={id}
+                item={item}
+                editing={editing}
+                odd={i % 2 === 1}
+                roleLabel={labels.drag}
+              />
+            ) : null;
+          })}
+        </SortableContext>
+      </DndContext>
+      {!editing && (
+        <p className="flex justify-end gap-3 text-xs text-muted">
+          <button
+            type="button"
+            className="sr-only rounded-full px-3 py-1.5 focus:not-sr-only"
+            onClick={() => setEditing(true)}
+          >
+            {labels.edit}
+          </button>
+          <span aria-hidden="true">{labels.tip}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SortableModule({
+  item,
+  editing,
+  odd,
+  roleLabel,
+}: {
+  item: ModuleItem;
+  editing: boolean;
+  odd: boolean;
+  roleLabel: string;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+  // keyboard dragging only on the focused module itself in edit mode, so Enter or Space on a
+  // button inside a module keeps working
+  const { onKeyDown, ...pointer } = listeners ?? {};
+  return (
+    <div
+      ref={setNodeRef}
+      data-module={item.id}
+      style={{
+        transform: CSS.Translate.toString(transform),
+        transition,
+      }}
+      className={`module-slot relative min-w-0 ${isDragging ? "z-30" : ""} ${editing ? "select-none" : ""}`}
+      {...pointer}
+      {...(editing
+        ? { ...attributes, "aria-roledescription": roleLabel, "aria-label": item.title }
+        : {})}
+      onKeyDown={(e) => {
+        if (editing && e.target === e.currentTarget) onKeyDown?.(e);
+      }}
+      onContextMenu={editing ? (e) => e.preventDefault() : undefined}
+    >
+      <div
+        className={
+          editing
+            ? `module-wiggle rounded-[1.375rem] [&_*]:pointer-events-none ${odd ? "module-wiggle-odd" : ""} ${isDragging ? "module-lifted" : ""}`
+            : undefined
+        }
+      >
+        {item.node}
+      </div>
     </div>
   );
 }

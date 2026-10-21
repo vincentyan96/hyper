@@ -375,12 +375,12 @@ ui:
   delay_margin: 融資融券（目前為 {date}）
   delay_news: 今日消息（上次更新 {date}）
   delay_note: 頁面顯示的是上一次成功更新的資料。
-  module_edit: 調整排列
+  module_edit: 調整模塊排列
   module_done: 完成
-  module_reset: 恢復預設排列
-  module_up: 上移
-  module_down: 下移
-  module_hint: 長按左側把手 0.3 秒後拖曳，或用 ↑ ↓ 調整順序。順序只存在這個瀏覽器。
+  module_reset: 恢復預設
+  module_hint: 拖曳模塊調整順序，點空白處結束；只存在這個瀏覽器。
+  module_tip: 長按任一模塊可拖曳調整順序
+  module_drag: 可拖曳的模塊
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況
   tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較
