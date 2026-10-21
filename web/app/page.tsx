@@ -1,6 +1,7 @@
-import Link from "next/link";
-import { Gauge, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
+import { Landmark, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
+
 import GlassCard from "@/components/GlassCard";
+import StatTile from "@/components/StatTile";
 
 import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
@@ -84,16 +85,21 @@ export default function Home() {
   const newsCount = news.tw.length + news.us.length;
   const IndexIcon =
     !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
-  const iconChip =
-    "flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand";
-  const statLabel = "text-xs text-muted";
   const indexModule = index && (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <GlassCard tile index={0} className="col-span-2 p-4 sm:col-span-1">
-        <div className="flex items-start justify-between gap-2">
-          <span className={iconChip}>
-            <IndexIcon size={18} aria-hidden="true" />
-          </span>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <StatTile
+        icon={IndexIcon}
+        index={0}
+        href="/market/"
+        label={t(copy, "snapshot_index")}
+        value={formatNumber(index.close)}
+        detail={
+          <Change
+            value={index.change}
+            text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
+          />
+        }
+        corner={
           <Info
             k="taiex"
             date={index.as_of}
@@ -120,52 +126,28 @@ export default function Home() {
               })}
             </span>
           </Info>
-        </div>
-        <Link href="/market/" className="mt-3 block space-y-1">
-          <span className={statLabel}>{t(copy, "snapshot_index")}</span>
-          <span className="block font-display text-2xl font-semibold tabular-nums text-ink">
-            {formatNumber(index.close)}
-          </span>
-          <Change
-            value={index.change}
-            text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
-          />
-        </Link>
-      </GlassCard>
-
-      <GlassCard tile index={1} className="p-4">
-        <Link href="/market/" className="block space-y-3">
-          <span className={iconChip}>
-            <Gauge size={18} aria-hidden="true" />
-          </span>
-          <span className="block space-y-1.5">
-            <span className={`block ${statLabel}`}>
-              {t(copy, "home_stat_valuation")}
-            </span>
-            {pe?.status ? (
-              <StatusBadge level={pe.status.level} text={pe.status.badge} />
-            ) : (
-              <span className="block text-ink-soft">—</span>
-            )}
-          </span>
-        </Link>
-      </GlassCard>
-
-      <GlassCard tile index={2} className="p-4">
-        <a href="#news" className="block space-y-3">
-          <span className={iconChip}>
-            <Newspaper size={18} aria-hidden="true" />
-          </span>
-          <span className="block space-y-1">
-            <span className={`block ${statLabel}`}>
-              {t(copy, "home_stat_news")}
-            </span>
-            <span className="block font-display text-2xl font-semibold tabular-nums text-ink">
-              {t(copy, "home_stat_news_count", { n: String(newsCount) })}
-            </span>
-          </span>
-        </a>
-      </GlassCard>
+        }
+      />
+      <StatTile
+        icon={Landmark}
+        index={1}
+        href="/market/"
+        label={t(copy, "home_stat_valuation")}
+        value={
+          pe?.status ? (
+            <StatusBadge level={pe.status.level} text={pe.status.badge} />
+          ) : (
+            "—"
+          )
+        }
+      />
+      <StatTile
+        icon={Newspaper}
+        index={2}
+        href="#news"
+        label={t(copy, "home_stat_news")}
+        value={t(copy, "home_stat_news_count", { n: String(newsCount) })}
+      />
     </div>
   );
 

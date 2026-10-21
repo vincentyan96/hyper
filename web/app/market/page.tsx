@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import {
+  BellRing,
+  Circle,
+  Landmark,
+  Minus,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
+
 import IndexChart from "@/components/IndexChartLazy";
 import Collapsible from "@/components/Collapsible";
 import Info from "@/components/Info";
 import IndustryMap from "@/components/IndustryMap";
+import StatTile from "@/components/StatTile";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
 import Change from "@/components/Change";
@@ -144,7 +155,7 @@ function PanelHead({
   date?: string | null;
   status?: Status | null;
   now?: React.ReactNode;
-  /** 😊😐😢 reading beside the badge */
+  /** mood face reading beside the badge */
   mood?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -398,7 +409,9 @@ export default function MarketPage() {
         )}
       </header>
       <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]}>
-        <ModuleList
+        <div className="space-y-5 sm:space-y-6">
+          <SummaryStats market={market} />
+          <ModuleList
           page="market"
           items={modules("market", {
             report: market.report && <ReportSection report={market.report} />,
@@ -407,7 +420,8 @@ export default function MarketPage() {
             week: <EventsSection market={market} />,
           })}
           labels={moduleLabels()}
-        />
+          />
+        </div>
         <div className="space-y-5 sm:space-y-6">
           <details className="text-xs text-muted">
             <summary className="w-fit cursor-pointer select-none hover:text-ink">
@@ -439,6 +453,56 @@ export default function MarketPage() {
       </Tabs>
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </article>
+  );
+}
+
+// Summary tab header: the four headline numbers as a stat grid (1 column on phones, 2 / 4 wider)
+function SummaryStats({ market }: { market: MarketDoc }) {
+  const index = market.index;
+  const pe = market.valuation?.pe?.status;
+  const f = market.foreign;
+  const on = market.alerts.filter((a) => a.on).length;
+  const IndexIcon =
+    !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {index && (
+        <StatTile
+          icon={IndexIcon}
+          index={0}
+          label={t(copy, "snapshot_index")}
+          value={formatNumber(index.close)}
+          detail={
+            <Change
+              value={index.change}
+              text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
+            />
+          }
+        />
+      )}
+      <StatTile
+        icon={Landmark}
+        index={1}
+        label={t(copy, "home_stat_valuation")}
+        value={pe ? <StatusBadge level={pe.level} text={pe.badge} /> : "—"}
+      />
+      {f && (
+        <StatTile
+          icon={Wallet}
+          index={2}
+          label={t(copy, "mkt_stat_foreign")}
+          value={`${signedHundredMillion(f.net)} ${t(copy, "margin_unit")}`}
+          detail={<Mood level={mood("foreign_net", f.net)} />}
+        />
+      )}
+      <StatTile
+        icon={BellRing}
+        index={3}
+        href="#alerts"
+        label={t(copy, "alert_title")}
+        value={t(copy, "alert_count", { on, total: market.alerts.length })}
+      />
+    </div>
   );
 }
 
@@ -527,9 +591,11 @@ function AlertsSection({ market }: { market: MarketDoc }) {
             key={a.key}
             className="flex items-start gap-2 rounded-xl bg-paper p-3 text-sm text-ink-soft"
           >
-            <span aria-hidden="true" className="text-muted">
-              ○
-            </span>
+            <Circle
+              size={14}
+              aria-hidden="true"
+              className="mt-0.5 shrink-0 text-muted"
+            />
             <span className="flex flex-1 flex-wrap items-center justify-between gap-2">
               {a.rule}
               <span className="flex items-center gap-2">
