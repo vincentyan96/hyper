@@ -11,11 +11,14 @@ type Props = React.ComponentProps<typeof motion.section> & {
   tile?: boolean;
   /** stagger order within a grid */
   index?: number;
+  /** panel classes; defaults to GLASS (GLASS_SM for tiles that are list rows on phones) */
+  surface?: string;
 };
 
 export default function GlassCard({
   tile = false,
   index = 0,
+  surface = GLASS,
   className = "",
   ...rest
 }: Props) {
@@ -23,10 +26,10 @@ export default function GlassCard({
   const Tag = tile ? motion.div : motion.section;
   return (
     <Tag
-      initial={reduce ? false : { opacity: 0, y: 16 }}
+      initial={reduce ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut", delay: Math.min(index, MAX_STAGGER) * 0.06 }}
-      className={`${GLASS} ${tile ? "" : "glass-section p-[1.375rem] sm:p-[1.875rem]"} ${className}`}
+      transition={{ duration: 0.35, ease: "easeOut", delay: Math.min(index, MAX_STAGGER) * 0.05 }}
+      className={`${surface} ${tile ? "" : "glass-section p-5 sm:p-6"} ${className}`}
       {...(rest as React.ComponentProps<typeof motion.div>)}
     />
   );

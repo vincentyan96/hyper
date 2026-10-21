@@ -1,7 +1,7 @@
 import { Landmark, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
 
 import GlassCard from "@/components/GlassCard";
-import StatTile from "@/components/StatTile";
+import StatTile, { StatGroup } from "@/components/StatTile";
 
 import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
@@ -86,7 +86,7 @@ export default function Home() {
   const IndexIcon =
     !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
   const indexModule = index && (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <StatGroup cols={3}>
       <StatTile
         icon={IndexIcon}
         index={0}
@@ -148,7 +148,7 @@ export default function Home() {
         label={t(copy, "home_stat_news")}
         value={t(copy, "home_stat_news_count", { n: String(newsCount) })}
       />
-    </div>
+    </StatGroup>
   );
 
   const holdingsModule = (

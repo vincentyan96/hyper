@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import {
-  BellRing,
-  Circle,
-  Landmark,
-  Minus,
-  TrendingDown,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
+import { BellRing, Circle, Landmark, Wallet } from "lucide-react";
 
 import IndexChart from "@/components/IndexChartLazy";
 import Collapsible from "@/components/Collapsible";
 import Info from "@/components/Info";
 import IndustryMap from "@/components/IndustryMap";
-import StatTile from "@/components/StatTile";
+import StatTile, { StatGroup } from "@/components/StatTile";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
 import Change from "@/components/Change";
@@ -398,7 +390,7 @@ export default function MarketPage() {
               text={`${formatNumber(Math.abs(market.index.change ?? 0))}（${formatPercent(Math.abs(market.index.change_pct ?? 0))}）`}
             />
             {market.valuation?.pe?.status && (
-              <span className="not-hero">
+              <span>
                 <StatusBadge
                   level={market.valuation.pe.status.level}
                   text={`${t(copy, "hero_valuation")} ${market.valuation.pe.status.badge}`}
@@ -456,40 +448,23 @@ export default function MarketPage() {
   );
 }
 
-// Summary tab header: the four headline numbers as a stat grid (1 column on phones, 2 / 4 wider)
+// Summary tab header: headline numbers as a stat group (the index itself is in the page header)
 function SummaryStats({ market }: { market: MarketDoc }) {
-  const index = market.index;
   const pe = market.valuation?.pe?.status;
   const f = market.foreign;
   const on = market.alerts.filter((a) => a.on).length;
-  const IndexIcon =
-    !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {index && (
-        <StatTile
-          icon={IndexIcon}
-          index={0}
-          label={t(copy, "snapshot_index")}
-          value={formatNumber(index.close)}
-          detail={
-            <Change
-              value={index.change}
-              text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
-            />
-          }
-        />
-      )}
+    <StatGroup cols={3}>
       <StatTile
         icon={Landmark}
-        index={1}
+        index={0}
         label={t(copy, "home_stat_valuation")}
         value={pe ? <StatusBadge level={pe.level} text={pe.badge} /> : "—"}
       />
       {f && (
         <StatTile
           icon={Wallet}
-          index={2}
+          index={1}
           label={t(copy, "mkt_stat_foreign")}
           value={`${signedHundredMillion(f.net)} ${t(copy, "margin_unit")}`}
           detail={<Mood level={mood("foreign_net", f.net)} />}
@@ -497,12 +472,12 @@ function SummaryStats({ market }: { market: MarketDoc }) {
       )}
       <StatTile
         icon={BellRing}
-        index={3}
+        index={2}
         href="#alerts"
         label={t(copy, "alert_title")}
         value={t(copy, "alert_count", { on, total: market.alerts.length })}
       />
-    </div>
+    </StatGroup>
   );
 }
 
