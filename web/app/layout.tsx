@@ -7,6 +7,7 @@ import Splash from "@/components/Splash";
 import { getContent } from "@/lib/content";
 import { getCopy, getStatus, t } from "@/lib/data";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
+import { THEME_SCRIPT } from "@/lib/colorScheme";
 
 import "./globals.css";
 
@@ -60,6 +61,8 @@ export default function RootLayout({
   return (
     <html lang="zh-Hant-TW" suppressHydrationWarning>
       <head>
+        {/* light or dark before first paint (lib/theme.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* runs before paint so the splash does not flash on later page loads in the session */}
         <script
           dangerouslySetInnerHTML={{
@@ -85,6 +88,12 @@ export default function RootLayout({
             about: t(copy, "nav_about"),
           }}
           guide={{ ...content.color_guide, mood: content.mood }}
+          themeLabels={{
+            toggle: t(copy, "theme_toggle"),
+            system: t(copy, "theme_system"),
+            light: t(copy, "theme_light"),
+            dark: t(copy, "theme_dark"),
+          }}
         />
         {/* bottom padding clears the phone tab bar */}
         <DelayNotice

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the chosen theme, not only the system setting */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   /* System CJK fonts: no web font download, fast on mobile */
   --font-sans:
@@ -64,7 +67,7 @@ html {
 
 /* names used in the spec, for code outside Tailwind */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --price-up: var(--color-price-up);
   --price-down: var(--color-price-down);
   --price-flat: var(--color-price-flat);
@@ -80,38 +83,39 @@ html {
   --bg-glow: rgb(31 79 209 / 0.1);
 }
 
-/* Dark mode follows the system setting. Every text colour is >= 4.5:1 on paper and surface. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-paper: #0a0d13;
-    --color-surface: #161a22;
-    --color-ink: #e9ecf2;
-    --color-ink-soft: #c4cad6;
-    --color-muted: #9aa3b5;
-    --color-rule: #262b36;
-    --color-accent: #8aaaff;
-    --color-brand: #8aaaff;
-    --color-navy: #0a1424;
-    --color-market: #8aaaff;
-    --color-stock: #4fc9b6;
-    --color-etf: #bba6ff;
-    --color-portfolio: #f2ad66;
-    --color-good: #5fd08f;
-    --color-fair: #e6bf55;
-    --color-poor: #ff8a80;
-    --color-price-up: #ff7b72;
-    --color-price-down: #4fd08f;
-    --color-price-flat: #9aa3b5;
-    --color-status-low: #5fd08f;
-    --color-status-mid: #e6bf55;
-    --color-status-high: #ff8a80;
-    --color-status-none: #9aa3b5;
-    --card-shadow:
-      0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
-    --bg-top: #0e121a;
-    --bg-bottom: #080a0f;
-    --bg-glow: rgb(110 150 255 / 0.16);
-  }
+/* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
+   viewer's choice, or the system setting when they have not chosen). Every text colour is
+   >= 4.5:1 on paper and surface. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0a0d13;
+  --color-surface: #161a22;
+  --color-ink: #e9ecf2;
+  --color-ink-soft: #c4cad6;
+  --color-muted: #9aa3b5;
+  --color-rule: #262b36;
+  --color-accent: #8aaaff;
+  --color-brand: #8aaaff;
+  --color-navy: #0a1424;
+  --color-market: #8aaaff;
+  --color-stock: #4fc9b6;
+  --color-etf: #bba6ff;
+  --color-portfolio: #f2ad66;
+  --color-good: #5fd08f;
+  --color-fair: #e6bf55;
+  --color-poor: #ff8a80;
+  --color-price-up: #ff7b72;
+  --color-price-down: #4fd08f;
+  --color-price-flat: #9aa3b5;
+  --color-status-low: #5fd08f;
+  --color-status-mid: #e6bf55;
+  --color-status-high: #ff8a80;
+  --color-status-none: #9aa3b5;
+  --card-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  --bg-top: #0e121a;
+  --bg-bottom: #080a0f;
+  --bg-glow: rgb(110 150 255 / 0.16);
 }
 
 /* Module edit mode (home-screen style): modules wiggle; the lifted one casts a shadow */
