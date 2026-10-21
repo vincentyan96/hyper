@@ -31,25 +31,26 @@ export function systemDark(): MediaQueryList {
   return window.matchMedia(SYSTEM_DARK);
 }
 
-/** How long the theme fade lasts; matches .theme-fading in globals.css. */
+/** How long the theme fade lasts. */
 const FADE_MS = 2000;
-let fadeTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Switch with a two-second colour fade, so the screen never jumps from dark to light;
- *  instant when the viewer asks for less motion. */
+/** Switch with a two-second fade: the old theme's backdrop colour covers the screen and
+ *  fades out, so the new theme comes up gradually instead of all at once. Instant when the
+ *  viewer asks for less motion. */
 export function switchTheme(pref: ThemePref) {
   const root = document.documentElement;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    applyTheme(pref);
-    return;
-  }
-  clearTimeout(fadeTimer);
-  root.classList.add("theme-fading");
-  // let the transition rules take hold before the colours change
-  requestAnimationFrame(() => {
-    applyTheme(pref);
-    fadeTimer = setTimeout(() => root.classList.remove("theme-fading"), FADE_MS + 100);
-  });
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const from = getComputedStyle(root).getPropertyValue("--bg-top").trim();
+  applyTheme(pref);
+  if (reduce || !from) return;
+  document.querySelectorAll(".theme-fade").forEach((el) => el.remove());
+  const veil = document.createElement("div");
+  veil.className = "theme-fade";
+  veil.style.background = from;
+  document.body.appendChild(veil);
+  veil
+    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: "ease-in-out" })
+    .finished.finally(() => veil.remove());
 }
 
 export function applyTheme(pref: ThemePref) {
