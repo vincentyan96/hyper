@@ -396,6 +396,10 @@ ui:
   home_stat_news: 今日 AI 相關報導
   home_stat_news_count: "{n} 篇"
   mkt_stat_foreign: 外資買賣超（當日）
+  theme_toggle: 深淺色
+  theme_system: 跟隨系統
+  theme_light: 淺色
+  theme_dark: 深色
   snapshot_thermo: 估值百分位中位數
   snapshot_date: 資料日期 {date}
   stocks_title: 個股分析

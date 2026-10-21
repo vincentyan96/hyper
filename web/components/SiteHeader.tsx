@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HyMark from "@/components/HyMark";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   EtfIcon,
   HomeIcon,
@@ -61,10 +62,12 @@ export default function SiteHeader({
   siteName,
   labels,
   guide,
+  themeLabels,
 }: {
   siteName: string;
   labels: NavLabels;
   guide: ColorGuideText;
+  themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
   return (
@@ -97,10 +100,13 @@ export default function SiteHeader({
               );
             })}
           </ul>
-          <ColorGuide
-            text={guide}
-            buttonClass="ml-auto flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:ml-0"
-          />
+          <span className="ml-auto flex items-center sm:ml-0">
+            <ThemeToggle labels={themeLabels} />
+            <ColorGuide
+              text={guide}
+              buttonClass="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            />
+          </span>
         </nav>
       </header>
       <nav
