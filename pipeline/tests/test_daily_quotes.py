@@ -26,6 +26,12 @@ def test_merge_appends_only_newer_days():
     assert len(merge_prices(finmind, daily)) == 3
 
 
+def test_merge_carries_daily_volume():
+    finmind = [{"date": "2026-10-16", "close": 2420.0, "Trading_Volume": 43046982}]
+    daily = [{"date": "2026-10-19", "close": 2450.0, "volume": 30000000.0}]
+    assert merge_prices(finmind, daily)[-1] == {"date": "2026-10-19", "close": 2450.0, "Trading_Volume": 30000000.0}
+
+
 def test_merge_valuation_maps_missing_per_to_zero():
     finmind = [{"date": "2026-10-16", "PER": 0.0, "PBR": 0.88, "dividend_yield": 2.93}]
     daily = [{"date": "2026-10-19", "per": None, "pbr": 0.9, "dividend_yield": 2.9}]
