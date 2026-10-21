@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces } from "next/font/google";
 
 import DelayNotice from "@/components/DelayNotice";
 import ServiceWorker from "@/components/ServiceWorker";
@@ -13,14 +12,6 @@ import "./globals.css";
 
 const copy = getCopy();
 const content = getContent();
-
-// Display face for headings and numbers; self-hosted at build time, Latin only (Chinese uses the system font)
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  display: "swap",
-  variable: "--font-fraunces",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -58,8 +49,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0c2240" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1424" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0f15" },
   ],
 };
 
@@ -67,11 +58,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="zh-Hant-TW"
-      suppressHydrationWarning
-      className={fraunces.variable}
-    >
+    <html lang="zh-Hant-TW" suppressHydrationWarning>
       <head>
         {/* runs before paint so the splash does not flash on later page loads in the session */}
         <script
@@ -113,7 +100,7 @@ export default function RootLayout({
             },
           }}
         />
-        <main className="mx-auto max-w-3xl px-4 pb-32 pt-6 sm:px-6 sm:pb-24 sm:pt-10">
+        <main className="mx-auto max-w-3xl px-4 pb-28 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
           {children}
         </main>
       </body>

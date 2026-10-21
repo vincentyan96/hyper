@@ -6,15 +6,15 @@
     "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Warm ivory base, deep navy for hero panels, gold as the signature accent (decoration only),
-     brand blue for links and actions; each section keeps its own hue for wayfinding.
+  /* Neutral grey base and white cards, one brand blue for links and actions; colour is kept
+     for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #f6f4ef;
+  --color-paper: #f4f5f7;
   --color-surface: #ffffff;
-  --color-ink: #14171f;
-  --color-ink-soft: #3b4150;
-  --color-muted: #646b7a;
-  --color-rule: #e8e4db;
+  --color-ink: #16181d;
+  --color-ink-soft: #3d424d;
+  --color-muted: #616774;
+  --color-rule: #e4e6eb;
   --color-accent: #1f4fd1;
   --color-brand: #1f4fd1;
   --color-navy: #0c2240;
@@ -44,8 +44,11 @@
   --color-fair: #a16207;
   --color-poor: #c0352b;
 
-  --radius-card: 1.375rem;
-  --font-display: var(--font-fraunces), "PingFang TC", "Noto Sans TC", serif;
+  --radius-card: 1rem;
+  /* Headings and big numbers use the system sans with tabular figures (no serif display face) */
+  --font-display:
+    -apple-system, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI",
+    system-ui, sans-serif;
 }
 
 html {
@@ -76,12 +79,12 @@ html {
 /* Dark mode follows the system setting. Every text colour is >= 4.5:1 on paper and surface. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: #0e131d;
-    --color-surface: #161d2b;
+    --color-paper: #0c0f15;
+    --color-surface: #161a22;
     --color-ink: #e9ecf2;
     --color-ink-soft: #c4cad6;
     --color-muted: #9aa3b5;
-    --color-rule: #283146;
+    --color-rule: #262b36;
     --color-accent: #8aaaff;
     --color-brand: #8aaaff;
     --color-navy: #0a1424;
@@ -139,26 +142,8 @@ html {
   }
 }
 
-/* Soft colour wash behind the glass cards, so the frosted blur has something to show */
 body {
-  background:
-    radial-gradient(
-      700px 480px at 92% 4%,
-      rgb(232 184 90 / 0.22),
-      transparent 65%
-    ),
-    radial-gradient(
-      640px 520px at 0% 38%,
-      rgb(31 79 209 / 0.14),
-      transparent 65%
-    ),
-    radial-gradient(
-      560px 460px at 100% 82%,
-      rgb(11 122 111 / 0.12),
-      transparent 65%
-    ),
-    var(--color-paper);
-  background-attachment: fixed;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum";
@@ -193,109 +178,23 @@ main [class*="text-[34px]"],
 main [class*="text-[32px]"],
 main [class*="text-[28px]"] {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Page hero: the first block of each page, a deep navy panel with a gold glow */
+/* Page header: the first block of each page, set straight on the page (no panel) */
 .page-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.75rem;
-  padding: 1.5rem 1.375rem 1.75rem;
-  color: #fff;
-  background:
-    radial-gradient(
-      900px 320px at 100% -10%,
-      rgb(232 184 90 / 0.28),
-      transparent 60%
-    ),
-    radial-gradient(
-      600px 300px at -10% 120%,
-      rgb(31 79 209 / 0.45),
-      transparent 60%
-    ),
-    linear-gradient(140deg, #0b1d36 0%, #0c2240 45%, #15396a 100%);
-  box-shadow: 0 18px 40px -22px rgb(12 34 64 / 0.7);
-}
-.page-hero::after {
-  /* faint chart grid */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.7), transparent 85%);
-  pointer-events: none;
-}
-.page-hero > * {
-  position: relative;
-  z-index: 1;
+  padding: 0.5rem 0.125rem 0.25rem;
 }
 @media (min-width: 640px) {
   .page-hero {
-    padding: 2.25rem 2.25rem 2.5rem;
+    padding: 1rem 0 0.5rem;
   }
 }
-.page-hero .text-ink,
-.page-hero h1 {
-  color: #fff;
-}
-.page-hero .text-ink-soft {
-  color: rgb(255 255 255 / 0.85);
-}
-.page-hero .text-muted {
-  color: rgb(255 255 255 / 0.68);
-}
-.page-hero a:hover {
-  color: var(--color-gold);
-}
-.page-hero .text-brand,
-.page-hero .text-accent {
-  color: var(--color-gold);
-}
-/* status badges on the navy hero use the light-on-dark tints in both schemes */
-.page-hero {
-  --color-status-low: #7ee2a8;
-  --color-status-mid: #f2cf6b;
-  --color-status-high: #ffa29a;
-  --color-status-none: #9aa3b5;
-}
-/* white panels inside the hero (search box, popovers) keep the normal text colours */
-.page-hero .text-price-up {
-  color: #ff8a80;
-}
-.page-hero .text-price-down {
-  color: #6fe0a8;
-}
-.page-hero .not-hero .text-ink {
-  color: var(--color-ink);
-}
-.page-hero .not-hero .text-ink-soft,
-.page-hero .not-hero.text-ink-soft {
-  color: var(--color-ink-soft);
-}
-.page-hero .not-hero .text-muted {
-  color: var(--color-muted);
-}
-.page-hero .not-hero .text-brand {
-  color: var(--color-brand);
-}
 
-/* Section title: a short brand bar before the heading; anchors clear the sticky bars */
+/* Section title anchors clear the sticky bars */
 .section-title h2 {
   scroll-margin-top: 7.5rem;
-}
-.section-title h2::before {
-  content: "";
-  display: inline-block;
-  width: 4px;
-  height: 1em;
-  margin-right: 0.5rem;
-  border-radius: 2px;
-  background: linear-gradient(var(--color-gold), var(--color-brand));
-  vertical-align: -0.12em;
 }
 
 /* Splash already shown in this session: hide it before first paint (set by an inline script in layout) */

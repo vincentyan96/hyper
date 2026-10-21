@@ -98,7 +98,7 @@ export default async function EtfPage({ params }: Params) {
               add: t(copy, "add_to_portfolio"),
               added: t(copy, "added_to_portfolio"),
             }}
-            className="rounded-full bg-white/12 px-3 py-1 text-sm text-white hover:bg-white/20 aria-pressed:bg-white/20"
+            className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
           />
         </p>
         <dl className="mt-3 flex gap-2 text-sm text-ink-soft">

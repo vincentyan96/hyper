@@ -50,7 +50,7 @@ export default function InfoPopover({
         <span
           id={id}
           role="note"
-          className={`not-hero absolute ${align === "right" ? "right-0" : "left-0"} top-full z-30 mt-2 block max-h-[70vh] w-[min(21rem,calc(100vw-2.5rem))] space-y-3 overflow-y-auto rounded-xl border border-rule bg-surface p-3.5 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg`}
+          className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full z-30 mt-2 block max-h-[70vh] w-[min(21rem,calc(100vw-2.5rem))] space-y-3 overflow-y-auto rounded-xl border border-rule bg-surface p-3.5 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg`}
         >
           <span className="block">
             <span className={head}>{labels.what}</span>

@@ -46,7 +46,7 @@ export default function GlossaryPopover({
         <span
           id={id}
           role="note"
-          className="not-hero absolute left-0 top-full z-30 mt-2 block w-64 space-y-2 rounded-xl border border-rule bg-surface p-3 text-left text-[13px] font-normal normal-case leading-relaxed tracking-normal text-ink-soft shadow-lg"
+          className="absolute left-0 top-full z-30 mt-2 block w-64 space-y-2 rounded-xl border border-rule bg-surface p-3 text-left text-[13px] font-normal normal-case leading-relaxed tracking-normal text-ink-soft shadow-lg"
         >
           <span className="block font-semibold text-ink">{term}</span>
           <span className="block">{what}</span>
