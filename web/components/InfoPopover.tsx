@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import Floating from "./Floating";
 import { usePopover } from "./usePopover";
 
 export interface InfoText {
@@ -31,7 +32,7 @@ export default function InfoPopover({
   date?: string | null;
   align?: "left" | "right";
 }) {
-  const { open, setOpen, ref } = usePopover<HTMLSpanElement>();
+  const { open, setOpen, ref, panelRef } = usePopover<HTMLSpanElement>();
   const id = useId();
   const head = "block text-[11px] font-semibold tracking-wide text-muted";
   return (
@@ -47,10 +48,13 @@ export default function InfoPopover({
         i
       </button>
       {open && (
-        <span
+        <Floating
+          anchor={ref}
+          panel={panelRef}
+          width={336}
+          align={align}
           id={id}
-          role="note"
-          className={`absolute ${align === "right" ? "right-0" : "left-0"} top-full z-30 mt-2 block max-h-[70vh] w-[min(21rem,calc(100vw-2.5rem))] space-y-3 overflow-y-auto rounded-xl border border-rule bg-surface p-3.5 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg`}
+          className="space-y-3 rounded-xl border border-rule bg-surface p-3.5 text-left text-[13px] font-normal leading-relaxed text-ink-soft shadow-lg"
         >
           <span className="block">
             <span className={head}>{labels.what}</span>
@@ -91,7 +95,7 @@ export default function InfoPopover({
           <span className="block border-t border-rule pt-2 text-[11px] text-muted">
             {disclaimer}
           </span>
-        </span>
+        </Floating>
       )}
     </span>
   );
