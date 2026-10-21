@@ -31,20 +31,25 @@ export function systemDark(): MediaQueryList {
   return window.matchMedia(SYSTEM_DARK);
 }
 
-/** Switch with a cross-fade (View Transitions API); instant where unsupported or when the
- *  viewer asks for less motion. Per-element colour transitions are paused meanwhile, so
- *  nothing animates on its own underneath the fade. */
+/** How long the theme fade lasts; matches .theme-fading in globals.css. */
+const FADE_MS = 2000;
+let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Switch with a two-second colour fade, so the screen never jumps from dark to light;
+ *  instant when the viewer asks for less motion. */
 export function switchTheme(pref: ThemePref) {
   const root = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  root.classList.add("theme-switching");
-  const done = () => root.classList.remove("theme-switching");
-  if (!reduce && document.startViewTransition) {
-    document.startViewTransition(() => applyTheme(pref)).finished.finally(done);
-  } else {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     applyTheme(pref);
-    requestAnimationFrame(() => requestAnimationFrame(done));
+    return;
   }
+  clearTimeout(fadeTimer);
+  root.classList.add("theme-fading");
+  // let the transition rules take hold before the colours change
+  requestAnimationFrame(() => {
+    applyTheme(pref);
+    fadeTimer = setTimeout(() => root.classList.remove("theme-fading"), FADE_MS + 100);
+  });
 }
 
 export function applyTheme(pref: ThemePref) {

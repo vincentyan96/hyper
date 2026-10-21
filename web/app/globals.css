@@ -161,16 +161,42 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Theme switch: the whole page cross-fades (lib/colorScheme.ts switchTheme) */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 2s;
-  animation-timing-function: ease-in-out;
+/* Theme switch: every colour eases to the new theme over two seconds (lib/colorScheme.ts
+   switchTheme). Plain CSS transitions, so it works on browsers without View Transitions;
+   the backdrop variables are registered as colours so the gradient fades too. */
+@property --bg-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
 }
-.theme-switching *,
-.theme-switching *::before,
-.theme-switching *::after {
-  transition: none !important;
+@property --bg-bottom {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --bg-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition-property:
+    color, background-color, border-color, outline-color, fill, stroke,
+    box-shadow, text-decoration-color !important;
+  transition-duration: 2s !important;
+  transition-timing-function: ease-in-out !important;
+  transition-delay: 0s !important;
+}
+/* the backdrop variables fade once on <html>; descendants inherit the in-between values
+   (transitioning them there too would restart every frame) */
+.theme-fading {
+  transition:
+    background-color 2s ease-in-out,
+    --bg-top 2s ease-in-out,
+    --bg-bottom 2s ease-in-out,
+    --bg-glow 2s ease-in-out !important;
 }
 
 /* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS) */
