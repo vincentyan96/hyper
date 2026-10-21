@@ -80,10 +80,6 @@ export default function Home() {
       news: info[e.code]?.news_30d ?? 0,
       ex: info[e.code]?.ex ?? null,
     };
-  const nextMacro = market.events_3m.find(
-    (e) => e.kind === "macro" && e.name.startsWith("美國"),
-  );
-
   const indexModule = index && (
     <div className="flex items-center gap-2 rounded-[1.375rem] bg-surface py-3 pl-4 pr-3 shadow-[0_1px_2px_rgb(20_23_31/0.04),0_12px_32px_-18px_rgb(20_23_31/0.22)]">
       <Link
@@ -180,99 +176,33 @@ export default function Home() {
         }
       />
       <Tabs labels={[t(copy, "home_news_tw"), t(copy, "home_news_us")]}>
-        {news.tw.length === 0 ? (
-          <p className="text-ink-soft">{t(copy, "home_news_none")}</p>
-        ) : (
-          <ul className="divide-y divide-rule">
-            {news.tw.map((n) => (
-              <li
-                key={`${n.code}-${n.date}-${n.time}`}
-                className="space-y-1.5 py-3"
-              >
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                  <Link
-                    href={`/stock/${n.code}/`}
-                    className="rounded-full bg-stock/10 px-2 py-0.5 font-medium text-stock hover:bg-stock/20"
-                  >
-                    {n.code} {n.name}
-                  </Link>
-                  <span>{n.industry}</span>
-                  <span className="tabular-nums">
-                    {md(n.date)} {n.time.slice(0, 5)}
-                  </span>
-                  {n.summary && (
-                    <span className="rounded border border-rule px-1 text-[11px]">
-                      {t(copy, "news_ai")}
-                    </span>
-                  )}
-                </p>
-                <p className="line-clamp-3 whitespace-pre-line text-[15px] leading-relaxed text-ink">
-                  {n.summary ?? n.subject}
-                </p>
-                <p className="flex flex-wrap gap-x-3 text-xs text-muted">
-                  <span>
-                    {t(copy, "home_news_source", {
-                      source: t(copy, "home_news_source_tw"),
-                    })}
-                  </span>
-                  <Link
-                    href={`/stock/${n.code}/#news`}
-                    className="text-brand hover:underline"
-                  >
-                    {t(copy, "home_news_original")}
-                  </Link>
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {news.us.length === 0 ? (
-          <p className="text-ink-soft">
-            {t(copy, "home_news_us_none")}
-            {nextMacro && (
-              <span className="mt-1 block text-sm text-muted">
-                {t(copy, "home_news_us_next", {
-                  date: md(nextMacro.date),
-                  weekday: nextMacro.weekday,
-                  name: nextMacro.name,
-                })}
-              </span>
-            )}
-          </p>
-        ) : (
-          <ul className="divide-y divide-rule">
-            {news.us.map((n) => (
-              <li key={n.link} className="space-y-1.5 py-3">
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
-                  <Link
-                    href="/market/"
-                    className="rounded-full bg-market/10 px-2 py-0.5 font-medium text-market hover:bg-market/20"
-                  >
-                    {t(copy, "home_news_macro")}
-                  </Link>
-                  <span className="tabular-nums">
-                    {md(n.published)} {n.published.slice(11, 16)}
-                  </span>
-                </p>
-                <p className="text-[15px] leading-relaxed text-ink">
-                  {n.summary}
-                </p>
-                <p className="flex flex-wrap gap-x-3 text-xs text-muted">
-                  <span>
-                    {t(copy, "home_news_source", { source: n.source })}
-                  </span>
+        {[news.tw, news.us].map((list, i) =>
+          list.length === 0 ? (
+            <p key={i} className="text-ink-soft">
+              {t(copy, "home_news_none")}
+            </p>
+          ) : (
+            <ul key={i} className="divide-y divide-rule">
+              {list.map((n) => (
+                <li key={n.link} className="space-y-1.5 py-3">
                   <a
                     href={n.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-brand hover:underline"
+                    className="block text-[15px] font-medium leading-relaxed text-ink hover:text-brand"
                   >
-                    {t(copy, "home_news_us_original")}
+                    {n.title}
                   </a>
-                </p>
-              </li>
-            ))}
-          </ul>
+                  <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+                    <span>{n.source}</span>
+                    <span className="tabular-nums">
+                      {md(n.published)} {n.published.slice(11, 16)}
+                    </span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ),
         )}
       </Tabs>
     </section>

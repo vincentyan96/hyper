@@ -17,6 +17,7 @@ import yaml
 
 from fetch import load_universe
 from sources.announcements import CACHE_DIR, fetch_announcements, load_announcements
+from sources.google_news import fetch_ai_news
 from sources.us_releases import fetch_us_releases
 from summarize.announcements import load_config, run
 
@@ -39,6 +40,8 @@ def main() -> None:
     if not args.no_fetch:
         log.info("new announcements saved: %d", fetch_announcements())
         log.info("new US releases saved: %d", fetch_us_releases(load_copy()))
+        news_cfg = yaml.safe_load((Path(__file__).parent / "config" / "news.yaml").read_text(encoding="utf-8"))
+        log.info("new AI news headlines saved: %d", fetch_ai_news(news_cfg))
         # shown on the home page as "updated at"
         LAST_RUN.parent.mkdir(parents=True, exist_ok=True)
         LAST_RUN.write_text(datetime.now().isoformat(timespec="minutes"), encoding="utf-8")

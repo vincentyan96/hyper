@@ -351,16 +351,8 @@ ui:
   home_news_updated: "{time} 更新"
   home_news_tw: 台股
   home_news_us: 美股
-  home_news_none: 最近沒有收錄股票的重大訊息。
-  home_news_original: 看公告原文 →
-  home_news_us_pending: 美股消息的資料來源還在確認使用授權，暫不提供。
-  home_news_note: 消息整理不代表投資建議。台股為公開資訊觀測站重大訊息（前一日公告，臺灣 50 優先）；有 AI 摘要時已比對原文數字，未通過檢查時顯示公告主旨。美股為美國聯準會與美國勞工統計局的官方新聞稿，摘要由固定句型產生，只說明發布了什麼。每天 07:30 更新。
-  home_news_source: 來源：{source}
-  home_news_source_tw: 公開資訊觀測站
-  home_news_us_none: 近 14 天沒有新的官方發布。
-  home_news_us_next: 下一個排定：{date}（{weekday}）{name}
-  home_news_us_original: 看原文（英文）→
-  home_news_macro: 總經
+  home_news_none: 最近 48 小時沒有符合條件的 AI 相關報導。
+  home_news_note: 與 AI 相關的產業與市場報導，各取最新 6 篇。只列標題、媒體與時間，點標題到原媒體閱讀；只收錄主要新聞媒體，同一事件只留最新一篇，含操作建議或報明牌字眼的標題不收錄。標題為各媒體原文，不代表本站觀點，也不構成投資建議。
   home_holdings_title: 我的持股
   home_holdings_empty: 新增持股，看與你相關的資訊
   home_holdings_empty_link: 前往我的持股 →

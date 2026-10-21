@@ -46,15 +46,15 @@ from compute.valuation import daily_per_share, percentile_rank, position_label, 
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
 from sources.exchange import load_ex_dividend_preview
-from sources.us_releases import load_us_releases
+from sources.google_news import load_ai_news
 from sources.holidays import load_holidays
-from compute.us_news import recent as recent_releases
+from compute.ai_news import pick as pick_news
 from sources.finmind import FinMindClient, FinMindError
 from sources.announcements import load_announcements
 from sources.ndc import load_business_cycle
 from summarize.announcements import lines as summary_lines
 from summarize.announcements import load_config as load_summary_config
-from summarize.announcements import load_summary
+from summarize.announcements import BANNED_TERMS, load_summary
 from sources.twse_market import load_companies, load_index, load_tpex_companies
 from transform.adjust import (
     ShareEvent,
@@ -720,33 +720,21 @@ def build_attribution(th: dict) -> dict[str, Any] | None:
     return result
 
 
-HOME_NEWS_MAX = 10
 # market page "events ahead": one month (the field keeps its older name events_3m)
 EVENTS_AHEAD_DAYS = 31
-US_NEWS_DAYS = 14
 HOLDINGS_DAYS = 30
 
 
-def home_news(universe: list[dict]) -> dict[str, Any]:
-    """Latest day's material announcements of covered stocks for the home page: Taiwan 50 first, then the
-    rest, newest first within each; AI summary only when it passed the checks."""
-    rank = {s["code"]: (0 if s["index"] == "臺灣50" else 1) for s in universe}
-    names = {s["code"]: (s["name"], s["industry"]) for s in universe}
-    recent = [a for a in load_announcements((date.today() - timedelta(days=7)).isoformat()) if a["code"] in rank]
+def home_news() -> dict[str, Any]:
+    """AI-related headlines for the home page, Taiwan and US tabs (config/news.yaml): allowed outlets,
+    no advice or tip words, one headline per story."""
+    cfg = yaml.safe_load((PIPELINE / "config" / "news.yaml").read_text(encoding="utf-8"))
     last_run = PIPELINE / ".cache" / "announcements" / "_last_run.txt"
     updated = last_run.read_text(encoding="utf-8").strip() if last_run.exists() else None
     now = datetime.now().strftime("%Y-%m-%dT%H:%M")
-    out: dict[str, Any] = {"updated_at": updated, "tw": [], "us": recent_releases(load_us_releases(), now, US_NEWS_DAYS, HOME_NEWS_MAX)}
-    if not recent:
-        return out
-    day = max(a["date"] for a in recent)
-    items = sorted((a for a in recent if a["date"] == day), key=lambda a: (rank[a["code"]], a["time"]), reverse=False)
-    for a in items[:HOME_NEWS_MAX]:
-        record = load_summary(a["id"])
-        ok = record is not None and record["status"] == "ok"
-        out["tw"].append({"code": a["code"], "name": names[a["code"]][0], "industry": names[a["code"]][1], "date": a["date"],
-                          "time": a["time"], "subject": a["subject"], "summary": summary_lines(record["summary"])[0] if ok else None})
-    return out
+    items = load_ai_news()
+    banned = json.loads(BANNED_TERMS.read_text(encoding="utf-8"))["advice"]
+    return {"updated_at": updated, **{m: pick_news(items, m, now, cfg, banned) for m in cfg["feeds"]}}
 
 
 def holdings_info(preview: list[dict]) -> dict[str, dict[str, Any]]:
@@ -872,7 +860,7 @@ def main() -> None:
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th, None if args.codes else agg, list(population.values()))
     (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings_info(preview), ensure_ascii=False), encoding="utf-8")
-    (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(load_universe()), ensure_ascii=False), encoding="utf-8")
+    (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
 
     write_status()

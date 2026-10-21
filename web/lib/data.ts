@@ -32,10 +32,18 @@ export function getMarket(): MarketDoc {
   return readJson<MarketDoc>("market.json");
 }
 
+export interface NewsHeadline {
+  title: string;
+  source: string;
+  link: string;
+  published: string;
+}
+
 export interface HomeNews {
   updated_at: string | null;
-  tw: { code: string; name: string; industry: string; date: string; time: string; subject: string; summary: string | null }[];
-  us: { feed: string; source: string; title: string; link: string; published: string; summary: string }[];
+  /** AI-related headlines (pipeline config/news.yaml); published is Taipei time YYYY-MM-DDTHH:MM */
+  tw: NewsHeadline[];
+  us: NewsHeadline[];
 }
 
 export type HomeHoldingsInfo = Record<string, { news_30d: number; ex: { date: string; cash: number | null } | null }>;

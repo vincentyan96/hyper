@@ -1,0 +1,22 @@
+# Home page "今日消息": AI-related news headlines from Google News RSS (stage 6).
+# Only the headline, outlet, time and link are shown; the article itself stays on the outlet's site.
+count: 6            # headlines per tab
+max_age_hours: 48   # older headlines are dropped
+similar: 0.2        # headlines sharing this share of character pairs count as the same story
+# character pairs nearly every headline shares; left out of the comparison
+stop_bigrams: [ai, 美股, 台股, 科技, 技股]
+feeds:
+  tw:
+    # Taiwan market and industry
+    query: AI (台股 OR 半導體 OR 供應鏈 OR 伺服器 OR 產業) when:2d
+  us:
+    # US market
+    query: AI (美股 OR 華爾街 OR 輝達 OR 那斯達克 OR 費半) when:2d
+# A headline must mention one of these (case-insensitive) to count as AI-related
+keywords: [AI, 人工智慧, 生成式, 輝達, NVIDIA, CoWoS, HBM, GPU, 伺服器, 資料中心, 矽光子, CPO, ASIC, 算力, OpenAI]
+# Outlets allowed on the page: established newsrooms only, which keeps stock-tip blogs out
+sources: [鉅亨網, 工商時報, 經濟日報, UDN, 聯合新聞網, 自由財經, 中央社, 中央社 CNA, MoneyDJ理財網, 科技新報, 數位時代, DIGITIMES, 商周, 財訊, 天下雜誌, Yahoo奇摩股市, 中時新聞網, 經濟日報 Money]
+# Extra headline words dropped on top of web/lib/compliance/banned-terms.json (tip-style headlines)
+banned_extra: [暴賺, 飆股, 必買, 存股名單, 這幾檔, 這檔, 點名, 噴出, 噴發, 強攻, 抄底, 搶進, 卡位, 口袋名單, 錢進, 黑馬]
+# Headlines that mention AI but are about politics, not markets or industry
+off_topic: [立委, 議員, 市長, 縣長, 選舉, 快問快答, 國民黨, 民進黨, 民眾黨]
