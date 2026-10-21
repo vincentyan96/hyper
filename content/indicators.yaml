@@ -112,7 +112,7 @@ indicators:
     update: 每個交易日收盤後
     glossary: false
   position:
-    label: 現在市場在什麼位置
+    label: 市場位階
     what: 大盤估值、估值溫度計、景氣燈號和美國 VIX，各自在歷史上的位置。
     why: 從估值、景氣、波動幾個角度，看目前市場和過去相比的狀況。
     calc: 各項的算法見每個分頁的 ⓘ。
@@ -120,7 +120,7 @@ indicators:
     update: 每個交易日收盤後；景氣燈號每月更新
     glossary: false
   flows:
-    label: 資金往哪裡去
+    label: 資金部位調控
     what: 融資融券、外資與投信買賣超、期貨未平倉，整理不同資金的動向。
     why: 不同類型的投資人怎麼動，會影響股票的供需。
     calc: 各項的算法見每張卡片的 ⓘ。只描述金額與部位的變化，不推論意圖。
@@ -200,7 +200,7 @@ indicators:
     update: 每個交易日收盤後
     glossary: false
   report:
-    label: 每日大盤報告
+    label: 每日大盤分析報告
     what: 依站內資料，用固定句型整理今天的大盤、籌碼與總經數字。
     why: 先用一分鐘看完今天的重點，再決定要細看哪個區塊。
     calc: 由固定句型產生，或由 AI 依站內資料改寫；每個數字都和資料核對並通過禁用詞檢查，未通過的段落改用固定句型。不推論未來走勢。
@@ -578,6 +578,11 @@ summaries:
   attribution: 今天指數{change} 點；影響最大的是{name}（{points} 點）
   flows: 融資餘額{margin}；外資近 5 日{direction} {amount} 億元
   flows_margin_only: 融資餘額{margin}
+  report: "{first}"
+  ahead: 未來一個月 {count} 項事件；最近是 {date} {name}
+  alerts: "{count} 項符合提醒條件：{first}"
+  alerts_none: 目前沒有符合提醒條件的項目
+  week: 本週 {count} 項值得留意的事件
   leading: 領先指標較上月{direction} {pct}
   industry_map: "{high} 個產業估值歷史偏高，{low} 個歷史偏低"
   peers: "{industry}共 {count} 家並列比較"

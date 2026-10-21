@@ -151,40 +151,6 @@ function PanelHead({
   );
 }
 
-function SectionTitle({
-  id,
-  k,
-  title,
-  aside,
-  date,
-  now,
-  children,
-}: {
-  id: string;
-  k: string;
-  title: string;
-  aside?: string;
-  date?: string | null;
-  now?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
-        {title}
-      </h2>
-      <span className="flex items-center gap-2">
-        {aside && (
-          <span className="text-xs tabular-nums text-muted">{aside}</span>
-        )}
-        <Info k={k} date={date} now={now}>
-          {children}
-        </Info>
-      </span>
-    </div>
-  );
-}
-
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 
 // An analysis module folded by default with a one-line summary (readability spec article 8.2)
@@ -193,6 +159,7 @@ function Fold({
   k,
   title,
   summary,
+  aside,
   date,
   now,
   note,
@@ -202,6 +169,7 @@ function Fold({
   k: string;
   title: string;
   summary: string;
+  aside?: string;
   date?: string | null;
   now?: React.ReactNode;
   note?: React.ReactNode;
@@ -212,6 +180,7 @@ function Fold({
       id={id}
       title={title}
       summary={summary}
+      aside={aside}
       labels={foldLabels}
       info={
         <Info k={k} date={date} now={now}>
@@ -429,9 +398,12 @@ export default function MarketPage() {
           labels={moduleLabels()}
         />
         <div className="space-y-5 sm:space-y-6">
-          <p className="rounded-xl bg-surface px-4 py-2 text-xs text-muted shadow-sm">
-            {t(copy, "trend_legend")}
-          </p>
+          <details className="text-xs text-muted">
+            <summary className="w-fit cursor-pointer select-none hover:text-ink">
+              {t(copy, "trend_legend_toggle")}
+            </summary>
+            <p className="mt-1.5 leading-relaxed">{t(copy, "trend_legend")}</p>
+          </details>
           <ModuleList
             page="market-analysis"
             items={modules("market-analysis", {
@@ -501,18 +473,24 @@ function AlertsSection({ market }: { market: MarketDoc }) {
   const on = market.alerts.filter((a) => a.on);
   const off = market.alerts.filter((a) => !a.on);
   return (
-    <section aria-labelledby="alerts" className="space-y-4">
-      <SectionTitle
-        id="alerts"
-        k="alerts"
-        title={t(copy, "alert_title")}
-        aside={t(copy, "alert_count", {
-          on: on.length,
-          total: market.alerts.length,
-        })}
-      >
-        <p>{t(copy, "alert_note")}</p>
-      </SectionTitle>
+    <Fold
+      id="alerts"
+      k="alerts"
+      title={t(copy, "alert_title")}
+      summary={
+        on.length
+          ? summary("alerts", {
+              count: on.length,
+              first: on[0].rule,
+            })
+          : summary("alerts_none")
+      }
+      aside={t(copy, "alert_count", {
+        on: on.length,
+        total: market.alerts.length,
+      })}
+      note={<span className="block">{t(copy, "alert_note")}</span>}
+    >
       <ul className="space-y-2">
         {on.map((a) => (
           <li key={a.key} className="rounded-xl bg-paper p-3">
@@ -551,14 +529,22 @@ function AlertsSection({ market }: { market: MarketDoc }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Fold>
   );
 }
 
 function EventsSection({ market }: { market: MarketDoc }) {
   return (
-    <section aria-labelledby="events" className="space-y-3">
-      <SectionTitle id="events" k="week" title={t(copy, "events_title")} />
+    <Fold
+      id="events"
+      k="week"
+      title={t(copy, "events_title")}
+      summary={
+        market.events.length
+          ? summary("week", { count: market.events.length })
+          : t(copy, "events_none")
+      }
+    >
       {market.events.length ? (
         <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
           {market.events.map((e) => (
@@ -569,7 +555,7 @@ function EventsSection({ market }: { market: MarketDoc }) {
         <p className="text-ink-soft">{t(copy, "events_none")}</p>
       )}
       <p className="text-xs text-muted">{t(copy, "events_note")}</p>
-    </section>
+    </Fold>
   );
 }
 
@@ -1813,16 +1799,18 @@ function BalanceCard({
 
 function ReportSection({ report }: { report: MarketReport }) {
   return (
-    <section aria-labelledby="report" className="space-y-4">
-      <SectionTitle
-        id="report"
-        k="report"
-        title={t(copy, "report_title")}
-        aside={t(copy, "report_generated", {
-          time: report.generated_at.replace("T", " ").slice(5),
-        })}
-        date={report.as_of}
-      >
+    <Fold
+      id="report"
+      k="report"
+      title={t(copy, "report_title")}
+      summary={firstSentence(
+        report.sections[0]?.text || report.sections[0]?.lines[0] || "",
+      )}
+      aside={t(copy, "report_generated", {
+        time: report.generated_at.replace("T", " ").slice(5),
+      })}
+      date={report.as_of}
+      note={
         <span className="block">
           {t(
             copy,
@@ -1831,7 +1819,8 @@ function ReportSection({ report }: { report: MarketReport }) {
               : "report_source_template",
           )}
         </span>
-      </SectionTitle>
+      }
+    >
       {report.stale && (
         <p className="rounded-lg bg-paper px-3 py-2 text-sm text-ink-soft">
           {t(copy, "report_stale")}
@@ -1855,16 +1844,33 @@ function ReportSection({ report }: { report: MarketReport }) {
           </div>
         ))}
       </div>
-    </section>
+    </Fold>
   );
+}
+
+// the report's opening sentence, as the folded summary line
+function firstSentence(text: string): string {
+  const end = text.search(/[。！？]/);
+  return end === -1 ? text : text.slice(0, end + 1);
 }
 
 function EventsAheadSection({ events }: { events: MarketEvent[] }) {
   return (
-    <section aria-labelledby="ahead" className="space-y-3">
-      <SectionTitle id="ahead" k="ahead" title={t(copy, "ahead_title")}>
-        <span className="block">{t(copy, "ahead_note")}</span>
-      </SectionTitle>
+    <Fold
+      id="ahead"
+      k="ahead"
+      title={t(copy, "ahead_title")}
+      summary={
+        events.length
+          ? summary("ahead", {
+              count: events.length,
+              date: events[0].date.slice(5).replace("-", "/"),
+              name: events[0].name,
+            })
+          : t(copy, "ahead_none")
+      }
+      note={<span className="block">{t(copy, "ahead_note")}</span>}
+    >
       {events.length === 0 ? (
         <p className="text-ink-soft">{t(copy, "ahead_none")}</p>
       ) : (
@@ -1896,6 +1902,6 @@ function EventsAheadSection({ events }: { events: MarketEvent[] }) {
           ))}
         </ul>
       )}
-    </section>
+    </Fold>
   );
 }
