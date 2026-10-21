@@ -86,10 +86,11 @@ export default function Home() {
   const IndexIcon =
     !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
   const indexModule = index && (
-    <StatGroup cols={3}>
+    <StatGroup cols={2}>
       <StatTile
         icon={IndexIcon}
         index={0}
+        wide
         href="/market/"
         label={t(copy, "snapshot_index")}
         value={formatNumber(index.close)}
@@ -131,6 +132,7 @@ export default function Home() {
       <StatTile
         icon={Landmark}
         index={1}
+        compact
         href="/market/"
         label={t(copy, "home_stat_valuation")}
         value={
@@ -144,6 +146,7 @@ export default function Home() {
       <StatTile
         icon={Newspaper}
         index={2}
+        compact
         href="#news"
         label={t(copy, "home_stat_news")}
         value={t(copy, "home_stat_news_count", { n: String(newsCount) })}

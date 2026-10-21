@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 import GlassCard from "@/components/GlassCard";
 
-const COLS = { 3: "grid-cols-1 sm:grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4" } as const;
+const COLS = { 2: "grid-cols-2", 3: "grid-cols-1 sm:grid-cols-3", 4: "grid-cols-2 lg:grid-cols-4" } as const;
 
 // A set of summary numbers: a grid of separate glass tiles on every screen size.
 export function StatGroup({
@@ -21,7 +21,8 @@ export function StatGroup({
 }
 
 // One summary number: small icon + label, value, optional detail line. `index` staggers the
-// fade-in across the group.
+// fade-in across the group. `wide` spans two columns with the detail beside the value;
+// `compact` is a smaller tile for secondary numbers.
 export default function StatTile({
   icon: Icon,
   label,
@@ -30,6 +31,8 @@ export default function StatTile({
   href,
   index = 0,
   corner,
+  wide = false,
+  compact = false,
 }: {
   icon: LucideIcon;
   label: string;
@@ -39,21 +42,31 @@ export default function StatTile({
   index?: number;
   /** slot after the label, e.g. an ⓘ popover (kept outside the link) */
   corner?: React.ReactNode;
+  wide?: boolean;
+  compact?: boolean;
 }) {
   const body = (
-    <span className="mt-3 block">
-      <span className="block font-display text-[26px] font-semibold leading-tight tabular-nums tracking-tight text-ink">
+    <span
+      className={`block ${compact ? "mt-2" : "mt-3"} ${wide ? "flex flex-wrap items-center gap-x-3 gap-y-1" : ""}`}
+    >
+      <span
+        className={`block font-display font-semibold leading-tight tabular-nums tracking-tight text-ink ${compact ? "text-xl" : "text-[26px]"}`}
+      >
         {value}
       </span>
       {detail && (
-        <span className="mt-1.5 block text-xs text-ink-soft">
+        <span className={`block text-xs text-ink-soft ${wide ? "" : "mt-1.5"}`}>
           {detail}
         </span>
       )}
     </span>
   );
   return (
-    <GlassCard tile index={index} className="p-4 sm:p-5">
+    <GlassCard
+      tile
+      index={index}
+      className={`${compact ? "p-3.5 sm:p-4" : "p-4 sm:p-5"} ${wide ? "col-span-2" : ""}`}
+    >
       <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
         <Icon size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <span className="truncate">{label}</span>
