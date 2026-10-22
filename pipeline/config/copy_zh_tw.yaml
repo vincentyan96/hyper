@@ -552,6 +552,114 @@ ui:
   add_to_portfolio: 加入持股
   added_to_portfolio: 已在持股（再按移除）
   add_to_watchlist: 加入自選
+  # stock page analysis tabs
+  tabs_label: 公司分析分類
+  tab_overview: 總覽
+  tab_fundamental: 基本面
+  tab_technical: 技術面
+  tab_chips: 籌碼面
+  tab_news: 新聞事件
+  tab_risk: 風險評估
+  overview_title: 個股研究總覽
+  overview_intro: 各分類的重點數字，點一下可以看完整內容。
+  overview_fundamental: "{valuation}"
+  overview_technical: 收盤價在 20 日均線{side} {gap}，近 20 個交易日{move}
+  overview_chips: 外資近 5 日{foreign}，投信近 5 日{trust}
+  overview_news: 近 30 天有 {count} 則重大訊息
+  overview_news_none: 近 30 天沒有重大訊息
+  overview_risk: 近一年最大跌幅 {drawdown}，年化波動 {volatility}
+  overview_none: 資料不足
+  side_above: 之上
+  side_below: 之下
+  move_up: 上漲 {pct}
+  move_down: 下跌 {pct}
+  move_flat: 幾乎沒有變動
+  net_buy: 買超 {lots} 張
+  net_sell: 賣超 {lots} 張
+  net_flat: 買賣相抵
+  # technical tab
+  tech_title: 技術面
+  tech_ma_title: 均線位置
+  tech_ma_row: "{days} 日均線"
+  tech_ma_gap_above: 收盤在均線之上 {gap}
+  tech_ma_gap_below: 收盤在均線之下 {gap}
+  tech_returns_title: 區間漲跌
+  tech_return_5: 近 5 日
+  tech_return_20: 近 20 日
+  tech_return_60: 近 60 日
+  tech_return_250: 近一年
+  tech_volume_title: 成交量
+  tech_volume_text: 最近一日成交 {lots} 張，是前 20 日平均量的 {ratio} 倍。
+  tech_amplitude: 最近一日振幅（最高減最低 ÷ 前一日收盤）{pct}
+  tech_range_title: 一年價格區間
+  tech_range_low: 一年最低
+  tech_range_high: 一年最高
+  tech_range_now: 目前
+  tech_chart_title: 近 {days} 個交易日收盤價與均線
+  tech_chart_close: 收盤價
+  tech_chart_ma20: 20 日均線
+  tech_chart_ma60: 60 日均線
+  tech_note: 均線與漲跌幅用還原分割、減資後的收盤價計算，只描述目前位置，不代表未來走勢。
+  # chips tab
+  chips_title: 籌碼面
+  chips_inst_title: 三大法人買賣超（張）
+  chips_foreign: 外資
+  chips_trust: 投信
+  chips_dealer: 自營商
+  chips_5d: 近 5 日
+  chips_20d: 近 20 日
+  chips_streak_buy: 連續 {days} 日買超
+  chips_streak_sell: 連續 {days} 日賣超
+  chips_streak_none: —
+  chips_chart_title: 近 {days} 個交易日外資與投信每日買賣超（張）
+  chips_margin_title: 融資融券
+  chips_margin_balance: 融資餘額
+  chips_short_balance: 融券餘額
+  chips_margin_usage: 融資使用率
+  chips_change_5d: 近 5 日 {change} 張
+  chips_lots: "{lots} 張"
+  chips_empty: 這檔股票還沒有籌碼資料。
+  chips_note: 資料來源：FinMind（整理自臺灣證券交易所、證券櫃檯買賣中心），資料日期 {date}。外資含外資自營商，自營商含自行買賣與避險。融資使用率是融資餘額 ÷ 融資限額。
+  # risk tab
+  risk_title: 風險評估
+  risk_price_title: 股價波動（近一年）
+  risk_volatility: 年化波動
+  risk_volatility_note: 每日漲跌幅的標準差換算成一年，數字越大，股價起伏越大。
+  risk_drawdown: 最大跌幅
+  risk_drawdown_note: 從 {from} 的高點到 {to} 的低點。
+  risk_current: 距一年高點
+  risk_worst_day: 單日最大跌幅
+  risk_worst_day_note: 發生在 {date}。
+  risk_finance_title: 財務面
+  risk_margin_title: 信用交易
+  risk_margin_text: 融資使用率 {usage}，融資餘額近 5 日 {change} 張。
+  risk_note: 以上是過去的歷史數字，不代表未來的漲跌或風險。
+  # watchlist horizons
+  horizon_label: 選擇觀察週期
+  horizon_day: 當沖
+  horizon_short: 短線
+  horizon_long: 中長線
+  horizon_day_title: 當沖觀察面向
+  horizon_day_scope: 適用：同一個交易日內的價格波動。
+  horizon_day_points: 最近一日振幅（最高減最低 ÷ 前一日收盤）|量比：最近一日成交量 ÷ 前 20 日平均量|最近一日漲跌幅
+  horizon_short_title: 短線觀察面向
+  horizon_short_scope: 適用：數日到數週的價格與籌碼變化。
+  horizon_short_points: 近 5 日漲跌幅|收盤價與 20 日均線的距離|外資近 5 日買賣超|融資餘額近 5 日增減
+  horizon_long_title: 中長線觀察面向
+  horizon_long_scope: 適用：數月以上的趨勢與基本面。
+  horizon_long_points: 近一年漲跌幅|收盤價與 60 日均線的距離|本益比在歷史上的位置|殖利率
+  horizon_note: 這裡只整理已公開的歷史資料，不是買賣建議。當沖的價格波動大，可能在一天內產生大額虧損。
+  hz_amplitude: 振幅 {v}
+  hz_volume_ratio: 量比 {v} 倍
+  hz_day_change: 漲跌 {v}
+  hz_ret5: 5 日 {v}
+  hz_ma20: 距 20 日均線 {v}
+  hz_foreign5: 外資 5 日 {v} 張
+  hz_margin5: 融資 5 日 {v} 張
+  hz_ret250: 一年 {v}
+  hz_ma60: 距 60 日均線 {v}
+  hz_valuation: 估值 {v}
+  hz_yield: 殖利率 {v}
   added_to_watchlist: 已在自選（再按移除）
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。

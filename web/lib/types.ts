@@ -100,6 +100,9 @@ export interface NewsItem {
 
 export interface Stock {
   volume_profile?: VolumeProfile | null;
+  technical?: Technical | null;
+  risk?: Risk | null;
+  chips?: Chips | null;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
   peer_table?: { code: string; name: string; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
@@ -130,6 +133,65 @@ export interface Stock {
   generated_at: string;
 }
 
+/** Price facts (pipeline compute/technical.py); gaps and returns are fractions. */
+export interface Technical {
+  date: string;
+  close: number;
+  ma: { days: number; value: number; gap: number }[];
+  returns: Record<string, number | null>;
+  volume_lots: number | null;
+  volume_ratio: number | null;
+  amplitude: number | null;
+  year_high: number;
+  year_low: number;
+  year_position: number | null;
+  series: { date: string; close: number; ma20: number | null; ma60: number | null }[];
+}
+
+export interface Risk {
+  days: number;
+  volatility: number;
+  max_drawdown: number;
+  drawdown_from: string;
+  drawdown_to: string;
+  current_drawdown: number;
+  worst_day: number;
+  worst_day_date: string;
+}
+
+export type ChipKind = "foreign" | "trust" | "dealer";
+
+/** Institutional net buying and margin balances, in lots (pipeline compute/chips.py). */
+export interface Chips {
+  date: string;
+  net: Record<ChipKind, Record<string, number | null>>;
+  streak: Record<ChipKind, number>;
+  margin: {
+    date: string;
+    balance: number;
+    short: number;
+    usage: number | null;
+    change: Record<string, number | null>;
+    short_change: Record<string, number | null>;
+  } | null;
+  series: ({ date: string; margin: number | null } & Record<ChipKind, number>)[];
+}
+
+/** Compact facts per stock for the watchlist horizon views. */
+export interface Signals {
+  amplitude: number | null;
+  volume_ratio: number | null;
+  ret: Record<string, number | null> | null;
+  ma5_gap: number | null;
+  ma20_gap: number | null;
+  ma60_gap: number | null;
+  year_position: number | null;
+  foreign_5d: number | null;
+  trust_5d: number | null;
+  margin_5d: number | null;
+  volatility: number | null;
+}
+
 export interface IndexEntry {
   code: string;
   name: string;
@@ -138,6 +200,7 @@ export interface IndexEntry {
   supported: boolean;
   close: number;
   change_pct?: number | null;
+  signals?: Signals;
   dividend_yield: number | null;
   valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;
 }

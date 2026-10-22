@@ -11,6 +11,8 @@ import Info from "@/components/Info";
 import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
+import AnalysisTabs from "@/components/AnalysisTabs";
+import { ChipsPanel, OverviewPanel, RiskPanel, TechnicalPanel } from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -29,6 +31,7 @@ import { formatOneDecimal, formatPercent, formatPrice } from "@/lib/format";
 import type { Copy, Stock } from "@/lib/types";
 
 const content = getContent();
+const TABS = ["overview", "fundamental", "technical", "chips", "news", "risk"] as const;
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 
 // Only stocks in index.json exist; any other code is a 404.
@@ -117,93 +120,75 @@ export default async function StockPage({ params }: Params) {
 
       <ConclusionCard stock={stock} copy={copy} />
 
-      {/* quick jumps: the page is long on phones; sticks under the top bar */}
-      <nav
-        aria-label={t(copy, "jump_label")}
-        className="sticky top-14 z-30 -mx-4 overflow-x-auto bg-paper/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
-      >
-        <ul className="flex gap-2 whitespace-nowrap">
-          {(
-            [
-              "health",
-              "peers",
-              "valuation",
-              "news",
-              "dividends",
-              "dca",
-              "advanced",
-            ] as const
-          ).map((id) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                className="block rounded-full border border-rule bg-surface px-3.5 py-1.5 text-sm text-ink-soft hover:border-stock hover:text-stock"
-              >
-                {id === "advanced"
-                  ? content.labels.advanced
-                  : t(copy, `jump_${id}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <HealthSection stock={stock} copy={copy} />
-      {stock.peer_table && stock.peer_table.length > 1 && (
-        <PeerTable stock={stock} copy={copy} />
-      )}
-      <ValuationSection stock={stock} copy={copy} />
-      <NewsSection stock={stock} copy={copy} />
-      <Collapsible
-        id="dividends"
-        title={t(copy, "dividends_title")}
-        summary={dividendSummary(stock)}
-        labels={foldLabels}
-        info={<Info k="dividends" date={stock.as_of} />}
-      >
-        <DividendSection
-          dividends={stock.dividends}
-          years={stock.valuation.years ?? 5}
-          text={uiStrings(copy)}
-        />
-      </Collapsible>
-      <Collapsible
-        id="dca"
-        title={t(copy, "dca_title")}
-        summary={summary("dca")}
-        labels={foldLabels}
-        info={<Info k="dca" date={stock.as_of} />}
-      >
-        <DcaCalculator
-          code={stock.code}
-          name={stock.name}
-          text={uiStrings(copy)}
-          initialSeries={getDcaSeries(stock.code)}
-        />
-      </Collapsible>
-      {stock.volume_profile && (
-        <Collapsible
-          id="advanced"
-          title={content.labels.advanced}
-          summary={summary("advanced", { days: stock.volume_profile.days })}
-          labels={foldLabels}
-          info={
-            <Info
-              k="volume_profile"
-              date={stock.volume_profile.end}
-              values={{ days: stock.volume_profile.days }}
+      <AnalysisTabs label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
+        <OverviewPanel stock={stock} copy={copy} recentNews={recentNews(stock)} />
+        <div className="space-y-5 sm:space-y-6">
+          <HealthSection stock={stock} copy={copy} />
+          {stock.peer_table && stock.peer_table.length > 1 && (
+            <PeerTable stock={stock} copy={copy} />
+          )}
+          <ValuationSection stock={stock} copy={copy} />
+          <Collapsible
+            id="dividends"
+            title={t(copy, "dividends_title")}
+            summary={dividendSummary(stock)}
+            labels={foldLabels}
+            info={<Info k="dividends" date={stock.as_of} />}
+          >
+            <DividendSection
+              dividends={stock.dividends}
+              years={stock.valuation.years ?? 5}
+              text={uiStrings(copy)}
             />
-          }
-        >
-          <h3 className="text-sm font-semibold text-ink">
-            {content.volume_profile.title}
-          </h3>
-          <VolumeProfile
-            profile={stock.volume_profile}
-            text={content.volume_profile}
-          />
-        </Collapsible>
-      )}
-      <ShareEvents stock={stock} copy={copy} />
+          </Collapsible>
+          <Collapsible
+            id="dca"
+            title={t(copy, "dca_title")}
+            summary={summary("dca")}
+            labels={foldLabels}
+            info={<Info k="dca" date={stock.as_of} />}
+          >
+            <DcaCalculator
+              code={stock.code}
+              name={stock.name}
+              text={uiStrings(copy)}
+              initialSeries={getDcaSeries(stock.code)}
+            />
+          </Collapsible>
+          <ShareEvents stock={stock} copy={copy} />
+        </div>
+        <div className="space-y-5 sm:space-y-6">
+          {stock.technical ? (
+            <TechnicalPanel tech={stock.technical} copy={copy} />
+          ) : null}
+          {stock.volume_profile && (
+            <Collapsible
+              id="advanced"
+              title={content.labels.advanced}
+              summary={summary("advanced", { days: stock.volume_profile.days })}
+              labels={foldLabels}
+              info={
+                <Info
+                  k="volume_profile"
+                  date={stock.volume_profile.end}
+                  values={{ days: stock.volume_profile.days }}
+                />
+              }
+            >
+              <h3 className="text-sm font-semibold text-ink">
+                {content.volume_profile.title}
+              </h3>
+              <VolumeProfile
+                profile={stock.volume_profile}
+                text={content.volume_profile}
+              />
+            </Collapsible>
+          )}
+        </div>
+        <ChipsPanel chips={stock.chips} copy={copy} />
+        <NewsSection stock={stock} copy={copy} />
+        <RiskPanel risk={stock.risk} stock={stock} copy={copy} />
+      </AnalysisTabs>
       <Footer stock={stock} copy={copy} />
     </article>
   );
