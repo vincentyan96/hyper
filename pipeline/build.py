@@ -215,6 +215,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "supported": not stock["is_financial"],
         "volume_profile": profile,
         "logo": logo_path(code),
+        "abbr": ENGLISH_ABBR.get(code),
         "technical": technical,
         "risk": risk_summary(prices, th["risk"]["days"]),
         "chips": chips,
@@ -815,6 +816,18 @@ def write_status() -> None:
     (OUT_DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
 
 
+def english_abbr() -> dict[str, str]:
+    """English short name per code for the badge: the official abbreviation, or config/logos.yaml's."""
+    out = {r["公司代號"]: r.get("英文簡稱") or "" for r in load_companies()}
+    out.update({r["SecuritiesCompanyCode"]: r.get("Symbol") or "" for r in load_tpex_companies()})
+    cfg = yaml.safe_load((PIPELINE / "config" / "logos.yaml").read_text(encoding="utf-8")) or {}
+    out.update({str(k): v for k, v in (cfg.get("abbr") or {}).items()})
+    return {k: " ".join(v.split()) for k, v in out.items() if v and v.strip()}
+
+
+ENGLISH_ABBR = english_abbr()
+
+
 def logo_path(code: str) -> str | None:
     """Site path of the company's website logo saved by logos.py, if any."""
     for ext in ("svg", "png"):
@@ -905,6 +918,7 @@ def main() -> None:
             "close": doc["latest_close"],
             "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
             "logo": doc.get("logo"),
+            "abbr": doc.get("abbr"),
             "signals": signals(doc),
             "dividend_yield": v["dividend_yield"],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,

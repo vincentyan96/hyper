@@ -74,7 +74,7 @@ export default async function StockPage({ params }: Params) {
           {stock.market === "twse" ? "上市" : "上櫃"}
         </p>
         <h1 className="mt-1 flex items-center gap-3 text-[34px] font-semibold leading-tight tracking-tight text-ink">
-          <StockLogo code={stock.code} name={stock.name} logo={stock.logo} size={44} />
+          <StockLogo code={stock.code} name={stock.name} logo={stock.logo} abbr={stock.abbr} size={44} />
           {stock.name}
         </h1>
         {stock.price && (

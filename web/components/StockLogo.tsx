@@ -1,5 +1,6 @@
 // Round badge in front of a stock: the logo from the company's own website (pipeline logos.py)
-// on a white disc, or else a generated mark (short name on a colour picked from the code).
+// on a white disc, or else the English short name (or, without one, the first two characters of
+// the name) on a colour picked from the code.
 // Purely decorative; the name sits beside it.
 const COLORS = ["#d9364c", "#c96a12", "#2f7de1", "#7a4fd6", "#178663", "#c2418f", "#0b7d93", "#5a6b8c"];
 
@@ -13,11 +14,13 @@ export default function StockLogo({
   code,
   name,
   logo,
+  abbr,
   size = 36,
 }: {
   code: string;
   name: string;
   logo?: string | null;
+  abbr?: string | null;
   size?: number;
 }) {
   if (logo)
@@ -31,12 +34,14 @@ export default function StockLogo({
         <img src={logo} alt="" width={size} height={size} loading="lazy" className="h-[78%] w-[78%] object-contain" />
       </span>
     );
-  const label = name.slice(0, 2);
+  const label = abbr || name.slice(0, 2);
+  // shrink longer names so they fit inside the circle
+  const scale = abbr ? Math.min(0.4, 1.45 / Math.max(label.length, 1)) : label.length > 1 ? 0.36 : 0.46;
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold leading-none text-white shadow-sm"
-      style={{ width: size, height: size, background: colorFor(code), fontSize: size * (label.length > 1 ? 0.36 : 0.46) }}
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-semibold leading-none tracking-tight text-white shadow-sm"
+      style={{ width: size, height: size, background: colorFor(code), fontSize: size * scale }}
     >
       {label}
     </span>

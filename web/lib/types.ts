@@ -100,6 +100,7 @@ export interface NewsItem {
 
 export interface Stock {
   logo?: string | null;
+  abbr?: string | null;
   volume_profile?: VolumeProfile | null;
   technical?: Technical | null;
   risk?: Risk | null;
@@ -203,6 +204,8 @@ export interface IndexEntry {
   change_pct?: number | null;
   /** site path of the company's own website logo, when one was found */
   logo?: string | null;
+  /** English short name for the badge when there is no logo */
+  abbr?: string | null;
   signals?: Signals;
   dividend_yield: number | null;
   valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;

@@ -20,3 +20,22 @@ exclude:
   8464: 文字標誌太小
   9904: 白色標誌，白底上看不見
   9945: 白色標誌，白底上看不見
+
+# English short name shown in the badge when there is no usable logo. The default is the official
+# English abbreviation (TWSE 英文簡稱, TPEx Symbol); these replace ones too long for a small circle.
+abbr:
+  1216: UNI
+  2882: CATHAY
+  2885: Yuanta
+  2886: MEGA
+  2887: TS
+  2890: SinoPac
+  2891: CTBC
+  2801: CHB
+  2812: TCCB
+  3167: TaLiang
+  3665: BizLink
+  6531: APM
+  8046: NPC
+  8464: NienMade
+  9945: RUENTEX
