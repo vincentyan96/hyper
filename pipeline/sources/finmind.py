@@ -60,8 +60,9 @@ class FinMindClient:
         end_date: str | None = None,
         *,
         refresh: bool = False,
+        keep: bool = True,
     ) -> list[dict[str, Any]]:
-        """Return rows for one query, from cache unless `refresh` is set."""
+        """Return rows for one query, from cache unless `refresh` is set; `keep=False` skips writing the cache."""
         params = {"dataset": dataset}
         if data_id:
             params["data_id"] = data_id
@@ -77,6 +78,8 @@ class FinMindClient:
         if self.offline:
             raise FinMindError(f"{params}: not in cache (offline mode)")
         rows = self._request(params)
+        if not keep:
+            return rows
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"params": params, "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "data": rows}
         path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
@@ -129,6 +132,14 @@ class FinMindClient:
     def total_institutional(self, start: str, end: str | None = None, **kw: Any) -> list[dict]:
         """Market-wide institutional buy / sell value (NTD) by investor type, e.g. Foreign_Investor."""
         return self.fetch("TaiwanStockTotalInstitutionalInvestors", None, start, end, **kw)
+
+    def institutional(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Per-stock institutional buy / sell in shares, one row per investor type per day."""
+        return self.fetch("TaiwanStockInstitutionalInvestorsBuySell", code, start, end, **kw)
+
+    def margin(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Per-stock margin purchase and short sale balances and limits, in lots."""
+        return self.fetch("TaiwanStockMarginPurchaseShortSale", code, start, end, **kw)
 
     # internals --------------------------------------------------------------
 

@@ -141,10 +141,11 @@ def load_overlay() -> dict[str, list[dict[str, Any]]]:
 
 
 def merge_prices(finmind_rows: list[dict], daily: list[dict]) -> list[dict]:
-    """Append daily closes (and volume, in shares like FinMind) after the last FinMind date, in FinMind's row shape."""
+    """Append daily closes (and volume in shares, high and low, like FinMind) after the last FinMind date, in FinMind's row shape."""
     last = max((r["date"] for r in finmind_rows), default="")
     extra = [
-        {"date": r["date"], "close": r["close"], **({"Trading_Volume": r["volume"]} if r.get("volume") is not None else {})}
+        {"date": r["date"], "close": r["close"], **({"Trading_Volume": r["volume"]} if r.get("volume") is not None else {}),
+         **({"max": r["high"], "min": r["low"]} if r.get("high") and r.get("low") else {})}
         for r in daily if r["date"] > last and r.get("close")
     ]
     return finmind_rows + extra

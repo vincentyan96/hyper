@@ -88,3 +88,21 @@ volume_profile:
 # industry map (readability spec article 5): industries with at least this many covered stocks
 industry_map:
   min_count: 1  # every official industry with a covered stock; tiles show the stock count
+
+# technical facts on the stock page (no signals, only positions and changes)
+technical:
+  ma_days: [5, 20, 60]
+  return_days: [5, 20, 60, 250]
+  volume_avg_days: 20
+  chart_days: 120
+  year_days: 250
+
+# institutional and margin facts per stock (pipeline/chips.py keeps a rolling store)
+chips:
+  store_days: 120
+  sum_days: [5, 20]
+  chart_days: 20
+
+# risk facts: one year of daily closes
+risk:
+  days: 250

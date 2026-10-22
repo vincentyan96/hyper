@@ -1,0 +1,81 @@
+"""Fetch per-stock institutional buy / sell and margin balances into a rolling store.
+
+Usage (from pipeline/): uv run python chips.py [codes...]
+Two FinMind requests per stock (~1 hour for the universe without a token), so update.sh runs it
+in the morning job Tuesday to Saturday, after the previous trading day is published.
+Store: pipeline/.cache/chips/{code}.json with the last `chips.store_days` trading days.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import time
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from fetch import load_universe
+from sources.finmind import FinMindClient, FinMindError
+
+log = logging.getLogger("chips")
+STORE = Path(__file__).resolve().parent / ".cache" / "chips"
+THRESHOLDS = Path(__file__).resolve().parent / "config" / "thresholds.yaml"
+# re-fetch a few days before the last stored one: FinMind can fill a day late
+OVERLAP_DAYS = 7
+
+
+def load_chips(code: str) -> dict[str, list[dict]]:
+    path = STORE / f"{code}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"institutional": [], "margin": []}
+
+
+def merge(old: list[dict], new: list[dict], key: tuple[str, ...], keep_days: int) -> list[dict]:
+    rows = {tuple(r.get(k) for k in key): r for r in old}
+    rows.update({tuple(r.get(k) for k in key): r for r in new})
+    dates = sorted({r["date"] for r in rows.values()})[-keep_days:]
+    return sorted((r for r in rows.values() if r["date"] >= dates[0]), key=lambda r: tuple(r.get(k) for k in key)) if dates else []
+
+
+def update(client: FinMindClient, code: str, keep_days: int) -> dict[str, Any]:
+    store = load_chips(code)
+    last = max((r["date"] for r in store["institutional"]), default=None)
+    start = (date.fromisoformat(last) - timedelta(days=OVERLAP_DAYS)) if last else date.today() - timedelta(days=keep_days * 3 // 2)
+    inst = client.institutional(code, start.isoformat(), refresh=True, keep=False)
+    margin = client.margin(code, start.isoformat(), refresh=True, keep=False)
+    store = {
+        "institutional": merge(store["institutional"], inst, ("date", "name"), keep_days),
+        "margin": merge(store["margin"], margin, ("date",), keep_days),
+    }
+    STORE.mkdir(parents=True, exist_ok=True)
+    (STORE / f"{code}.json").write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+    return {"institutional": len(inst), "margin": len(margin)}
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("codes", nargs="*")
+    args = parser.parse_args()
+    keep = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))["chips"]["store_days"]
+    client = FinMindClient()
+    stocks = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
+    t0, failed = time.monotonic(), []
+    for i, s in enumerate(stocks, 1):
+        try:
+            got = update(client, s["code"], keep)
+            log.info("[%d/%d] %s rows %s (%.0f min)", i, len(stocks), s["code"], got, (time.monotonic() - t0) / 60)
+        except FinMindError as exc:
+            log.error("%s: %s", s["code"], exc)
+            failed.append(s["code"])
+    log.info("finished: %d stocks, failed %s", len(stocks), failed)
+    if len(failed) == len(stocks):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

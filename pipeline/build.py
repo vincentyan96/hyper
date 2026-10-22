@@ -30,6 +30,9 @@ from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
+from compute.technical import risk_summary, technical_summary
+from compute.chips import chip_summary
+from chips import load_chips
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
@@ -195,6 +198,11 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     vol = series(traded, "Trading_Volume")
     factor = cumulative_factor(pd.DatetimeIndex(vol.index), events)
     profile = volume_profile(series(traded, "close", positive_only=True) / factor, vol * factor, vp["days"], vp["bins"])
+    last_raw = price_rows[-1] if price_rows[-1].get("close") else {}
+    prev_raw = price_rows[-2].get("close") if len(price_rows) > 1 else None
+    technical = technical_summary(prices, vol * factor, th["technical"], last_raw.get("max"), last_raw.get("min"), prev_raw)
+    chip_rows = load_chips(code)
+    chips = chip_summary(chip_rows["institutional"], chip_rows["margin"], th["chips"])
 
     doc: dict[str, Any] = {
         "code": code,
@@ -205,6 +213,9 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "as_of": prices.index[-1].strftime("%Y-%m-%d"),
         "supported": not stock["is_financial"],
         "volume_profile": profile,
+        "technical": technical,
+        "risk": risk_summary(prices, th["risk"]["days"]),
+        "chips": chips,
     }
 
     # health -----------------------------------------------------------------
@@ -802,6 +813,25 @@ def write_status() -> None:
     (OUT_DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
 
 
+def signals(doc: dict[str, Any]) -> dict[str, Any]:
+    """Compact facts for the watchlist horizon views (day / short / long term) in index.json."""
+    t, c, r = doc.get("technical") or {}, doc.get("chips") or {}, doc.get("risk") or {}
+    ma = {m["days"]: m["gap"] for m in t.get("ma", [])}
+    return {
+        "amplitude": t.get("amplitude"),
+        "volume_ratio": t.get("volume_ratio"),
+        "ret": t.get("returns"),
+        "ma5_gap": ma.get(5),
+        "ma20_gap": ma.get(20),
+        "ma60_gap": ma.get(60),
+        "year_position": t.get("year_position"),
+        "foreign_5d": (c.get("net") or {}).get("foreign", {}).get("5"),
+        "trust_5d": (c.get("net") or {}).get("trust", {}).get("5"),
+        "margin_5d": ((c.get("margin") or {}).get("change") or {}).get("5"),
+        "volatility": r.get("volatility"),
+    }
+
+
 def to_json(obj: Any) -> Any:
     if isinstance(obj, float) and pd.isna(obj):
         return None
@@ -864,6 +894,7 @@ def main() -> None:
             "supported": doc["supported"],
             "close": doc["latest_close"],
             "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
+            "signals": signals(doc),
             "dividend_yield": v["dividend_yield"],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
         })
