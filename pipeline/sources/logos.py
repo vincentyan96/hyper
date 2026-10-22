@@ -75,6 +75,15 @@ def is_svg(data: bytes) -> bool:
     return head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:2048].lower())
 
 
+def is_blank(img: Image.Image) -> bool:
+    """True for a white (or invisible) logo, made for a dark header, that vanishes on the white disc."""
+    small = img.resize((32, 32))
+    seen = [(r, g, b) for r, g, b, a in small.getdata() if a > 64]
+    if len(seen) < 20:
+        return True
+    return sum(1 for r, g, b in seen if min(r, g, b) < 225) < len(seen) * 0.05
+
+
 def to_square_png(data: bytes) -> bytes | None:
     """Largest frame of the image, padded to a square and scaled to SIZE; None if too small or not an image."""
     try:
@@ -86,7 +95,7 @@ def to_square_png(data: bytes) -> bytes | None:
         return None
     img = img.convert("RGBA")
     w, h = img.size
-    if min(w, h) < MIN_SIZE:
+    if min(w, h) < MIN_SIZE or is_blank(img):
         return None
     side = max(w, h)
     square = Image.new("RGBA", (side, side), (255, 255, 255, 0))

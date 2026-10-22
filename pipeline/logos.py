@@ -11,14 +11,17 @@ from __future__ import annotations
 import argparse
 import logging
 import time
+from pathlib import Path
 
 import httpx
+import yaml
 
 from fetch import load_universe
 from sources.logos import HEADERS, OUT_DIR, fetch_logo
 from sources.twse_market import load_companies, load_tpex_companies
 
 log = logging.getLogger("logos")
+EXCLUDE = Path(__file__).resolve().parent / "config" / "logos.yaml"
 # different hosts each time; still pause between companies
 PAUSE_S = 1.0
 
@@ -37,6 +40,7 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     sites = websites()
+    exclude = {str(c) for c in (yaml.safe_load(EXCLUDE.read_text(encoding="utf-8")) or {}).get("exclude", {})}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     missing = []
     with httpx.Client(headers=HEADERS, timeout=15, follow_redirects=True, verify=False) as client:
@@ -45,6 +49,10 @@ def main() -> None:
             if args.codes and code not in args.codes:
                 continue
             old = [p for p in (OUT_DIR / f"{code}.png", OUT_DIR / f"{code}.svg") if p.exists()]
+            if code in exclude:
+                for p in old:
+                    p.unlink()
+                continue
             if old and not args.refresh:
                 continue
             got = fetch_logo(client, sites.get(code, ""))
