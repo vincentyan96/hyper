@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import StockLogo from "@/components/StockLogo";
 import { GLASS } from "@/lib/glass";
-import { formatPercent, formatPrice } from "@/lib/format";
+import { formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
 import { loadWatchlist, onWatchlistChange } from "@/lib/watchlist/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -22,6 +22,34 @@ const ROW_GRID =
   "grid grid-cols-[2.25rem_1fr_4.5rem_4rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_4.5rem] items-center gap-x-3";
 
 type Filter = "all" | "watch" | "val_low" | "val_high";
+type Horizon = "day" | "short" | "long";
+const HORIZONS: Horizon[] = ["day", "short", "long"];
+
+/** The facts shown under a watched stock for one horizon: [copy key, value] pairs. */
+function horizonFacts(s: IndexEntry, h: Horizon, zones: Props["zones"]): [string, string][] {
+  const g = s.signals;
+  const out: [string, string | null][] =
+    h === "day"
+      ? [
+          ["hz_amplitude", g?.amplitude != null ? formatPercent(g.amplitude) : null],
+          ["hz_volume_ratio", g?.volume_ratio != null ? formatOneDecimal(g.volume_ratio) : null],
+          ["hz_day_change", s.change_pct != null ? formatSignedPercent(s.change_pct) : null],
+        ]
+      : h === "short"
+        ? [
+            ["hz_ret5", g?.ret?.["5"] != null ? formatSignedPercent(g.ret["5"]) : null],
+            ["hz_ma20", g?.ma20_gap != null ? formatSignedPercent(g.ma20_gap) : null],
+            ["hz_foreign5", g?.foreign_5d != null ? formatSigned(g.foreign_5d) : null],
+            ["hz_margin5", g?.margin_5d != null ? formatSigned(g.margin_5d) : null],
+          ]
+        : [
+            ["hz_ret250", g?.ret?.["250"] != null ? formatSignedPercent(g.ret["250"]) : null],
+            ["hz_ma60", g?.ma60_gap != null ? formatSignedPercent(g.ma60_gap) : null],
+            ["hz_valuation", s.valuation ? zones[s.valuation.zone] : null],
+            ["hz_yield", s.dividend_yield !== null ? formatPercent(s.dividend_yield) : null],
+          ];
+  return out.filter((f): f is [string, string] => f[1] !== null);
+}
 type Sort = "code" | "valuation" | "yield";
 
 function matches(stock: IndexEntry, q: string): number {
@@ -41,6 +69,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
   const [industry, setIndustry] = useState("");
   const [sort, setSort] = useState<Sort>("code");
   const [watch, setWatch] = useState<string[]>([]);
+  const [horizon, setHorizon] = useState<Horizon>("short");
   useEffect(() => {
     const sync = () => setWatch(loadWatchlist());
     sync();
@@ -172,6 +201,35 @@ export default function StockTable({ stocks, text, zones }: Props) {
         </span>
       </div>
 
+      {filter === "watch" && (
+        <div className="space-y-3">
+          <div role="radiogroup" aria-label={text.horizon_label} className="grid grid-cols-3 gap-2">
+            {HORIZONS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                role="radio"
+                aria-checked={horizon === h}
+                onClick={() => setHorizon(h)}
+                className={`rounded-xl border px-3 py-2.5 text-sm transition-colors ${horizon === h ? "border-stock bg-stock/10 font-semibold text-stock" : "border-rule bg-surface text-ink-soft hover:text-ink"}`}
+              >
+                {text[`horizon_${h}`]}
+              </button>
+            ))}
+          </div>
+          <div className={`${GLASS} space-y-2 p-4`}>
+            <p className="font-semibold text-ink">{text[`horizon_${horizon}_title`]}</p>
+            <p className="text-sm text-ink-soft">{text[`horizon_${horizon}_scope`]}</p>
+            <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+              {text[`horizon_${horizon}_points`].split("|").map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+            <p className="text-xs leading-relaxed text-muted">{text.horizon_note}</p>
+          </div>
+        </div>
+      )}
+
       {rows.length === 0 ? (
         <p className="py-8 text-muted">
           {(q ? text.empty : filter === "watch" ? text.empty_watch : text.empty_filter).replace("{query}", q)}
@@ -225,6 +283,13 @@ export default function StockTable({ stocks, text, zones }: Props) {
                     {s.valuation ? zones[s.valuation.zone] : "—"}
                   </span>
                 </Link>
+                {filter === "watch" && (
+                  <p className="-mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pb-3 pl-[3rem] text-xs tabular-nums text-ink-soft">
+                    {horizonFacts(s, horizon, zones).map(([k, v]) => (
+                      <span key={k}>{text[k].replace("{v}", v)}</span>
+                    ))}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
