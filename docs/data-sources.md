@@ -125,6 +125,18 @@ FinMind 的股價和 EPS **都沒有還原**。以國巨（2327）為例：2025-
 | AI 題材產業 | `pipeline/config/themes.yaml`（人工整理） | ABF、CCL、CPO、被動元件；代號已和證交所／櫃買公司清單比對。2456 奇力新已併入國巨，不列入。數值只計入 universe 內的公司 |
 | 每日大盤分析報告 | `prompts/market_report_v2.md` | `.env` 目前**沒有 `ANTHROPIC_API_KEY`**，所以報告一直是固定句型版本；v2 只用假的 client 測過，尚未用真實模型驗證 |
 
+### A.12 個股技術面、籌碼面、風險評估（2026-10-22 驗證，branch `hyper-update`）
+
+| 欄位 | 來源 | 單位與注意事項 |
+|---|---|---|
+| 三大法人個股買賣超 | FinMind `TaiwanStockInstitutionalInvestorsBuySell`（每檔一次請求） | `buy`、`sell` 單位**股**；`name` 分成 `Foreign_Investor`、`Foreign_Dealer_Self`、`Investment_Trust`、`Dealer_self`、`Dealer_Hedging`，外資＝前兩者合計，自營商＝後兩者合計，換算成張。當日下午就有資料（10/22 傍晚已有 10/22） |
+| 個股融資融券 | FinMind `TaiwanStockMarginPurchaseShortSale` | 餘額與限額單位**張**；`MarginPurchaseLimit` 是融資限額，融資使用率＝`MarginPurchaseTodayBalance` ÷ 限額 |
+| 均線、漲跌幅、振幅、波動、最大跌幅 | 既有的 FinMind 股價＋證交所／櫃買 OpenAPI 每日收盤 | 均線與漲跌幅用還原分割、減資後的收盤價；振幅用原始最高、最低價 ÷ 前一日收盤（`merge_prices` 現在也帶入 OpenAPI 的最高、最低價） |
+
+- 證交所 OpenAPI 只有全市場融資融券（`MI_MARGN`），**沒有個股三大法人**；櫃買有 `tpex_3insti_daily_trading`、`tpex_mainboard_margin_balance`（只有最新一天）。為了上市上櫃一致，個股籌碼統一用 FinMind。
+- 請求量：每檔 2 次，151 檔共 302 次，匿名（每小時 300 次）約 1 小時。`pipeline/chips.py` 只抓最後一筆之前 7 天起的資料，合併進 `pipeline/.cache/chips/{code}.json`（保留 120 個交易日），不寫 FinMind 快取。排程：週二到週五 07:30 消息排程、週六每週排程。
+- 授權同 FinMind（A.5）。
+
 ### A.11 FinMind 配息資料的缺陷（2026-10-21 與證交所 TWT49U 比對）
 
 ETF 列表有幾檔殖利率超過 9%，逐筆和證交所除權息結果（`rwd/zh/exRight/TWT49U`，按月查）比對：

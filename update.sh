@@ -5,11 +5,13 @@
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
 #                          when the OpenAPI has a complete new trading day (else exits quietly)
 #   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
-#                          trading day's TWSE data if it was published overnight
+#                          trading day's TWSE data if it was published overnight; Tue-Fri also the
+#                          per-stock institutional and margin data (chips.py, ~1 hour without a token)
 #   ./update.sh --evening  Mon-Fri 21:30: re-fetch margin, institutional and futures totals, which
 #                          are published later than the close
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
-#                          reductions for every stock; in reporting months also statements
+#                          reductions for every stock; in reporting months also statements; and
+#                          Friday's per-stock institutional and margin data
 #
 # Run by launchd (see scheduling/). Logs go to logs/update-YYYY-MM-DD.log; every run also appends
 # one line to logs/runs.jsonl (task, start, end, ok, exit code, failed step), and the last result
@@ -84,10 +86,13 @@ if [ "${1:-}" = "--weekly" ]; then
   esac
   echo "weekly FinMind refresh: $JOBS"
   uv run python fetch.py --refresh --only "$JOBS"
+  limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data"
 fi
 STEP="fetch"
 if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
+  # Saturday's copy comes with the weekly run, which starts at 09:00 and must not find this run's lock
+  case "$(date +%u)" in 2|3|4|5) limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data" ;; esac
   # second chance for the flows if the evening run missed them
   limit 1200 uv run python daily.py --flows || echo "flows step failed; keeping the cached copy"
   # the TWSE OpenAPI often publishes the previous trading day only overnight: pick it up before the open
