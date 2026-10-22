@@ -12,6 +12,7 @@ import {
   MarketIcon,
   PortfolioIcon,
   StockIcon,
+  WatchIcon,
 } from "@/components/Icons";
 
 export interface NavLabels {
@@ -20,6 +21,7 @@ export interface NavLabels {
   stocks: string;
   etfs: string;
   portfolio: string;
+  watch: string;
   about: string;
 }
 
@@ -41,6 +43,12 @@ const SECTIONS = [
     href: "/stocks/",
     match: (p: string) => p.startsWith("/stock"),
     Icon: StockIcon,
+  },
+  {
+    key: "watch",
+    href: "/watchlist/",
+    match: (p: string) => p.startsWith("/watchlist"),
+    Icon: WatchIcon,
   },
   {
     key: "etfs",
@@ -113,7 +121,7 @@ export default function SiteHeader({
         aria-label={siteName}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-rule/80 bg-paper/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {SECTIONS.map((s) => {
             const active = s.match(path);
             return (

@@ -914,7 +914,7 @@ def main() -> None:
         v = doc["valuation"]
         built.append({
             "code": doc["code"], "name": doc["name"], "industry": doc["industry"], "index": doc["index"],
-            "supported": doc["supported"],
+            "market": doc["market"], "supported": doc["supported"],
             "close": doc["latest_close"],
             "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
             "logo": doc.get("logo"),

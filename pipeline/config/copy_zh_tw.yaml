@@ -207,11 +207,16 @@ ui:
   mkt_buy: 買超
   mkt_sell: 賣超
   filter_label: 篩選
-  filter_all: 全部
-  filter_val_low: 估值歷史偏低
-  filter_val_high: 估值歷史偏高
-  filter_watch: 自選 ({count})
-  empty_watch: 還沒有自選股。打開個股頁，按「加入自選」就會出現在這裡。
+  filter_weight: 權值股
+  filter_twse: 上市
+  filter_tpex: 上櫃
+  filter_emerging: 興櫃
+  empty_emerging: 目前沒有收錄興櫃股票。
+  empty_watch: 還沒有自選股。在個股分析列表長按一檔股票，滑到「加入自選」再放開；或打開個股頁，按「加入自選」。
+  watch_title: 自選股
+  long_press_add: 加入自選
+  long_press_open: 已在自選，前往查看
+  long_press_hint: 長按一檔股票可加入自選
   price_col: 收盤
   yield_col: 殖利率
   filter_industry: 產業
@@ -316,6 +321,7 @@ ui:
   nav_short_stocks: 個股
   nav_short_etfs: ETF
   nav_short_portfolio: 持股
+  nav_short_watch: 自選
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股回測
   tile_etfs_stat: 定期定額人數前 {count} 名

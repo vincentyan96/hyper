@@ -5,9 +5,10 @@ import Link from "next/link";
 import StockLogo from "@/components/StockLogo";
 import { GLASS } from "@/lib/glass";
 import { formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
-import { loadWatchlist, onWatchlistChange } from "@/lib/watchlist/store";
+import { loadWatchlist, onWatchlistChange, toggleWatch } from "@/lib/watchlist/store";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { IndexEntry } from "@/lib/types";
 
@@ -15,13 +16,19 @@ interface Props {
   stocks: IndexEntry[];
   text: Record<string, string>;
   zones: { low: string; mid: string; high: string };
+  /** "all": the full list with market chips; "watch": only the watchlist, with horizon facts */
+  mode?: "all" | "watch";
 }
 
 // logo | name | close and change | dividend yield (sm up) | valuation zone
 const ROW_GRID =
   "grid grid-cols-[2.25rem_1fr_4.5rem_4rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_4.5rem] items-center gap-x-3";
 
-type Filter = "all" | "watch" | "val_low" | "val_high";
+type Market = "weight" | "twse" | "tpex" | "emerging";
+const MARKETS: Market[] = ["weight", "twse", "tpex", "emerging"];
+const WEIGHT_INDEX = "臺灣50";
+const LONG_PRESS_MS = 450;
+const MOVE_SLOP = 10;
 type Horizon = "day" | "short" | "long";
 const HORIZONS: Horizon[] = ["day", "short", "long"];
 
@@ -63,9 +70,16 @@ function matches(stock: IndexEntry, q: string): number {
 }
 
 
-export default function StockTable({ stocks, text, zones }: Props) {
+/** Where the long-press "add to watchlist" button floats: beside the pressed row. */
+interface Press {
+  code: string;
+  top: number;
+  right: number;
+}
+
+export default function StockTable({ stocks, text, zones, mode = "all" }: Props) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [market, setMarket] = useState<Market | null>(null);
   const [industry, setIndustry] = useState("");
   const [sort, setSort] = useState<Sort>("code");
   const [watch, setWatch] = useState<string[]>([]);
@@ -76,6 +90,107 @@ export default function StockTable({ stocks, text, zones }: Props) {
     return onWatchlistChange(sync);
   }, []);
   const router = useRouter();
+  const [press, setPress] = useState<Press | null>(null);
+  const [over, setOver] = useState(false);
+  const pressBtn = useRef<HTMLButtonElement>(null);
+  // the gesture in progress: start point and timer before it fires, then the open press
+  const gesture = useRef<{ x: number; y: number; timer: number; fired: boolean } | null>(null);
+
+  const addFromPress = (code: string) => {
+    if (!loadWatchlist().includes(code)) toggleWatch(code);
+    setPress(null);
+    router.push("/watchlist/");
+  };
+
+  const isOverButton = (x: number, y: number) => {
+    const r = pressBtn.current?.getBoundingClientRect();
+    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+
+  // Once the press opens, follow the finger at document level: block scrolling, light up the
+  // button while the finger is on it, and add when the finger is released there.
+  useEffect(() => {
+    if (!press) return;
+    const point = (e: PointerEvent | TouchEvent) =>
+      "touches" in e ? (e.touches[0] ?? e.changedTouches[0]) : e;
+    const move = (e: PointerEvent | TouchEvent) => {
+      if (!gesture.current) return;
+      if (e.cancelable) e.preventDefault();
+      const p = point(e);
+      setOver(isOverButton(p.clientX, p.clientY));
+    };
+    const up = (e: PointerEvent | TouchEvent) => {
+      if (!gesture.current) return;
+      gesture.current = null;
+      const p = point(e);
+      if (isOverButton(p.clientX, p.clientY)) addFromPress(press.code);
+      setOver(false);
+    };
+    // a tap anywhere else closes the button when the finger was lifted elsewhere
+    const down = (e: PointerEvent) => {
+      if (!gesture.current && !isOverButton(e.clientX, e.clientY)) setPress(null);
+    };
+    const close = () => setPress(null);
+    document.addEventListener("touchmove", move, { passive: false });
+    document.addEventListener("pointermove", move);
+    document.addEventListener("touchend", up);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointerdown", down);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => {
+      document.removeEventListener("touchmove", move);
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("touchend", up);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointerdown", down);
+      window.removeEventListener("scroll", close);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [press]);
+
+  const pressHandlers = (code: string) =>
+    mode === "watch"
+      ? {}
+      : {
+          onPointerDown: (e: React.PointerEvent<HTMLAnchorElement>) => {
+            if (e.button !== 0) return;
+            const row = e.currentTarget;
+            const g = { x: e.clientX, y: e.clientY, fired: false, timer: 0 };
+            g.timer = window.setTimeout(() => {
+              g.fired = true;
+              const r = row.getBoundingClientRect();
+              setPress({ code, top: r.top + r.height / 2, right: document.documentElement.clientWidth - r.right });
+              navigator.vibrate?.(10);
+            }, LONG_PRESS_MS);
+            gesture.current = g;
+          },
+          onPointerMove: (e: React.PointerEvent) => {
+            const g = gesture.current;
+            if (g && !g.fired && Math.hypot(e.clientX - g.x, e.clientY - g.y) > MOVE_SLOP) {
+              clearTimeout(g.timer);
+              gesture.current = null;
+            }
+          },
+          onPointerUp: () => {
+            const g = gesture.current;
+            if (g && !g.fired) {
+              clearTimeout(g.timer);
+              gesture.current = null;
+            }
+          },
+          onPointerCancel: () => {
+            const g = gesture.current;
+            if (g && !g.fired) {
+              clearTimeout(g.timer);
+              gesture.current = null;
+            }
+          },
+          onClick: (e: React.MouseEvent) => {
+            // the release after a long press must not follow the link
+            if (press) e.preventDefault();
+          },
+          onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+        };
   const inputId = useId();
   const q = query.trim();
   const industries = useMemo(
@@ -85,10 +200,10 @@ export default function StockTable({ stocks, text, zones }: Props) {
 
   const rows = useMemo(() => {
     const keep = (s: IndexEntry) =>
-      (filter === "all" ||
-        (filter === "watch" && watch.includes(s.code)) ||
-        (filter === "val_low" && s.valuation?.zone === "low") ||
-        (filter === "val_high" && s.valuation?.zone === "high")) &&
+      (mode === "watch"
+        ? watch.includes(s.code)
+        : market === null ||
+          (market === "weight" ? s.index === WEIGHT_INDEX : s.market === market)) &&
       (!industry || s.industry === industry);
     const by: Record<Sort, (a: IndexEntry, b: IndexEntry) => number> = {
       code: (a, b) => a.code.localeCompare(b.code),
@@ -101,7 +216,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
       .filter((x) => x.rank >= 0 && keep(x.s))
       .sort((a, b) => (q ? a.rank - b.rank : 0) || by[sort](a.s, b.s))
       .map((x) => x.s);
-  }, [q, stocks, filter, industry, sort, watch]);
+  }, [q, stocks, mode, market, industry, sort, watch]);
 
   const chip = (active: boolean) =>
     `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
@@ -149,23 +264,22 @@ export default function StockTable({ stocks, text, zones }: Props) {
         </div>
       </form>
 
-      <div
-        className="flex gap-2 overflow-x-auto pb-1"
-        role="group"
-        aria-label={text.filter_label}
-      >
-        {(["all", "watch", "val_low", "val_high"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={chip(filter === f)}
-          >
-            {text[`filter_${f}`].replace("{count}", String(watch.length))}
-          </button>
-        ))}
-      </div>
+      {mode === "all" && (
+        // tap a chip again to show every stock
+        <div className="grid grid-cols-4 gap-2" role="group" aria-label={text.filter_label}>
+          {MARKETS.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={market === m}
+              onClick={() => setMarket(market === m ? null : m)}
+              className={chip(market === m)}
+            >
+              {text[`filter_${m}`]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap gap-3 text-sm">
         <label className="flex items-center gap-2 text-ink-soft">
           {text.filter_industry}
@@ -201,7 +315,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
         </span>
       </div>
 
-      {filter === "watch" && (
+      {mode === "watch" && (
         <div className="space-y-3">
           <div role="radiogroup" aria-label={text.horizon_label} className="grid grid-cols-3 gap-2">
             {HORIZONS.map((h) => (
@@ -232,7 +346,14 @@ export default function StockTable({ stocks, text, zones }: Props) {
 
       {rows.length === 0 ? (
         <p className="py-8 text-muted">
-          {(q ? text.empty : filter === "watch" ? text.empty_watch : text.empty_filter).replace("{query}", q)}
+          {(q
+            ? text.empty
+            : mode === "watch"
+              ? text.empty_watch
+              : market === "emerging"
+                ? text.empty_emerging
+                : text.empty_filter
+          ).replace("{query}", q)}
         </p>
       ) : (
         // Each row is one link laid out on a grid. (An overlay link inside a <table>
@@ -254,7 +375,8 @@ export default function StockTable({ stocks, text, zones }: Props) {
               <li key={s.code} className="border-b border-rule last:border-b-0">
                 <Link
                   href={`/stock/${s.code}/`}
-                  className={`${ROW_GRID} group py-3 focus-visible:outline-none`}
+                  {...pressHandlers(s.code)}
+                  className={`${ROW_GRID} group select-none py-3 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
                   <StockLogo code={s.code} name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
@@ -283,7 +405,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
                     {s.valuation ? zones[s.valuation.zone] : "—"}
                   </span>
                 </Link>
-                {filter === "watch" && (
+                {mode === "watch" && (
                   <p className="-mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pb-3 pl-[3rem] text-xs tabular-nums text-ink-soft">
                     {horizonFacts(s, horizon, zones).map(([k, v]) => (
                       <span key={k}>{text[k].replace("{v}", v)}</span>
@@ -295,6 +417,23 @@ export default function StockTable({ stocks, text, zones }: Props) {
           </ul>
         </div>
       )}
+      {mode === "all" && rows.length > 0 && (
+        <p className="text-center text-xs text-muted">{text.long_press_hint}</p>
+      )}
+      {press &&
+        createPortal(
+          <button
+            ref={pressBtn}
+            type="button"
+            onClick={() => addFromPress(press.code)}
+            style={{ position: "fixed", top: press.top, right: press.right + 8, transform: "translateY(-50%)" }}
+            className={`z-50 flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg transition-transform ${over ? "scale-110 bg-brand text-white" : "bg-navy text-white"}`}
+          >
+            <span aria-hidden="true">★</span>
+            {watch.includes(press.code) ? text.long_press_open : text.long_press_add}
+          </button>,
+          document.body,
+        )}
     </div>
   );
 }

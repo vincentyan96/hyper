@@ -199,6 +199,7 @@ export interface IndexEntry {
   name: string;
   industry: string;
   index: string;
+  market: "twse" | "tpex" | "emerging";
   supported: boolean;
   close: number;
   change_pct?: number | null;
