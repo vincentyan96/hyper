@@ -137,6 +137,7 @@ export interface IndexEntry {
   index: string;
   supported: boolean;
   close: number;
+  change_pct?: number | null;
   dividend_yield: number | null;
   valuation: { zone: Zone; percentile: number; metric: "pe" | "pb" } | null;
 }

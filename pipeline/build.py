@@ -863,6 +863,7 @@ def main() -> None:
             "code": doc["code"], "name": doc["name"], "industry": doc["industry"], "index": doc["index"],
             "supported": doc["supported"],
             "close": doc["latest_close"],
+            "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
             "dividend_yield": v["dividend_yield"],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
         })
