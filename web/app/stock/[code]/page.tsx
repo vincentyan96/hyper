@@ -10,6 +10,8 @@ import Collapsible from "@/components/Collapsible";
 import Info from "@/components/Info";
 import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
+import WatchButton from "@/components/WatchButton";
+import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
 import Change from "@/components/Change";
@@ -68,7 +70,8 @@ export default async function StockPage({ params }: Params) {
           {stock.code}　{stock.industry}　
           {stock.market === "twse" ? "上市" : "上櫃"}
         </p>
-        <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-tight text-ink">
+        <h1 className="mt-1 flex items-center gap-3 text-[34px] font-semibold leading-tight tracking-tight text-ink">
+          <StockLogo code={stock.code} name={stock.name} size={44} />
           {stock.name}
         </h1>
         {stock.price && (
@@ -89,6 +92,14 @@ export default async function StockPage({ params }: Params) {
             text={{
               add: t(copy, "add_to_portfolio"),
               added: t(copy, "added_to_portfolio"),
+            }}
+            className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
+          />
+          <WatchButton
+            code={stock.code}
+            text={{
+              add: t(copy, "add_to_watchlist"),
+              added: t(copy, "added_to_watchlist"),
             }}
             className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
           />

@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 
+import StockLogo from "@/components/StockLogo";
 import { GLASS } from "@/lib/glass";
+import { formatPercent, formatPrice } from "@/lib/format";
+import { loadWatchlist, onWatchlistChange } from "@/lib/watchlist/store";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import type { IndexEntry } from "@/lib/types";
 
@@ -14,10 +17,11 @@ interface Props {
   zones: { low: string; mid: string; high: string };
 }
 
-// code | name | dividend yield | valuation zone
-const ROW_GRID = "grid grid-cols-[3.25rem_1fr_4.5rem_4.5rem] items-start gap-x-3";
+// logo | name | close and change | dividend yield (sm up) | valuation zone
+const ROW_GRID =
+  "grid grid-cols-[2.25rem_1fr_4.5rem_4rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_4.5rem] items-center gap-x-3";
 
-type Filter = "all" | "val_low" | "val_high";
+type Filter = "all" | "watch" | "val_low" | "val_high";
 type Sort = "code" | "valuation" | "yield";
 
 function matches(stock: IndexEntry, q: string): number {
@@ -36,6 +40,12 @@ export default function StockTable({ stocks, text, zones }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [industry, setIndustry] = useState("");
   const [sort, setSort] = useState<Sort>("code");
+  const [watch, setWatch] = useState<string[]>([]);
+  useEffect(() => {
+    const sync = () => setWatch(loadWatchlist());
+    sync();
+    return onWatchlistChange(sync);
+  }, []);
   const router = useRouter();
   const inputId = useId();
   const q = query.trim();
@@ -47,6 +57,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
   const rows = useMemo(() => {
     const keep = (s: IndexEntry) =>
       (filter === "all" ||
+        (filter === "watch" && watch.includes(s.code)) ||
         (filter === "val_low" && s.valuation?.zone === "low") ||
         (filter === "val_high" && s.valuation?.zone === "high")) &&
       (!industry || s.industry === industry);
@@ -61,7 +72,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
       .filter((x) => x.rank >= 0 && keep(x.s))
       .sort((a, b) => (q ? a.rank - b.rank : 0) || by[sort](a.s, b.s))
       .map((x) => x.s);
-  }, [q, stocks, filter, industry, sort]);
+  }, [q, stocks, filter, industry, sort, watch]);
 
   const chip = (active: boolean) =>
     `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
@@ -114,7 +125,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
         role="group"
         aria-label={text.filter_label}
       >
-        {(["all", "val_low", "val_high"] as const).map((f) => (
+        {(["all", "watch", "val_low", "val_high"] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -122,7 +133,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
             onClick={() => setFilter(f)}
             className={chip(filter === f)}
           >
-            {text[`filter_${f}`]}
+            {text[`filter_${f}`].replace("{count}", String(watch.length))}
           </button>
         ))}
       </div>
@@ -163,7 +174,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
 
       {rows.length === 0 ? (
         <p className="py-8 text-muted">
-          {(q ? text.empty : text.empty_filter).replace("{query}", q)}
+          {(q ? text.empty : filter === "watch" ? text.empty_watch : text.empty_filter).replace("{query}", q)}
         </p>
       ) : (
         // Each row is one link laid out on a grid. (An overlay link inside a <table>
@@ -174,9 +185,10 @@ export default function StockTable({ stocks, text, zones }: Props) {
             aria-hidden="true"
             className={`${ROW_GRID} border-b border-rule py-2.5 text-xs text-muted`}
           >
-            <span>{text.code}</span>
+            <span />
             <span>{text.name}</span>
-            <span className="text-right">{text.yield_col}</span>
+            <span className="text-right">{text.price_col}</span>
+            <span className="hidden text-right sm:block">{text.yield_col}</span>
             <span className="text-right">{text.valuation}</span>
           </div>
           <ul>
@@ -186,18 +198,27 @@ export default function StockTable({ stocks, text, zones }: Props) {
                   href={`/stock/${s.code}/`}
                   className={`${ROW_GRID} group py-3 focus-visible:outline-none`}
                 >
-                  <span className="text-sm tabular-nums text-muted">
-                    {s.code}
-                  </span>
+                  <StockLogo code={s.code} name={s.name} />
                   <span className="min-w-0">
-                    <span className="block font-medium text-ink group-hover:text-brand">
+                    <span className="block truncate font-medium text-ink group-hover:text-brand">
                       {s.name}
                     </span>
-                    <span className="block text-xs text-muted">
-                      {s.industry}
+                    <span className="block truncate text-xs tabular-nums text-muted">
+                      {s.code} · {s.industry}
                     </span>
                   </span>
-                  <span className="text-right text-sm tabular-nums text-ink-soft">
+                  <span className="text-right tabular-nums">
+                    <span className="block text-sm text-ink">{formatPrice(s.close)}</span>
+                    {s.change_pct != null && (
+                      <span
+                        className={`block text-xs ${s.change_pct > 0 ? "text-price-up" : s.change_pct < 0 ? "text-price-down" : "text-price-flat"}`}
+                      >
+                        {s.change_pct > 0 ? "▲" : s.change_pct < 0 ? "▼" : ""}
+                        {formatPercent(Math.abs(s.change_pct))}
+                      </span>
+                    )}
+                  </span>
+                  <span className="hidden text-right text-sm tabular-nums text-ink-soft sm:block">
                     {s.dividend_yield !== null ? `${(s.dividend_yield * 100).toFixed(1)}%` : "—"}
                   </span>
                   <span className="text-right text-sm text-ink-soft">

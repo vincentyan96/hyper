@@ -210,6 +210,9 @@ ui:
   filter_all: 全部
   filter_val_low: 估值歷史偏低
   filter_val_high: 估值歷史偏高
+  filter_watch: 自選 ({count})
+  empty_watch: 還沒有自選股。打開個股頁，按「加入自選」就會出現在這裡。
+  price_col: 收盤
   yield_col: 殖利率
   filter_industry: 產業
   filter_industry_all: 全部產業
@@ -548,6 +551,8 @@ ui:
   pf_shares_unit: 股
   add_to_portfolio: 加入持股
   added_to_portfolio: 已在持股（再按移除）
+  add_to_watchlist: 加入自選
+  added_to_watchlist: 已在自選（再按移除）
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
   pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數。
