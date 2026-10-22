@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
 
-import StockTable from "@/components/StockTable";
+import StocksView from "@/components/StocksView";
 import { getCopy, getIndex, t, uiStrings } from "@/lib/data";
 
 const copy = getCopy();
 
 export const metadata: Metadata = { title: t(copy, "watch_title") };
 
+// The same screen serves /stocks/ and /watchlist/; StocksView switches between them in place.
 export default function WatchlistPage() {
   const stocks = getIndex();
   return (
     <div className="space-y-8">
-      <header className="page-hero space-y-1.5">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "watch_title")}</h1>
-      </header>
-      <StockTable
-        mode="watch"
+      <StocksView
         stocks={stocks}
         text={{
           ...uiStrings(copy),
@@ -28,6 +25,8 @@ export default function WatchlistPage() {
           valuation: t(copy, "table_valuation"),
         }}
         zones={{ low: t(copy, "percentile_low"), mid: t(copy, "percentile_mid"), high: t(copy, "percentile_high") }}
+        titles={{ all: t(copy, "stocks_title"), watch: t(copy, "watch_title") }}
+        hint={t(copy, "search_hint", { count: stocks.length })}
       />
       <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
     </div>

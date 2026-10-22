@@ -18,6 +18,8 @@ interface Props {
   zones: { low: string; mid: string; high: string };
   /** "all": the full list with market chips; "watch": only the watchlist, with horizon facts */
   mode?: "all" | "watch";
+  /** after a long-press add: show the watchlist (defaults to opening its page) */
+  onAdded?: () => void;
 }
 
 // logo | name | close and change | dividend yield (sm up) | valuation zone
@@ -77,7 +79,7 @@ interface Press {
   right: number;
 }
 
-export default function StockTable({ stocks, text, zones, mode = "all" }: Props) {
+export default function StockTable({ stocks, text, zones, mode = "all", onAdded }: Props) {
   const [query, setQuery] = useState("");
   const [market, setMarket] = useState<Market | null>(null);
   const [industry, setIndustry] = useState("");
@@ -99,7 +101,8 @@ export default function StockTable({ stocks, text, zones, mode = "all" }: Props)
   const addFromPress = (code: string) => {
     if (!loadWatchlist().includes(code)) toggleWatch(code);
     setPress(null);
-    router.push("/watchlist/");
+    if (onAdded) onAdded();
+    else router.push("/watchlist/");
   };
 
   const isOverButton = (x: number, y: number) => {

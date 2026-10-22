@@ -214,6 +214,8 @@ ui:
   empty_emerging: 目前沒有收錄興櫃股票。
   empty_watch: 還沒有自選股。在個股分析列表長按一檔股票，滑到「加入自選」再放開；或打開個股頁，按「加入自選」。
   watch_title: 自選股
+  watch_toggle: 自選模式
+  watch_banner: 自選模式已開啟
   long_press_add: 加入自選
   long_press_open: 已在自選，前往查看
   long_press_hint: 長按一檔股票可加入自選
