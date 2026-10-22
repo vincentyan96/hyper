@@ -323,7 +323,6 @@ ui:
   nav_short_stocks: 個股
   nav_short_etfs: ETF
   nav_short_portfolio: 持股
-  nav_short_watch: 自選
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股回測
   tile_etfs_stat: 定期定額人數前 {count} 名
