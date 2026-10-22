@@ -34,3 +34,6 @@ deploy/
 # update.sh logs
 logs/
 screenshots/
+
+# Company website logos downloaded by pipeline/logos.py
+web/public/logos/

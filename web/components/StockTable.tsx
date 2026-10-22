@@ -256,7 +256,7 @@ export default function StockTable({ stocks, text, zones }: Props) {
                   href={`/stock/${s.code}/`}
                   className={`${ROW_GRID} group py-3 focus-visible:outline-none`}
                 >
-                  <StockLogo code={s.code} name={s.name} />
+                  <StockLogo code={s.code} name={s.name} logo={s.logo} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink group-hover:text-brand">
                       {s.name}

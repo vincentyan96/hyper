@@ -33,6 +33,7 @@ from compute.volume_profile import volume_profile
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary
 from chips import load_chips
+from sources.logos import OUT_DIR as LOGO_DIR
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
@@ -213,6 +214,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "as_of": prices.index[-1].strftime("%Y-%m-%d"),
         "supported": not stock["is_financial"],
         "volume_profile": profile,
+        "logo": logo_path(code),
         "technical": technical,
         "risk": risk_summary(prices, th["risk"]["days"]),
         "chips": chips,
@@ -813,6 +815,14 @@ def write_status() -> None:
     (OUT_DIR / "status.json").write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
 
 
+def logo_path(code: str) -> str | None:
+    """Site path of the company's website logo saved by logos.py, if any."""
+    for ext in ("svg", "png"):
+        if (LOGO_DIR / f"{code}.{ext}").exists():
+            return f"/logos/{code}.{ext}"
+    return None
+
+
 def signals(doc: dict[str, Any]) -> dict[str, Any]:
     """Compact facts for the watchlist horizon views (day / short / long term) in index.json."""
     t, c, r = doc.get("technical") or {}, doc.get("chips") or {}, doc.get("risk") or {}
@@ -894,6 +904,7 @@ def main() -> None:
             "supported": doc["supported"],
             "close": doc["latest_close"],
             "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
+            "logo": doc.get("logo"),
             "signals": signals(doc),
             "dividend_yield": v["dividend_yield"],
             "valuation": {"zone": v["zone"], "percentile": v["percentile"], "metric": v["metric"]} if v["available"] else None,
