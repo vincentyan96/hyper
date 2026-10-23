@@ -12,12 +12,12 @@
   /* Neutral grey base and white cards, one brand blue for links and actions; colour is kept
      for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #f3f5f8;
+  --color-paper: #f4f5f7;
   --color-surface: #ffffff;
-  --color-ink: #16181d;
-  --color-ink-soft: #3d424d;
-  --color-muted: #616774;
-  --color-rule: #e4e6eb;
+  --color-ink: #14161b;
+  --color-ink-soft: #3b404a;
+  --color-muted: #5f6572;
+  --color-rule: #e6e8ec;
   --color-accent: #1f4fd1;
   --color-brand: #1f4fd1;
   --color-navy: #0c2240;
@@ -49,9 +49,8 @@
 
   --radius-card: 1rem;
   /* Headings and big numbers use the system sans with tabular figures (no serif display face) */
-  --font-display:
-    -apple-system, "SF Pro Display", "PingFang TC", "Noto Sans TC", "Segoe UI",
-    system-ui, sans-serif;
+  /* one family everywhere: headings and big numbers differ by size and weight, not by face */
+  --font-display: var(--font-sans);
 }
 
 html {
@@ -77,10 +76,6 @@ html {
   --status-none: var(--color-status-none);
   --card-shadow:
     0 1px 2px rgb(20 23 31 / 0.04), 0 12px 32px -18px rgb(20 23 31 / 0.22);
-  /* page backdrop: a cool grey fading down the page, a faint brand-blue light at the top */
-  --bg-top: #f8f9fb;
-  --bg-bottom: #eff2f6;
-  --bg-glow: rgb(31 79 209 / 0.1);
 }
 
 /* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
@@ -88,12 +83,12 @@ html {
    >= 4.5:1 on paper and surface. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #0a0d13;
-  --color-surface: #161a22;
+  --color-paper: #0a0c11;
+  --color-surface: #14171e;
   --color-ink: #e9ecf2;
   --color-ink-soft: #c4cad6;
   --color-muted: #9aa3b5;
-  --color-rule: #262b36;
+  --color-rule: #252a35;
   --color-accent: #8aaaff;
   --color-brand: #8aaaff;
   --color-navy: #0a1424;
@@ -113,10 +108,6 @@ html {
   --color-status-none: #9aa3b5;
   --card-shadow:
     0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -18px rgb(0 0 0 / 0.7);
-  /* flat backdrop in the dark scheme: no gradient, no glow */
-  --bg-top: #0a0d13;
-  --bg-bottom: #0a0d13;
-  --bg-glow: transparent;
 }
 
 /* Module edit mode (home-screen style): modules wiggle; the lifted one casts a shadow */
@@ -172,20 +163,14 @@ body {
   pointer-events: none;
 }
 
-/* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS) */
+/* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS); flat, no glow */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      1200px 560px at 50% -40px,
-      var(--bg-glow),
-      transparent 70%
-    ),
-    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  background: var(--color-paper);
 }
 
 /* Avoid a single CJK character dangling on the last line on narrow screens.

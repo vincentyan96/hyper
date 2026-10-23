@@ -40,7 +40,7 @@ const FADE_MS = 2000;
 export function switchTheme(pref: ThemePref) {
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const from = getComputedStyle(root).getPropertyValue("--bg-top").trim();
+  const from = getComputedStyle(root).getPropertyValue("--color-paper").trim();
   applyTheme(pref);
   if (reduce || !from) return;
   document.querySelectorAll(".theme-fade").forEach((el) => el.remove());
