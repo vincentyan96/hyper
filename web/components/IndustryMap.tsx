@@ -126,7 +126,7 @@ export default function IndustryMap({
             <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
               {valueText(tileValue(row, mode))}
             </p>
-            <p className="text-[11px] text-muted">
+            <p className="text-xs text-muted">
               {text.count.replace("{count}", String(row.count))}
             </p>
           </li>
@@ -149,7 +149,7 @@ export default function IndustryMap({
                   </span>
                 </p>
                 {row.note && (
-                  <p className="text-[11px] text-muted">{row.note}</p>
+                  <p className="text-xs text-muted">{row.note}</p>
                 )}
                 <p className="text-xs leading-relaxed text-ink-soft">
                   {row.members.map((m, i) => (
@@ -168,7 +168,7 @@ export default function IndustryMap({
                     </span>
                   ))}
                 </p>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   {text.themes_count.replace("{count}", String(row.count))}
                 </p>
               </li>

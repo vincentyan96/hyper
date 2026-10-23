@@ -34,7 +34,7 @@ export default function InfoPopover({
 }) {
   const { open, setOpen, ref, panelRef } = usePopover<HTMLSpanElement>();
   const id = useId();
-  const head = "block text-[11px] font-semibold tracking-wide text-muted";
+  const head = "block text-xs font-medium text-muted";
   return (
     <span ref={ref} className="relative inline-flex">
       <button
@@ -92,7 +92,7 @@ export default function InfoPopover({
               )}
             </span>
           </details>
-          <span className="block border-t border-rule pt-2 text-[11px] text-muted">
+          <span className="block border-t border-rule pt-2 text-xs text-muted">
             {disclaimer}
           </span>
         </Floating>

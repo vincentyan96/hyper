@@ -37,7 +37,7 @@ export default function VolumeProfile({
           return (
             <li
               key={b.low}
-              className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2 text-[11px] tabular-nums"
+              className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-2 text-xs tabular-nums"
             >
               <span
                 className={current ? "font-semibold text-ink" : "text-muted"}

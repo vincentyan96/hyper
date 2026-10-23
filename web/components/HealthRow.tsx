@@ -26,7 +26,7 @@ const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
 function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
   const c = getContent();
   const ind = c.indicators[k];
-  const head = "block text-[11px] font-semibold tracking-wide text-muted";
+  const head = "block text-xs font-medium text-muted";
   const mood = item.status ? c.mood[item.status] : null;
   return (
     <div className="space-y-2.5 rounded-xl bg-paper p-3 text-[13px] leading-relaxed text-ink-soft">
@@ -68,7 +68,7 @@ function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
           </li>
         </ul>
       </details>
-      <p className="border-t border-rule pt-2 text-[11px] text-muted">
+      <p className="border-t border-rule pt-2 text-xs text-muted">
         {c.disclaimer}
       </p>
     </div>

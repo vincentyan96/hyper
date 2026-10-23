@@ -39,7 +39,7 @@ export default function PercentileBar({
         <span className="text-right">{labels.high}</span>
       </div>
       {/* where the zones change, so a reader can see why a value is "middle" or "high" */}
-      <div className="relative mt-1 h-3 text-[10px] tabular-nums text-muted">
+      <div className="relative mt-1 h-3 text-xs tabular-nums text-muted">
         <span
           className="absolute -translate-x-1/2"
           style={{ left: `${lowBelow * 100}%` }}

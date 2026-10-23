@@ -13,9 +13,9 @@ function fmt(kind: History["kind"], v: number): string {
 // Eight bars with the light thresholds as dashed lines. Plain SVG, no chart library.
 export default function HistoryBars({ history }: { history: History }) {
   const W = 320;
-  const H = 132;
-  const top = 16;
-  const bottom = 18;
+  const H = 144;
+  const top = 20;
+  const bottom = 22;
   const all = [
     ...history.points.map((p) => p.value),
     ...history.lines.map((l) => l.value),
@@ -63,9 +63,9 @@ export default function HistoryBars({ history }: { history: History }) {
               {shown.has(i) && (
                 <text
                   x={i * slot + slot / 2}
-                  y={(p.value >= 0 ? y1 : y1 + 10) - 3}
+                  y={(p.value >= 0 ? y1 : y1 + 13) - 4}
                   textAnchor="middle"
-                  fontSize="9"
+                  fontSize="12"
                   fill={THEME.inkSoft}
                 >
                   {fmt(history.kind, p.value)}
@@ -75,7 +75,7 @@ export default function HistoryBars({ history }: { history: History }) {
                 x={i * slot + slot / 2}
                 y={H - 4}
                 textAnchor="middle"
-                fontSize="9"
+                fontSize="12"
                 fill={THEME.muted}
               >
                 {p.period.slice(2)}
@@ -98,7 +98,7 @@ export default function HistoryBars({ history }: { history: History }) {
               x={W - 2}
               y={y(l.value) - 3}
               textAnchor="end"
-              fontSize="9"
+              fontSize="12"
               fill={LINE_COLOR[l.tone]}
             >
               {l.label} {l.tone !== "zero" && fmt(history.kind, l.value)}

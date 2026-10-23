@@ -88,7 +88,7 @@ export default async function EtfPage({ params }: Params) {
           <span className="text-ink-soft">{etf.name}</span>
         </nav>
         <p className="text-sm tabular-nums text-muted">{etf.code}</p>
-        <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-tight text-ink">
+        <h1 className="mt-1 text-2xl font-semibold sm:text-[30px] leading-tight tracking-tight text-ink">
           {etf.name}
         </h1>
         <p className="mt-2">

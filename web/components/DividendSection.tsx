@@ -60,7 +60,7 @@ export default function DividendSection({ dividends, years, text }: Props) {
                 <td className="py-2 tabular-nums text-ink-soft">
                   {h.year}
                   {h.in_progress && (
-                    <span className="ml-1 rounded bg-gold/20 px-1.5 py-0.5 text-[11px] text-ink-soft">
+                    <span className="ml-1 rounded bg-gold/20 px-1.5 py-0.5 text-xs text-ink-soft">
                       {text.dividends_in_progress}
                     </span>
                   )}

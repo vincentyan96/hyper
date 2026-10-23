@@ -73,7 +73,7 @@ export default async function StockPage({ params }: Params) {
           {stock.code}　{stock.industry}　
           {stock.market === "twse" ? "上市" : "上櫃"}
         </p>
-        <h1 className="mt-1 flex items-center gap-3 text-[34px] font-semibold leading-tight tracking-tight text-ink">
+        <h1 className="mt-1 flex items-center gap-3 text-2xl font-semibold sm:text-[30px] leading-tight tracking-tight text-ink">
           <StockLogo code={stock.code} name={stock.name} logo={stock.logo} abbr={stock.abbr} size={44} />
           {stock.name}
         </h1>
@@ -244,7 +244,7 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
                 </span>
                 {n.clause && <span>{n.clause}</span>}
                 {n.summary && (
-                  <span className="border border-rule px-1.5 py-0.5 text-[11px] text-ink-soft">
+                  <span className="border border-rule px-1.5 py-0.5 text-xs text-ink-soft">
                     {t(copy, "news_ai")}
                   </span>
                 )}
