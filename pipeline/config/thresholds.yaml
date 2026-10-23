@@ -106,3 +106,12 @@ chips:
 # risk facts: one year of daily closes
 risk:
   days: 250
+
+# daily holdings brief on the AI assistant page (compute/brief.py)
+brief:
+  # ex-dividend dates within the next N days
+  ex_days: 7
+  # institutional net buying or selling on at least N consecutive trading days
+  streak_days: 5
+  # close within this share of the one-year range from the high or the low
+  year_edge: 0.05

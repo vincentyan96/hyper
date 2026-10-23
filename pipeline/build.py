@@ -32,6 +32,7 @@ from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary
+from compute.brief import etf_brief, stock_brief
 from chips import load_chips
 from sources.logos import OUT_DIR as LOGO_DIR
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
@@ -780,6 +781,24 @@ def holdings_info(preview: list[dict]) -> dict[str, dict[str, Any]]:
     return out
 
 
+def write_brief(holdings: dict[str, dict[str, Any]], th: dict, copy: dict) -> None:
+    """daily_brief.json for the AI assistant page, from the documents on disk (so stocks not
+    rebuilt in this run keep their last facts)."""
+    today = date.today()
+    out: dict[str, dict[str, Any]] = {}
+    for s in load_universe():
+        path = OUT_DIR / f"{s['code']}.json"
+        if path.exists():
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            out[s["code"]] = stock_brief(doc, holdings.get(s["code"], {}).get("ex"), today, th["brief"], copy["brief"])
+    for path in sorted(ETF_DIR.glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        out[doc["code"]] = etf_brief(doc, holdings.get(doc["code"], {}).get("ex"), today, th["brief"], copy["brief"])
+    dates = [b["date"] for b in out.values() if b["date"]]
+    body = {"generated_at": datetime.now().isoformat(timespec="minutes"), "as_of": max(dates) if dates else None, "stocks": out}
+    (OUT_DIR / "daily_brief.json").write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
+
+
 def news_by_code() -> dict[str, list[dict[str, Any]]]:
     """Recent material announcements per stock, newest first, with the AI summary when it passed the checks."""
     cfg = load_summary_config()
@@ -932,9 +951,11 @@ def main() -> None:
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th, None if args.codes else agg, list(population.values()))
-    (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings_info(preview), ensure_ascii=False), encoding="utf-8")
+    holdings = holdings_info(preview)
+    (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings, ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(), ensure_ascii=False), encoding="utf-8")
     write_etfs(client, splits_all, preview, th, copy, failed)
+    write_brief(holdings, th, copy)
 
     write_status()
 

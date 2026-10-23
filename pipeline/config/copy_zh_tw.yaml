@@ -946,3 +946,18 @@ us_news:
     cpi: 消費者物價指數（CPI）
     empsit: 就業報告（含非農就業人數）
     ppi: 生產者物價指數（PPI）
+
+# Daily holdings brief (compute/brief.py): facts of the latest trading day only.
+brief:
+  price_up: 收盤 {close} 元，上漲 {pct}
+  price_down: 收盤 {close} 元，下跌 {pct}
+  price_flat: 收盤 {close} 元，與前一日相同
+  price_only: 收盤 {close} 元
+  news: 重大訊息：{subject}
+  ex_cash: "{date} 除息，現金 {cash} 元"
+  ex_stock: "{date} 除權息"
+  streak_buy: "{who}連續 {days} 個交易日買超"
+  streak_sell: "{who}連續 {days} 個交易日賣超"
+  who: {foreign: 外資, trust: 投信, dealer: 自營商}
+  near_high: 收盤接近近一年最高價 {high} 元
+  near_low: 收盤接近近一年最低價 {low} 元
