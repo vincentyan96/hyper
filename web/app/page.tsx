@@ -4,6 +4,7 @@ import GlassCard from "@/components/GlassCard";
 import StatTile, { StatGroup } from "@/components/StatTile";
 
 import Change from "@/components/Change";
+import HomeAllocation from "@/components/HomeAllocation";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
@@ -18,6 +19,7 @@ import {
   getMarket,
   t,
 } from "@/lib/data";
+import { referenceAllocation } from "@/lib/allocation/allocation";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
 
@@ -165,18 +167,35 @@ export default function Home() {
           </Info>
         }
       />
-      <HomeHoldings
-        meta={meta}
-        text={{
-          empty: t(copy, "home_holdings_empty"),
-          empty_link: t(copy, "home_holdings_empty_link"),
-          news: t(copy, "home_holdings_news"),
-          ex: t(copy, "home_holdings_ex"),
-          ex_stock: t(copy, "home_holdings_ex_stock"),
-          no_ex: t(copy, "home_holdings_no_ex"),
-          manage: t(copy, "home_holdings_manage"),
-        }}
-      />
+      <Tabs
+        labels={[t(copy, "home_alloc_tab"), t(copy, "home_holdings_title")]}
+        initial={1}
+      >
+        <HomeAllocation
+          allocation={referenceAllocation({ pePercentile: pe?.percentile ?? null })}
+          text={{
+            cash_title: t(copy, "home_alloc_cash_title"),
+            split_title: t(copy, "home_alloc_split_title"),
+            cash: t(copy, "home_alloc_cash"),
+            tw: t(copy, "home_alloc_tw"),
+            us: t(copy, "home_alloc_us"),
+            mock: t(copy, "home_alloc_mock"),
+            disclaimer: t(copy, "home_alloc_disclaimer"),
+          }}
+        />
+        <HomeHoldings
+          meta={meta}
+          text={{
+            empty: t(copy, "home_holdings_empty"),
+            empty_link: t(copy, "home_holdings_empty_link"),
+            news: t(copy, "home_holdings_news"),
+            ex: t(copy, "home_holdings_ex"),
+            ex_stock: t(copy, "home_holdings_ex_stock"),
+            no_ex: t(copy, "home_holdings_no_ex"),
+            manage: t(copy, "home_holdings_manage"),
+          }}
+        />
+      </Tabs>
     </GlassCard>
   );
 
