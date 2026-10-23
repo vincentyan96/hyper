@@ -187,7 +187,11 @@ export default async function StockPage({ params }: Params) {
             </Collapsible>
           )}
         </div>
-        <ChipsPanel chips={stock.chips} copy={copy} />
+        <ChipsPanel
+          chips={stock.chips}
+          prices={Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]))}
+          copy={copy}
+        />
         <NewsSection stock={stock} copy={copy} />
         <RiskPanel risk={stock.risk} stock={stock} copy={copy} />
       </AnalysisTabs>

@@ -618,7 +618,16 @@ ui:
   chips_streak_buy: 連續 {days} 日買超
   chips_streak_sell: 連續 {days} 日賣超
   chips_streak_none: —
-  chips_chart_title: 近 {days} 個交易日外資與投信每日買賣超（張）
+  chips_chart_title: 近 {days} 個交易日三大法人每日買賣超（張）與股價
+  chips_view_inst: 三大法人
+  chips_view_margin: 融資券
+  chips_date: 日期
+  chips_total: 合計
+  chips_price: 股價
+  chips_unit: 張
+  chips_margin_chart_title: 近 {days} 個交易日融資每日增減（張）與股價
+  chips_margin_change: 增減
+  chips_margin_change_label: 融資增減
   chips_margin_title: 融資融券
   chips_margin_balance: 融資餘額
   chips_short_balance: 融券餘額

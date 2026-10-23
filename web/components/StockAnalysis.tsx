@@ -2,6 +2,7 @@
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
 import GlassCard from "@/components/GlassCard";
 import RangeBar from "@/components/RangeBar";
+import Tabs from "@/components/Tabs";
 import { t } from "@/lib/data";
 import {
   formatNumber,
@@ -245,34 +246,206 @@ export function TechnicalPanel({ tech, copy, children }: { tech: Technical; copy
 
 // --- chips ----------------------------------------------------------------------------------
 
-function NetBars({ chips, kind, label }: { chips: Chips; kind: ChipKind; label: string }) {
-  const s = chips.series;
-  const max = Math.max(1, ...s.map((p) => Math.abs(p[kind])));
+const KIND_COLOR: Record<ChipKind, string> = {
+  foreign: "var(--color-market)",
+  trust: "var(--color-portfolio)",
+  dealer: "var(--color-etf)",
+};
+const MARGIN_COLOR = "var(--color-stock)";
+
+type BarSeries = { key: string; label: string; color: string; values: number[] };
+
+/** Stacked daily bars in lots (positives up, negatives down) with the closing price on a second axis. */
+function ChipsChart({
+  title,
+  dates,
+  bars,
+  prices,
+  copy,
+}: {
+  title: string;
+  dates: string[];
+  bars: BarSeries[];
+  prices: (number | null)[];
+  copy: Copy;
+}) {
+  const n = dates.length;
+  if (n < 2) return null;
+  const W = 600;
+  const H = 200;
+  const PAD = 6;
+  const max = Math.max(
+    1,
+    ...dates.map((_, i) => {
+      let up = 0;
+      let down = 0;
+      for (const b of bars) {
+        if (b.values[i] > 0) up += b.values[i];
+        else down -= b.values[i];
+      }
+      return Math.max(up, down);
+    }),
+  );
+  const y = (v: number) => H / 2 - (v / max) * (H / 2 - PAD);
+  const slot = W / n;
+  const bw = slot * 0.6;
+  const cx = (i: number) => slot * (i + 0.5);
+  const known = prices.filter((p): p is number => p !== null);
+  const lo = known.length ? Math.min(...known) : 0;
+  const hi = known.length ? Math.max(...known) : 0;
+  const py = (v: number) => (hi > lo ? H - PAD - ((v - lo) / (hi - lo)) * (H - 2 * PAD) : H / 2);
+  const pricePath = prices
+    .map((p, i) => (p === null ? null : `${cx(i).toFixed(1)},${py(p).toFixed(1)}`))
+    .reduce<string[]>((acc, pt) => {
+      if (pt) acc.push(`${acc.length ? "L" : "M"}${pt}`);
+      return acc;
+    }, [])
+    .join(" ");
+  const pct = (yy: number) => `${((yy / H) * 100).toFixed(1)}%`;
+  const lotTicks = [max, max / 2, 0, -max / 2, -max];
+  const priceTicks = hi > lo ? [hi, (hi + lo) / 2, lo] : known.length ? [hi] : [];
+  // keep the last date labelled and thin the rest so the labels fit a phone
+  const step = Math.ceil(n / 7);
   return (
-    <div>
-      <p className="mb-1 text-xs text-muted">{label}</p>
-      <div className="flex h-20 items-stretch gap-[3px]" role="img" aria-label={`${label} ${s.map((p) => `${p.date} ${formatSigned(p[kind])}`).join("，")}`}>
-        {s.map((p) => {
-          const h = (Math.abs(p[kind]) / max) * 50;
-          return (
-            <div key={p.date} className="relative flex-1" title={`${p.date} ${formatSigned(p[kind])}`}>
-              <div
-                className={`absolute left-0 right-0 rounded-[2px] ${p[kind] >= 0 ? "bg-price-up" : "bg-price-down"}`}
-                style={p[kind] >= 0 ? { bottom: "50%", height: `${h}%` } : { top: "50%", height: `${h}%` }}
-              />
-            </div>
-          );
-        })}
+    <figure className="space-y-2">
+      <figcaption className="text-sm font-semibold text-ink">{title}</figcaption>
+      <div className="flex gap-2 text-xs tabular-nums text-muted">
+        <div className="relative w-11 shrink-0" aria-hidden="true">
+          {lotTicks.map((v, k) => (
+            <span key={k} className="absolute right-0 -translate-y-1/2" style={{ top: pct(y(v)) }}>
+              {formatNumber(v, 0)}
+            </span>
+          ))}
+        </div>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          className="h-48 min-w-0 flex-1"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={dates
+            .map((d, i) => `${d} ${bars.map((b) => `${b.label} ${formatSigned(b.values[i])}`).join(" ")}`)
+            .join("，")}
+        >
+          <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="stroke-rule" vectorEffect="non-scaling-stroke" />
+          {dates.map((d, i) => {
+            let up = 0;
+            let down = 0;
+            return bars.map((b) => {
+              const v = b.values[i];
+              if (!v) return null;
+              const from = v > 0 ? up : down;
+              const to = from + v;
+              if (v > 0) up = to;
+              else down = to;
+              return (
+                <rect
+                  key={`${d}-${b.key}`}
+                  x={cx(i) - bw / 2}
+                  y={Math.min(y(from), y(to))}
+                  width={bw}
+                  height={Math.abs(y(to) - y(from))}
+                  fill={b.color}
+                />
+              );
+            });
+          })}
+          {pricePath && (
+            <path d={pricePath} fill="none" className="stroke-ink" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          )}
+        </svg>
+        <div className="relative w-11 shrink-0" aria-hidden="true">
+          {priceTicks.map((v, k) => (
+            <span key={k} className="absolute left-0 -translate-y-1/2" style={{ top: pct(py(v)) }}>
+              {formatPrice(v)}
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="flex justify-between text-xs tabular-nums text-muted">
-        <span>{s[0]?.date}</span>
-        <span>{s[s.length - 1]?.date}</span>
+      <div className="flex gap-2 text-xs tabular-nums text-muted" aria-hidden="true">
+        <span className="w-11 shrink-0 text-right">{t(copy, "chips_unit")}</span>
+        <div className="flex min-w-0 flex-1">
+          {dates.map((d, i) => (
+            <span key={d} className="flex-1 text-center">
+              {(n - 1 - i) % step === 0 ? d.slice(8) : ""}
+            </span>
+          ))}
+        </div>
+        <span className="w-11 shrink-0">{t(copy, "chips_price")}</span>
       </div>
+      <div className="flex flex-wrap gap-3 text-xs text-muted">
+        {bars.map((b) => (
+          <span key={b.key} className="flex items-center gap-1">
+            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: b.color }} aria-hidden="true" />
+            {b.label}
+          </span>
+        ))}
+        <span className="flex items-center gap-1">
+          <svg width="16" height="6" aria-hidden="true">
+            <line x1="0" y1="3" x2="16" y2="3" className="stroke-ink" strokeWidth="2" />
+          </svg>
+          {t(copy, "chips_price")}
+        </span>
+      </div>
+    </figure>
+  );
+}
+
+type DailyColumn = { key: string; label: string; color?: string; values: (number | null)[]; signed: boolean };
+
+/** One row per trading day, newest first; scrolls inside its own box. */
+function DailyTable({ dates, columns, copy }: { dates: string[]; columns: DailyColumn[]; copy: Copy }) {
+  const rows = dates.map((d, i) => ({ d, i })).reverse();
+  return (
+    <div className="max-h-80 overflow-y-auto rounded-xl bg-paper">
+      <table className="w-full text-sm tabular-nums">
+        <thead className="sticky top-0 bg-paper">
+          <tr className="border-b border-rule text-xs text-muted">
+            <th scope="col" className="px-3 py-2 text-left font-normal">
+              {t(copy, "chips_date")}
+            </th>
+            {columns.map((c) => (
+              <th key={c.key} scope="col" className="whitespace-nowrap px-2 py-2 text-right font-normal">
+                {c.color && (
+                  <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden="true" />
+                )}
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ d, i }) => (
+            <tr key={d} className="border-b border-rule last:border-b-0">
+              <th scope="row" className="px-3 py-2 text-left font-normal text-ink-soft">
+                {`${d.slice(5, 7)}/${d.slice(8)}`}
+              </th>
+              {columns.map((c) => (
+                <td key={c.key} className="px-2 py-2 text-right">
+                  {c.signed ? (
+                    <Signed value={c.values[i]} text={formatSigned(c.values[i])} />
+                  ) : (
+                    <span className="text-ink">{formatNumber(c.values[i], 0)}</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-export function ChipsPanel({ chips, copy }: { chips: Chips | null | undefined; copy: Copy }) {
+export function ChipsPanel({
+  chips,
+  prices,
+  copy,
+}: {
+  chips: Chips | null | undefined;
+  // closing price by date, for the price line on the charts
+  prices: Record<string, number>;
+  copy: Copy;
+}) {
   if (!chips)
     return (
       <GlassCard aria-labelledby="chips">
@@ -283,9 +456,45 @@ export function ChipsPanel({ chips, copy }: { chips: Chips | null | undefined; c
   const m = chips.margin;
   const streak = (n: number) =>
     n > 0 ? t(copy, "chips_streak_buy", { days: n }) : n < 0 ? t(copy, "chips_streak_sell", { days: -n }) : t(copy, "chips_streak_none");
-  return (
-    <GlassCard aria-labelledby="chips" className="space-y-5">
-      <Title id="chips">{t(copy, "chips_title")}</Title>
+  const s = chips.series;
+  const dates = s.map((p) => p.date);
+  const priceOf = (d: string) => prices[d] ?? null;
+  const inst: BarSeries[] = KINDS.map((k) => ({
+    key: k,
+    label: t(copy, `chips_${k}`),
+    color: KIND_COLOR[k],
+    values: s.map((p) => p[k]),
+  }));
+  // daily margin change needs the day before, so the first day only seeds it
+  const marginDays = s
+    .map((p, i) => ({ p, prev: s[i - 1]?.margin }))
+    .slice(1)
+    .filter((r): r is { p: (typeof s)[number] & { margin: number }; prev: number } => r.p.margin !== null && r.prev != null);
+  const marginDates = marginDays.map((r) => r.p.date);
+  const marginChange = marginDays.map((r) => r.p.margin - r.prev);
+
+  const instView = (
+    <div className="space-y-5">
+      <ChipsChart
+        title={t(copy, "chips_chart_title", { days: dates.length })}
+        dates={dates}
+        bars={inst}
+        prices={dates.map(priceOf)}
+        copy={copy}
+      />
+      <DailyTable
+        dates={dates}
+        copy={copy}
+        columns={[
+          ...inst.map((b) => ({ key: b.key, label: b.label, color: b.color, values: b.values, signed: true })),
+          {
+            key: "total",
+            label: t(copy, "chips_total"),
+            values: s.map((p) => KINDS.reduce((sum, k) => sum + p[k], 0)),
+            signed: true,
+          },
+        ]}
+      />
       <div>
         <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_inst_title")}</h3>
         <table className="mt-2 w-full text-sm tabular-nums">
@@ -316,30 +525,57 @@ export function ChipsPanel({ chips, copy }: { chips: Chips | null | undefined; c
           </tbody>
         </table>
       </div>
-      {chips.series.length > 1 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_chart_title", { days: chips.series.length })}</h3>
-          <NetBars chips={chips} kind="foreign" label={t(copy, "chips_foreign")} />
-          <NetBars chips={chips} kind="trust" label={t(copy, "chips_trust")} />
-        </div>
+    </div>
+  );
+
+  const marginView = m && (
+    <div className="space-y-5">
+      <ChipsChart
+        title={t(copy, "chips_margin_chart_title", { days: marginDates.length })}
+        dates={marginDates}
+        bars={[{ key: "margin", label: t(copy, "chips_margin_change_label"), color: MARGIN_COLOR, values: marginChange }]}
+        prices={marginDates.map(priceOf)}
+        copy={copy}
+      />
+      {marginDates.length > 0 && (
+        <DailyTable
+          dates={marginDates}
+          copy={copy}
+          columns={[
+            { key: "balance", label: t(copy, "chips_margin_balance"), values: marginDays.map((r) => r.p.margin), signed: false },
+            { key: "change", label: t(copy, "chips_margin_change"), values: marginChange, signed: true },
+          ]}
+        />
       )}
-      {m && (
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_margin_title")}</h3>
-          <dl>
-            <Row
-              label={t(copy, "chips_margin_balance")}
-              note={t(copy, "chips_change_5d", { change: formatSigned(m.change["5"]) })}
-              value={t(copy, "chips_lots", { lots: formatNumber(m.balance, 0) })}
-            />
-            <Row
-              label={t(copy, "chips_short_balance")}
-              note={t(copy, "chips_change_5d", { change: formatSigned(m.short_change["5"]) })}
-              value={t(copy, "chips_lots", { lots: formatNumber(m.short, 0) })}
-            />
-            {m.usage !== null && <Row label={t(copy, "chips_margin_usage")} value={formatPercent(m.usage)} />}
-          </dl>
-        </div>
+      <div>
+        <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_margin_title")}</h3>
+        <dl>
+          <Row
+            label={t(copy, "chips_margin_balance")}
+            note={t(copy, "chips_change_5d", { change: formatSigned(m.change["5"]) })}
+            value={t(copy, "chips_lots", { lots: formatNumber(m.balance, 0) })}
+          />
+          <Row
+            label={t(copy, "chips_short_balance")}
+            note={t(copy, "chips_change_5d", { change: formatSigned(m.short_change["5"]) })}
+            value={t(copy, "chips_lots", { lots: formatNumber(m.short, 0) })}
+          />
+          {m.usage !== null && <Row label={t(copy, "chips_margin_usage")} value={formatPercent(m.usage)} />}
+        </dl>
+      </div>
+    </div>
+  );
+
+  return (
+    <GlassCard aria-labelledby="chips" className="space-y-5">
+      <Title id="chips">{t(copy, "chips_title")}</Title>
+      {marginView ? (
+        <Tabs labels={[t(copy, "chips_view_inst"), t(copy, "chips_view_margin")]}>
+          {instView}
+          {marginView}
+        </Tabs>
+      ) : (
+        instView
       )}
       <p className="text-xs leading-relaxed text-muted">{t(copy, "chips_note", { date: chips.date })}</p>
     </GlassCard>
