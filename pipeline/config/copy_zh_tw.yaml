@@ -410,9 +410,16 @@ ui:
   snapshot_index: 加權指數
   home_stat_valuation: 大盤估值位置
   home_stat_assistant: AI 助理
-  home_stat_assistant_value: 準備中
+  home_stat_assistant_value: 持股每日重點
   assistant_title: AI 助理
-  assistant_coming: 功能準備中，完成後會在這裡開放使用。
+  assistant_coming: 自由提問功能準備中，完成後會在這裡開放使用。
+  assistant_brief_title: 持股每日重點
+  assistant_brief_date: 資料日期 {date}
+  assistant_brief_empty: 新增持股後，這裡會列出每日重點
+  assistant_brief_empty_link: 前往我的持股 →
+  assistant_brief_quiet: 今日無新事件（{n} 檔）
+  assistant_brief_ai: AI 摘要
+  assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。重大訊息摘要由 AI 產生，數字已和原文比對。
   home_stat_news: 今日 AI 相關報導
   home_stat_news_count: "{n} 篇"
   mkt_stat_foreign: 外資買賣超（當日）

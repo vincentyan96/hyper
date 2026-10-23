@@ -510,3 +510,25 @@ export interface MarketReport {
     scenario?: boolean;
   }[];
 }
+
+/** Daily holdings brief for the AI assistant page (pipeline compute/brief.py). */
+export interface BriefEvent {
+  kind: "news" | "ex" | "chips" | "range";
+  text: string;
+  /** AI summary lines of an announcement, when it passed the checks */
+  summary?: string[] | null;
+}
+
+export interface StockBrief {
+  name: string;
+  href: string;
+  date: string | null;
+  price: string | null;
+  events: BriefEvent[];
+}
+
+export interface DailyBrief {
+  generated_at: string;
+  as_of: string | null;
+  stocks: Record<string, StockBrief>;
+}

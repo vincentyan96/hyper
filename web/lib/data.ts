@@ -4,7 +4,7 @@ import type { SiteStatus } from "@/lib/status/delay";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Copy, EtfDoc, EtfEntry, IndexEntry, MarketDoc, Stock } from "./types";
+import type { Copy, DailyBrief, EtfDoc, EtfEntry, IndexEntry, MarketDoc, Stock } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 
@@ -54,6 +54,10 @@ export function getHomeNews(): HomeNews {
 
 export function getStatus(): SiteStatus {
   return readJson<SiteStatus>("status.json");
+}
+
+export function getDailyBrief(): DailyBrief {
+  return readJson<DailyBrief>("daily_brief.json");
 }
 
 export function getHomeHoldings(): HomeHoldingsInfo {
