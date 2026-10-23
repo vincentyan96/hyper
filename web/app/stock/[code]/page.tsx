@@ -90,22 +90,24 @@ export default async function StockPage({ params }: Params) {
         )}
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums text-muted">
           {t(copy, "close_latest", { date: stock.as_of })}
-          <AddToPortfolio
-            code={stock.code}
-            text={{
-              add: t(copy, "add_to_portfolio"),
-              added: t(copy, "added_to_portfolio"),
-            }}
-            className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
-          />
-          <WatchButton
-            code={stock.code}
-            text={{
-              add: t(copy, "add_to_watchlist"),
-              added: t(copy, "added_to_watchlist"),
-            }}
-            className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
-          />
+          <span className="flex items-center gap-2">
+            <AddToPortfolio
+              code={stock.code}
+              text={{
+                add: t(copy, "add_to_portfolio"),
+                added: t(copy, "added_to_portfolio"),
+              }}
+              className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
+            />
+            <WatchButton
+              code={stock.code}
+              text={{
+                add: t(copy, "add_to_watchlist"),
+                added: t(copy, "added_to_watchlist"),
+              }}
+              className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
+            />
+          </span>
           <a
             href={realtimeQuoteUrl(stock)}
             target="_blank"
