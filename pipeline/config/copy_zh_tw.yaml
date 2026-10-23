@@ -371,6 +371,14 @@ ui:
   home_holdings_ex_stock: 除權息 {date}
   home_holdings_no_ex: 未來 30 天無已公告的除權息
   home_holdings_manage: 管理持股 →
+  home_alloc_tab: 參考持股比例
+  home_alloc_cash_title: 現金比例
+  home_alloc_split_title: 資金部位配置
+  home_alloc_cash: 現金
+  home_alloc_tw: 台股
+  home_alloc_us: 美股
+  home_alloc_mock: 目前為示意數字，資料來源尚未接上。
+  home_alloc_disclaimer: 以上為參考配置，非投資建議
   home_holdings_info: 和「我的持股」頁共用這個瀏覽器裡的資料，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
   home_holdings_rule: 估值徽章：每檔股票的本益比（虧損時用股價淨值比）和自己近 5 年比較，位置低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   home_index_info: 估值徽章：收錄股票合計本益比在近 5 年交易日中的位置，低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
@@ -401,6 +409,10 @@ ui:
   snapshot_title: 市場概況
   snapshot_index: 加權指數
   home_stat_valuation: 大盤估值位置
+  home_stat_assistant: AI 助理
+  home_stat_assistant_value: 準備中
+  assistant_title: AI 助理
+  assistant_coming: 功能準備中，完成後會在這裡開放使用。
   home_stat_news: 今日 AI 相關報導
   home_stat_news_count: "{n} 篇"
   mkt_stat_foreign: 外資買賣超（當日）

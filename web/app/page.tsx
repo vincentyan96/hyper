@@ -1,4 +1,4 @@
-import { Landmark, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
+import { Bot, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
 
 import GlassCard from "@/components/GlassCard";
 import StatTile, { StatGroup } from "@/components/StatTile";
@@ -7,7 +7,6 @@ import Change from "@/components/Change";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
-import Mood from "@/components/Mood";
 import StatusBadge from "@/components/StatusBadge";
 import Tabs from "@/components/Tabs";
 import {
@@ -21,7 +20,6 @@ import {
 } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
-import { mood } from "@/lib/status/moodRules";
 
 function Title({
   id,
@@ -132,19 +130,12 @@ export default function Home() {
         }
       />
       <StatTile
-        icon={Landmark}
+        icon={Bot}
         index={1}
         compact
-        href="/market/"
-        label={t(copy, "home_stat_valuation")}
-        value={
-          pe?.status ? (
-            <StatusBadge level={pe.status.level} text={pe.status.badge} />
-          ) : (
-            "—"
-          )
-        }
-        detail={pe && <Mood level={mood("market_pe", pe.percentile)} />}
+        href="/assistant/"
+        label={t(copy, "home_stat_assistant")}
+        value={t(copy, "home_stat_assistant_value")}
       />
       <StatTile
         icon={Newspaper}
