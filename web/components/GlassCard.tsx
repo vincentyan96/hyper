@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { GLASS, MAX_STAGGER } from "@/lib/glass";
 
 // Glass panel (lib/glass.ts) for every page section and stat tile.
-// Fades in and rises a little on load; stays put for people who ask for less motion.
+// Fades in on load; stays put for people who ask for less motion.
 type Props = React.ComponentProps<typeof motion.section> & {
   /** render a div instead of a section (stat tiles, nested panels) */
   tile?: boolean;
@@ -23,9 +23,9 @@ export default function GlassCard({
   const Tag = tile ? motion.div : motion.section;
   return (
     <Tag
-      initial={reduce ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut", delay: Math.min(index, MAX_STAGGER) * 0.05 }}
+      initial={reduce ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25, ease: "easeOut", delay: Math.min(index, MAX_STAGGER) * 0.03 }}
       className={`${GLASS} ${tile ? "" : "glass-section p-5 sm:p-6"} ${className}`}
       {...(rest as React.ComponentProps<typeof motion.div>)}
     />

@@ -73,7 +73,7 @@ export default function SiteHeader({
   const path = usePathname();
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-rule/80 bg-paper/80 text-ink backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-rule bg-paper text-ink">
         <nav className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
           <Link
             href="/"
@@ -112,7 +112,7 @@ export default function SiteHeader({
       </header>
       <nav
         aria-label={siteName}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-rule/80 bg-paper/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid grid-cols-5">
           {SECTIONS.map((s) => {
@@ -122,7 +122,7 @@ export default function SiteHeader({
                 <Link
                   href={s.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`}
+                  className={`flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`}
                 >
                   <s.Icon size={21} />
                   {labels[s.key]}

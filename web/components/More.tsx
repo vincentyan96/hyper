@@ -7,7 +7,7 @@ export default function More({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-xl border border-rule">
+    <details className="group rounded-xl bg-paper">
       <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
         {label}
         <svg

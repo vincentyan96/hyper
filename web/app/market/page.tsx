@@ -1124,7 +1124,7 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
         <SignalDot signal={cycle.signal} size={40} />
         <div>
           <p className="mb-1.5">
-            <span className="rounded-full border border-rule px-2 py-0.5 text-[11px] font-medium text-ink-soft">
+            <span className="rounded-full border border-rule px-2 py-0.5 text-xs font-medium text-ink-soft">
               {content.cycle.official}
             </span>
           </p>
@@ -1219,7 +1219,7 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
                   key={y}
                   className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] items-center gap-1"
                 >
-                  <span className="text-[11px] tabular-nums text-muted">
+                  <span className="text-xs tabular-nums text-muted">
                     {y}
                   </span>
                   {Array.from({ length: 12 }, (_, i) => {
@@ -1354,7 +1354,7 @@ function NetCard({
               </span>
             ))}
           </div>
-          <div className="flex justify-between text-[10px] tabular-nums text-muted">
+          <div className="flex justify-between text-xs tabular-nums text-muted">
             <span>{flow.series[0]?.date}</span>
             <span>{flow.series[flow.series.length - 1]?.date}</span>
           </div>
@@ -1442,7 +1442,7 @@ function ThermometerSection({
                   key={i}
                   className="flex flex-1 flex-col items-center justify-end gap-1"
                 >
-                  <span className="text-[10px] tabular-nums text-muted">
+                  <span className="text-xs tabular-nums text-muted">
                     {n}
                   </span>
                   <div
@@ -1453,7 +1453,7 @@ function ThermometerSection({
               );
             })}
           </div>
-          <div className="flex justify-between text-[10px] tabular-nums text-muted">
+          <div className="flex justify-between text-xs tabular-nums text-muted">
             <span>0%</span>
             <span>50%</span>
             <span>100%</span>
@@ -1577,7 +1577,7 @@ function FuturesBlock({
               </span>
             ))}
           </div>
-          <div className="flex justify-between text-[10px] tabular-nums text-muted">
+          <div className="flex justify-between text-xs tabular-nums text-muted">
             <span>{futures.series[0]?.date}</span>
             <span>{futures.series[futures.series.length - 1]?.date}</span>
           </div>
@@ -1687,7 +1687,7 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
   const f = market.foreign;
   const f5 = f?.sums.find((x) => x.days === 5);
   const cal = market.calendar;
-  const card = "space-y-1 rounded-xl border border-rule p-3";
+  const card = "space-y-1 rounded-xl bg-paper p-3";
   return (
     <div className="space-y-4">
       <PanelHead
@@ -1903,7 +1903,7 @@ function ReportSection({ report }: { report: MarketReport }) {
             <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
               {sec.title}
               {sec.scenario && (
-                <span className="rounded border border-rule px-1.5 text-[11px] font-normal text-muted">
+                <span className="rounded border border-rule px-1.5 text-xs font-normal text-muted">
                   {t(copy, "report_scenario")}
                 </span>
               )}

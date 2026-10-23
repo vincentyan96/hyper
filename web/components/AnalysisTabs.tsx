@@ -44,7 +44,7 @@ export default function AnalysisTabs({
     <div className="space-y-5 sm:space-y-6">
       <div
         ref={bar}
-        className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6"
+        className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper px-4 py-2 sm:-mx-6 sm:px-6"
       >
         <div role="tablist" aria-label={label} className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
           {tabs.map((t, i) => (
@@ -59,7 +59,7 @@ export default function AnalysisTabs({
                 setActive(i);
                 history.replaceState(null, "", `#tab-${t.id}`);
               }}
-              className={`rounded-lg border px-2 py-2 text-sm transition-colors ${active === i ? "border-stock bg-stock/10 font-semibold text-stock" : "border-rule bg-surface text-ink-soft hover:text-ink"}`}
+              className={`rounded-lg px-2 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${active === i ? "bg-ink font-semibold text-paper" : "bg-surface text-ink-soft hover:bg-rule/60 hover:text-ink"}`}
             >
               {t.label}
             </button>

@@ -104,7 +104,7 @@ export function OverviewPanel({ stock, copy, recentNews }: { stock: Stock; copy:
           <li key={r.id}>
             <a
               href={`#tab-${r.id}`}
-              className="block h-full rounded-xl border border-rule bg-surface px-4 py-3 hover:border-stock"
+              className="block h-full rounded-xl bg-paper px-4 py-3 transition-colors hover:bg-rule/60"
             >
               <span className="text-xs font-semibold text-stock">{t(copy, `tab_${r.id}`)}</span>
               <span className="mt-1 block text-sm leading-relaxed text-ink">{r.text}</span>
@@ -264,7 +264,7 @@ function NetBars({ chips, kind, label }: { chips: Chips; kind: ChipKind; label: 
           );
         })}
       </div>
-      <div className="flex justify-between text-[11px] tabular-nums text-muted">
+      <div className="flex justify-between text-xs tabular-nums text-muted">
         <span>{s[0]?.date}</span>
         <span>{s[s.length - 1]?.date}</span>
       </div>

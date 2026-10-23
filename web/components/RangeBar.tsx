@@ -19,7 +19,7 @@ export default function RangeBar({ low, high, current, text, labels }: Props) {
       aria-label={`${labels.low} ${text.low}，${labels.now} ${text.current}，${labels.high} ${text.high}`}
     >
       <div
-        className="relative h-2 rounded-full bg-gradient-to-r from-brand/15 via-brand/30 to-brand/60"
+        className="relative h-2 rounded-full bg-rule"
         aria-hidden="true"
       >
         {/* near either end, anchor the label to that end so it stays inside the card */}
@@ -36,7 +36,7 @@ export default function RangeBar({ low, high, current, text, labels }: Props) {
           {labels.now} {text.current}
         </div>
         <div
-          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-brand shadow"
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-brand"
           style={{ left: `${pos}%` }}
         />
       </div>
