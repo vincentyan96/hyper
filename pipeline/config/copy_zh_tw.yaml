@@ -230,7 +230,7 @@ ui:
   conclusion_valuation: 估值
   conclusion_yield: 殖利率
   peer_table_title: 同業比較
-  peer_table_note: 同一官方產業別、本站收錄的公司，依市值排序取前幾名；估值為各自和自己過去 5 年比較的位置。
+  peer_table_note: 同業依本站整理的 AI 供應鏈族群分組（不在族群內的公司依官方產業別），依市值排序。估值位置是和自己近 5 年比較；標示「未收錄」的公司只有交易所公布的最新本益比與殖利率。
   news_empty_since: 本站自 2026-10-17 開始收錄重大訊息，收錄以來這檔股票沒有重大訊息。
   news_note_short: 說明
   pb_line: 股價淨值比 {pb} 倍，高於近 {years} 年 {pct} 的交易日（{label}）。
@@ -301,8 +301,8 @@ ui:
     current_ratio: 流動比率
     positive_quarters: EPS 為正的季數
   feedback: 意見回饋
-  peer_line: 同業 {count} 檔中，優於 {share} 的公司（中位數 {median}）。
-  peer_line_tied: 同業 {count} 檔中位數 {median}，有 {share} 的公司與它相同。
+  peer_line: "{group} {count} 檔中，優於 {share} 的公司（中位數 {median}）。"
+  peer_line_tied: "{group} {count} 檔中位數 {median}，有 {share} 的公司與它相同。"
   peer_insufficient: 同產業樣本不足，不做比較。
   peer_median: 同業中位數
   splash_alt: HUGO & YCL 標誌動畫
@@ -323,6 +323,8 @@ ui:
   etfs_title: ETF 分析
   etfs_hint: 證交所定期定額交易戶數排行前 {count} 名的 ETF
   etf_table_yield: 殖利率
+  table_pe: 本益比
+  peer_outside: 未收錄
   etf_table_return: 1 年含息
   etf_table_note: 殖利率為近 12 個月現金配息 ÷ 目前價格；1 年含息為近 1 年含息報酬。
   etf_table_frequency: 配息

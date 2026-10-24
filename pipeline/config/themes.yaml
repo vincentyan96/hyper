@@ -1,7 +1,141 @@
-# AI-related themes on the industry map (stage 8): representative listed companies per theme.
-# Hand-curated; codes checked against the TWSE / TPEx company lists on 2026-10-21.
-# Tile values use only members in config/universe.yaml; the others are listed without a link.
+# AI supply-chain groups: the industry map's theme tiles and the stock page's peer group.
+# Hand-curated from public industry coverage; every code and name checked against the TWSE / TPEx
+# company lists on 2026-10-24 (names are the official short names).
+# A stock's peer group is the FIRST group that lists it; a stock in no group is compared within its
+# official industry. Members outside config/universe.yaml are shown with their latest close,
+# P/E and yield from the exchanges' daily data, without the five-year valuation position.
 themes:
+  - key: foundry
+    name: 晶圓代工
+    note: 替 IC 設計公司生產晶片
+    members:
+      - { code: "2330", name: 台積電 }
+      - { code: "2303", name: 聯電 }
+      - { code: "5347", name: 世界 }
+      - { code: "6770", name: 力積電 }
+  - key: asic
+    name: AI 晶片與 ASIC 設計
+    note: 設計 AI 加速晶片、客製化晶片與矽智財
+    members:
+      - { code: "3661", name: 世芯-KY }
+      - { code: "3443", name: 創意 }
+      - { code: "3035", name: 智原 }
+      - { code: "6643", name: M31 }
+      - { code: "6533", name: 晶心科 }
+      - { code: "2454", name: 聯發科 }
+  - key: ic_design
+    name: IC 設計
+    note: 設計網通、顯示、電源等各類晶片
+    members:
+      - { code: "2379", name: 瑞昱 }
+      - { code: "3034", name: 聯詠 }
+      - { code: "5274", name: 信驊 }
+      - { code: "4966", name: 譜瑞-KY }
+      - { code: "6415", name: 矽力*-KY }
+      - { code: "3529", name: 力旺 }
+      - { code: "8299", name: 群聯 }
+      - { code: "5269", name: 祥碩 }
+      - { code: "6526", name: 達發 }
+      - { code: "6531", name: 愛普* }
+  - key: memory
+    name: 記憶體
+    note: DRAM、NAND Flash 與記憶體模組
+    members:
+      - { code: "2408", name: 南亞科 }
+      - { code: "2344", name: 華邦電 }
+      - { code: "2337", name: 旺宏 }
+      - { code: "3260", name: 威剛 }
+      - { code: "8271", name: 宇瞻 }
+      - { code: "3006", name: 晶豪科 }
+      - { code: "2451", name: 創見 }
+  - key: packaging
+    name: 先進封裝與測試
+    note: CoWoS 等先進封裝、晶片測試
+    members:
+      - { code: "3711", name: 日月光投控 }
+      - { code: "2449", name: 京元電子 }
+      - { code: "6239", name: 力成 }
+      - { code: "6257", name: 矽格 }
+      - { code: "6147", name: 頎邦 }
+      - { code: "2441", name: 超豐 }
+  - key: semi_equipment
+    name: 半導體設備與廠務
+    note: 先進製程與先進封裝用的設備、無塵室工程
+    members:
+      - { code: "3131", name: 弘塑 }
+      - { code: "3583", name: 辛耘 }
+      - { code: "6187", name: 萬潤 }
+      - { code: "6640", name: 均華 }
+      - { code: "3680", name: 家登 }
+      - { code: "6196", name: 帆宣 }
+      - { code: "2404", name: 漢唐 }
+      - { code: "3413", name: 京鼎 }
+      - { code: "5536", name: 聖暉* }
+      - { code: "2467", name: 志聖 }
+      - { code: "6139", name: 亞翔 }
+      - { code: "6691", name: 洋基工程 }
+  - key: probe
+    name: 測試設備與介面
+    note: 晶片測試機台、分類機、探針卡與測試座
+    members:
+      - { code: "2360", name: 致茂 }
+      - { code: "7769", name: 鴻勁 }
+      - { code: "3030", name: 德律 }
+      - { code: "6223", name: 旺矽 }
+      - { code: "6515", name: 穎崴 }
+      - { code: "6510", name: 精測 }
+      - { code: "6683", name: 雍智科技 }
+  - key: wafer
+    name: 矽晶圓
+    note: 製造晶片的矽晶圓材料
+    members:
+      - { code: "6488", name: 環球晶 }
+      - { code: "5483", name: 中美晶 }
+      - { code: "6182", name: 合晶 }
+      - { code: "3532", name: 台勝科 }
+  - key: server_odm
+    name: AI 伺服器組裝
+    note: 組裝 AI 伺服器與機櫃
+    members:
+      - { code: "2317", name: 鴻海 }
+      - { code: "2382", name: 廣達 }
+      - { code: "3231", name: 緯創 }
+      - { code: "6669", name: 緯穎 }
+      - { code: "2356", name: 英業達 }
+      - { code: "2376", name: 技嘉 }
+      - { code: "4938", name: 和碩 }
+      - { code: "3706", name: 神達 }
+      - { code: "2324", name: 仁寶 }
+  - key: cooling
+    name: 散熱
+    note: 水冷板、風扇、均熱片等散熱模組
+    members:
+      - { code: "3017", name: 奇鋐 }
+      - { code: "3324", name: 雙鴻 }
+      - { code: "3653", name: 健策 }
+      - { code: "2421", name: 建準 }
+      - { code: "6230", name: 尼得科超眾 }
+      - { code: "8996", name: 高力 }
+      - { code: "6805", name: 富世達 }
+  - key: power
+    name: 電源
+    note: 伺服器電源供應器與電源管理
+    members:
+      - { code: "2308", name: 台達電 }
+      - { code: "2301", name: 光寶科 }
+      - { code: "6412", name: 群電 }
+      - { code: "6282", name: 康舒 }
+      - { code: "6781", name: AES-KY }
+      - { code: "6409", name: 旭隼 }
+  - key: chassis
+    name: 機殼與滑軌
+    note: 伺服器機殼、機櫃與滑軌
+    members:
+      - { code: "8210", name: 勤誠 }
+      - { code: "2059", name: 川湖 }
+      - { code: "3693", name: 營邦 }
+      - { code: "3013", name: 晟銘電 }
+      - { code: "2354", name: 鴻準 }
   - key: abf
     name: ABF 載板
     note: 高階晶片封裝用的載板
@@ -9,6 +143,16 @@ themes:
       - { code: "3037", name: 欣興 }
       - { code: "8046", name: 南電 }
       - { code: "3189", name: 景碩 }
+  - key: pcb
+    name: 印刷電路板
+    note: 伺服器、交換器用的高層數電路板
+    members:
+      - { code: "2368", name: 金像電 }
+      - { code: "3044", name: 健鼎 }
+      - { code: "2313", name: 華通 }
+      - { code: "4958", name: 臻鼎-KY }
+      - { code: "3715", name: 定穎投控 }
+      - { code: "8155", name: 博智 }
   - key: ccl
     name: CCL 銅箔基板
     note: 電路板的基礎材料
@@ -17,26 +161,68 @@ themes:
       - { code: "6213", name: 聯茂 }
       - { code: "6274", name: 台燿 }
       - { code: "6672", name: 騰輝電子-KY }
-  - key: cpo
-    name: CPO 共同封裝光學
-    note: 把光通訊元件和晶片封裝在一起
+  - key: connector
+    name: 連接器與線材
+    note: 高速傳輸用的連接器、線束
     members:
-      - { code: "2330", name: 台積電 }
-      - { code: "3711", name: 日月光投控 }
+      - { code: "3533", name: 嘉澤 }
+      - { code: "3665", name: 貿聯-KY }
+      - { code: "3023", name: 信邦 }
+      - { code: "3217", name: 優群 }
+  - key: network
+    name: 網通與交換器
+    note: 資料中心交換器與網路設備
+    members:
+      - { code: "2345", name: 智邦 }
+      - { code: "6285", name: 啟碁 }
+      - { code: "3380", name: 明泰 }
+      - { code: "3596", name: 智易 }
+      - { code: "5388", name: 中磊 }
+  - key: cpo
+    name: 光通訊與 CPO
+    note: 光收發模組、雷射元件與共同封裝光學
+    members:
       - { code: "6442", name: 光聖 }
       - { code: "3081", name: 聯亞 }
+      - { code: "4979", name: 華星光 }
       - { code: "3163", name: 波若威 }
       - { code: "3363", name: 上詮 }
       - { code: "3450", name: 聯鈞 }
-      - { code: "4979", name: 華星光 }
+      - { code: "4977", name: 眾達-KY }
+      - { code: "2455", name: 全新 }
   - key: passive
     name: 被動元件
     note: 電容、電阻、電感等基礎電子零件
     members:
-      - { code: "2327", name: 國巨 }
+      - { code: "2327", name: 國巨* }
       - { code: "2492", name: 華新科 }
       - { code: "3026", name: 禾伸堂 }
       - { code: "6173", name: 信昌電 }
       - { code: "2478", name: 大毅 }
       - { code: "2472", name: 立隆電 }
       - { code: "2375", name: 凱美 }
+  - key: brand_pc
+    name: AI PC 與品牌
+    note: 筆電、主機板與顯示卡品牌
+    members:
+      - { code: "2357", name: 華碩 }
+      - { code: "2353", name: 宏碁 }
+      - { code: "2377", name: 微星 }
+  - key: power_grid
+    name: 電力設備
+    note: 變壓器、配電盤等資料中心與電網設備
+    members:
+      - { code: "1519", name: 華城 }
+      - { code: "1503", name: 士電 }
+      - { code: "1513", name: 中興電 }
+      - { code: "1514", name: 亞力 }
+      - { code: "1504", name: 東元 }
+      - { code: "1605", name: 華新 }
+  - key: distribution
+    name: IC 通路
+    note: 代理銷售晶片與電子零組件
+    members:
+      - { code: "3702", name: 大聯大 }
+      - { code: "3036", name: 文曄 }
+      - { code: "2347", name: 聯強 }
+      - { code: "5434", name: 崇越 }

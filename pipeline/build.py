@@ -24,7 +24,7 @@ import yaml
 
 from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
 from compute.indicator_status import load_rules
-from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_values
+from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_groups, peer_key, peer_values
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
@@ -424,12 +424,15 @@ PEER_FORMAT = {
 }
 
 
-def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
-    """Attach industry median and rank to each health item (PLAN.md 4.2)."""
+def add_peer_comparison(docs, peers: dict, groups: dict, copy: dict) -> None:
+    """Attach the peer group's (or industry's) median and rank to each health item (PLAN.md 4.2)."""
+    sizes = {k: max((len(v) for v in metrics.values()), default=0) for k, metrics in peers.items()}
     for doc in docs:
         if not doc["supported"]:
             continue
-        industry_values = peers.get(doc["industry"], {})
+        key = peer_key(doc, groups, sizes)
+        doc["peer_group"] = key
+        industry_values = peers.get(key, {})
         for item in doc["health"]:
             item["peers"] = {
                 metric: c for metric in item["values"]
@@ -442,38 +445,74 @@ def add_peer_comparison(docs, peers: dict, copy: dict) -> None:
                 item["peer_text"] = copy["ui"]["peer_insufficient"]
             elif primary["equal_share"] >= TIED_SHARE:
                 item["peer_text"] = copy["ui"]["peer_line_tied"].format(
-                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["equal_share"]))
+                    group=key, count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["equal_share"]))
             else:
                 item["peer_text"] = copy["ui"]["peer_line"].format(
-                    count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["better_share"]))
+                    group=key, count=primary["count"], median=primary["median_text"], share=fmt_pct(primary["better_share"]))
 
 
 PEER_TABLE_SIZE = 6
+# a peer group is listed in full up to this many members
+GROUP_TABLE_SIZE = 10
 
 
-def add_peer_tables(docs: dict, population: dict) -> None:
-    """Side-by-side table of the largest same-industry stocks (by market value), always including the stock itself."""
+def add_peer_tables(docs: dict, population: dict, groups: dict) -> None:
+    """Side-by-side table of the stock's peer group (pipeline/config/themes.yaml), or of the largest
+    same-industry stocks when it has no group, ordered by market value and always including the
+    stock itself. Group members the site does not cover come from the exchanges' daily data
+    (latest close, P/E and yield; no five-year position)."""
     shares = shares_by_code(load_companies(), load_tpex_companies())
 
     def row(d: dict) -> dict[str, Any]:
         v = d.get("valuation") or {}
-        return {"code": d["code"], "name": d["name"],
-                "valuation_zone": v.get("zone") if v.get("available") else None,
-                "valuation_percentile": v.get("percentile") if v.get("available") else None,
+        ok = v.get("available")
+        return {"code": d["code"], "name": d["name"], "covered": True,
+                "valuation_zone": v.get("zone") if ok else None,
+                "valuation_percentile": v.get("percentile") if ok else None,
+                "pe": v.get("current") if ok and v.get("metric") == "pe" else None,
                 "dividend_yield": v.get("dividend_yield"), "value": d.get("latest_close", 0) * shares.get(d["code"], 0)}
 
+    def outside(code: str, name: str) -> dict[str, Any] | None:
+        days = DAILY.get(code)
+        if not days:
+            return None
+        last = days[-1]
+        y = last.get("dividend_yield")
+        return {"code": code, "name": name, "covered": False, "valuation_zone": None, "valuation_percentile": None,
+                "pe": last.get("per") or None, "dividend_yield": y / 100 if y is not None else None,
+                "value": (last.get("close") or 0) * shares.get(code, 0)}
+
+    names = {m["code"]: m["name"] for g in groups.values() for m in g.get("members", [])}
     by_industry: dict[str, list[dict]] = {}
     for d in population.values():
         if d.get("supported"):
             by_industry.setdefault(d["industry"], []).append(row(d))
     for doc in docs.values():
-        rows = sorted(by_industry.get(doc["industry"], []), key=lambda r: -r["value"])
-        if len(rows) < 2 or not doc["supported"]:
+        if not doc["supported"]:
             doc["peer_table"] = []
             continue
-        top = rows[:PEER_TABLE_SIZE]
+        g = groups.get(doc["code"])
+        rows: list[dict] = []
+        if g:
+            for code in g["codes"]:
+                d = population.get(code)
+                r = row(d) if d and d.get("supported") else outside(code, names.get(code, code))
+                if r:
+                    rows.append(r)
+        if len(rows) >= 2:
+            doc["peer_table_group"] = g["name"]
+            size = GROUP_TABLE_SIZE
+        else:
+            rows = by_industry.get(doc["industry"], [])
+            doc["peer_table_group"] = doc["industry"]
+            size = PEER_TABLE_SIZE
+        rows = sorted(rows, key=lambda r: -r["value"])
+        if len(rows) < 2:
+            doc["peer_table"] = []
+            continue
+        top = rows[:size]
         if doc["code"] not in {r["code"] for r in top}:
-            top = rows[: PEER_TABLE_SIZE - 1] + [r for r in rows if r["code"] == doc["code"]]
+            top = rows[: size - 1] + [r for r in rows if r["code"] == doc["code"]]
         doc["peer_table"] = [{k: v for k, v in r.items() if k != "value"} for r in top]
 
 
@@ -926,8 +965,12 @@ def main() -> None:
         path = OUT_DIR / f"{s['code']}.json"
         if s["code"] not in population and path.exists():
             population[s["code"]] = json.loads(path.read_text(encoding="utf-8"))
-    add_peer_comparison(docs.values(), peer_values(population.values()), copy)
-    add_peer_tables(docs, population)
+    themes = yaml.safe_load((PIPELINE / "config" / "themes.yaml").read_text(encoding="utf-8"))["themes"]
+    groups = peer_groups(themes)
+    for g in groups.values():
+        g.setdefault("members", next(t["members"] for t in themes if t["key"] == g["key"]))
+    add_peer_comparison(docs.values(), peer_values(population.values(), groups), groups, copy)
+    add_peer_tables(docs, population, groups)
 
     built, agg = [], []
     news = news_by_code()

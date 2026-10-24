@@ -745,9 +745,9 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
     <Collapsible
       id="peers"
       title={t(copy, "peer_table_title")}
-      aside={stock.industry}
+      aside={stock.peer_table_group ?? stock.industry}
       summary={summary("peers", {
-        industry: stock.industry,
+        industry: stock.peer_table_group ?? stock.industry,
         count: stock.peer_table!.length,
       })}
       labels={foldLabels}
@@ -759,6 +759,9 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
             <tr className="border-b border-rule text-xs text-muted">
               <th scope="col" className="py-2 text-left font-normal">
                 {t(copy, "table_name")}
+              </th>
+              <th scope="col" className="py-2 text-right font-normal">
+                {t(copy, "table_pe")}
               </th>
               <th scope="col" className="py-2 text-right font-normal">
                 {t(copy, "table_valuation")}
@@ -777,6 +780,8 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
                 <th scope="row" className="py-2 text-left font-normal">
                   {r.code === stock.code ? (
                     <span className="font-semibold text-ink">{r.name}</span>
+                  ) : r.covered === false ? (
+                    <span className="text-ink">{r.name}</span>
                   ) : (
                     <Link
                       href={`/stock/${r.code}/`}
@@ -789,8 +794,13 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
                     {r.code}
                   </span>
                 </th>
+                <td className="py-2 text-right tabular-nums text-ink-soft">
+                  {r.pe ? formatOneDecimal(r.pe) : "—"}
+                </td>
                 <td className="py-2 text-right text-ink-soft">
-                  {r.valuation_zone ? (
+                  {r.covered === false ? (
+                    <span className="text-xs text-muted">{t(copy, "peer_outside")}</span>
+                  ) : r.valuation_zone ? (
                     <>
                       <span className="block whitespace-nowrap">
                         {zones[r.valuation_zone]}

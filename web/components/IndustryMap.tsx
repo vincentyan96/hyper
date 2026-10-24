@@ -134,7 +134,7 @@ export default function IndustryMap({
       </ul>
       {map.themes && map.themes.length > 0 && (
         <div className="space-y-2 pt-2">
-          <h3 className="text-sm font-semibold text-ink">{text.themes_title}</h3>
+          <h3 className="text-sm font-semibold text-ink">{text.themes_title.replace("{groups}", String(map.themes.length))}</h3>
           <p className="text-xs leading-relaxed text-muted">{text.themes_note}</p>
           <ul className="grid gap-2 sm:grid-cols-2">
             {sortTiles(map.themes, mode).map((row) => (
@@ -169,7 +169,7 @@ export default function IndustryMap({
                   ))}
                 </p>
                 <p className="text-xs text-muted">
-                  {text.themes_count.replace("{count}", String(row.count))}
+                  {text.themes_count.replace("{total}", String(row.members.length)).replace("{count}", String(row.count))}
                 </p>
               </li>
             ))}

@@ -24,17 +24,38 @@ TIED_SHARE = 0.5
 PRIMARY_METRIC = {"growth": "revenue_yoy", "quality": "ratio", "safety": "debt_ratio", "stability": "positive_quarters"}
 
 
-def peer_values(docs: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, dict[str, float]]]:
-    """industry -> metric -> {code: value}, from built stock documents (supported stocks only)."""
+def peer_groups(themes: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """code -> its peer group {key, name, codes}: the first theme (pipeline/config/themes.yaml) listing it."""
+    out: dict[str, dict[str, Any]] = {}
+    for t in themes:
+        group = {"key": t["key"], "name": t["name"], "codes": [m["code"] for m in t["members"]]}
+        for code in group["codes"]:
+            out.setdefault(code, group)
+    return out
+
+
+def peer_key(doc: Mapping[str, Any], groups: Mapping[str, Mapping[str, Any]], group_sizes: Mapping[str, int]) -> str:
+    """The comparison set of a stock: its peer group when the group has at least MIN_PEERS supported
+    stocks with data, otherwise its official industry."""
+    g = groups.get(doc["code"])
+    return g["name"] if g and group_sizes.get(g["name"], 0) >= MIN_PEERS else doc["industry"]
+
+
+def peer_values(docs: Iterable[Mapping[str, Any]], groups: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, dict[str, dict[str, float]]]:
+    """comparison set -> metric -> {code: value}, from built stock documents (supported stocks only).
+    Each stock is counted in its official industry and, when it has one, in its peer group."""
     out: dict[str, dict[str, dict[str, float]]] = {}
     for doc in docs:
         if not doc.get("supported"):
             continue
+        g = (groups or {}).get(doc["code"])
+        keys = [doc["industry"]] + ([g["name"]] if g else [])
         for item in doc.get("health", []):
             for metric, value in item["values"].items():
                 if value is None:
                     continue
-                out.setdefault(doc["industry"], {}).setdefault(metric, {})[doc["code"]] = float(value)
+                for key in keys:
+                    out.setdefault(key, {}).setdefault(metric, {})[doc["code"]] = float(value)
     return out
 
 

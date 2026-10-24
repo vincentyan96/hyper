@@ -107,7 +107,20 @@ export interface Stock {
   chips?: Chips | null;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
-  peer_table?: { code: string; name: string; valuation_zone: Zone | null; valuation_percentile: number | null; dividend_yield: number | null }[];
+  peer_table?: {
+    code: string;
+    name: string;
+    /** false: outside the site's stocks, only the exchanges' latest P/E and yield */
+    covered?: boolean;
+    pe?: number | null;
+    valuation_zone: Zone | null;
+    valuation_percentile: number | null;
+    dividend_yield: number | null;
+  }[];
+  /** the AI supply-chain group (or official industry) the peer table lists */
+  peer_table_group?: string;
+  /** the set the health cards are compared within */
+  peer_group?: string;
   financial_basics?: {
     roe: { value: number; period: string } | null;
     pb: { current: number; percentile: number; zone: Zone; label: string } | null;
