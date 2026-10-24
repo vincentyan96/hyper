@@ -50,7 +50,13 @@ export const MODULES = {
     { id: "margin", title: "chips_view_margin", source: "src_flows" },
   ],
   "stock-news": [{ id: "news", title: "news_title", source: "src_filings" }],
-  "stock-risk": [{ id: "risk", title: "risk_title", source: "src_market" }],
+  "stock-risk": [
+    { id: "finance", title: "risk_finance_title", source: "src_finmind" },
+    { id: "credit", title: "risk_credit_title", source: "src_finmind" },
+    { id: "valuation", title: "risk_valuation_title", source: "src_market" },
+    { id: "group", title: "risk_group_title", source: "src_market" },
+    { id: "stress", title: "risk_stress_title", source: "src_market" },
+  ],
   "stock-outlook": [{ id: "outlook", title: "outlook_title", source: "src_filings" }],
   "stock-dca": [{ id: "dca", title: "dca_title", source: "src_finmind" }],
 } as const satisfies Record<string, readonly ModuleDef[]>;

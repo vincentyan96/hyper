@@ -716,10 +716,41 @@ ui:
   risk_current: 距一年高點
   risk_worst_day: 單日最大跌幅
   risk_worst_day_note: 發生在 {date}。
-  risk_finance_title: 財務面
+  risk_finance_title: 財務風險
   risk_margin_title: 信用交易
   risk_margin_text: 融資使用率 {usage}，融資餘額近 5 日 {change} 張。
   risk_note: 以上是過去的歷史數字，不代表未來的漲跌或風險。
+  risk_finance_summary: 負債比 {debt}，流動比率 {current}
+  risk_credit_title: 信用風險
+  risk_credit_summary: 有息借款占總資產 {ratio}
+  risk_credit_ratio: 有息借款占總資產
+  risk_credit_ratio_note: 短期借款、長期借款與應付公司債合計 {amount}。
+  risk_credit_cash: 現金 ÷ 短期借款
+  risk_credit_cash_note: 帳上現金 {cash}，短期借款 {short}。
+  risk_credit_cash_none: 沒有短期借款
+  risk_credit_net: 淨現金（現金 − 有息借款）
+  risk_credit_note: "{period} 合併資產負債表。財報摘要沒有利息費用，所以不計算利息保障倍數。"
+  risk_valuation_title: 估值位置
+  risk_valuation_link: 看估值河流圖
+  risk_group_title: 產業風險
+  risk_group_summary: "{name} {count} 檔，近一年漲跌中位數 {median}"
+  risk_group_col_stock: 本股
+  risk_group_col_median: 族群中位數
+  risk_group_revenue: 營收年增（最近一季）
+  risk_group_return: 近一年股價漲跌
+  risk_group_note: 族群為「{name}」，共 {count} 檔本站收錄的公司；中位數是排在正中間的數字。
+  risk_stress_title: 壓力測試（股價波動走勢）
+  risk_stress_summary: 近一年最大跌幅 {drawdown}，大盤跌最深的 {days} 日本股 {stock}
+  risk_beta: 和大盤的連動（β 值）
+  risk_beta_note: 近一年每日漲跌和加權指數比較：1 代表和大盤同幅度，大於 1 代表起伏比大盤大。
+  risk_episodes_title: 大盤急跌期間的表現
+  risk_episodes_body: 2021 年以來加權指數 {days} 個交易日跌幅最大的幾段，以及同期間這檔股票的漲跌。
+  risk_episode_period: 期間
+  risk_episode_market: 加權指數
+  risk_episode_stock: 本股
+  risk_drawdown_chart: 近一年距高點的跌幅
+  risk_drawdown_low: 最深 {pct}
+  risk_drawdown_aria: 近一年股價距離前高的跌幅走勢
   # watchlist horizons
   horizon_label: 選擇觀察週期
   horizon_day: 當沖

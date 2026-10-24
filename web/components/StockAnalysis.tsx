@@ -12,7 +12,7 @@ import {
   formatSigned,
   formatSignedPercent,
 } from "@/lib/format";
-import type { ChipKind, Chips, Copy, HolderKey, Holders, Risk, Stock, Technical } from "@/lib/types";
+import type { ChipKind, Chips, Copy, Credit, GroupRisk, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
@@ -616,58 +616,199 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
 
 // --- risk -----------------------------------------------------------------------------------
 
-export function RiskPanel({ risk, stock, copy, fold }: { risk: Risk | null | undefined; stock: Stock; copy: Copy; fold: Fold }) {
+/** Financial risk: the safety and cash-quality health items, and any data warnings. */
+export function FinanceRiskPanel({ stock, copy, fold }: { stock: Stock; copy: Copy; fold: Fold }) {
   const finance = stock.health.filter((h) => h.dimension === "safety" || h.dimension === "quality");
-  const m = stock.chips?.margin;
   return (
-    <Collapsible id="risk" title={t(copy, "risk_title")} {...fold}>
-      <div className="space-y-5">
-      {risk && (
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_price_title")}</h3>
-          <dl>
-            <Row label={t(copy, "risk_volatility")} note={t(copy, "risk_volatility_note")} value={formatPercent(risk.volatility)} />
-            <Row
-              label={t(copy, "risk_drawdown")}
-              note={t(copy, "risk_drawdown_note", { from: risk.drawdown_from, to: risk.drawdown_to })}
-              value={formatSignedPercent(risk.max_drawdown)}
-            />
-            <Row label={t(copy, "risk_current")} value={formatSignedPercent(risk.current_drawdown)} />
-            <Row
-              label={t(copy, "risk_worst_day")}
-              note={t(copy, "risk_worst_day_note", { date: risk.worst_day_date })}
-              value={formatSignedPercent(risk.worst_day)}
-            />
-          </dl>
-        </div>
-      )}
-      {finance.length > 0 && (
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_finance_title")}</h3>
+    <Collapsible id="risk" title={t(copy, "risk_finance_title")} {...fold}>
+      <div className="space-y-3">
+        {finance.length > 0 ? (
           <dl>
             {finance.map((h) => (
               <div key={h.dimension} className="border-b border-rule py-2.5 last:border-b-0">
                 <dt className="text-sm text-ink-soft">{h.title}</dt>
                 <dd className="mt-0.5 text-sm text-ink">{h.text}</dd>
+                {h.peer_text && <dd className="mt-0.5 text-xs text-muted">{h.peer_text}</dd>}
               </div>
             ))}
           </dl>
-        </div>
-      )}
-      {m && m.usage !== null && (
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_margin_title")}</h3>
-          <p className="mt-1 text-sm text-ink-soft">
-            {t(copy, "risk_margin_text", { usage: formatPercent(m.usage), change: formatSigned(m.change["5"]) })}
+        ) : (
+          <p className="text-sm text-ink-soft">{stock.unsupported_reason ?? t(copy, "overview_none")}</p>
+        )}
+        {stock.warnings.map((w) => (
+          <p key={w} className="text-sm text-ink-soft">
+            {w}
           </p>
+        ))}
+      </div>
+    </Collapsible>
+  );
+}
+
+/** NT$ amount in 億元 (signed). */
+function yi(v: number): string {
+  return `${formatNumber(v / 1e8, 0)} 億元`;
+}
+
+export function CreditPanel({ credit, copy, fold }: { credit: Credit | null | undefined; copy: Copy; fold: Fold }) {
+  return (
+    <Collapsible id="credit" title={t(copy, "risk_credit_title")} {...fold}>
+      {!credit ? (
+        <p className="text-sm text-ink-soft">{t(copy, "overview_none")}</p>
+      ) : (
+        <div className="space-y-3">
+          <dl>
+            <Row
+              label={t(copy, "risk_credit_ratio")}
+              note={t(copy, "risk_credit_ratio_note", { amount: yi(credit.borrowings) })}
+              value={formatPercent(credit.borrowing_ratio)}
+            />
+            <Row
+              label={t(copy, "risk_credit_cash")}
+              note={t(copy, "risk_credit_cash_note", { cash: yi(credit.cash), short: yi(credit.short_borrowings) })}
+              value={credit.cash_to_short === null ? t(copy, "risk_credit_cash_none") : `${formatOneDecimal(credit.cash_to_short)} 倍`}
+            />
+            <Row label={t(copy, "risk_credit_net")} value={yi(credit.net_cash)} />
+          </dl>
+          <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_credit_note", { period: credit.period })}</p>
         </div>
       )}
-      {stock.warnings.map((w) => (
-        <p key={w} className="text-sm text-ink-soft">
-          {w}
-        </p>
-      ))}
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_note")}</p>
+    </Collapsible>
+  );
+}
+
+export function GroupRiskPanel({ group, copy, fold }: { group: GroupRisk | null | undefined; copy: Copy; fold: Fold }) {
+  return (
+    <Collapsible id="group-risk" title={t(copy, "risk_group_title")} {...fold}>
+      {!group ? (
+        <p className="text-sm text-ink-soft">{t(copy, "peer_insufficient")}</p>
+      ) : (
+        <div className="space-y-3">
+          <table className="w-full text-sm tabular-nums">
+            <thead>
+              <tr className="border-b border-rule text-xs text-muted">
+                <th className="py-2 text-left font-normal" />
+                <th className="py-2 text-right font-normal">{t(copy, "risk_group_col_stock")}</th>
+                <th className="py-2 text-right font-normal">{t(copy, "risk_group_col_median")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(
+                [
+                  ["risk_group_revenue", group.revenue_yoy, group.revenue_yoy_median],
+                  ["risk_group_return", group.return_250, group.return_250_median],
+                ] as const
+              ).map(([k, mine, median]) => (
+                <tr key={k} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className="py-2.5 text-left font-normal text-ink-soft">
+                    {t(copy, k)}
+                  </th>
+                  <td className="py-2.5 text-right">
+                    <Signed value={mine} text={formatSignedPercent(mine)} />
+                  </td>
+                  <td className="py-2.5 text-right">
+                    <Signed value={median} text={formatSignedPercent(median)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_group_note", { name: group.name, count: group.count })}</p>
+        </div>
+      )}
+    </Collapsible>
+  );
+}
+
+/** One-year path of the close below its running high, as a filled line (0 at the top). */
+function DrawdownChart({ points, label, lowText }: { points: { date: string; value: number }[]; label: string; lowText: string }) {
+  if (points.length < 2) return null;
+  const low = Math.min(...points.map((p) => p.value), -0.01);
+  const W = 300;
+  const H = 90;
+  const xy = points.map((p, i) => [(i / (points.length - 1)) * W, (p.value / low) * H] as const);
+  const line = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  return (
+    <figure>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-24 w-full" role="img" aria-label={label}>
+        <polygon points={`0,0 ${line} ${W},0`} fill="var(--color-price-down)" opacity="0.15" />
+        <polyline points={line} fill="none" stroke="var(--color-price-down)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="mt-1 flex justify-between text-xs tabular-nums text-muted">
+        <span>{points[0].date}</span>
+        <span>{lowText.replace("{pct}", formatSignedPercent(low))}</span>
+        <span>{points[points.length - 1].date}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function StressPanel({ risk, stress, copy, fold }: { risk: Risk | null | undefined; stress: Stress | null | undefined; copy: Copy; fold: Fold }) {
+  return (
+    <Collapsible id="stress" title={t(copy, "risk_stress_title")} {...fold}>
+      <div className="space-y-5">
+        {risk && (
+          <div>
+            <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_price_title")}</h3>
+            <dl>
+              <Row label={t(copy, "risk_volatility")} note={t(copy, "risk_volatility_note")} value={formatPercent(risk.volatility)} />
+              <Row
+                label={t(copy, "risk_drawdown")}
+                note={t(copy, "risk_drawdown_note", { from: risk.drawdown_from, to: risk.drawdown_to })}
+                value={formatSignedPercent(risk.max_drawdown)}
+              />
+              <Row label={t(copy, "risk_current")} value={formatSignedPercent(risk.current_drawdown)} />
+              <Row
+                label={t(copy, "risk_worst_day")}
+                note={t(copy, "risk_worst_day_note", { date: risk.worst_day_date })}
+                value={formatSignedPercent(risk.worst_day)}
+              />
+              {stress?.beta != null && (
+                <Row label={t(copy, "risk_beta")} note={t(copy, "risk_beta_note")} value={formatNumber(stress.beta, 2)} />
+              )}
+            </dl>
+          </div>
+        )}
+        {stress && (
+          <>
+            <div>
+              <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_drawdown_chart")}</h3>
+              <DrawdownChart points={stress.drawdown} label={t(copy, "risk_drawdown_aria")} lowText={t(copy, "risk_drawdown_low")} />
+            </div>
+            {stress.episodes.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_episodes_title")}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t(copy, "risk_episodes_body", { days: stress.window })}</p>
+                <table className="mt-2 w-full text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-rule text-xs text-muted">
+                      <th className="py-2 text-left font-normal">{t(copy, "risk_episode_period")}</th>
+                      <th className="py-2 text-right font-normal">{t(copy, "risk_episode_market")}</th>
+                      <th className="py-2 text-right font-normal">{t(copy, "risk_episode_stock")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {stress.episodes.map((e) => (
+                      <tr key={e.end} className="border-b border-rule last:border-b-0">
+                        <td className="py-2.5 text-xs text-ink-soft">
+                          {e.start}
+                          <span className="block">～{e.end}</span>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <Signed value={e.market} text={formatSignedPercent(e.market)} />
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <Signed value={e.stock} text={formatSignedPercent(e.stock)} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+        <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_note")}</p>
       </div>
     </Collapsible>
   );

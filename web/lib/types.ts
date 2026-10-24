@@ -106,6 +106,9 @@ export interface Stock {
   risk?: Risk | null;
   chips?: Chips | null;
   holders?: Holders | null;
+  credit?: Credit | null;
+  stress?: Stress | null;
+  group_risk?: GroupRisk | null;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
   peer_table?: {
@@ -175,6 +178,32 @@ export interface Holders {
   other_ratio: number;
   /** net buying in lots over change_days: these two publish no holdings */
   flows: { trust: number | null; dealer: number | null };
+}
+
+export interface Credit {
+  period: string;
+  borrowings: number;
+  borrowing_ratio: number;
+  short_borrowings: number;
+  cash: number;
+  cash_to_short: number | null;
+  net_cash: number;
+}
+
+export interface Stress {
+  window: number;
+  episodes: { start: string; end: string; market: number; stock: number }[];
+  beta: number | null;
+  drawdown: { date: string; value: number }[];
+}
+
+export interface GroupRisk {
+  name: string;
+  count: number;
+  revenue_yoy_median: number | null;
+  return_250_median: number | null;
+  revenue_yoy: number | null;
+  return_250: number | null;
 }
 
 export interface Risk {

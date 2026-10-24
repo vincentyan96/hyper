@@ -477,6 +477,33 @@ indicators:
     source: FinMind、臺灣證券交易所、證券櫃檯買賣中心
     update: 每個交易日收盤後
     glossary: false
+  credit:
+    label: 借錢的比例與還款能力
+    term: 信用風險
+    what: 公司有息借款的多寡，以及帳上現金能否支應短期借款。
+    why: 借款多、現金少的公司，遇到景氣反轉時還款壓力較大。
+    calc: 有息借款 = 短期借款 + 長期借款 + 應付公司債，依最新一季合併資產負債表。
+    source: FinMind（整理自公開資訊觀測站財報）
+    update: 每季財報公告後
+    glossary: false
+  group_risk:
+    label: 同族群的近況
+    term: 產業風險
+    what: 同一族群公司的營收成長與股價漲跌中位數，和這檔股票並列。
+    why: 族群整體的變化會影響個別公司，並列比較可以看出差異來自產業還是公司本身。
+    calc: 族群依 AI 供應鏈分組，不在族群內的公司用官方產業別；只計算本站收錄的公司。
+    source: FinMind、臺灣證券交易所、證券櫃檯買賣中心
+    update: 每個交易日收盤後
+    glossary: false
+  stress:
+    label: 大盤急跌時的表現
+    term: 壓力測試
+    what: 過去大盤跌最深的幾段期間，這檔股票同期的漲跌與波動。
+    why: 可以看到市場劇烈下跌時，這檔股票過去的跌幅大小。
+    calc: 以收盤價計算（已換算股本事件）；β 值為近一年每日報酬和加權指數的共變異數 ÷ 加權指數變異數。過去的表現不代表未來。
+    source: FinMind、臺灣證券交易所
+    update: 每個交易日收盤後
+    glossary: false
   outlook:
     label: 未來技術研發與擴產計畫
     what: 公司公開說明的研發方向、新產能與資本支出計畫。

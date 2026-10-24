@@ -33,6 +33,7 @@ from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
 from sources.directors import load_directors
 from compute.kline import kline_payload
+from compute.risk import credit_risk, group_risk, stress_test
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -186,6 +187,16 @@ def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
     return {"summary": summary, "notes": notes}
 
 
+_MARKET_CLOSE: list[pd.Series] = []
+
+
+def market_close(client: FinMindClient) -> pd.Series:
+    """TAIEX daily close, for the stress test (read once per run)."""
+    if not _MARKET_CLOSE:
+        _MARKET_CLOSE.append(series(client.prices(MARKET_INDEX, PRICES_START), "close", positive_only=True))
+    return _MARKET_CLOSE[0]
+
+
 def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
     code = stock["code"]
     income = pivot_statements(client.income_statements(code, STATEMENTS_START))
@@ -228,6 +239,8 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "risk": risk_summary(prices, th["risk"]["days"]),
         "chips": chips,
         "holders": holders,
+        "credit": credit_risk(balance),
+        "stress": stress_test(prices, market_close(client)),
     }
 
     # health -----------------------------------------------------------------
@@ -979,6 +992,14 @@ def main() -> None:
         g.setdefault("members", next(t["members"] for t in themes if t["key"] == g["key"]))
     add_peer_comparison(docs.values(), peer_values(population.values(), groups), groups, copy)
     add_peer_tables(docs, population, groups)
+    for doc in docs.values():
+        g = groups.get(doc["code"])
+        codes = set(g["codes"]) if g else None
+        members = [d for d in population.values() if d.get("supported")
+                   and (d["code"] in codes if codes else d["industry"] == doc["industry"])]
+        doc["group_risk"] = group_risk(doc["code"], members)
+        if doc["group_risk"]:
+            doc["group_risk"]["name"] = g["name"] if g else doc["industry"]
 
     built, agg = [], []
     news = news_by_code()

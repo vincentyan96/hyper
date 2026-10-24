@@ -15,7 +15,17 @@ import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import ModuleList from "@/components/ModuleList";
 import KChart from "@/components/KChart";
-import { ChipsPanel, HoldersPanel, ReturnsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
+import {
+  ChipsPanel,
+  CreditPanel,
+  FinanceRiskPanel,
+  GroupRiskPanel,
+  HoldersPanel,
+  ReturnsPanel,
+  StressPanel,
+  TechnicalPanel,
+  overviewSummaries,
+} from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -249,12 +259,63 @@ export default async function StockPage({ params }: Params) {
           page="stock-risk"
           copy={copy}
           nodes={{
-            risk: (
-              <RiskPanel
-                risk={stock.risk}
+            finance: (
+              <FinanceRiskPanel
                 stock={stock}
                 copy={copy}
-                fold={{ summary: overview.risk, labels: foldLabels, info: <Info k="risk" date={stock.as_of} />, defaultOpen: true }}
+                fold={{ summary: financeSummary(stock, copy), labels: foldLabels, info: <Info k="health" date={stock.financials_period} /> }}
+              />
+            ),
+            credit: (
+              <CreditPanel
+                credit={stock.credit}
+                copy={copy}
+                fold={{
+                  summary: stock.credit
+                    ? t(copy, "risk_credit_summary", { ratio: formatPercent(stock.credit.borrowing_ratio) })
+                    : t(copy, "overview_none"),
+                  labels: foldLabels,
+                  info: <Info k="credit" date={stock.credit?.period} />,
+                }}
+              />
+            ),
+            valuation: (
+              <Collapsible
+                id="risk-valuation"
+                title={t(copy, "risk_valuation_title")}
+                summary={stock.valuation.summary}
+                labels={foldLabels}
+                info={<Info k="valuation" date={stock.as_of} />}
+              >
+                <p className="text-sm leading-relaxed text-ink">{stock.valuation.summary}</p>
+                <a href="#valuation" className="mt-2 inline-block text-sm text-brand hover:underline">
+                  {t(copy, "risk_valuation_link")} →
+                </a>
+              </Collapsible>
+            ),
+            group: (
+              <GroupRiskPanel
+                group={stock.group_risk}
+                copy={copy}
+                fold={{
+                  summary: stock.group_risk
+                    ? t(copy, "risk_group_summary", {
+                        name: stock.group_risk.name,
+                        count: stock.group_risk.count,
+                        median: formatSignedPercent(stock.group_risk.return_250_median),
+                      })
+                    : t(copy, "peer_insufficient"),
+                  labels: foldLabels,
+                  info: <Info k="group_risk" date={stock.as_of} />,
+                }}
+              />
+            ),
+            stress: (
+              <StressPanel
+                risk={stock.risk}
+                stress={stock.stress}
+                copy={copy}
+                fold={{ summary: stressSummary(stock, copy), labels: foldLabels, info: <Info k="stress" date={stock.as_of} />, defaultOpen: true }}
               />
             ),
           }}
@@ -291,6 +352,24 @@ export default async function StockPage({ params }: Params) {
       <Footer stock={stock} copy={copy} />
     </article>
   );
+}
+
+/** Folded line of the financial-risk module: debt ratio and current ratio. */
+function financeSummary(stock: Stock, copy: Copy): string {
+  const v = stock.health.find((h) => h.dimension === "safety")?.values;
+  if (!v || v.debt_ratio == null || v.current_ratio == null) return t(copy, "overview_none");
+  return t(copy, "risk_finance_summary", { debt: formatPercent(v.debt_ratio), current: formatPercent(v.current_ratio) });
+}
+
+/** Folded line of the stress test: one-year drawdown and the market's worst stretch. */
+function stressSummary(stock: Stock, copy: Copy): string {
+  const e = stock.stress?.episodes[0];
+  if (!stock.risk || !e) return t(copy, "overview_none");
+  return t(copy, "risk_stress_summary", {
+    drawdown: formatPercent(Math.abs(stock.risk.max_drawdown)),
+    days: stock.stress!.window,
+    stock: formatSignedPercent(e.stock),
+  });
 }
 
 /** Folded line of the holder distribution: foreign and board holdings. */
