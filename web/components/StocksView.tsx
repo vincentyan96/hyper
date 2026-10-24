@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { WatchIcon } from "@/components/Icons";
 import StockTable from "@/components/StockTable";
+import WatchSwitch from "@/components/WatchSwitch";
+import { setWatchReturn, takeWatchReturn } from "@/lib/watchlist/return";
 
 import type { IndexEntry } from "@/lib/types";
 
@@ -37,6 +38,12 @@ export default function StocksView({
   const [leaving, setLeaving] = useState(false);
   const [animate, setAnimate] = useState(false);
   const shown = useRef(mode);
+  const router = useRouter();
+
+  // the stock list itself was opened: a pending return to a stock page no longer applies
+  useEffect(() => {
+    if (mode === "all") setWatchReturn(null);
+  }, [mode]);
 
   // any change of view after the first render (switch, long press, back button) plays the entrance
   useEffect(() => {
@@ -50,11 +57,17 @@ export default function StocksView({
 
   const switchTo = (next: Mode) => {
     if (next === mode || leaving) return;
+    // the watchlist was opened from a stock page: go back to that stock's analysis
+    const back = next === "all" ? takeWatchReturn() : null;
     setTarget(next);
     setLeaving(true);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(
       () => {
+        if (back) {
+          router.push(`/stock/${back}/`);
+          return;
+        }
         window.history.pushState(null, "", next === "watch" ? WATCH_PATH : STOCKS_PATH);
         window.scrollTo({ top: 0 });
       },
@@ -68,20 +81,7 @@ export default function StocksView({
   return (
     <div className="space-y-4">
       <div className="flex min-h-8 items-center justify-between">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={text.watch_toggle}
-          onClick={() => switchTo(on ? "all" : "watch")}
-          className={`relative h-8 w-14 rounded-full transition-colors duration-200 ${on ? "bg-navy" : "bg-surface shadow-sm"}`}
-        >
-          <span
-            className={`absolute top-1 left-1 flex size-6 items-center justify-center rounded-full transition-transform duration-200 ease-out ${on ? "translate-x-6 bg-white text-navy" : "bg-ink/[0.06] text-ink-soft dark:bg-white/10"}`}
-          >
-            <WatchIcon size={15} />
-          </span>
-        </button>
+        <WatchSwitch on={on} label={text.watch_toggle} onToggle={() => switchTo(on ? "all" : "watch")} />
         {mode === "watch" && (
           <button
             key={`banner-${mode}`}

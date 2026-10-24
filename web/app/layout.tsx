@@ -86,6 +86,7 @@ export default function RootLayout({
             etfs: t(copy, "nav_short_etfs"),
             portfolio: t(copy, "nav_short_portfolio"),
             about: t(copy, "nav_about"),
+            watch: t(copy, "watch_title"),
           }}
           guide={{ ...content.color_guide, mood: content.mood }}
           themeLabels={{

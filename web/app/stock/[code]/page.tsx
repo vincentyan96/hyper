@@ -4,6 +4,7 @@ import GlassCard from "@/components/GlassCard";
 
 import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
+import StockWatchSwitch from "@/components/StockWatchSwitch";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
 import Collapsible from "@/components/Collapsible";
@@ -60,6 +61,9 @@ export default async function StockPage({ params }: Params) {
   return (
     <article className="space-y-5 sm:space-y-6">
       <header className="page-hero">
+        <div className="mb-4 flex min-h-8 items-center">
+          <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
+        </div>
         <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
           <Link href="/stocks/" className="hover:text-ink">
             {t(copy, "nav_stocks")}

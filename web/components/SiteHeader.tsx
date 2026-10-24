@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HyMark from "@/components/HyMark";
+import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   EtfIcon,
@@ -21,6 +22,8 @@ export interface NavLabels {
   etfs: string;
   portfolio: string;
   about: string;
+  /** the bubble raised by a long press on the stock tab */
+  watch: string;
 }
 
 const SECTIONS = [
@@ -117,16 +120,30 @@ export default function SiteHeader({
         <ul className="grid grid-cols-5">
           {SECTIONS.map((s) => {
             const active = s.match(path);
+            const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`;
+            const content = (
+              <>
+                <s.Icon size={21} />
+                {labels[s.key]}
+              </>
+            );
             return (
               <li key={s.key}>
-                <Link
-                  href={s.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`}
-                >
-                  <s.Icon size={21} />
-                  {labels[s.key]}
-                </Link>
+                {s.key === "stocks" ? (
+                  <StocksTab
+                    href={s.href}
+                    path={path}
+                    watchLabel={labels.watch}
+                    aria-current={active ? "page" : undefined}
+                    className={className}
+                  >
+                    {content}
+                  </StocksTab>
+                ) : (
+                  <Link href={s.href} aria-current={active ? "page" : undefined} className={className}>
+                    {content}
+                  </Link>
+                )}
               </li>
             );
           })}
