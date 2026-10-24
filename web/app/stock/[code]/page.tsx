@@ -13,7 +13,8 @@ import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
-import { ChipsPanel, OverviewPanel, RiskPanel, TechnicalPanel } from "@/components/StockAnalysis";
+import ModuleList from "@/components/ModuleList";
+import { ChipsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -29,10 +30,11 @@ import {
 } from "@/lib/data";
 import { getContent, summary } from "@/lib/content";
 import { formatOneDecimal, formatPercent, formatPrice } from "@/lib/format";
+import { MODULES, type ModulePage } from "@/lib/modules/registry";
 import type { Copy, Stock } from "@/lib/types";
 
 const content = getContent();
-const TABS = ["overview", "fundamental", "technical", "chips", "news", "risk"] as const;
+const TABS = ["fundamental", "technical", "chips", "news", "risk", "outlook", "dca"] as const;
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 
 // Only stocks in index.json exist; any other code is a 404.
@@ -57,6 +59,7 @@ export default async function StockPage({ params }: Params) {
   const { code } = await params;
   const stock = getStock(code);
   const copy = getCopy();
+  const overview = overviewSummaries(stock, copy, recentNews(stock));
 
   return (
     <article className="space-y-5 sm:space-y-6">
@@ -127,80 +130,162 @@ export default async function StockPage({ params }: Params) {
       <ConclusionCard stock={stock} copy={copy} />
 
       <AnalysisTabs label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
-        <OverviewPanel stock={stock} copy={copy} recentNews={recentNews(stock)} />
-        <div className="space-y-5 sm:space-y-6">
-          <HealthSection stock={stock} copy={copy} />
-          {stock.peer_table && stock.peer_table.length > 1 && (
-            <PeerTable stock={stock} copy={copy} />
-          )}
-          <ValuationSection stock={stock} copy={copy} />
-          <Collapsible
-            id="dividends"
-            title={t(copy, "dividends_title")}
-            summary={dividendSummary(stock)}
-            labels={foldLabels}
-            info={<Info k="dividends" date={stock.as_of} />}
-          >
-            <DividendSection
-              dividends={stock.dividends}
-              years={stock.valuation.years ?? 5}
-              text={uiStrings(copy)}
-            />
-          </Collapsible>
-          <Collapsible
-            id="dca"
-            title={t(copy, "dca_title")}
-            summary={summary("dca")}
-            labels={foldLabels}
-            info={<Info k="dca" date={stock.as_of} />}
-          >
-            <DcaCalculator
-              code={stock.code}
-              name={stock.name}
-              text={uiStrings(copy)}
-              initialSeries={getDcaSeries(stock.code)}
-            />
-          </Collapsible>
-          <ShareEvents stock={stock} copy={copy} />
-        </div>
-        <div className="space-y-5 sm:space-y-6">
-          {stock.technical ? (
-            <TechnicalPanel tech={stock.technical} copy={copy} />
-          ) : null}
-          {stock.volume_profile && (
-            <Collapsible
-              id="advanced"
-              title={content.labels.advanced}
-              summary={summary("advanced", { days: stock.volume_profile.days })}
-              labels={foldLabels}
-              info={
-                <Info
-                  k="volume_profile"
-                  date={stock.volume_profile.end}
-                  values={{ days: stock.volume_profile.days }}
-                />
-              }
-            >
-              <h3 className="text-sm font-semibold text-ink">
-                {content.volume_profile.title}
-              </h3>
-              <VolumeProfile
-                profile={stock.volume_profile}
-                text={content.volume_profile}
-              />
-            </Collapsible>
-          )}
-        </div>
-        <ChipsPanel
-          chips={stock.chips}
-          prices={Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]))}
+        <Modules
+          page="stock-fundamental"
           copy={copy}
+          nodes={{
+            position: <Pending id="position" title={t(copy, "position_title")} info="stock_position" copy={copy} />,
+            health: <HealthSection stock={stock} copy={copy} />,
+            peers: stock.peer_table && stock.peer_table.length > 1 && <PeerTable stock={stock} copy={copy} />,
+            valuation: <ValuationSection stock={stock} copy={copy} />,
+            dividends: (
+              <Collapsible
+                id="dividends"
+                title={t(copy, "dividends_title")}
+                summary={dividendSummary(stock)}
+                labels={foldLabels}
+                info={<Info k="dividends" date={stock.as_of} />}
+              >
+                <DividendSection
+                  dividends={stock.dividends}
+                  years={stock.valuation.years ?? 5}
+                  text={uiStrings(copy)}
+                />
+              </Collapsible>
+            ),
+            events: <ShareEvents stock={stock} copy={copy} />,
+          }}
         />
-        <NewsSection stock={stock} copy={copy} />
-        <RiskPanel risk={stock.risk} stock={stock} copy={copy} />
+        <Modules
+          page="stock-technical"
+          copy={copy}
+          nodes={{
+            technical: stock.technical && (
+              <TechnicalPanel
+                tech={stock.technical}
+                copy={copy}
+                fold={{ summary: overview.technical, labels: foldLabels, info: <Info k="technical" date={stock.as_of} />, defaultOpen: true }}
+              />
+            ),
+            volume_profile: stock.volume_profile && (
+              <Collapsible
+                id="advanced"
+                title={content.volume_profile.title}
+                summary={summary("advanced", { days: stock.volume_profile.days })}
+                labels={foldLabels}
+                info={
+                  <Info
+                    k="volume_profile"
+                    date={stock.volume_profile.end}
+                    values={{ days: stock.volume_profile.days }}
+                  />
+                }
+              >
+                <VolumeProfile
+                  profile={stock.volume_profile}
+                  text={content.volume_profile}
+                />
+              </Collapsible>
+            ),
+          }}
+        />
+        <Modules
+          page="stock-chips"
+          copy={copy}
+          nodes={{
+            chips: (
+              <ChipsPanel
+                chips={stock.chips}
+                prices={Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]))}
+                copy={copy}
+                fold={{ summary: overview.chips, labels: foldLabels, info: <Info k="chips" date={stock.chips?.date} />, defaultOpen: true }}
+              />
+            ),
+          }}
+        />
+        <Modules page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
+        <Modules
+          page="stock-risk"
+          copy={copy}
+          nodes={{
+            risk: (
+              <RiskPanel
+                risk={stock.risk}
+                stock={stock}
+                copy={copy}
+                fold={{ summary: overview.risk, labels: foldLabels, info: <Info k="risk" date={stock.as_of} />, defaultOpen: true }}
+              />
+            ),
+          }}
+        />
+        <Modules
+          page="stock-outlook"
+          copy={copy}
+          nodes={{ outlook: <Pending id="outlook" title={t(copy, "outlook_title")} info="outlook" copy={copy} /> }}
+        />
+        <Modules
+          page="stock-dca"
+          copy={copy}
+          nodes={{
+            dca: (
+              <Collapsible
+                id="dca"
+                title={t(copy, "dca_title")}
+                summary={summary("dca")}
+                labels={foldLabels}
+                info={<Info k="dca" date={stock.as_of} />}
+                defaultOpen
+              >
+                <DcaCalculator
+                  code={stock.code}
+                  name={stock.name}
+                  text={uiStrings(copy)}
+                  initialSeries={getDcaSeries(stock.code)}
+                />
+              </Collapsible>
+            ),
+          }}
+        />
       </AnalysisTabs>
       <Footer stock={stock} copy={copy} />
     </article>
+  );
+}
+
+/** One analysis tab: its modules in the reader's saved order (long press to rearrange). */
+function Modules({
+  page,
+  nodes,
+  copy,
+}: {
+  page: ModulePage;
+  nodes: Record<string, React.ReactNode>;
+  copy: Copy;
+}) {
+  return (
+    <ModuleList
+      page={page}
+      items={MODULES[page]
+        .filter((m) => nodes[m.id])
+        .map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id] }))}
+      labels={{
+        edit: t(copy, "module_edit"),
+        done: t(copy, "module_done"),
+        reset: t(copy, "module_reset"),
+        hint: t(copy, "module_hint"),
+        tip: t(copy, "module_tip"),
+        drag: t(copy, "module_drag"),
+      }}
+    />
+  );
+}
+
+/** A module whose content is still being prepared. */
+function Pending({ id, title, info, copy }: { id: string; title: string; info: string; copy: Copy }) {
+  return (
+    <Collapsible id={id} title={title} summary={summary("pending")} labels={foldLabels} info={<Info k={info} />}>
+      <p className="text-sm text-ink-soft">{t(copy, "pending_body")}</p>
+    </Collapsible>
   );
 }
 
@@ -316,44 +401,24 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
-function SectionTitle({
-  id,
-  title,
-  aside,
-  info,
-}: {
-  id: string;
-  title: string;
-  aside?: string | null;
-  info?: React.ReactNode;
-}) {
-  return (
-    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
-      <h2 id={id} className="scroll-mt-28 text-base font-semibold text-ink">
-        {title}
-      </h2>
-      <span className="flex items-center gap-2">
-        {aside && (
-          <span className="text-xs tabular-nums text-muted">{aside}</span>
-        )}
-        {info}
-      </span>
-    </div>
-  );
-}
-
 function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
-    <GlassCard aria-labelledby="health">
-      <SectionTitle
-        id="health"
-        title={t(copy, "health_title")}
-        aside={
-          stock.financials_period &&
-          t(copy, "health_period", { period: stock.financials_period })
-        }
-        info={<Info k="health" date={stock.financials_period} />}
-      />
+    <Collapsible
+      id="health"
+      title={t(copy, "health_title")}
+      aside={
+        stock.financials_period &&
+        t(copy, "health_period", { period: stock.financials_period })
+      }
+      summary={
+        stock.supported && stock.health[0]
+          ? summary("health", { text: stock.health[0].text })
+          : summary("health_unsupported")
+      }
+      labels={foldLabels}
+      info={<Info k="health" date={stock.financials_period} />}
+      defaultOpen
+    >
       {stock.supported ? (
         <div>
           {stock.health.map((item) => (
@@ -424,7 +489,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
           )}
         </div>
       )}
-    </GlassCard>
+    </Collapsible>
   );
 }
 

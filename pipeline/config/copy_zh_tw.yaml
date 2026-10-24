@@ -383,6 +383,9 @@ ui:
   src_market: 臺灣證券交易所、證券櫃檯買賣中心、FinMind
   src_flows: 臺灣證券交易所、臺灣期貨交易所
   src_holdings: 公開資訊觀測站、臺灣證券交易所、證券櫃檯買賣中心
+  src_filings: 公開資訊觀測站
+  src_finmind: FinMind（整理自公開資訊觀測站、臺灣證券交易所）
+  volume_profile_title: 成交量分布
   delay_title: 資料更新延遲
   delay_quotes: 收盤資料（目前為 {date}）
   delay_foreign: 法人買賣超（目前為 {date}）
@@ -580,6 +583,11 @@ ui:
   tab_chips: 籌碼面
   tab_news: 新聞事件
   tab_risk: 風險評估
+  tab_outlook: 研發擴產
+  tab_dca: 存股回測
+  position_title: 市場定位
+  outlook_title: 未來技術研發與擴產計畫
+  pending_body: 這一項正在整理中，完成後會顯示在這裡。
   overview_title: 個股研究總覽
   overview_intro: 各分類的重點數字，點一下可以看完整內容。
   overview_fundamental: "{valuation}"

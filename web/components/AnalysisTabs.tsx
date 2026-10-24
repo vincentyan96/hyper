@@ -46,7 +46,7 @@ export default function AnalysisTabs({
         ref={bar}
         className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper px-4 py-2 sm:-mx-6 sm:px-6"
       >
-        <div role="tablist" aria-label={label} className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+        <div role="tablist" aria-label={label} className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
           {tabs.map((t, i) => (
             <button
               key={t.id}

@@ -429,6 +429,46 @@ indicators:
     calc: 事件前的股價與 EPS，依事件比例換算為目前的股數。
     source: FinMind、臺灣證券交易所
     update: 每週
+  stock_position:
+    label: 市場定位
+    what: 公司在產業和 AI 供應鏈裡做什麼產品、站在哪個位置。
+    why: 了解公司靠什麼賺錢，比較同業與看財報數字時才有脈絡。
+    calc: 由 AI 依公司年報、法說會簡報與重大訊息原文整理，每一段附來源；只整理公開資料，不評論好壞。
+    source: 公開資訊觀測站（年報、法說會、重大訊息）
+    update: 每季
+    glossary: false
+  technical:
+    label: 股價走勢
+    what: 收盤價、均線、區間漲跌和成交量等歷史股價數字。
+    why: 可以看出股價近期的位置和變動幅度，對照基本面的變化。
+    calc: 均線是最近 N 個交易日收盤價的平均；區間漲跌以收盤價計算，已換算股票分割與減資。
+    source: FinMind、臺灣證券交易所、證券櫃檯買賣中心
+    update: 每個交易日收盤後
+    glossary: false
+  chips:
+    label: 法人與融資券
+    what: 外資、投信、自營商每日買賣超，以及融資融券餘額。
+    why: 顯示不同類型投資人近期的交易方向，是股價變動的背景資料之一。
+    calc: 買賣超以張為單位（1 張 = 1,000 股）；連續天數是同方向的連續交易日數。
+    source: 臺灣證券交易所、證券櫃檯買賣中心、FinMind
+    update: 每個交易日收盤後
+    glossary: false
+  risk:
+    label: 風險評估
+    what: 股價波動、歷史最大跌幅與財務面的風險數字。
+    why: 波動和跌幅越大，代表股價過去的起伏越大。
+    calc: 年化波動是日報酬標準差 × √252；最大跌幅是近一年從高點到低點的最大跌幅，以收盤價計算。
+    source: FinMind、臺灣證券交易所、證券櫃檯買賣中心
+    update: 每個交易日收盤後
+    glossary: false
+  outlook:
+    label: 未來技術研發與擴產計畫
+    what: 公司公開說明的研發方向、新產能與資本支出計畫。
+    why: 研發與擴產反映公司對未來營運的規劃，可以和目前的財報對照。
+    calc: 由 AI 依股東會年報、法說會簡報與重大訊息原文整理，每一段附來源；只整理公司已公開的內容，不做預測。
+    source: 公開資訊觀測站（年報、法說會、重大訊息）
+    update: 每季
+    glossary: false
   volume_profile:
     label: 哪些價位成交最多
     term: 成交量分布
@@ -612,6 +652,9 @@ summaries:
   dividends_next: 殖利率 {yield}；下次除息 {date}
   dividends_none: 近年沒有配息紀錄
   dca: 用真實歷史股價試算每月固定投入
+  health: "{text}"
+  health_unsupported: 此類股票暫不支援健檢
+  pending: 資料整理中
   share_events: 共 {count} 次股本調整
   advanced: 成交量分布（近 {days} 個交易日）
   up: 上升

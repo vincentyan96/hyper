@@ -29,6 +29,24 @@ export const MODULES = {
     { id: "attribution", title: "attr_title", source: "src_twse" },
     { id: "flows", title: "flows_title", source: "src_flows" },
   ],
+  // stock page: one list per analysis tab, shared by every stock
+  "stock-fundamental": [
+    { id: "position", title: "position_title", source: "src_filings" },
+    { id: "health", title: "health_title", source: "src_finmind" },
+    { id: "peers", title: "peer_table_title", source: "src_market" },
+    { id: "valuation", title: "valuation_title", source: "src_market" },
+    { id: "dividends", title: "dividends_title", source: "src_market" },
+    { id: "events", title: "share_events_title", source: "src_market" },
+  ],
+  "stock-technical": [
+    { id: "technical", title: "tech_title", source: "src_market" },
+    { id: "volume_profile", title: "volume_profile_title", source: "src_market" },
+  ],
+  "stock-chips": [{ id: "chips", title: "chips_title", source: "src_flows" }],
+  "stock-news": [{ id: "news", title: "news_title", source: "src_filings" }],
+  "stock-risk": [{ id: "risk", title: "risk_title", source: "src_market" }],
+  "stock-outlook": [{ id: "outlook", title: "outlook_title", source: "src_filings" }],
+  "stock-dca": [{ id: "dca", title: "dca_title", source: "src_finmind" }],
 } as const satisfies Record<string, readonly ModuleDef[]>;
 
 export type ModulePage = keyof typeof MODULES;

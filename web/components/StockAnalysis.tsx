@@ -1,6 +1,7 @@
-// Overview, technical, chips and risk panels of the stock page's analysis tabs (server components).
+// Technical, chips and risk modules of the stock page's analysis tabs (server components), and
+// the one-line summaries shown while they are folded.
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
-import GlassCard from "@/components/GlassCard";
+import Collapsible from "@/components/Collapsible";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import { t } from "@/lib/data";
@@ -16,12 +17,12 @@ import type { ChipKind, Chips, Copy, Risk, Stock, Technical } from "@/lib/types"
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
-function Title({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2 id={id} className="text-lg font-semibold text-ink">
-      {children}
-    </h2>
-  );
+/** How a module folds: the one-line summary, the fold labels and its ⓘ. */
+export interface Fold {
+  summary: string;
+  labels: { more: string; less: string };
+  info?: React.ReactNode;
+  defaultOpen?: boolean;
 }
 
 function Row({ label, value, note }: { label: React.ReactNode; value: React.ReactNode; note?: React.ReactNode }) {
@@ -51,7 +52,8 @@ export function netText(copy: Copy, lots: number | null | undefined): string {
 
 // --- overview -------------------------------------------------------------------------------
 
-export function OverviewPanel({ stock, copy, recentNews }: { stock: Stock; copy: Copy; recentNews: number }) {
+/** One line per category (technical, chips, news, risk), shown while its module is folded. */
+export function overviewSummaries(stock: Stock, copy: Copy, recentNews: number): Record<string, string> {
   const tech = stock.technical;
   const ma20 = tech?.ma.find((m) => m.days === 20);
   const r20 = tech?.returns["20"];
@@ -62,7 +64,6 @@ export function OverviewPanel({ stock, copy, recentNews }: { stock: Stock; copy:
         ? t(copy, "move_flat")
         : t(copy, r20 > 0 ? "move_up" : "move_down", { pct: formatPercent(Math.abs(r20)) });
   const rows: { id: string; text: string }[] = [
-    { id: "fundamental", text: stock.valuation.summary },
     {
       id: "technical",
       text: ma20
@@ -96,25 +97,7 @@ export function OverviewPanel({ stock, copy, recentNews }: { stock: Stock; copy:
         : t(copy, "overview_none"),
     },
   ];
-  return (
-    <GlassCard aria-labelledby="overview">
-      <Title id="overview">{t(copy, "overview_title")}</Title>
-      <p className="mt-1 text-sm text-muted">{t(copy, "overview_intro")}</p>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <a
-              href={`#tab-${r.id}`}
-              className="block h-full rounded-xl bg-paper px-4 py-3 transition-colors hover:bg-rule/60"
-            >
-              <span className="text-xs font-semibold text-stock">{t(copy, `tab_${r.id}`)}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-ink">{r.text}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </GlassCard>
-  );
+  return Object.fromEntries(rows.map((r) => [r.id, r.text]));
 }
 
 // --- technical ------------------------------------------------------------------------------
@@ -186,11 +169,10 @@ function PriceChart({ tech, copy }: { tech: Technical; copy: Copy }) {
   );
 }
 
-export function TechnicalPanel({ tech, copy, children }: { tech: Technical; copy: Copy; children?: React.ReactNode }) {
+export function TechnicalPanel({ tech, copy, fold }: { tech: Technical; copy: Copy; fold: Fold }) {
   return (
-    <>
-      <GlassCard aria-labelledby="technical" className="space-y-5">
-        <Title id="technical">{t(copy, "tech_title")}</Title>
+    <Collapsible id="technical" title={t(copy, "tech_title")} {...fold}>
+      <div className="space-y-5">
         <PriceChart tech={tech} copy={copy} />
         <div>
           <h3 className="text-sm font-semibold text-ink">{t(copy, "tech_ma_title")}</h3>
@@ -238,9 +220,8 @@ export function TechnicalPanel({ tech, copy, children }: { tech: Technical; copy
           />
         </div>
         <p className="text-xs leading-relaxed text-muted">{t(copy, "tech_note")}</p>
-      </GlassCard>
-      {children}
-    </>
+      </div>
+    </Collapsible>
   );
 }
 
@@ -440,18 +421,19 @@ export function ChipsPanel({
   chips,
   prices,
   copy,
+  fold,
 }: {
   chips: Chips | null | undefined;
   // closing price by date, for the price line on the charts
   prices: Record<string, number>;
   copy: Copy;
+  fold: Fold;
 }) {
   if (!chips)
     return (
-      <GlassCard aria-labelledby="chips">
-        <Title id="chips">{t(copy, "chips_title")}</Title>
-        <p className="mt-2 text-sm text-ink-soft">{t(copy, "chips_empty")}</p>
-      </GlassCard>
+      <Collapsible id="chips" title={t(copy, "chips_title")} {...fold}>
+        <p className="text-sm text-ink-soft">{t(copy, "chips_empty")}</p>
+      </Collapsible>
     );
   const m = chips.margin;
   const streak = (n: number) =>
@@ -567,8 +549,8 @@ export function ChipsPanel({
   );
 
   return (
-    <GlassCard aria-labelledby="chips" className="space-y-5">
-      <Title id="chips">{t(copy, "chips_title")}</Title>
+    <Collapsible id="chips" title={t(copy, "chips_title")} {...fold}>
+      <div className="space-y-5">
       {marginView ? (
         <Tabs labels={[t(copy, "chips_view_inst"), t(copy, "chips_view_margin")]}>
           {instView}
@@ -578,18 +560,19 @@ export function ChipsPanel({
         instView
       )}
       <p className="text-xs leading-relaxed text-muted">{t(copy, "chips_note", { date: chips.date })}</p>
-    </GlassCard>
+      </div>
+    </Collapsible>
   );
 }
 
 // --- risk -----------------------------------------------------------------------------------
 
-export function RiskPanel({ risk, stock, copy }: { risk: Risk | null | undefined; stock: Stock; copy: Copy }) {
+export function RiskPanel({ risk, stock, copy, fold }: { risk: Risk | null | undefined; stock: Stock; copy: Copy; fold: Fold }) {
   const finance = stock.health.filter((h) => h.dimension === "safety" || h.dimension === "quality");
   const m = stock.chips?.margin;
   return (
-    <GlassCard aria-labelledby="risk" className="space-y-5">
-      <Title id="risk">{t(copy, "risk_title")}</Title>
+    <Collapsible id="risk" title={t(copy, "risk_title")} {...fold}>
+      <div className="space-y-5">
       {risk && (
         <div>
           <h3 className="text-sm font-semibold text-ink">{t(copy, "risk_price_title")}</h3>
@@ -636,6 +619,7 @@ export function RiskPanel({ risk, stock, copy }: { risk: Risk | null | undefined
         </p>
       ))}
       <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_note")}</p>
-    </GlassCard>
+      </div>
+    </Collapsible>
   );
 }
