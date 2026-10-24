@@ -584,6 +584,34 @@ ui:
   tab_news: 新聞事件
   tab_risk: 風險評估
   tab_outlook: 研發擴產
+  kline_title: K 線
+  kline_day: 日線
+  kline_week: 週線
+  kline_month: 月線
+  kline_period_label: K 線週期
+  kline_change: 更換指標
+  kline_pick_title: 選擇第 {n} 軌道的指標
+  kline_close: 關閉
+  kline_loading: K 線載入中…
+  kline_error: K 線資料暫時無法載入
+  kline_note: 價格已換算股票分割、減資與股票股利，和其他頁面的歷史價格一致；成交量單位為張。外資買賣超為近 {days} 個交易日。指標只是用歷史價格計算的數字，不是買賣訊號。
+  kline_ohlc: 開 {open}　高 {high}　低 {low}　收 {close}
+  kline_ind_vol: 成交量
+  kline_ind_obv: 能量潮 OBV
+  kline_ind_kd: KD
+  kline_ind_macd: MACD
+  kline_ind_rsi: RSI
+  kline_ind_dmi: DMI
+  kline_ind_foreign: 外資買賣超
+  kline_ind_bias: 乖離率 BIAS
+  kline_desc_vol: 每根 K 棒期間的成交張數，線為 5 期平均。
+  kline_desc_obv: 收盤上漲時加上當期成交量、下跌時減去，累計而成的數值。
+  kline_desc_kd: 收盤價在最近 9 期高低區間中的位置，平滑後得到 K 值與 D 值，範圍 0 到 100。
+  kline_desc_macd: 12 期與 26 期指數平均的差（DIF）、DIF 的 9 期平均，柱狀為兩者差距。
+  kline_desc_rsi: 最近 6 期與 12 期的漲幅占漲跌幅總和的比例，範圍 0 到 100。
+  kline_desc_dmi: +DI 與 −DI 分別衡量 14 期內上漲與下跌的幅度，ADX 是兩者差距的平均。
+  kline_desc_foreign: 外資在每根 K 棒期間的淨買賣張數，正值為買超、負值為賣超。
+  kline_desc_bias: 收盤價和 10 期、20 期平均價的差距百分比。
   tab_dca: 存股回測
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫
@@ -612,9 +640,12 @@ ui:
   tech_ma_gap_above: 收盤在均線之上 {gap}
   tech_ma_gap_below: 收盤在均線之下 {gap}
   tech_returns_title: 區間漲跌
+  tech_returns_note: 以收盤價計算，已換算股票分割、減資與股票股利；近半年為 120 個交易日、近一年為 250 個交易日。
+  tech_levels_title: 均線與成交量
   tech_return_5: 近 5 日
   tech_return_20: 近 20 日
   tech_return_60: 近 60 日
+  tech_return_120: 近半年
   tech_return_250: 近一年
   tech_volume_title: 成交量
   tech_volume_text: 最近一日成交 {lots} 張，是前 20 日平均量的 {ratio} 倍。

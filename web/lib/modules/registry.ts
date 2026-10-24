@@ -39,7 +39,9 @@ export const MODULES = {
     { id: "events", title: "share_events_title", source: "src_market" },
   ],
   "stock-technical": [
-    { id: "technical", title: "tech_title", source: "src_market" },
+    { id: "kline", title: "kline_title", source: "src_market" },
+    { id: "returns", title: "tech_returns_title", source: "src_market" },
+    { id: "technical", title: "tech_levels_title", source: "src_market" },
     { id: "volume_profile", title: "volume_profile_title", source: "src_market" },
   ],
   "stock-chips": [{ id: "chips", title: "chips_title", source: "src_flows" }],

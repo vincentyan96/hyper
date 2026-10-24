@@ -30,8 +30,9 @@ from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
+from compute.kline import kline_payload
 from compute.technical import risk_summary, technical_summary
-from compute.chips import chip_summary
+from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
 from chips import load_chips
 from sources.logos import OUT_DIR as LOGO_DIR
@@ -78,6 +79,7 @@ PIPELINE = Path(__file__).resolve().parent
 OUT_DIR = PIPELINE.parent / "web" / "public" / "data"
 ETF_DIR = OUT_DIR / "etf"
 DCA_DIR = OUT_DIR / "dca"
+KLINE_DIR = OUT_DIR / "kline"
 DIVIDEND_HISTORY_YEARS = 6
 REPORT = PIPELINE / ".cache" / "build_report.json"
 
@@ -301,6 +303,9 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     if not doc["supported"]:
         doc["financial_basics"] = financial_basics(income, balance, doc, copy)
     doc["_dca"] = dca_payload(code, stock["name"], prices, dividend_rows, events)
+    kline_factor = cumulative_factor(pd.DatetimeIndex([r["date"] for r in price_rows]), events)
+    foreign = {d: v["foreign"] for d, v in daily_net(chip_rows["institutional"]).items()}
+    doc["_kline"] = kline_payload(price_rows, kline_factor, foreign)
     # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
     doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}
 
@@ -897,6 +902,7 @@ def main() -> None:
     splits_all = client.splits(EVENTS_START)
     _, preview = load_ex_dividend_preview()
     DCA_DIR.mkdir(parents=True, exist_ok=True)
+    KLINE_DIR.mkdir(parents=True, exist_ok=True)
     for code, name in BENCHMARKS.items():
         try:
             (DCA_DIR / f"{code}.json").write_text(json.dumps(build_benchmark(code, name, client, splits_all), ensure_ascii=False), encoding="utf-8")
@@ -929,6 +935,7 @@ def main() -> None:
     for code, doc in docs.items():
         doc["news"] = news.get(code, [])
         (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
+        (KLINE_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_kline"), separators=(",", ":")), encoding="utf-8")
         agg.append(doc.pop("_agg"))
         (OUT_DIR / f"{code}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
         v = doc["valuation"]

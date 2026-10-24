@@ -14,7 +14,8 @@ import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import ModuleList from "@/components/ModuleList";
-import { ChipsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
+import KChart from "@/components/KChart";
+import { ChipsPanel, ReturnsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -29,13 +30,15 @@ import {
   uiStrings,
 } from "@/lib/data";
 import { getContent, summary } from "@/lib/content";
-import { formatOneDecimal, formatPercent, formatPrice } from "@/lib/format";
+import { formatOneDecimal, formatPercent, formatPrice, formatSignedPercent } from "@/lib/format";
 import { MODULES, type ModulePage } from "@/lib/modules/registry";
 import type { Copy, Stock } from "@/lib/types";
 
 const content = getContent();
 const TABS = ["fundamental", "technical", "chips", "news", "risk", "outlook", "dca"] as const;
 const foldLabels = { more: content.labels.more, less: content.labels.less };
+// trading days kept in the per-stock chips store (pipeline/config/thresholds.yaml chips.store_days)
+const CHIPS_STORE_DAYS = 120;
 
 // Only stocks in index.json exist; any other code is a 404.
 export const dynamicParams = false;
@@ -160,11 +163,30 @@ export default async function StockPage({ params }: Params) {
           page="stock-technical"
           copy={copy}
           nodes={{
+            kline: (
+              <Collapsible
+                id="kline"
+                title={t(copy, "kline_title")}
+                summary={overview.technical}
+                labels={foldLabels}
+                info={<Info k="kline" date={stock.as_of} />}
+                defaultOpen
+              >
+                <KChart code={stock.code} text={uiStrings(copy)} foreignDays={CHIPS_STORE_DAYS} />
+              </Collapsible>
+            ),
+            returns: stock.technical && (
+              <ReturnsPanel
+                tech={stock.technical}
+                copy={copy}
+                fold={{ summary: returnsSummary(stock, copy), labels: foldLabels, info: <Info k="technical" date={stock.as_of} />, defaultOpen: true }}
+              />
+            ),
             technical: stock.technical && (
               <TechnicalPanel
                 tech={stock.technical}
                 copy={copy}
-                fold={{ summary: overview.technical, labels: foldLabels, info: <Info k="technical" date={stock.as_of} />, defaultOpen: true }}
+                fold={{ summary: overview.technical, labels: foldLabels, info: <Info k="technical" date={stock.as_of} /> }}
               />
             ),
             volume_profile: stock.volume_profile && (
@@ -250,6 +272,15 @@ export default async function StockPage({ params }: Params) {
       <Footer stock={stock} copy={copy} />
     </article>
   );
+}
+
+/** Folded line of the range-returns module: the 20-day and one-year changes. */
+function returnsSummary(stock: Stock, copy: Copy): string {
+  const r = stock.technical?.returns ?? {};
+  return [["20", r["20"]], ["250", r["250"]]]
+    .filter((x): x is [string, number] => typeof x[1] === "number")
+    .map(([d, v]) => `${t(copy, `tech_return_${d}`)} ${formatSignedPercent(v)}`)
+    .join("，");
 }
 
 /** One analysis tab: its modules in the reader's saved order (long press to rearrange). */

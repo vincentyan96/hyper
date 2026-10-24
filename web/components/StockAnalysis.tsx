@@ -102,78 +102,10 @@ export function overviewSummaries(stock: Stock, copy: Copy, recentNews: number):
 
 // --- technical ------------------------------------------------------------------------------
 
-function PriceChart({ tech, copy }: { tech: Technical; copy: Copy }) {
-  const s = tech.series;
-  if (s.length < 2) return null;
-  const W = 600;
-  const H = 180;
-  const vals = s.flatMap((p) => [p.close, p.ma20, p.ma60]).filter((v): v is number => v !== null);
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  const x = (i: number) => (i / (s.length - 1)) * W;
-  const y = (v: number) => (hi > lo ? H - ((v - lo) / (hi - lo)) * (H - 8) - 4 : H / 2);
-  const path = (key: "close" | "ma20" | "ma60") =>
-    s
-      .map((p, i) => (p[key] === null ? null : `${x(i).toFixed(1)},${y(p[key] as number).toFixed(1)}`))
-      .reduce<string[]>((acc, pt) => {
-        if (pt) acc.push(`${acc.length ? "L" : "M"}${pt}`);
-        return acc;
-      }, [])
-      .join(" ");
-  const lines = [
-    { key: "close" as const, cls: "stroke-ink", w: 2, label: t(copy, "tech_chart_close") },
-    { key: "ma20" as const, cls: "stroke-brand", w: 1.5, label: t(copy, "tech_chart_ma20"), dash: "" },
-    { key: "ma60" as const, cls: "stroke-muted", w: 1.5, label: t(copy, "tech_chart_ma60"), dash: "4 3" },
-  ];
-  return (
-    <figure className="space-y-2">
-      <figcaption className="text-sm font-semibold text-ink">
-        {t(copy, "tech_chart_title", { days: s.length })}
-      </figcaption>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="h-44 w-full"
-        preserveAspectRatio="none"
-        role="img"
-        aria-label={`${s[0].date}–${s[s.length - 1].date} ${formatPrice(lo)}–${formatPrice(hi)}`}
-      >
-        {lines.map((l) => (
-          <path
-            key={l.key}
-            d={path(l.key)}
-            fill="none"
-            className={l.cls}
-            strokeWidth={l.w}
-            strokeDasharray={l.dash}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </svg>
-      <div className="flex justify-between text-xs tabular-nums text-muted">
-        <span>{s[0].date}</span>
-        <span>{s[s.length - 1].date}</span>
-      </div>
-      <div className="flex flex-wrap gap-3 text-xs text-muted">
-        <span className="contents">
-          {lines.map((l) => (
-            <span key={l.key} className="flex items-center gap-1">
-              <svg width="16" height="6" aria-hidden="true">
-                <line x1="0" y1="3" x2="16" y2="3" className={l.cls} strokeWidth="2" strokeDasharray={l.dash} />
-              </svg>
-              {l.label}
-            </span>
-          ))}
-        </span>
-      </div>
-    </figure>
-  );
-}
-
 export function TechnicalPanel({ tech, copy, fold }: { tech: Technical; copy: Copy; fold: Fold }) {
   return (
-    <Collapsible id="technical" title={t(copy, "tech_title")} {...fold}>
+    <Collapsible id="technical" title={t(copy, "tech_levels_title")} {...fold}>
       <div className="space-y-5">
-        <PriceChart tech={tech} copy={copy} />
         <div>
           <h3 className="text-sm font-semibold text-ink">{t(copy, "tech_ma_title")}</h3>
           <dl>
@@ -186,14 +118,6 @@ export function TechnicalPanel({ tech, copy, fold }: { tech: Technical; copy: Co
                 })}
                 value={formatPrice(m.value)}
               />
-            ))}
-          </dl>
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "tech_returns_title")}</h3>
-          <dl className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">
-            {Object.entries(tech.returns).map(([d, r]) => (
-              <Row key={d} label={t(copy, `tech_return_${d}`)} value={<Signed value={r} text={formatSignedPercent(r)} />} />
             ))}
           </dl>
         </div>
@@ -221,6 +145,25 @@ export function TechnicalPanel({ tech, copy, fold }: { tech: Technical; copy: Co
         </div>
         <p className="text-xs leading-relaxed text-muted">{t(copy, "tech_note")}</p>
       </div>
+    </Collapsible>
+  );
+}
+
+/** Price change over 5, 20 and 60 trading days, half a year and a year, as tiles. */
+export function ReturnsPanel({ tech, copy, fold }: { tech: Technical; copy: Copy; fold: Fold }) {
+  return (
+    <Collapsible id="returns" title={t(copy, "tech_returns_title")} {...fold}>
+      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {Object.entries(tech.returns).map(([d, r]) => (
+          <div key={d} className="rounded-xl bg-paper px-3 py-2.5 text-center">
+            <dt className="text-xs text-muted">{t(copy, `tech_return_${d}`)}</dt>
+            <dd className="mt-1 text-base font-semibold tabular-nums">
+              <Signed value={r} text={formatSignedPercent(r)} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs leading-relaxed text-muted">{t(copy, "tech_returns_note")}</p>
     </Collapsible>
   );
 }

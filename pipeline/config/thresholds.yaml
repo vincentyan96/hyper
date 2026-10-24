@@ -92,7 +92,7 @@ industry_map:
 # technical facts on the stock page (no signals, only positions and changes)
 technical:
   ma_days: [5, 20, 60]
-  return_days: [5, 20, 60, 250]
+  return_days: [5, 20, 60, 120, 250]
   volume_avg_days: 20
   chart_days: 120
   year_days: 250
