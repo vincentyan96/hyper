@@ -34,6 +34,7 @@ from compute.holders import holder_distribution
 from sources.directors import load_directors
 from compute.kline import kline_payload
 from compute.risk import credit_risk, group_risk, stress_test
+from compute.scenario import scenario_inputs
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -190,6 +191,12 @@ def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
 _MARKET_CLOSE: list[pd.Series] = []
 
 
+def _change(close: pd.Series, days: str) -> float | None:
+    """Change of the close over the last `days` trading days."""
+    n = int(days)
+    return float(close.iloc[-1] / close.iloc[-1 - n] - 1) if len(close) > n else None
+
+
 def market_close(client: FinMindClient) -> pd.Series:
     """TAIEX daily close, for the stress test (read once per run)."""
     if not _MARKET_CLOSE:
@@ -297,6 +304,10 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "series": v.get("series", []),
         **texts,
     }
+    doc["scenarios"] = scenario_inputs([float(x) for x in eps_q.tail(8)], v.get("band_levels")) if v.get("metric") == "pe" and v.get("available") else None
+    market = market_close(client)
+    doc["relative"] = {d: (r - m) if (r := _change(prices, d)) is not None and (m := _change(market, d)) is not None else None
+                       for d in ("20", "60")}
 
     # dividends -------------------------------------------------------------
     dividend_rows = dividend_rows_for(client, code)

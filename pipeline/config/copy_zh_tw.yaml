@@ -216,6 +216,66 @@ ui:
   watch_title: 自選股
   watch_toggle: 自選模式
   watch_banner: 自選模式已開啟
+  watch_pick_hint: 點選上方任一檔股票，下方會顯示它的估值情境與價位參考。
+  watch_tab_scenario: 估值情境
+  watch_tab_levels: 價位參考
+  watch_open_stock: 看完整個股分析
+  watch_loading: 資料載入中…
+  watch_error: 資料暫時無法載入
+  scn_intro: 用公司自己公布的 EPS 和它自己近 5 年的本益比，各點選一個相乘，得到情境股價。
+  scn_eps_title: EPS 情境（近四季，元）
+  scn_pe_title: 本益比情境（倍）
+  scn_low: 保守
+  scn_base: 基準
+  scn_high: 樂觀
+  scn_eps_low_note: 近兩年最低的近四季合計
+  scn_eps_base_note: 最近四季合計
+  scn_eps_high_note: 最近一季 × 4（不低於基準）
+  scn_pe_low_note: 近 5 年第 25 百分位
+  scn_pe_base_note: 近 5 年中位數
+  scn_pe_high_note: 近 5 年第 75 百分位
+  scn_result: "{eps} 元 × {pe} 倍 = 情境股價 {price} 元"
+  scn_vs_close: 和最新收盤 {close} 元相差 {diff}
+  scn_matrix_title: 九種組合
+  scn_note: 情境股價只是兩個數字相乘的結果，不是預測，也不代表股價會到這個位置。
+  scn_none: 近四季 EPS 為負或資料不足，不提供本益比情境。
+  lv_basis: 以 {date} 收盤資料計算，供下一個交易日參考。
+  lv_disclaimer: 以下都是用歷史價格算出的數字，僅供參考，不構成投資建議。
+  lv_chart: 近 60 個交易日收盤與上列價位
+  lv_day_high: 前一交易日最高
+  lv_day_low: 前一交易日最低
+  lv_day_close: 前一交易日收盤
+  lv_vwap: 前一交易日成交均價（VWAP）
+  lv_atr: 平均真實波幅（ATR 14 日）
+  lv_volume_ratio: 成交量 ÷ 前 20 日平均
+  lv_gap: 前一交易日開盤跳空
+  lv_tick: 最小跳動單位
+  lv_cost: 當沖成本（手續費兩次＋當沖證交稅，未含折扣）
+  lv_news: 最近一則重大訊息
+  lv_news_none: 近 30 天沒有重大訊息
+  lv_day_note: 開盤區間與盤中價差需要即時資料，本站只有每日收盤資料，因此不提供。
+  lv_ema: EMA 20 ／ EMA 50
+  lv_macd: MACD（DIF ／ 訊號線 ／ 柱狀）
+  lv_rsi: RSI 14
+  lv_adx: ADX 14（+DI ／ −DI）
+  lv_range20: 近 20 日最高 ／ 最低
+  lv_range60: 近 60 日最高 ／ 最低
+  lv_rel_market: 相對加權指數（近 20 日 ／ 60 日）
+  lv_rel_group: 相對族群中位數（近一年）
+  lv_gap_up: "{date} 向上缺口 {from}–{to} 尚未回補"
+  lv_gap_down: "{date} 向下缺口 {from}–{to} 尚未回補"
+  lv_gap_none: 近 60 日沒有未回補的缺口
+  lv_gap_title: 缺口
+  lv_week: 週均線（13 ／ 26 ／ 52 週）
+  lv_month: 月均線（12 ／ 24 個月）
+  lv_range250: 近一年最高 ／ 最低
+  lv_fund: 營收年增 ／ 近四季 EPS
+  lv_val: 估值位置
+  lv_peers: 同業族群
+  lv_next_report: 下一次財報公告期限
+  lv_ex_div: 下一次除權息
+  lv_ex_div_none: 尚未公告
+  lv_scn_link: 多情境估值見「估值情境」
   long_press_add: 加入自選
   long_press_open: 已在自選，前往查看
   long_press_hint: 長按一檔股票可加入自選

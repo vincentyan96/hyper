@@ -109,6 +109,10 @@ export interface Stock {
   credit?: Credit | null;
   stress?: Stress | null;
   group_risk?: GroupRisk | null;
+  /** inputs of the watchlist's valuation scenarios; null without a positive P/E history */
+  scenarios?: { eps: Record<"low" | "base" | "high", number>; pe: Record<"low" | "base" | "high", number> } | null;
+  /** price change minus TAIEX change over 20 and 60 trading days */
+  relative?: Record<"20" | "60", number | null>;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
   peer_table?: {

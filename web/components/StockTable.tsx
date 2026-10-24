@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import StockLogo from "@/components/StockLogo";
+import WatchAnalysis from "@/components/WatchAnalysis";
 import { GLASS } from "@/lib/glass";
 import { formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
 import { loadWatchlist, onWatchlistChange, toggleWatch } from "@/lib/watchlist/store";
@@ -83,6 +84,8 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
   const [market, setMarket] = useState<Market | null>(null);
   const [watch, setWatch] = useState<string[]>([]);
   const [horizon, setHorizon] = useState<Horizon>("short");
+  // watchlist: the stock analysed under the list (defaults to the first one)
+  const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => {
     const sync = () => setWatch(loadWatchlist());
     sync();
@@ -225,6 +228,8 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
       .map((x) => x.s);
   }, [q, stocks, mode, market, watch, industryRank]);
 
+  const current = mode === "watch" ? (rows.find((r) => r.code === selected) ?? rows[0])?.code ?? null : null;
+
   const chip = (active: boolean) =>
     `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
 
@@ -357,7 +362,18 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                 <Link
                   href={`/stock/${s.code}/`}
                   {...pressHandlers(s.code)}
-                  className={`${ROW_GRID} group select-none py-3 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
+                  {...(mode === "watch"
+                    ? {
+                        "aria-current": current === s.code ? ("true" as const) : undefined,
+                        onClick: (e: React.MouseEvent) => {
+                          // in the watchlist a tap shows the analysis below instead of leaving
+                          e.preventDefault();
+                          setSelected(s.code);
+                          document.getElementById("watch-analysis")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        },
+                      }
+                    : {})}
+                  className={`${ROW_GRID} group select-none py-3 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
                   <StockLogo code={s.code} name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
@@ -400,6 +416,12 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
       )}
       {mode === "all" && rows.length > 0 && (
         <p className="text-center text-xs text-muted">{text.long_press_hint}</p>
+      )}
+      {mode === "watch" && current && (
+        <section id="watch-analysis" className={`${GLASS} scroll-mt-28 space-y-2 p-4`}>
+          <p className="text-xs text-muted">{text.watch_pick_hint}</p>
+          <WatchAnalysis code={current} horizon={horizon} text={text} />
+        </section>
       )}
       {press &&
         createPortal(

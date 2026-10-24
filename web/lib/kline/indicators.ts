@@ -25,6 +25,8 @@ export interface KlineFile {
   low: number[];
   close: number[];
   volume: number[];
+  /** daily volume-weighted average price, null without turnover */
+  vwap?: (number | null)[];
   foreign: (number | null)[];
 }
 
@@ -185,6 +187,14 @@ export function dmi(c: Candle[], n = 14) {
     wilder(dx.slice(first) as number[], n).forEach((v, j) => (adx[first + j] = v));
   }
   return { plus, minus, adx };
+}
+
+/** Average true range over n periods (Wilder). */
+export function atr(c: Candle[], n = 14): (number | null)[] {
+  const tr = c.map((x, i) =>
+    i === 0 ? x.high - x.low : Math.max(x.high - x.low, Math.abs(x.high - c[i - 1].close), Math.abs(x.low - c[i - 1].close)),
+  );
+  return wilder(tr, n, 1);
 }
 
 /** BIAS: percentage gap between the close and its n-period simple average. */
