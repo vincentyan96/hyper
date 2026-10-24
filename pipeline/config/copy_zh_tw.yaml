@@ -221,12 +221,6 @@ ui:
   long_press_hint: 長按一檔股票可加入自選
   price_col: 收盤
   yield_col: 殖利率
-  filter_industry: 產業
-  filter_industry_all: 全部產業
-  sort_label: 排序
-  sort_code: 代號
-  sort_valuation: 估值位置（低到高）
-  sort_yield: 殖利率（高到低）
   count: 共 {count} 檔
   empty_filter: 沒有符合篩選條件的股票。
   unsupported: 不適用

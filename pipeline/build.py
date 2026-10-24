@@ -925,6 +925,7 @@ def main() -> None:
 
     built, agg = [], []
     news = news_by_code()
+    shares = shares_by_code(load_companies(), load_tpex_companies())
     for code, doc in docs.items():
         doc["news"] = news.get(code, [])
         (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
@@ -936,6 +937,7 @@ def main() -> None:
             "market": doc["market"], "supported": doc["supported"],
             "close": doc["latest_close"],
             "change_pct": doc["price"]["change_pct"] if "price" in doc else None,
+            "market_value": round(doc["latest_close"] * shares[code]) if code in shares else None,
             "logo": doc.get("logo"),
             "abbr": doc.get("abbr"),
             "signals": signals(doc),

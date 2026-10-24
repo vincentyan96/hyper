@@ -59,7 +59,6 @@ function horizonFacts(s: IndexEntry, h: Horizon, zones: Props["zones"]): [string
           ];
   return out.filter((f): f is [string, string] => f[1] !== null);
 }
-type Sort = "code" | "valuation" | "yield";
 
 function matches(stock: IndexEntry, q: string): number {
   if (!q) return 0;
@@ -82,8 +81,6 @@ interface Press {
 export default function StockTable({ stocks, text, zones, mode = "all", onAdded }: Props) {
   const [query, setQuery] = useState("");
   const [market, setMarket] = useState<Market | null>(null);
-  const [industry, setIndustry] = useState("");
-  const [sort, setSort] = useState<Sort>("code");
   const [watch, setWatch] = useState<string[]>([]);
   const [horizon, setHorizon] = useState<Horizon>("short");
   useEffect(() => {
@@ -196,30 +193,37 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
         };
   const inputId = useId();
   const q = query.trim();
-  const industries = useMemo(
-    () => [...new Set(stocks.map((s) => s.industry))].sort(),
-    [stocks],
-  );
+  // Industries ordered by their total market value, so the largest industry comes first.
+  const industryRank = useMemo(() => {
+    const total = new Map<string, number>();
+    for (const s of stocks) total.set(s.industry, (total.get(s.industry) ?? 0) + (s.market_value ?? 0));
+    const order = [...total.keys()].sort((a, b) => total.get(b)! - total.get(a)! || a.localeCompare(b));
+    return new Map(order.map((k, i) => [k, i]));
+  }, [stocks]);
 
+  // weight stocks: largest market value first; a market: grouped by industry, largest first
+  // within it; the full list and the watchlist keep code order.
+  const grouped = mode === "all" && market !== null && market !== "weight" && !q;
   const rows = useMemo(() => {
     const keep = (s: IndexEntry) =>
-      (mode === "watch"
+      mode === "watch"
         ? watch.includes(s.code)
         : market === null ||
-          (market === "weight" ? s.index === WEIGHT_INDEX : s.market === market)) &&
-      (!industry || s.industry === industry);
-    const by: Record<Sort, (a: IndexEntry, b: IndexEntry) => number> = {
-      code: (a, b) => a.code.localeCompare(b.code),
-      valuation: (a, b) =>
-        (a.valuation?.percentile ?? 2) - (b.valuation?.percentile ?? 2),
-      yield: (a, b) => (b.dividend_yield ?? -1) - (a.dividend_yield ?? -1),
-    };
+          (market === "weight" ? s.index === WEIGHT_INDEX : s.market === market);
+    const byValue = (a: IndexEntry, b: IndexEntry) => (b.market_value ?? 0) - (a.market_value ?? 0);
+    const order =
+      mode === "all" && market === "weight"
+        ? byValue
+        : mode === "all" && market !== null
+          ? (a: IndexEntry, b: IndexEntry) =>
+              industryRank.get(a.industry)! - industryRank.get(b.industry)! || byValue(a, b)
+          : (a: IndexEntry, b: IndexEntry) => a.code.localeCompare(b.code);
     return stocks
       .map((s) => ({ s, rank: matches(s, q) }))
       .filter((x) => x.rank >= 0 && keep(x.s))
-      .sort((a, b) => (q ? a.rank - b.rank : 0) || by[sort](a.s, b.s))
+      .sort((a, b) => (q ? a.rank - b.rank : 0) || order(a.s, b.s) || a.s.code.localeCompare(b.s.code))
       .map((x) => x.s);
-  }, [q, stocks, mode, market, industry, sort, watch]);
+  }, [q, stocks, mode, market, watch, industryRank]);
 
   const chip = (active: boolean) =>
     `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
@@ -283,36 +287,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-3 text-sm">
-        <label className="flex items-center gap-2 text-ink-soft">
-          {text.filter_industry}
-          <select
-            value={industry}
-            onChange={(e) => setIndustry(e.target.value)}
-            className="rounded-lg bg-surface px-2 py-1 text-ink shadow-sm"
-          >
-            <option value="">{text.filter_industry_all}</option>
-            {industries.map((i) => (
-              <option key={i} value={i}>
-                {i}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-ink-soft">
-          {text.sort_label}
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="rounded-lg bg-surface px-2 py-1 text-ink shadow-sm"
-          >
-            {(["code", "valuation", "yield"] as const).map((k) => (
-              <option key={k} value={k}>
-                {text[`sort_${k}`]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex text-sm">
         <span className="self-center text-xs text-muted">
           {text.count.replace("{count}", String(rows.length))}
         </span>
@@ -374,8 +349,11 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
             <span className="text-right">{text.valuation}</span>
           </div>
           <ul>
-            {rows.map((s) => (
+            {rows.map((s, i) => (
               <li key={s.code} className="border-b border-rule last:border-b-0">
+                {grouped && rows[i - 1]?.industry !== s.industry && (
+                  <p className="pt-3 pb-1 text-xs font-semibold text-ink-soft">{s.industry}</p>
+                )}
                 <Link
                   href={`/stock/${s.code}/`}
                   {...pressHandlers(s.code)}

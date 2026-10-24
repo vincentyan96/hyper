@@ -203,6 +203,8 @@ export interface IndexEntry {
   supported: boolean;
   close: number;
   change_pct?: number | null;
+  /** close x common shares, NT$; null when the share count is unknown */
+  market_value?: number | null;
   /** site path of the company's own website logo, when one was found */
   logo?: string | null;
   /** English short name for the badge when there is no logo */
