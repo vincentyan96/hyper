@@ -59,6 +59,11 @@ def test_toc_with_leading_page_numbers():
 def test_page_kinds():
     assert is_toc("目 錄\n壹、致股東報告書 …… 1")
     assert heading_page("肆、營運概況\n一、業務內容\n(一)業務範圍")
+    # a divider page, the sections on the next page; section numbers are not page numbers
+    assert heading_page("OPERATION\nHIGHLIGHTS\n營運概況\n肆\n102", "104\n106\n一、業務內容")
+    assert heading_page("04 營運概況\n098\n4-1 業務內容\n4-1-1 業務範圍\n4-1-2 產品\n4-2 市場\n4-2-1 a\n4-2-2 b\n4-3 c\n4-4 d")
     assert not heading_page("肆、營運概況 ………… 46\n一、業務內容 …… 46")
+    contents = "肆 營運概況\n" + "\n".join(f"{100 + i} 第{i}節" for i in range(10)) + "\n一、業務內容"
+    assert not heading_page(contents)
     assert letter_page("壹、致股東報告書\n各位股東")
     assert not letter_page("壹、致股東報告書 ……………… 1")

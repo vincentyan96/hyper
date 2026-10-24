@@ -24,6 +24,6 @@ def test_check_numbers_and_words():
 
 
 def test_schema_shape():
-    s = schema(4)
-    assert s["properties"]["position"]["properties"]["ai_role"]["maxItems"] == 4
+    s = schema()
+    assert s["properties"]["position"]["properties"]["ai_role"] == {"type": "array", "items": {"type": "string"}}
     assert s["required"] == ["position", "outlook"]

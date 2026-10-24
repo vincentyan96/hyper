@@ -22,11 +22,12 @@ POSITION = ("business", "products", "market", "ai_role", "advantages", "disadvan
 OUTLOOK = ("rnd", "new_products", "capacity", "plans")
 
 
-def schema(max_items: int) -> dict[str, Any]:
+def schema() -> dict[str, Any]:
     def group(fields: tuple[str, ...]) -> dict[str, Any]:
         return {
             "type": "object",
-            "properties": {f: {"type": "array", "items": {"type": "string"}, "maxItems": max_items} for f in fields},
+            # structured outputs reject maxItems: the item limit is applied in clean()
+            "properties": {f: {"type": "array", "items": {"type": "string"}} for f in fields},
             "required": list(fields),
             "additionalProperties": False,
         }
@@ -81,7 +82,7 @@ def summarize(client: Any, code: str, name: str, report_file: str, text: dict[st
         max_tokens=cfg["max_tokens"],
         system=cfg["prompt"],
         messages=[{"role": "user", "content": source}],
-        output_config={"effort": cfg["effort"], "format": {"type": "json_schema", "schema": schema(cfg["max_items"])}},
+        output_config={"effort": cfg["effort"], "format": {"type": "json_schema", "schema": schema()}},
     )
     usage = response.usage
     price = cfg["price_per_mtok"]

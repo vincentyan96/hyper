@@ -71,11 +71,24 @@ def is_toc(text: str) -> bool:
     return "目錄" in t[:300]
 
 
-def heading_page(text: str) -> bool:
-    """The first page of the operations chapter: its heading near the top, not a contents line."""
+def looks_like_contents(text: str) -> bool:
+    """A contents page: the word 目錄, dot leaders, or many lines that start or end with a page number."""
     t = normalize(text)
-    head = t[:200]
-    return OPERATIONS in head and "業務內容" in t and "…" not in head and "..." not in head
+    if "目錄" in re.sub(r"\s", "", t)[:300] or "……" in t or "....." in t:
+        return True
+    lines = [x.strip() for x in t.splitlines() if x.strip()]
+    # page references: a line that is only a number, or text ending in a separate number
+    # or a number, a space and the entry ("104 一、業務內容"); section numbers such as 4-1-1 do not count
+    numbered = sum(1 for x in lines if re.fullmatch(r"\d{1,3}", x) or re.search(r"\D\s+\d{1,3}$", x)
+                   or re.match(r"\d{1,3}\s+[^\d\s\-.]", x))
+    return numbered >= 8 and numbered > len(lines) / 3
+
+
+def heading_page(text: str, following: str = "") -> bool:
+    """The first page of the operations chapter: its heading near the top and not a contents page,
+    with 業務內容 on it or on the next pages (designed reports open a chapter with a divider page)."""
+    t = normalize(text)
+    return OPERATIONS in t[:200] and not looks_like_contents(t) and ("業務內容" in t or "業務內容" in normalize(following))
 
 
 def letter_page(text: str) -> bool:
@@ -117,15 +130,12 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
         return cache[i]
 
     toc_i = next((i for i in range(min(TOC_SEARCH, n)) if is_toc(page(i))), None)
-    if toc_i is None:
-        return None
-    toc = "\n".join(page(i) for i in range(toc_i, min(n, toc_i + 3)))
-    span = toc_range(toc)
+    span = toc_range("\n".join(page(i) for i in range(toc_i, min(n, toc_i + 3)))) if toc_i is not None else None
     pages: list[int] = []
     if span:
         start, end = span
         # find the PDF index of the printed start page from the footers
-        idx = min(n - 1, max(0, start + toc_i))
+        idx = min(n - 1, max(0, start + (toc_i or 0)))
         for _ in range(5):
             f = footer_number(page(idx))
             if f is None or f == start:
@@ -136,16 +146,17 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
     if not pages:
         # no page numbers in the contents, or they did not lead to the chapter: look for its
         # heading in the text layer of the pages after the contents
-        heads = [i for i in range(toc_i + 1, n) if heading_page(pdf[i].get_textpage().get_text_bounded())]
-        if not heads:
+        layer = [pdf[i].get_textpage().get_text_bounded() for i in range(n)]
+        start_i = next((i for i in range((toc_i or 0) + 1, n) if heading_page(layer[i], "\n".join(layer[i + 1:i + 3]))), None)
+        if start_i is None:
             return None
-        start_i = heads[0]
         stop = next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
-                     if NEXT_CHAPTER in normalize(pdf[i].get_textpage().get_text_bounded())[:200]), None)
+                     if NEXT_CHAPTER in normalize(layer[i])[:200]), None)
         pages = list(range(start_i, stop or min(n, start_i + MAX_CHAPTER_PAGES)))
     operations = "\n".join(page(i) for i in pages)
     # the letter to shareholders follows the contents
-    first = next((i for i in range(toc_i + 1, min(n, toc_i + 6)) if letter_page(page(i))), toc_i + 1)
+    after = (toc_i or 0) + 1
+    first = next((i for i in range(after, min(n, after + 12)) if letter_page(page(i))), after)
     letter_pages = []
     for i in range(first, min(n, first + LETTER_PAGES)):
         text = normalize(page(i))
@@ -153,6 +164,6 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
             break
         letter_pages.append(i)
     if log:
-        log.info("pages %s-%s (printed %s-%s), letter %s, OCR %d pages", pages[0], pages[-1], start, end - 1, letter_pages, len(ocr_pages))
+        log.info("pages %s-%s, contents span %s, letter %s, OCR %d pages", pages[0], pages[-1], span, letter_pages, len(ocr_pages))
     return {"letter": "\n".join(page(i) for i in letter_pages), "operations": operations,
             "pages": [p + 1 for p in pages], "ocr_pages": len(ocr_pages)}
