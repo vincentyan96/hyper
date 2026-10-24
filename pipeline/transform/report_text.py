@@ -15,6 +15,7 @@ from typing import Callable
 _TRAD = str.maketrans("营况东务财风险贰参业发计划产销运报书资状东亚战营则规顾问厂术", "營況東務財風險貳參業發計劃產銷運報書資狀東亞戰營則規顧問廠術")
 _CHAPTER = re.compile(r"^\s*[壹貳參肆伍陸柒捌玖拾]、")
 _PAGE = re.compile(r"(\d{1,3})\s*-?\s*$")
+_LEAD = re.compile(r"^-?\s*(\d{1,3})\s*-?\s*\S")
 _FOOTER = re.compile(r"^\s*-?\s*(\d{1,3})\s*-?\s*$")
 
 OPERATIONS = "營運概況"
@@ -38,8 +39,13 @@ def toc_range(toc: str) -> tuple[int, int] | None:
     """Printed (first page, first page of the next chapter) of 營運概況 from the contents text."""
     lines = [normalize(x) for x in toc.splitlines()]
     def number_at(i: int) -> int | None:
-        for line in lines[i:i + 3]:
-            m = _PAGE.search(line.replace(" ", ""))
+        # the page number ends the heading's line, or ends or starts one of the next two lines
+        # (some reports print it before the entry: "104 一、業務內容")
+        m = _PAGE.search(lines[i].replace(" ", ""))
+        if m:
+            return int(m.group(1))
+        for line in lines[i + 1:i + 3]:
+            m = _PAGE.search(line.replace(" ", "")) or _LEAD.match(line.strip())
             if m:
                 return int(m.group(1))
         return None
@@ -54,6 +60,28 @@ def toc_range(toc: str) -> tuple[int, int] | None:
     if end is None or end <= start:
         end = start + 15
     return start, end
+
+
+TOC_SEARCH = 14
+NEXT_CHAPTER = "財務狀況"
+
+
+def is_toc(text: str) -> bool:
+    t = re.sub(r"\s", "", normalize(text))
+    return "目錄" in t[:300]
+
+
+def heading_page(text: str) -> bool:
+    """The first page of the operations chapter: its heading near the top, not a contents line."""
+    t = normalize(text)
+    head = t[:200]
+    return OPERATIONS in head and "業務內容" in t and "…" not in head and "..." not in head
+
+
+def letter_page(text: str) -> bool:
+    """The first page of the letter to shareholders (not a contents line)."""
+    head = normalize(text)[:200]
+    return "股東" in head and "報告書" in head and "…" not in head and "..." not in head
 
 
 def footer_number(text: str) -> int | None:
@@ -88,25 +116,36 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
             cache[i] = text
         return cache[i]
 
-    toc_i = next((i for i in range(min(8, n)) if "目錄" in normalize(page(i)) or "目 錄" in page(i)), None)
+    toc_i = next((i for i in range(min(TOC_SEARCH, n)) if is_toc(page(i))), None)
     if toc_i is None:
         return None
-    toc = page(toc_i) + "\n" + (page(toc_i + 1) if toc_i + 1 < n else "")
+    toc = "\n".join(page(i) for i in range(toc_i, min(n, toc_i + 3)))
     span = toc_range(toc)
-    if not span:
-        return None
-    start, end = span
-    # find the PDF index of the printed start page from the footers
-    idx = min(n - 1, max(0, start + toc_i))
-    for _ in range(5):
-        f = footer_number(page(idx))
-        if f is None or f == start:
-            break
-        idx = min(n - 1, max(0, idx + start - f))
-    pages = list(range(idx, min(n, idx + min(end - start, MAX_CHAPTER_PAGES))))
+    pages: list[int] = []
+    if span:
+        start, end = span
+        # find the PDF index of the printed start page from the footers
+        idx = min(n - 1, max(0, start + toc_i))
+        for _ in range(5):
+            f = footer_number(page(idx))
+            if f is None or f == start:
+                break
+            idx = min(n - 1, max(0, idx + start - f))
+        if OPERATIONS in normalize(page(idx)) or "業務內容" in normalize(page(idx)):
+            pages = list(range(idx, min(n, idx + min(end - start, MAX_CHAPTER_PAGES))))
+    if not pages:
+        # no page numbers in the contents, or they did not lead to the chapter: look for its
+        # heading in the text layer of the pages after the contents
+        heads = [i for i in range(toc_i + 1, n) if heading_page(pdf[i].get_textpage().get_text_bounded())]
+        if not heads:
+            return None
+        start_i = heads[0]
+        stop = next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
+                     if NEXT_CHAPTER in normalize(pdf[i].get_textpage().get_text_bounded())[:200]), None)
+        pages = list(range(start_i, stop or min(n, start_i + MAX_CHAPTER_PAGES)))
     operations = "\n".join(page(i) for i in pages)
     # the letter to shareholders follows the contents
-    first = toc_i + (2 if "目錄" in normalize(page(toc_i + 1)) else 1) if toc_i + 1 < n else toc_i
+    first = next((i for i in range(toc_i + 1, min(n, toc_i + 6)) if letter_page(page(i))), toc_i + 1)
     letter_pages = []
     for i in range(first, min(n, first + LETTER_PAGES)):
         text = normalize(page(i))

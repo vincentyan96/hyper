@@ -1,5 +1,5 @@
 from sources.annual_report import parse_list, pick_report
-from transform.report_text import footer_number, normalize, readable, toc_range
+from transform.report_text import footer_number, heading_page, is_toc, letter_page, normalize, readable, toc_range
 
 TOC = """目錄
 壹、致股东報告書.
@@ -49,3 +49,16 @@ def test_pick_newest_chinese_annual_report():
     assert len(rows) == 4
     assert pick_report(rows)["filename"] == "2024_3037_20250617F04.pdf"
     assert pick_report([r for r in rows if "F01" in r["filename"]]) is None
+
+
+def test_toc_with_leading_page_numbers():
+    toc = "45 七、資金運用計畫執行情形\n肆、營運概況\n46 一、業務內容\n67 二、市場及產銷概況\n伍、財務狀況及財務績效之檢討分析\n82 一、財務狀況"
+    assert toc_range(toc) == (46, 82)
+
+
+def test_page_kinds():
+    assert is_toc("目 錄\n壹、致股東報告書 …… 1")
+    assert heading_page("肆、營運概況\n一、業務內容\n(一)業務範圍")
+    assert not heading_page("肆、營運概況 ………… 46\n一、業務內容 …… 46")
+    assert letter_page("壹、致股東報告書\n各位股東")
+    assert not letter_page("壹、致股東報告書 ……………… 1")
