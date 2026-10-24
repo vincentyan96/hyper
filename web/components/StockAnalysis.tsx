@@ -3,7 +3,6 @@
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
 import Collapsible from "@/components/Collapsible";
 import RangeBar from "@/components/RangeBar";
-import Tabs from "@/components/Tabs";
 import { t } from "@/lib/data";
 import {
   formatNumber,
@@ -13,7 +12,7 @@ import {
   formatSigned,
   formatSignedPercent,
 } from "@/lib/format";
-import type { ChipKind, Chips, Copy, Risk, Stock, Technical } from "@/lib/types";
+import type { ChipKind, Chips, Copy, HolderKey, Holders, Risk, Stock, Technical } from "@/lib/types";
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
@@ -365,16 +364,21 @@ export function ChipsPanel({
   prices,
   copy,
   fold,
+  view,
 }: {
   chips: Chips | null | undefined;
   // closing price by date, for the price line on the charts
   prices: Record<string, number>;
   copy: Copy;
   fold: Fold;
+  /** institutional net buying or margin balances: two modules of the chips tab */
+  view: "inst" | "margin";
 }) {
+  const id = view === "inst" ? "chips" : "margin";
+  const title = t(copy, view === "inst" ? "chips_view_inst" : "chips_view_margin");
   if (!chips)
     return (
-      <Collapsible id="chips" title={t(copy, "chips_title")} {...fold}>
+      <Collapsible id={id} title={title} {...fold}>
         <p className="text-sm text-ink-soft">{t(copy, "chips_empty")}</p>
       </Collapsible>
     );
@@ -491,18 +495,120 @@ export function ChipsPanel({
     </div>
   );
 
+  if (view === "margin" && !marginView) return null;
   return (
-    <Collapsible id="chips" title={t(copy, "chips_title")} {...fold}>
+    <Collapsible id={id} title={title} {...fold}>
       <div className="space-y-5">
-      {marginView ? (
-        <Tabs labels={[t(copy, "chips_view_inst"), t(copy, "chips_view_margin")]}>
-          {instView}
-          {marginView}
-        </Tabs>
-      ) : (
-        instView
-      )}
+      {view === "inst" ? instView : marginView}
       <p className="text-xs leading-relaxed text-muted">{t(copy, "chips_note", { date: chips.date })}</p>
+      </div>
+    </Collapsible>
+  );
+}
+
+// --- holder distribution ------------------------------------------------------------------
+
+const HOLDER_COLOR: Record<HolderKey | "other", string> = {
+  foreign: "var(--color-market)",
+  directors: "var(--color-gold)",
+  margin: "var(--color-stock)",
+  short: "var(--color-etf)",
+  other: "var(--color-rule)",
+};
+
+/** Donut of who holds the issued shares, with lots, share of capital and the recent change. */
+export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders | null | undefined; chips: Chips | null | undefined; copy: Copy; fold: Fold }) {
+  if (!holders)
+    return (
+      <Collapsible id="holders" title={t(copy, "holders_title")} {...fold}>
+        <p className="text-sm text-ink-soft">{t(copy, "holders_empty")}</p>
+      </Collapsible>
+    );
+  const parts = [
+    ...holders.slices.map((s) => ({ key: s.key as HolderKey | "other", ratio: s.ratio })),
+    { key: "other" as const, ratio: holders.other_ratio },
+  ];
+  // donut arcs as dashes on one circle (circumference 100)
+  let offset = 25;
+  const arcs = parts.map((p) => {
+    const len = Math.max(0, p.ratio * 100);
+    const arc = { ...p, len, offset };
+    offset -= len;
+    return arc;
+  });
+  const directors = holders.slices.find((s) => s.key === "directors");
+  const chipsDate = holders.slices.find((s) => s.key === "margin")?.date ?? chips?.date ?? "—";
+  return (
+    <Collapsible id="holders" title={t(copy, "holders_title")} {...fold}>
+      <div className="space-y-5">
+        <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          <svg viewBox="0 0 42 42" className="size-40 shrink-0" role="img" aria-label={t(copy, "holders_aria")}>
+            {arcs.map((a) => (
+              <circle
+                key={a.key}
+                cx="21"
+                cy="21"
+                r="15.9155"
+                fill="none"
+                stroke={HOLDER_COLOR[a.key]}
+                strokeWidth="6"
+                strokeDasharray={`${a.len} ${100 - a.len}`}
+                strokeDashoffset={a.offset}
+              />
+            ))}
+          </svg>
+          <ul className="grid w-full grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+            {parts.map((p) => (
+              <li key={p.key} className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-ink-soft">
+                  <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: HOLDER_COLOR[p.key] }} />
+                  {t(copy, `holders_${p.key}`)}
+                </span>
+                <span className="tabular-nums text-ink">{formatPercent(p.ratio)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <table className="w-full text-sm tabular-nums">
+          <thead>
+            <tr className="border-b border-rule text-xs text-muted">
+              <th className="py-2 text-left font-normal" />
+              <th className="py-2 text-right font-normal">{t(copy, "holders_col_lots")}</th>
+              <th className="py-2 text-right font-normal">{t(copy, "holders_col_ratio")}</th>
+              <th className="py-2 text-right font-normal">{t(copy, "holders_col_change")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {holders.slices.map((s) => (
+              <tr key={s.key} className="border-b border-rule last:border-b-0">
+                <th scope="row" className="py-2.5 text-left font-normal text-ink-soft">
+                  {t(copy, `holders_${s.key}`)}
+                  {s.key === "directors" && <span className="block text-xs text-muted">{t(copy, "holders_month_change")}</span>}
+                </th>
+                <td className="py-2.5 text-right text-ink">{formatNumber(s.lots, 0)}</td>
+                <td className="py-2.5 text-right text-ink">{formatPercent(s.ratio)}</td>
+                <td className="py-2.5 text-right">
+                  {s.change_lots === null ? "—" : <Signed value={s.change_lots} text={formatSigned(Math.round(s.change_lots))} />}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="rounded-xl bg-paper px-4 py-3">
+          <h3 className="text-sm font-semibold text-ink">{t(copy, "holders_flows_title")}</h3>
+          <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t(copy, "holders_flows_body", { days: holders.change_days })}</p>
+          <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
+            {(["trust", "dealer"] as const).map((k) => (
+              <div key={k} className="flex justify-between">
+                <dt className="text-ink-soft">{t(copy, `chips_${k}`)}</dt>
+                <dd>{holders.flows[k] === null ? "—" : <Signed value={holders.flows[k]} text={formatSigned(holders.flows[k]!)} />}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <p className="text-xs leading-relaxed text-muted">
+          {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
+        </p>
       </div>
     </Collapsible>
   );

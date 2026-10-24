@@ -674,6 +674,22 @@ ui:
   chips_streak_none: —
   chips_chart_title: 近 {days} 個交易日三大法人每日買賣超（張）與股價
   chips_view_inst: 三大法人
+  holders_title: 籌碼分布
+  holders_summary: 外資持股 {foreign}，董監持股 {directors}
+  holders_foreign: 外資
+  holders_directors: 董監
+  holders_margin: 融資餘額
+  holders_short: 融券餘額
+  holders_other: 其他股東
+  holders_col_lots: 張數
+  holders_col_ratio: 占股本
+  holders_col_change: 近一週增減
+  holders_month_change: 較上月
+  holders_flows_title: 投信與自營商
+  holders_flows_body: 投信、自營商的持股張數沒有官方公布，這裡列出近 {days} 個交易日的買賣超張數。
+  holders_note: 外資持股為 {date} 的資料、每週更新；董監持股為 {month} 公開資訊觀測站月報；融資融券為 {chips_date} 的餘額。各類別可能重疊（例如外資法人擔任董事），比例是各自占已發行股數的比例，「其他股東」為扣除後的剩餘。
+  holders_empty: 籌碼分布每週更新，這檔股票的資料整理中。
+  holders_aria: 籌碼分布圓餅圖
   chips_view_margin: 融資券
   chips_date: 日期
   chips_total: 合計

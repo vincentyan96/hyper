@@ -30,11 +30,13 @@ from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
+from compute.holders import holder_distribution
+from sources.directors import load_directors
 from compute.kline import kline_payload
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
-from chips import load_chips
+from chips import load_chips, load_holders
 from sources.logos import OUT_DIR as LOGO_DIR
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
@@ -87,6 +89,8 @@ log = logging.getLogger("build")
 
 # Daily closes from the exchange OpenAPI, appended after the FinMind history (set in main)
 DAILY: dict[str, list[dict]] = {}
+# (latest, previous) monthly director holdings; loaded in main()
+DIRECTORS: tuple = (None, None)
 # exchange cash dividends for FinMind rows that have none; loaded in main()
 OFFICIAL_CASH: dict[tuple[str, str], float] = {}
 
@@ -207,6 +211,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     technical = technical_summary(prices, vol * factor, th["technical"], last_raw.get("max"), last_raw.get("min"), prev_raw)
     chip_rows = load_chips(code)
     chips = chip_summary(chip_rows["institutional"], chip_rows["margin"], th["chips"])
+    holders = holder_distribution(load_holders(code), *DIRECTORS, chips, code)
 
     doc: dict[str, Any] = {
         "code": code,
@@ -222,6 +227,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "technical": technical,
         "risk": risk_summary(prices, th["risk"]["days"]),
         "chips": chips,
+        "holders": holders,
     }
 
     # health -----------------------------------------------------------------
@@ -937,6 +943,8 @@ def main() -> None:
     th, copy = load_config()
     client = FinMindClient(offline=True)
     DAILY.update(load_overlay())
+    global DIRECTORS
+    DIRECTORS = load_directors()
     OFFICIAL_CASH.update(load_official_cash())
     splits_all = client.splits(EVENTS_START)
     _, preview = load_ex_dividend_preview()

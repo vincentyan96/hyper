@@ -105,6 +105,7 @@ export interface Stock {
   technical?: Technical | null;
   risk?: Risk | null;
   chips?: Chips | null;
+  holders?: Holders | null;
   news?: NewsItem[];
   price?: { close: number; change: number; change_pct: number; date: string };
   peer_table?: {
@@ -161,6 +162,19 @@ export interface Technical {
   year_low: number;
   year_position: number | null;
   series: { date: string; close: number; ma20: number | null; ma60: number | null }[];
+}
+
+export type HolderKey = "foreign" | "directors" | "margin" | "short";
+
+/** Who holds the issued shares (pipeline compute/holders.py); lots are 1,000 shares. */
+export interface Holders {
+  date: string;
+  issued_lots: number;
+  change_days: number;
+  slices: { key: HolderKey; lots: number; ratio: number; change_lots: number | null; date: string | null }[];
+  other_ratio: number;
+  /** net buying in lots over change_days: these two publish no holdings */
+  flows: { trust: number | null; dealer: number | null };
 }
 
 export interface Risk {

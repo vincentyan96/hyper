@@ -44,7 +44,11 @@ export const MODULES = {
     { id: "technical", title: "tech_levels_title", source: "src_market" },
     { id: "volume_profile", title: "volume_profile_title", source: "src_market" },
   ],
-  "stock-chips": [{ id: "chips", title: "chips_title", source: "src_flows" }],
+  "stock-chips": [
+    { id: "holders", title: "holders_title", source: "src_flows" },
+    { id: "chips", title: "chips_view_inst", source: "src_flows" },
+    { id: "margin", title: "chips_view_margin", source: "src_flows" },
+  ],
   "stock-news": [{ id: "news", title: "news_title", source: "src_filings" }],
   "stock-risk": [{ id: "risk", title: "risk_title", source: "src_market" }],
   "stock-outlook": [{ id: "outlook", title: "outlook_title", source: "src_filings" }],

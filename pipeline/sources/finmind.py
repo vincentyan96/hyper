@@ -141,6 +141,11 @@ class FinMindClient:
         """Per-stock margin purchase and short sale balances and limits, in lots."""
         return self.fetch("TaiwanStockMarginPurchaseShortSale", code, start, end, **kw)
 
+    def shareholding(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
+        """Per-stock foreign holdings: ForeignInvestmentShares, ForeignInvestmentSharesRatio (%),
+        NumberOfSharesIssued, one row per trading day."""
+        return self.fetch("TaiwanStockShareholding", code, start, end, **kw)
+
     # internals --------------------------------------------------------------
 
     def _cache_path(self, params: dict[str, str]) -> Path:

@@ -15,7 +15,7 @@ import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import ModuleList from "@/components/ModuleList";
 import KChart from "@/components/KChart";
-import { ChipsPanel, ReturnsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
+import { ChipsPanel, HoldersPanel, ReturnsPanel, RiskPanel, TechnicalPanel, overviewSummaries } from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -30,7 +30,7 @@ import {
   uiStrings,
 } from "@/lib/data";
 import { getContent, summary } from "@/lib/content";
-import { formatOneDecimal, formatPercent, formatPrice, formatSignedPercent } from "@/lib/format";
+import { formatNumber, formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
 import { MODULES, type ModulePage } from "@/lib/modules/registry";
 import type { Copy, Stock } from "@/lib/types";
 
@@ -63,6 +63,7 @@ export default async function StockPage({ params }: Params) {
   const stock = getStock(code);
   const copy = getCopy();
   const overview = overviewSummaries(stock, copy, recentNews(stock));
+  const closes = Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]));
 
   return (
     <article className="space-y-5 sm:space-y-6">
@@ -215,12 +216,30 @@ export default async function StockPage({ params }: Params) {
           page="stock-chips"
           copy={copy}
           nodes={{
+            holders: (
+              <HoldersPanel
+                holders={stock.holders}
+                chips={stock.chips}
+                copy={copy}
+                fold={{ summary: holdersSummary(stock, copy), labels: foldLabels, info: <Info k="holders" date={stock.holders?.date} />, defaultOpen: true }}
+              />
+            ),
             chips: (
               <ChipsPanel
+                view="inst"
                 chips={stock.chips}
-                prices={Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]))}
+                prices={closes}
                 copy={copy}
-                fold={{ summary: overview.chips, labels: foldLabels, info: <Info k="chips" date={stock.chips?.date} />, defaultOpen: true }}
+                fold={{ summary: overview.chips, labels: foldLabels, info: <Info k="chips" date={stock.chips?.date} /> }}
+              />
+            ),
+            margin: (
+              <ChipsPanel
+                view="margin"
+                chips={stock.chips}
+                prices={closes}
+                copy={copy}
+                fold={{ summary: marginSummary(stock, copy), labels: foldLabels, info: <Info k="margin" date={stock.chips?.date} /> }}
               />
             ),
           }}
@@ -272,6 +291,24 @@ export default async function StockPage({ params }: Params) {
       <Footer stock={stock} copy={copy} />
     </article>
   );
+}
+
+/** Folded line of the holder distribution: foreign and board holdings. */
+function holdersSummary(stock: Stock, copy: Copy): string {
+  const h = stock.holders;
+  if (!h) return t(copy, "holders_empty");
+  const ratio = (k: string) => {
+    const s = h.slices.find((x) => x.key === k);
+    return s ? formatPercent(s.ratio) : "—";
+  };
+  return t(copy, "holders_summary", { foreign: ratio("foreign"), directors: ratio("directors") });
+}
+
+/** Folded line of the margin module: balances and their five-day change. */
+function marginSummary(stock: Stock, copy: Copy): string {
+  const m = stock.chips?.margin;
+  if (!m) return t(copy, "chips_empty");
+  return `${t(copy, "chips_margin_balance")} ${t(copy, "chips_lots", { lots: formatNumber(m.balance, 0) })}，${t(copy, "chips_change_5d", { change: formatSigned(m.change["5"]) })}`;
 }
 
 /** Folded line of the range-returns module: the 20-day and one-year changes. */
