@@ -107,6 +107,7 @@ export interface Stock {
   chips?: Chips | null;
   holders?: Holders | null;
   credit?: Credit | null;
+  company_report?: CompanyReport | null;
   stress?: Stress | null;
   group_risk?: GroupRisk | null;
   /** inputs of the watchlist's valuation scenarios; null without a positive P/E history */
@@ -208,6 +209,16 @@ export interface GroupRisk {
   return_250_median: number | null;
   revenue_yoy: number | null;
   return_250: number | null;
+}
+
+/** AI summary of the company's annual report (pipeline summarize/company_report.py). */
+export interface CompanyReport {
+  position: Record<"business" | "products" | "market" | "ai_role" | "advantages" | "disadvantages" | "transformation", string[]>;
+  outlook: Record<"rnd" | "new_products" | "capacity" | "plans", string[]>;
+  report_year: number;
+  source_url: string;
+  model: string;
+  created_at: string;
 }
 
 export interface Risk {

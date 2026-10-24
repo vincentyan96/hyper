@@ -9,7 +9,9 @@ dependencies = [
     "numpy>=2.5.4",
     "pandas>=3.0.6",
     "pillow>=11",
+    "pypdfium2==4.30.0",
     "pyyaml>=6.0.3",
+    "rapidocr-onnxruntime==1.4.4",
 ]
 
 [tool.pytest.ini_options]

@@ -10,3 +10,10 @@ max_calls_per_run: 300
 window_days: 30                        # summarize and show announcements from the last N days
 show_per_stock: 10
 # banned words: web/lib/compliance/banned-terms.json (shared with the site)
+
+# company reports from the annual report (市場定位, 研發擴產); summarize/company_report.py
+company_report:
+  prompt_version: company_report_v1
+  effort: low
+  max_tokens: 6000
+  max_items: 4                         # statements per field

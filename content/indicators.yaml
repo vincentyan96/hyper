@@ -697,7 +697,6 @@ summaries:
   dca: 用真實歷史股價試算每月固定投入
   health: "{text}"
   health_unsupported: 此類股票暫不支援健檢
-  pending: 資料整理中
   share_events: 共 {count} 次股本調整
   advanced: 成交量分布（近 {days} 個交易日）
   up: 上升

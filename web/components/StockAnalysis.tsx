@@ -12,7 +12,7 @@ import {
   formatSigned,
   formatSignedPercent,
 } from "@/lib/format";
-import type { ChipKind, Chips, Copy, Credit, GroupRisk, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
+import type { ChipKind, Chips, CompanyReport, Copy, Credit, GroupRisk, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
@@ -609,6 +609,72 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
         <p className="text-xs leading-relaxed text-muted">
           {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
         </p>
+      </div>
+    </Collapsible>
+  );
+}
+
+// --- annual report ------------------------------------------------------------------------
+
+const REPORT_FIELDS = {
+  position: ["business", "products", "market", "ai_role", "advantages", "disadvantages", "transformation"],
+  outlook: ["rnd", "new_products", "capacity", "plans"],
+} as const;
+
+/** 市場定位 or 研發擴產: the annual report's own statements, summarized by AI and checked. */
+export function CompanyReportPanel({
+  report,
+  kind,
+  group,
+  copy,
+  fold,
+}: {
+  report: CompanyReport | null | undefined;
+  kind: "position" | "outlook";
+  /** the site's supply-chain group, shown with the market position */
+  group?: string | null;
+  copy: Copy;
+  fold: Fold;
+}) {
+  const id = kind === "position" ? "position" : "outlook";
+  const title = t(copy, kind === "position" ? "position_title" : "outlook_title");
+  if (!report)
+    return (
+      <Collapsible id={id} title={title} {...fold}>
+        <p className="text-sm text-ink-soft">{t(copy, "cr_pending")}</p>
+      </Collapsible>
+    );
+  const fields = REPORT_FIELDS[kind];
+  const data = report[kind] as Record<string, string[]>;
+  return (
+    <Collapsible id={id} title={title} {...fold}>
+      <div className="space-y-4">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted">
+          <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{t(copy, "cr_badge")}</span>
+          {t(copy, "cr_source", { year: report.report_year })}
+          <a href={report.source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+            {t(copy, "cr_source_link")} ↗
+          </a>
+        </p>
+        {kind === "position" && group && (
+          <div>
+            <h3 className="text-sm font-semibold text-ink">{t(copy, "cr_group")}</h3>
+            <p className="mt-1 text-sm text-ink-soft">{group}</p>
+          </div>
+        )}
+        {fields.map((f) =>
+          data[f]?.length ? (
+            <div key={f}>
+              <h3 className="text-sm font-semibold text-ink">{t(copy, `cr_${f}`)}</h3>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
+                {data[f].map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null,
+        )}
+        <p className="text-xs leading-relaxed text-muted">{t(copy, "cr_note")}</p>
       </div>
     </Collapsible>
   );

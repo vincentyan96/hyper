@@ -17,6 +17,7 @@ import ModuleList from "@/components/ModuleList";
 import KChart from "@/components/KChart";
 import {
   ChipsPanel,
+  CompanyReportPanel,
   CreditPanel,
   FinanceRiskPanel,
   GroupRiskPanel,
@@ -148,7 +149,15 @@ export default async function StockPage({ params }: Params) {
           page="stock-fundamental"
           copy={copy}
           nodes={{
-            position: <Pending id="position" title={t(copy, "position_title")} info="stock_position" copy={copy} />,
+            position: (
+              <CompanyReportPanel
+                report={stock.company_report}
+                kind="position"
+                group={stock.peer_table_group}
+                copy={copy}
+                fold={{ summary: reportSummary(stock, "position", copy), labels: foldLabels, info: <Info k="stock_position" date={stock.company_report?.created_at} /> }}
+              />
+            ),
             health: <HealthSection stock={stock} copy={copy} />,
             peers: stock.peer_table && stock.peer_table.length > 1 && <PeerTable stock={stock} copy={copy} />,
             valuation: <ValuationSection stock={stock} copy={copy} />,
@@ -323,7 +332,16 @@ export default async function StockPage({ params }: Params) {
         <Modules
           page="stock-outlook"
           copy={copy}
-          nodes={{ outlook: <Pending id="outlook" title={t(copy, "outlook_title")} info="outlook" copy={copy} /> }}
+          nodes={{
+            outlook: (
+              <CompanyReportPanel
+                report={stock.company_report}
+                kind="outlook"
+                copy={copy}
+                fold={{ summary: reportSummary(stock, "outlook", copy), labels: foldLabels, info: <Info k="outlook" date={stock.company_report?.created_at} />, defaultOpen: true }}
+              />
+            ),
+          }}
         />
         <Modules
           page="stock-dca"
@@ -427,13 +445,11 @@ function Modules({
   );
 }
 
-/** A module whose content is still being prepared. */
-function Pending({ id, title, info, copy }: { id: string; title: string; info: string; copy: Copy }) {
-  return (
-    <Collapsible id={id} title={title} summary={summary("pending")} labels={foldLabels} info={<Info k={info} />}>
-      <p className="text-sm text-ink-soft">{t(copy, "pending_body")}</p>
-    </Collapsible>
-  );
+/** Folded line of an annual-report module: its first statement. */
+function reportSummary(stock: Stock, kind: "position" | "outlook", copy: Copy): string {
+  const r = stock.company_report;
+  const first = r ? Object.values(r[kind]).flat()[0] : undefined;
+  return first ? t(copy, `cr_summary_${kind}`, { first }) : t(copy, "cr_pending");
 }
 
 /** External real-time quote page; we only show daily closes (PLAN.md: no real-time quotes). */

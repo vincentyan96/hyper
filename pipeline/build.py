@@ -35,6 +35,7 @@ from sources.directors import load_directors
 from compute.kline import kline_payload
 from compute.risk import credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
+from summarize import company_report
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -188,6 +189,22 @@ def valuation_text(v: dict[str, Any], th: dict, copy: dict) -> dict[str, Any]:
     return {"summary": summary, "notes": notes}
 
 
+def company_report_doc(code: str) -> dict[str, Any] | None:
+    """The annual-report summary for the page: only summaries that passed the checks."""
+    r = company_report.load(code)
+    if not r or r.get("status") != "ok":
+        return None
+    western = int(r["source_file"][:4])
+    return {
+        **r["report"],
+        "report_year": western,
+        # the document list of the meeting year (ROC), where the PDF can be opened
+        "source_url": f"https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={code}&year={western - 1911 + 1}&mtype=F",
+        "model": r["model"],
+        "created_at": r["created_at"][:10],
+    }
+
+
 _MARKET_CLOSE: list[pd.Series] = []
 
 
@@ -247,6 +264,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "chips": chips,
         "holders": holders,
         "credit": credit_risk(balance),
+        "company_report": company_report_doc(code),
         "stress": stress_test(prices, market_close(client)),
     }
 

@@ -687,7 +687,25 @@ ui:
   tab_dca: 存股回測
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫
-  pending_body: 這一項正在整理中，完成後會顯示在這裡。
+  cr_pending: 公司年報整理中，完成後會顯示在這裡。
+  cr_source: AI 整理自公司 {year} 年股東會年報，內容是公司自己的說法，以年報原文為準。
+  cr_source_link: 年報原文
+  cr_badge: AI 摘要
+  cr_summary_position: 公司年報：{first}
+  cr_summary_outlook: 公司年報：{first}
+  cr_business: 主要業務
+  cr_products: 主要產品
+  cr_market: 市場與產業位置
+  cr_ai_role: 與 AI 相關的業務
+  cr_advantages: 公司自述的有利因素
+  cr_disadvantages: 公司自述的不利因素與對策
+  cr_transformation: 產品轉型與新事業
+  cr_group: 本站族群分類
+  cr_rnd: 研究發展
+  cr_new_products: 計畫開發的新產品
+  cr_capacity: 擴產與資本支出
+  cr_plans: 長短期發展計畫
+  cr_note: 每個數字都和年報原文比對過；沒通過檢查的摘要不會顯示。部分年報頁面以文字辨識讀取。
   overview_title: 個股研究總覽
   overview_intro: 各分類的重點數字，點一下可以看完整內容。
   overview_fundamental: "{valuation}"
