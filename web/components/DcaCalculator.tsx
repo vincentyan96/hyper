@@ -6,14 +6,22 @@ import { useEffect, useMemo, useState } from "react";
 import {
   backtest,
   DEFAULT_FEE,
-  projection,
   startSpread,
   type DcaParams,
   type DcaResult,
   type DcaSeries,
 } from "@/lib/dca/backtest";
+import {
+  AMOUNT_MAX,
+  AMOUNT_MIN,
+  amountAt,
+  annualizedTotalReturn,
+  positionOf,
+  scenario,
+  trailingYield,
+} from "@/lib/dca/projection";
 import Footnote from "@/components/Footnote";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
 
 // Recharts loads after the numbers; fixed-height placeholder avoids layout shift.
@@ -25,13 +33,87 @@ const DcaChart = dynamic(() => import("@/components/DcaChart"), {
 const YEAR_OPTIONS = [1, 3, 5];
 const DAY_OPTIONS = [1, 6, 16, 26];
 const SPREAD_HORIZONS = [1, 3];
-const PROJECTION_YEARS = [10, 20, 30];
-const DEFAULT_RATES = [0.03, 0.05, 0.07];
+// projection sliders (Vincent's spec: 1–20 years, 1%–30% a year)
+const PROJ_YEARS = { min: 1, max: 20, initial: 10 };
+const PROJ_RATE = { min: 1, max: 30, step: 0.5, initial: 5 };
 const COLORS = {
   invested: THEME.neutral,
   stock: THEME.brand,
-  rates: [THEME.neutral, THEME.stock, THEME.brand],
+  value: THEME.stock,
 };
+
+/** A slider with a number box beside it for typing an exact value. */
+function SliderField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onChange,
+  position,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  onChange: (v: number) => void;
+  /** non-linear sliders: value <-> 0–1000 thumb position */
+  position?: { of: (v: number) => number; at: (p: number) => number };
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs text-muted">{label}</span>
+        <span className="flex items-center gap-1">
+          <input
+            type="number"
+            inputMode="decimal"
+            aria-label={`${label}（${unit}）`}
+            min={min}
+            max={max}
+            step={step}
+            value={typed ?? String(value)}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              const v = Number(e.target.value);
+              if (e.target.value !== "" && Number.isFinite(v) && v >= min && v <= max) onChange(v);
+            }}
+            onBlur={() => {
+              const v = Number(typed);
+              if (typed !== null) onChange(Number.isFinite(v) && typed !== "" ? clamp(v) : value);
+              setTyped(null);
+            }}
+            className="w-28 rounded-lg border border-rule bg-surface px-2 py-1 text-right text-sm tabular-nums text-ink"
+          />
+          <span className="text-sm text-ink-soft">{unit}</span>
+        </span>
+      </div>
+      <input
+        type="range"
+        aria-label={label}
+        min={position ? 0 : min}
+        max={position ? 1000 : max}
+        step={position ? 1 : step}
+        value={position ? position.of(value) : value}
+        onChange={(e) => {
+          setTyped(null);
+          const p = Number(e.target.value);
+          onChange(position ? position.at(p) : p);
+        }}
+        className="w-full accent-[var(--color-brand)]"
+      />
+      <div className="flex justify-between text-xs tabular-nums text-muted">
+        <span>{formatNumber(min, 0)}</span>
+        <span>{formatNumber(max, 0)}</span>
+      </div>
+    </div>
+  );
+}
 
 function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (_, k: string) =>
@@ -46,8 +128,6 @@ async function loadJson<T>(path: string): Promise<T> {
 }
 
 const signed = (v: number) => `${v > 0 ? "+" : ""}${formatPercent(v)}`;
-const inputCls =
-  "w-full border-b border-ink bg-transparent py-1 text-lg tabular-nums text-ink outline-none";
 
 interface Props {
   code: string;
@@ -73,10 +153,9 @@ export default function DcaCalculator({
     reinvest: true,
     fee: DEFAULT_FEE,
   });
-  const [projYears, setProjYears] = useState(20);
-  const [rateTexts, setRateTexts] = useState(
-    DEFAULT_RATES.map((r) => String(r * 100)),
-  );
+  const [projYears, setProjYears] = useState(PROJ_YEARS.initial);
+  const [projRate, setProjRate] = useState(PROJ_RATE.initial);
+  const [projReinvest, setProjReinvest] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,18 +200,16 @@ export default function DcaCalculator({
         ))}
       </div>
 
-      <label className="block max-w-[12rem] space-y-1 text-sm">
-        <span className="block text-xs text-muted">{text.dca_amount}</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={100}
-          step={1000}
-          value={params.monthlyAmount || ""}
-          onChange={(e) => set("monthlyAmount", Number(e.target.value))}
-          className={inputCls}
-        />
-      </label>
+      <SliderField
+        label={text.dca_amount}
+        value={params.monthlyAmount}
+        min={AMOUNT_MIN}
+        max={AMOUNT_MAX}
+        step={1000}
+        unit="元"
+        onChange={(v) => set("monthlyAmount", v)}
+        position={{ of: positionOf, at: amountAt }}
+      />
 
       {tab === "backtest" ? (
         <BacktestView {...{ text, name, params, set, results, code }} />
@@ -140,11 +217,15 @@ export default function DcaCalculator({
         <ProjectionView
           {...{
             text,
+            name,
+            stock,
             monthly: params.monthlyAmount,
             projYears,
             setProjYears,
-            rateTexts,
-            setRateTexts,
+            projRate,
+            setProjRate,
+            projReinvest,
+            setProjReinvest,
           }}
         />
       )}
@@ -404,122 +485,111 @@ function BacktestView(p: BacktestProps) {
 
 function ProjectionView({
   text,
+  name,
+  stock,
   monthly,
   projYears,
   setProjYears,
-  rateTexts,
-  setRateTexts,
+  projRate,
+  setProjRate,
+  projReinvest,
+  setProjReinvest,
 }: {
   text: Record<string, string>;
+  name: string;
+  stock: DcaSeries | null;
   monthly: number;
   projYears: number;
   setProjYears: (v: number) => void;
-  rateTexts: string[];
-  setRateTexts: (v: string[]) => void;
+  projRate: number;
+  setProjRate: (v: number) => void;
+  projReinvest: boolean;
+  setProjReinvest: (v: boolean) => void;
 }) {
-  const rates = rateTexts
-    .map((t) => Number(t) / 100)
-    .map((r) => (Number.isFinite(r) && r > -1 ? r : null));
-  const series = rates.map((r) =>
-    r === null || !(monthly > 0) ? null : projection(monthly, projYears, r),
-  );
-  const chart = Array.from({ length: projYears + 1 }, (_, year) => {
-    const row: Record<string, number> = { year, invested: monthly * 12 * year };
-    series.forEach((s, i) => s && (row[`r${i}`] = Math.round(s[year].value)));
-    return row;
-  });
-  const pct = (r: number) => `${Math.round(r * 1000) / 10}%`;
+  const past = useMemo(() => (stock ? annualizedTotalReturn(stock) : null), [stock]);
+  const dividendYield = useMemo(() => (stock ? trailingYield(stock) : 0), [stock]);
+  const rows = monthly > 0 ? scenario(monthly, projYears, projRate / 100, dividendYield, projReinvest) : null;
+  const end = rows?.[rows.length - 1];
+  const chart = (rows ?? []).map((r) => ({ year: r.year, invested: r.invested, value: Math.round(r.value) }));
 
   return (
     <div className="space-y-6">
       <p className="border-l-2 border-accent pl-3 text-sm font-medium text-ink">
         {text.dca_proj_disclaimer}
       </p>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted">{text.dca_years}</legend>
-          <div className="flex border border-rule">
-            {PROJECTION_YEARS.map((y) => (
-              <button
-                key={y}
-                type="button"
-                aria-pressed={projYears === y}
-                onClick={() => setProjYears(y)}
-                className={`flex-1 py-1.5 ${projYears === y ? "bg-ink text-paper" : "text-ink-soft hover:bg-surface"}`}
-              >
-                {fill(text.dca_years_option, { years: y })}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted">{text.dca_proj_rates}</legend>
-          <div className="flex items-center gap-2 py-1">
-            {rateTexts.map((t, i) => (
-              <span key={i} className="flex items-center gap-0.5">
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  aria-label={`${text.dca_proj_rates} ${i + 1}（%）`}
-                  value={t}
-                  onChange={(e) =>
-                    setRateTexts(
-                      rateTexts.map((x, j) => (j === i ? e.target.value : x)),
-                    )
-                  }
-                  className="w-10 border-b border-rule bg-transparent text-right tabular-nums text-ink outline-none"
-                />
-                <span className="text-ink-soft">%</span>
-              </span>
-            ))}
-          </div>
-        </fieldset>
+      <div className="space-y-5">
+        <SliderField
+          label={text.dca_years_slider}
+          value={projYears}
+          min={PROJ_YEARS.min}
+          max={PROJ_YEARS.max}
+          step={1}
+          unit="年"
+          onChange={(v) => setProjYears(Math.round(v))}
+        />
+        <div className="space-y-2">
+          <SliderField
+            label={text.dca_proj_rate}
+            value={projRate}
+            min={PROJ_RATE.min}
+            max={PROJ_RATE.max}
+            step={PROJ_RATE.step}
+            unit="%"
+            onChange={setProjRate}
+          />
+          <p className="rounded-xl bg-paper px-3 py-2 text-xs leading-relaxed text-ink-soft">
+            {past
+              ? fill(text.dca_proj_ref, { name, years: formatOneDecimal(past.years), rate: formatPercent(past.rate) })
+              : text.dca_proj_ref_none}
+            <span className="block text-muted">{text.dca_proj_ref_note}</span>
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={projReinvest}
+            onChange={(e) => setProjReinvest(e.target.checked)}
+            className="size-4 accent-[var(--color-brand)]"
+          />
+          {text.dca_proj_reinvest}
+        </label>
+        {!projReinvest && (
+          <p className="text-xs leading-relaxed text-muted">
+            {fill(text.dca_proj_yield_note, { yield: formatPercent(dividendYield) })}
+          </p>
+        )}
       </div>
 
-      {monthly > 0 && (
+      {end && (
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {(
+            [
+              [text.dca_proj_invested, end.invested],
+              [text.dca_proj_final, end.value],
+              ...(projReinvest ? [] : [[text.dca_proj_dividends, end.dividends]]),
+            ] as [string, number][]
+          ).map(([label, v]) => (
+            <div key={label} className="rounded-xl bg-paper px-3 py-2.5">
+              <dt className="text-xs text-muted">{label}</dt>
+              <dd className="mt-1 text-base font-semibold tabular-nums text-ink">{formatNumber(Math.round(v), 0)} 元</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {rows && (
         <figure aria-label={text.dca_proj_chart_aria}>
           <DcaChart
             data={chart}
             xKey="year"
             xFormat={(v) => fill(text.dca_years_option, { years: v })}
             lines={[
-              {
-                key: "invested",
-                label: text.dca_chart_invested,
-                color: COLORS.invested,
-                dashed: true,
-              },
-              ...rates.flatMap((r, i) =>
-                r === null
-                  ? []
-                  : [
-                      {
-                        key: `r${i}`,
-                        label: fill(text.dca_proj_series, { rate: pct(r) }),
-                        color: COLORS.rates[i],
-                      },
-                    ],
-              ),
+              { key: "invested", label: text.dca_chart_invested, color: COLORS.invested, dashed: true },
+              { key: "value", label: fill(text.dca_proj_series, { rate: `${projRate}%` }), color: COLORS.value },
             ]}
           />
         </figure>
       )}
-
-      <ul className="space-y-1 text-sm tabular-nums text-ink-soft">
-        {series.map((s, i) =>
-          s && rates[i] !== null ? (
-            <li key={i}>
-              {fill(text.dca_proj_line, {
-                rate: pct(rates[i]!),
-                years: projYears,
-                value: formatNumber(s[projYears].value, 0),
-                invested: formatNumber(s[projYears].invested, 0),
-              })}
-            </li>
-          ) : null,
-        )}
-      </ul>
       <p className="text-xs leading-relaxed text-muted">{text.dca_proj_note}</p>
     </div>
   );

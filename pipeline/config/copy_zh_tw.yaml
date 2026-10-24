@@ -564,7 +564,17 @@ ui:
   dca_proj_series: 年報酬 {rate}
   dca_proj_chart_aria: 假設情境下的累積金額
   dca_proj_line: 年報酬 {rate}：{years} 年後約 {value} 元（累積投入 {invested} 元）
-  dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。
+  dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。年化報酬率是含股利的總報酬：勾選股息再投入時全部複利；未勾選時，其中殖利率的部分以現金領出、不再投入。歷史參考值用未還原股息的股價加上另計的現金股利計算，股利只算一次。
+  dca_proj_rate: 年化報酬率假設
+  dca_years_slider: 投入年限
+  dca_proj_reinvest: 股息再投入
+  dca_proj_ref: "參考：{name} 近 {years} 年的年化報酬（含股利再投入）為 {rate}"
+  dca_proj_ref_note: 這是過去的數字，不是預設值，也不代表未來會達到。
+  dca_proj_ref_none: 參考：這檔股票的歷史資料不足一年。
+  dca_proj_invested: 累計投入資金
+  dca_proj_final: 假設期末資金
+  dca_proj_dividends: 累計領取股息
+  dca_proj_yield_note: 未勾選時，年化報酬中有 {yield}（這檔股票近一年的殖利率）以現金股利領出，不再投入。
   portfolio_title: 我的持股
   portfolio_intro: 搜尋代號或名稱加入持股，或在個股頁按「＋ 加入持股」。清單只存在這個瀏覽器。
   pf_add_title: 加入持股
