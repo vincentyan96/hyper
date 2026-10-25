@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
 
-import DelayNotice from "@/components/DelayNotice";
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
 import { getContent } from "@/lib/content";
-import { getCopy, getStatus, t } from "@/lib/data";
+import { getCopy, t } from "@/lib/data";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import { THEME_SCRIPT } from "@/lib/colorScheme";
 
@@ -97,19 +96,6 @@ export default function RootLayout({
           }}
         />
         {/* bottom padding clears the phone tab bar */}
-        <DelayNotice
-          status={getStatus()}
-          text={{
-            title: t(copy, "delay_title"),
-            note: t(copy, "delay_note"),
-            items: {
-              quotes: t(copy, "delay_quotes"),
-              foreign: t(copy, "delay_foreign"),
-              margin: t(copy, "delay_margin"),
-              news: t(copy, "delay_news"),
-            },
-          }}
-        />
         <main className="mx-auto max-w-3xl px-4 pb-28 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
           {children}
         </main>

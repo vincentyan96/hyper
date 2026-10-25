@@ -448,12 +448,6 @@ ui:
   src_filings: 公開資訊觀測站
   src_finmind: FinMind（整理自公開資訊觀測站、臺灣證券交易所）
   volume_profile_title: 成交量分布
-  delay_title: 資料更新延遲
-  delay_quotes: 收盤資料（目前為 {date}）
-  delay_foreign: 法人買賣超（目前為 {date}）
-  delay_margin: 融資融券（目前為 {date}）
-  delay_news: 今日消息（上次更新 {date}）
-  delay_note: 頁面顯示的是上一次成功更新的資料。
   module_edit: 調整模塊排列
   module_done: 完成
   module_reset: 恢復預設
