@@ -105,12 +105,15 @@ def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> t
     if require_all and not complete:
         return None
     rows = normalize(raw)
-    dates = {r["date"] for r in rows.values()}
-    date = max(dates)
-    # keep only rows of the newest date (a market can lag on a holiday edge)
-    rows = {c: r for c, r in rows.items() if r["date"] == date}
+    date = max(r["date"] for r in rows.values())
+    # TWSE publishes hours after TPEx, so one market can still be on the previous day:
+    # merge each row into its own day's file so the lagging market fills in that day later
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    (CACHE_DIR / f"{date}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    for day in {r["date"] for r in rows.values()}:
+        saved = load_day(day)
+        saved.update({c: r for c, r in rows.items() if r["date"] == day})
+        (CACHE_DIR / f"{day}.json").write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+    rows = load_day(date)
     # a day saved while one market was still on the previous day is partial: mark complete days only
     marker = CACHE_DIR / f"{date}.complete"
     if complete:
