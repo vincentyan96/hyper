@@ -99,7 +99,7 @@ def main() -> None:
     optional("TPEx companies", fetch_tpex_companies)
     optional("full-market valuation", lambda: record_market_valuation(date))
     optional("NDC business cycle months", fetch_business_cycle)
-    log.info("ex-dividend preview: %d rows", len(fetch_ex_dividend_preview()))
+    optional("ex-dividend preview rows", lambda: len(fetch_ex_dividend_preview()))
     client = FinMindClient()
     close = client.prices(MARKET_INDEX, PRICES_START, refresh=True)
     client.total_return_index(MARKET_INDEX, PRICES_START, refresh=True)
