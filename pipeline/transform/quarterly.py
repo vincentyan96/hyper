@@ -74,3 +74,15 @@ def ttm(quarterly: pd.Series) -> pd.Series:
 def next_quarter(period: tuple[int, int]) -> tuple[int, int]:
     year, q = period
     return (year + 1, 1) if q == 4 else (year, q + 1)
+
+
+def ttm_from_ytd(current: float | None, last_full_year: float | None, last_same_period: float | None, quarter: int) -> float | None:
+    """Trailing four quarters from year-to-date totals: YTD(this year, q) + last full year - YTD(last year, q).
+    At Q4 the year-to-date total is already four quarters. None when any needed figure is missing."""
+    if current is None:
+        return None
+    if quarter == 4:
+        return current
+    if last_full_year is None or last_same_period is None:
+        return None
+    return current + last_full_year - last_same_period

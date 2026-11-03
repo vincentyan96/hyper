@@ -93,6 +93,8 @@ if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
   # Saturday's copy comes with the weekly run, which starts at 09:00 and must not find this run's lock
   case "$(date +%u)" in 2|3|4|5) limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data" ;; esac
+  # MOPS income summaries for the industry groups: only the quarter still being filed (~4 min a market)
+  limit 3600 uv run python -m sources.mops_summary || echo "MOPS summary step failed; keeping the saved quarters"
   # second chance for the flows if the evening run missed them
   limit 1200 uv run python daily.py --flows || echo "flows step failed; keeping the cached copy"
   # the TWSE OpenAPI often publishes the previous trading day only overnight: pick it up before the open
