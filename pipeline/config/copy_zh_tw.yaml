@@ -391,7 +391,7 @@ ui:
   group_avg_pe: 平均本益比 {pe} 倍
   group_no_pe: 沒有可計算的本益比
   group_sample: 納入 {used} / {total} 檔
-  group_map_title: 全市場 {count} 個族群，依平均本益比由高到低
+  group_map_title: 族群平均本益比（高 → 低）
   group_map_note: 平均本益比是族群內本益比為正的股票的算術平均，虧損或沒有本益比的股票不納入。一檔股票可能同時屬於好幾個族群。AI 族群與「傳產轉型 AI」由本站依公開報導整理，列入只代表與題材相關，不是對個股的評價。
   group_kind_official: 官方產業
   group_kind_ai: AI 族群
@@ -400,6 +400,19 @@ ui:
   group_page_note: 近四季 EPS 與毛利率依公開資訊觀測站財報彙總表計算（近四季合計），本益比為交易所 {date} 公布。金融業沒有毛利率。依市值排序。
   group_basis_title: 列入依據
   group_basis_none: 本次未找到個別報導
+  group_stat_pe: 平均本益比
+  group_stat_used: 納入計算
+  group_stat_count: 成分股
+  group_unit_times: 倍
+  group_unit_stocks: 檔
+  group_show_all_rows: 顯示全部 {count} 檔
+  group_show_less: 收合
+  group_about: 資料說明
+  group_filter_label: 篩選族群類別
+  group_filter_all: 全部
+  group_tile_used: "{used}/{total} 檔"
+  group_more_tiles: 顯示全部 {count} 個族群
+  group_covered_title: 本站完整收錄的個股，依官方產業
   peer_switch_label: 切換同業族群
   peer_primary: 主要
   peer_show_all: 看全部 {count} 檔

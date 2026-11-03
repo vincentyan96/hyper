@@ -31,3 +31,14 @@ export function stockGroups(doc: GroupsDoc, code: string): GroupTile[] {
     .map((k) => byKey.get(k))
     .filter((g): g is GroupTile => g !== undefined && g.count > 1);
 }
+
+export type SortKey = "eps" | "pe" | "gross_margin";
+
+/** Rows ordered by one column; missing values always last. */
+export function sortRows(rows: GroupRow[], key: SortKey, desc: boolean): GroupRow[] {
+  return [...rows].sort((a, b) => {
+    const x = a[key], y = b[key];
+    if (x === null || y === null) return x === null ? (y === null ? 0 : 1) : -1;
+    return desc ? y - x : x - y;
+  });
+}

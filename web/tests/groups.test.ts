@@ -29,3 +29,13 @@ describe("stockGroups", () => {
     expect(stockGroups(doc, "Z")).toEqual([]);
   });
 });
+
+describe("sortRows", () => {
+  it("sorts by a column with missing values last", async () => {
+    const { sortRows } = await import("@/lib/industry/groups");
+    const r = (code: string, pe: number | null) => ({ code, name: code, eps: 1, pe, gross_margin: null, covered: true });
+    const rows = [r("a", 10), r("b", null), r("c", 30)];
+    expect(sortRows(rows, "pe", true).map((x) => x.code)).toEqual(["c", "a", "b"]);
+    expect(sortRows(rows, "pe", false).map((x) => x.code)).toEqual(["a", "c", "b"]);
+  });
+});
