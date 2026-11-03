@@ -914,7 +914,6 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
           show_all: t(copy, "peer_show_all"),
         }}
       />
-      <p className="text-xs text-muted">{t(copy, "peer_groups_note")}</p>
     </Collapsible>
   );
 }
@@ -956,8 +955,7 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
             self={code}
             text={{ ...peerText(copy), switch_label: t(copy, "peer_switch_label"), primary: t(copy, "peer_primary"), show_all: t(copy, "peer_show_all") }}
           />
-          <p className="text-xs text-muted">{t(copy, "peer_groups_note")}</p>
-        </section>
+            </section>
       )}
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
         <p className="tabular-nums">

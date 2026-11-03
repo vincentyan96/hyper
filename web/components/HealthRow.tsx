@@ -21,6 +21,13 @@ const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
   positive_quarters: (v) => (v === null ? "—" : `${v} / 8`),
 };
 
+const PRIMARY: Record<HealthItem["dimension"], string> = {
+  growth: "revenue_yoy",
+  quality: "ratio",
+  safety: "debt_ratio",
+  stability: "positive_quarters",
+};
+
 // One metric opened in place, in the ⓘ order of readability spec article 1: what it is, why it
 // matters, where it is now (with the mood face icon), how it is computed, and the disclaimer.
 function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
@@ -93,38 +100,47 @@ export default function HealthRow({
   );
   const explain = new Map((item.details ?? []).map((d) => [d.key, d]));
   const content = getContent();
+  // the card's headline number: the dimension's primary metric (compute/industry.py PRIMARY_METRIC)
+  const key = PRIMARY[item.dimension] in item.values ? PRIMARY[item.dimension] : null;
+  const status = key ? explain.get(key)?.status ?? null : null;
+  const peer = key ? item.peers?.[key] : undefined;
   return (
     <details className="group border-b border-rule last:border-b-0">
-      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-start gap-x-4 py-4 [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0">
+      <summary className="cursor-pointer list-none py-4 [&::-webkit-details-marker]:hidden">
+        <div className="flex items-center justify-between gap-3">
           <h3 className="font-semibold text-ink">{item.title}</h3>
-          <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
-            {item.text}
+          <span className="flex items-center gap-2">
+            {key && (
+              <span className="text-lg font-semibold tabular-nums text-ink">
+                {status && (
+                  <span className="mr-1 align-[-2px]" role="img" aria-label={content.mood[status].word}>
+                    <MoodIcon level={status} />
+                  </span>
+                )}
+                {VALUE_FORMAT[key](item.values[key])}
+              </span>
+            )}
+            {values.length > 0 && (
+              <svg
+                aria-hidden="true"
+                width="10"
+                height="10"
+                viewBox="0 0 10 10"
+                className="text-muted transition-transform group-open:rotate-180"
+              >
+                <path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              </svg>
+            )}
+          </span>
+        </div>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.text}</p>
+        {peer && (
+          <p className="mt-1.5">
+            <span className="inline-block rounded-full bg-paper px-2 py-0.5 text-[11px] tabular-nums text-muted">
+              {peerMedianLabel} {peer.median_text}
+            </span>
           </p>
-          {item.peer_text && (
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              {item.peer_text}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-3 pt-0.5">
-          {values.length > 0 && (
-            <svg
-              aria-hidden="true"
-              width="10"
-              height="10"
-              viewBox="0 0 10 10"
-              className="text-muted transition-transform group-open:rotate-180"
-            >
-              <path
-                d="M1 3l4 4 4-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
-          )}
-        </div>
+        )}
       </summary>
       {values.length > 0 && (
         <div className="mb-4 space-y-4">
