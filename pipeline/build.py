@@ -28,6 +28,8 @@ from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_groups, p
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
+from compute.groups import KY_KEY, TRANSFORM_KEY, group_tiles, memberships, official_key, stock_groups, ttm_metrics
+from sources import mops_summary
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
@@ -976,6 +978,58 @@ def to_json(obj: Any) -> Any:
     return obj
 
 
+# official industry codes missing from twse_industries.yaml (no TWSE sector index)
+EXTRA_INDUSTRIES = {"32": "文化創意", "33": "農業科技", "34": "電子商務", "91": "存託憑證"}
+
+
+def write_groups(population: dict) -> None:
+    """groups.json: every listed and OTC company with its groups (primary first), trailing-four-quarter
+    EPS and gross margin (MOPS summaries) and the latest exchange P/E; one tile per group with its
+    average P/E, ordered from high to low."""
+    names = yaml.safe_load((PIPELINE / "config" / "twse_industries.yaml").read_text(encoding="utf-8")) | EXTRA_INDUSTRIES
+    themes = yaml.safe_load((PIPELINE / "config" / "themes.yaml").read_text(encoding="utf-8"))["themes"]
+    companies = [{"code": c["公司代號"].strip(), "name": c["公司簡稱"].strip(), "industry_code": c["產業別"].strip(), "market": "twse"}
+                 for c in load_companies()]
+    companies += [{"code": c["SecuritiesCompanyCode"].strip(), "name": c["CompanyAbbreviation"].strip(),
+                   "industry_code": c["SecuritiesIndustryCode"].strip(), "market": "tpex"} for c in load_tpex_companies()]
+    rows = memberships(companies, themes)
+
+    latest = mops_summary.last_ended_quarter(date.today())
+    tables: dict[tuple[int, int], dict] = {}
+    def table(p):
+        return tables.setdefault(p, mops_summary.load(p))
+    shares = shares_by_code(load_companies(), load_tpex_companies())
+    stocks, values, missing = {}, {}, []
+    for c in companies:
+        code = c["code"]
+        period = next((p for p in (latest, mops_summary.previous(latest))
+                       if (table(p).get(code) or {}).get("eps") is not None), None)
+        m = {"eps": None, "gross_margin": None}
+        if period:
+            y, q = period
+            m = ttm_metrics(table(period)[code], table((y - 1, 4)).get(code), table((y - 1, q)).get(code), q)
+        else:
+            missing.append(code)
+        last = (DAILY.get(code) or [{}])[-1]
+        stocks[code] = {"name": c["name"], "market": c["market"], "pe": last.get("per") or None,
+                        "eps": round(m["eps"], 2) if m["eps"] is not None else None,
+                        "gross_margin": round(m["gross_margin"], 4) if m["gross_margin"] is not None else None, "period": f"{period[0]}Q{period[1]}" if period else None,
+                        "groups": stock_groups(code, rows), "covered": code in population}
+        values[code] = (last.get("close") or 0) * shares.get(code, 0)
+    groups = [{"key": official_key(k), "name": v, "kind": "official"} for k, v in names.items()]
+    groups += [{"key": t["key"], "name": t["name"], "note": t.get("note"), "kind": "ai"} for t in themes]
+    groups += [{"key": TRANSFORM_KEY, "name": "傳產轉型 AI", "kind": "tag"}, {"key": KY_KEY, "name": "KY 股", "kind": "tag"}]
+    tiles = group_tiles(groups, rows, stocks)
+    for t in tiles:
+        t["members"] = sorted((r["code"] for r in rows if r["group"] == t["key"]), key=lambda c: -values.get(c, 0))
+    basis = {(r["code"], r["group"]): {k: r[k] for k in ("basis", "source") if k in r} for r in rows if "basis" in r}
+    dates = [d[-1]["date"] for d in DAILY.values() if d]
+    doc = {"as_of": max(dates) if dates else None, "groups": tiles, "stocks": stocks,
+           "basis": [{"code": c, "group": g, **v} for (c, g), v in basis.items()]}
+    (OUT_DIR / "groups.json").write_text(json.dumps(to_json(doc), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log.info("groups: %d companies in %d groups, %d without quarterly summary", len(stocks), len(tiles), len(missing))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("codes", nargs="*")
@@ -1061,6 +1115,7 @@ def main() -> None:
         built = sorted(previous.values(), key=lambda s: s["code"])
     index_path.write_text(json.dumps({"generated_at": date.today().isoformat(), "stocks": built}, ensure_ascii=False), encoding="utf-8")
     write_market(client, built, th, None if args.codes else agg, list(population.values()))
+    write_groups(population)
     holdings = holdings_info(preview)
     (OUT_DIR / "home_holdings.json").write_text(json.dumps(holdings, ensure_ascii=False), encoding="utf-8")
     (OUT_DIR / "home_news.json").write_text(json.dumps(home_news(), ensure_ascii=False), encoding="utf-8")
