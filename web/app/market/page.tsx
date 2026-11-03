@@ -338,29 +338,36 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
         text={{
           title: t(copy, "group_map_title"),
           note: t(copy, "group_map_note"),
-          avg_pe: t(copy, "group_avg_pe"),
-          no_pe: t(copy, "group_no_pe"),
-          sample: t(copy, "group_sample"),
+          times: t(copy, "group_unit_times"),
+          tile_used: t(copy, "group_tile_used"),
+          filter_label: t(copy, "group_filter_label"),
+          all: t(copy, "group_filter_all"),
+          more: t(copy, "group_more_tiles"),
+          less: t(copy, "group_show_less"),
+          about: t(copy, "group_about"),
           kinds: { official: t(copy, "group_kind_official"), ai: t(copy, "group_kind_ai"), tag: t(copy, "group_kind_tag") },
         }}
       />
-      <IndustryMap
-        map={map}
-        text={{
-          ...im,
-          legend: Object.fromEntries(
-            Object.entries(im.legend).map(([mode, items]) => [
-              mode,
-              items.map((it) => ({
-                ...it,
-                text: it.text
-                  .replace("{low}", pct(market.low_below))
-                  .replace("{high}", pct(market.high_above)),
-              })),
-            ]),
-          ),
-        }}
-      />
+      <div className="space-y-3 border-t border-rule pt-4">
+        <h3 className="text-sm font-semibold text-ink">{t(copy, "group_covered_title")}</h3>
+        <IndustryMap
+          map={map}
+          text={{
+            ...im,
+            legend: Object.fromEntries(
+              Object.entries(im.legend).map(([mode, items]) => [
+                mode,
+                items.map((it) => ({
+                  ...it,
+                  text: it.text
+                    .replace("{low}", pct(market.low_below))
+                    .replace("{high}", pct(market.high_above)),
+                })),
+              ]),
+            ),
+          }}
+        />
+      </div>
     </Fold>
   );
 }

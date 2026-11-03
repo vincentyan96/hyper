@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 
 import { formatOneDecimal } from "@/lib/format";
 import type { GroupTile } from "@/lib/types";
@@ -6,38 +9,76 @@ import type { GroupTile } from "@/lib/types";
 export interface GroupMapText {
   title: string;
   note: string;
-  avg_pe: string;
-  no_pe: string;
-  sample: string;
+  times: string;
+  tile_used: string;
+  filter_label: string;
+  all: string;
+  more: string;
+  less: string;
+  about: string;
   kinds: Record<GroupTile["kind"], string>;
 }
 
-// One tile per group (official industries, AI groups and tags), ordered by average P/E from
-// high to low as built; each opens the group's member list.
+// tiles shown before "show all"
+const FIRST_TILES = 12;
+const KINDS: GroupTile["kind"][] = ["ai", "official", "tag"];
+
+// One tile per group, ordered by average P/E from high to low as built: name, the average and how
+// many members it counts. A filter narrows to one kind; each tile opens the group's member list.
 export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: GroupMapText }) {
+  const [kind, setKind] = useState<GroupTile["kind"] | null>(null);
+  const [all, setAll] = useState(false);
+  const list = kind ? groups.filter((g) => g.kind === kind) : groups;
+  const shown = all ? list : list.slice(0, FIRST_TILES);
+  const chip = (active: boolean) =>
+    `rounded-full px-3 py-1 text-xs ${active ? "bg-ink font-semibold text-surface" : "bg-paper text-ink-soft hover:text-ink"}`;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <h3 className="text-sm font-semibold text-ink">{text.title.replace("{count}", String(groups.length))}</h3>
-      <p className="text-xs leading-relaxed text-muted">{text.note}</p>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {groups.map((g) => (
+      <div role="radiogroup" aria-label={text.filter_label} className="flex flex-wrap gap-1.5">
+        <button type="button" role="radio" aria-checked={kind === null} onClick={() => setKind(null)} className={chip(kind === null)}>
+          {text.all}
+        </button>
+        {KINDS.map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={chip(kind === k)}>
+            {text.kinds[k]}
+          </button>
+        ))}
+      </div>
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {shown.map((g) => (
           <li key={g.key}>
             <Link
               href={`/industry/${g.key}/`}
-              className="block h-full rounded-xl bg-paper p-3 ring-1 ring-inset ring-rule hover:ring-brand"
+              className={`flex h-full flex-col rounded-xl p-3 ring-1 ring-inset transition-colors hover:ring-brand ${g.kind === "ai" ? "bg-brand/[0.04] ring-brand/20" : "bg-paper ring-rule"}`}
             >
-              <span className="block text-[11px] text-muted">{text.kinds[g.kind]}</span>
-              <span className="block truncate text-sm font-semibold text-ink">{g.name}</span>
-              <span className="mt-0.5 block text-[15px] font-semibold tabular-nums text-ink">
-                {g.avg_pe !== null ? text.avg_pe.replace("{pe}", formatOneDecimal(g.avg_pe)) : text.no_pe}
+              <span className="truncate text-sm font-medium text-ink-soft">{g.name}</span>
+              <span className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                {g.avg_pe !== null ? formatOneDecimal(g.avg_pe) : "—"}
+                {g.avg_pe !== null && <span className="ml-0.5 text-xs font-normal text-muted">{text.times}</span>}
               </span>
-              <span className="block text-xs text-muted">
-                {text.sample.replace("{used}", String(g.pe_count)).replace("{total}", String(g.count))}
+              <span className="text-[11px] tabular-nums text-muted">
+                {text.tile_used.replace("{used}", String(g.pe_count)).replace("{total}", String(g.count))}
               </span>
             </Link>
           </li>
         ))}
-      </ul>
+      </ol>
+      {list.length > FIRST_TILES && (
+        <button
+          type="button"
+          onClick={() => setAll((a) => !a)}
+          className="w-full rounded-xl bg-paper py-2.5 text-sm font-medium text-brand hover:bg-brand/10"
+        >
+          {all ? text.less : text.more.replace("{count}", String(list.length))}
+        </button>
+      )}
+      <details className="group text-xs leading-relaxed text-muted">
+        <summary className="cursor-pointer list-none font-medium text-ink-soft [&::-webkit-details-marker]:hidden">
+          {text.about} <span aria-hidden="true">⌄</span>
+        </summary>
+        <p className="mt-1">{text.note}</p>
+      </details>
     </div>
   );
 }

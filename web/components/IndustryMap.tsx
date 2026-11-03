@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { formatPercent } from "@/lib/format";
@@ -132,50 +131,6 @@ export default function IndustryMap({
           </li>
         ))}
       </ul>
-      {map.themes && map.themes.length > 0 && (
-        <div className="space-y-2 pt-2">
-          <h3 className="text-sm font-semibold text-ink">{text.themes_title.replace("{groups}", String(map.themes.length))}</h3>
-          <p className="text-xs leading-relaxed text-muted">{text.themes_note}</p>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {sortTiles(map.themes, mode).map((row) => (
-              <li
-                key={row.key}
-                className={`space-y-1 rounded-xl p-3 ring-1 ring-inset ${TONE[tileTone(row, mode)]}`}
-              >
-                <p className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-semibold">{row.industry}</span>
-                  <span className="text-[15px] font-semibold tabular-nums">
-                    {valueText(tileValue(row, mode))}
-                  </span>
-                </p>
-                {row.note && (
-                  <p className="text-xs text-muted">{row.note}</p>
-                )}
-                <p className="text-xs leading-relaxed text-ink-soft">
-                  {row.members.map((m, i) => (
-                    <span key={m.code}>
-                      {i > 0 && "、"}
-                      {m.covered ? (
-                        <Link
-                          href={`/stock/${m.code}/`}
-                          className="text-brand hover:underline"
-                        >
-                          {m.name}
-                        </Link>
-                      ) : (
-                        m.name
-                      )}
-                    </span>
-                  ))}
-                </p>
-                <p className="text-xs text-muted">
-                  {text.themes_count.replace("{total}", String(row.members.length)).replace("{count}", String(row.count))}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       <p
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 sm:bottom-8"
