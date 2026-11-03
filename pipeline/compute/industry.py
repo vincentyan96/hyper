@@ -25,11 +25,12 @@ PRIMARY_METRIC = {"growth": "revenue_yoy", "quality": "ratio", "safety": "debt_r
 
 
 def peer_groups(themes: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
-    """code -> its peer group {key, name, codes}: the first theme (pipeline/config/themes.yaml) listing it."""
+    """code -> its peer group {key, name, codes}: the first theme (pipeline/config/themes.yaml) listing it,
+    except as a traditional company moving into AI (`transform`), which is compared within its industry."""
     out: dict[str, dict[str, Any]] = {}
     for t in themes:
         group = {"key": t["key"], "name": t["name"], "codes": [m["code"] for m in t["members"]]}
-        for code in group["codes"]:
+        for code in (m["code"] for m in t["members"] if not m.get("transform")):
             out.setdefault(code, group)
     return out
 

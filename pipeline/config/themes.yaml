@@ -1,6 +1,8 @@
 # AI supply-chain groups: the industry map's theme tiles and the stock page's peer group.
 # Hand-curated from public industry coverage; every code and name checked against the TWSE / TPEx
 # company lists on 2026-10-24 (names are the official short names).
+# `transform: true`: a traditional company moving into the AI chain; its official industry stays its primary
+# group (compute/groups.py). `basis` / `source`: why it is listed, with the news link checked on 2026-11-03.
 # A stock's peer group is the FIRST group that lists it; a stock in no group is compared within its
 # official industry. Members outside config/universe.yaml are shown with their latest close,
 # P/E and yield from the exchanges' daily data, without the five-year valuation position.
@@ -161,6 +163,15 @@ themes:
       - { code: "6213", name: 聯茂 }
       - { code: "6274", name: 台燿 }
       - { code: "6672", name: 騰輝電子-KY }
+  - key: glass_fiber
+    name: 玻纖布與基板材料
+    note: 電路板、銅箔基板用的玻纖布與樹脂
+    members:
+      - { code: "1815", name: 富喬, basis: 高階 Low Dk 玻纖布通過 800G 交換器認證, source: "https://news.tvbs.com.tw/money/2960639" }
+      - { code: "5340", name: 建榮, basis: 日東紡子公司，電子級玻纖布, source: "https://news.tvbs.com.tw/money/2960639" }
+      - { code: "1303", name: 南亞, transform: true, basis: 銅箔基板與玻纖布，電子材料占營收逾四成, source: "https://news.tvbs.com.tw/money/2960639" }
+      - { code: "1802", name: 台玻, transform: true, basis: 由平板玻璃轉向電子級玻纖布, source: "https://statementdog.com/news/16175" }
+      - { code: "1717", name: 長興, transform: true, basis: 銅箔基板用環氧樹脂主要供應商, source: "https://news.tvbs.com.tw/money/2960639" }
   - key: connector
     name: 連接器與線材
     note: 高速傳輸用的連接器、線束
@@ -212,12 +223,12 @@ themes:
     name: 電力設備
     note: 變壓器、配電盤等資料中心與電網設備
     members:
-      - { code: "1519", name: 華城 }
-      - { code: "1503", name: 士電 }
-      - { code: "1513", name: 中興電 }
-      - { code: "1514", name: 亞力 }
-      - { code: "1504", name: 東元 }
-      - { code: "1605", name: 華新 }
+      - { code: "1519", name: 華城, transform: true, basis: 變壓器供應 AI 資料中心與電網, source: "https://www.sinotrade.com.tw/richclub/industry/2026%E9%87%8D%E9%9B%BB%E6%A6%82%E5%BF%B5%E8%82%A1%E9%82%84%E5%80%BC%E5%BE%97%E6%8A%95%E8%B3%87%E5%97%8E-%E9%87%8D%E9%9B%BB%E6%98%AF%E4%BB%80%E9%BA%BC-%E5%BE%9E%E5%8F%B0%E9%9B%BB%E5%BC%B7%E9%9F%8C%E9%9B%BB%E7%B6%B2%E5%88%B0AI%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83-%E9%99%A4%E4%BA%86%E9%87%8D%E9%9B%BB%E5%9B%9B%E9%9B%84-%E9%82%84%E6%9C%89%E5%93%AA%E4%BA%9B%E9%87%8D%E9%9B%BB%E8%82%A1--65b8d03080a5be5f88ece05a" }
+      - { code: "1503", name: 士電, transform: true, basis: 重電設備受惠電網與資料中心用電, source: "https://www.sinotrade.com.tw/richclub/industry/2026%E9%87%8D%E9%9B%BB%E6%A6%82%E5%BF%B5%E8%82%A1%E9%82%84%E5%80%BC%E5%BE%97%E6%8A%95%E8%B3%87%E5%97%8E-%E9%87%8D%E9%9B%BB%E6%98%AF%E4%BB%80%E9%BA%BC-%E5%BE%9E%E5%8F%B0%E9%9B%BB%E5%BC%B7%E9%9F%8C%E9%9B%BB%E7%B6%B2%E5%88%B0AI%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83-%E9%99%A4%E4%BA%86%E9%87%8D%E9%9B%BB%E5%9B%9B%E9%9B%84-%E9%82%84%E6%9C%89%E5%93%AA%E4%BA%9B%E9%87%8D%E9%9B%BB%E8%82%A1--65b8d03080a5be5f88ece05a" }
+      - { code: "1513", name: 中興電, transform: true, basis: 高壓 GIS 設備，承接電網強韌計畫, source: "https://news.tvbs.com.tw/money/2960639" }
+      - { code: "1514", name: 亞力, transform: true, basis: 配電盤與變壓器（重電），本次未找到個別報導 }
+      - { code: "1504", name: 東元, transform: true, basis: 承接美國雲端業者資料中心機電工程, source: "https://news.tvbs.com.tw/money/2960639" }
+      - { code: "1605", name: 華新, transform: true, basis: 電線電纜受惠電網計畫與 AI 用線, source: "https://news.tvbs.com.tw/money/2960639" }
   - key: distribution
     name: IC 通路
     note: 代理銷售晶片與電子零組件
