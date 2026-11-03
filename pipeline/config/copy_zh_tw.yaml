@@ -385,6 +385,28 @@ ui:
   etf_table_yield: 殖利率
   table_pe: 本益比
   peer_outside: 未收錄
+  group_col_eps: 近四季 EPS
+  group_col_pe: 本益比
+  group_col_gm: 毛利率
+  group_avg_pe: 平均本益比 {pe} 倍
+  group_no_pe: 沒有可計算的本益比
+  group_sample: 納入 {used} / {total} 檔
+  group_map_title: 全市場 {count} 個族群，依平均本益比由高到低
+  group_map_note: 平均本益比是族群內本益比為正的股票的算術平均，虧損或沒有本益比的股票不納入。一檔股票可能同時屬於好幾個族群。AI 族群與「傳產轉型 AI」由本站依公開報導整理，列入只代表與題材相關，不是對個股的評價。
+  group_kind_official: 官方產業
+  group_kind_ai: AI 族群
+  group_kind_tag: 標籤
+  group_back: 回產業地圖
+  group_page_note: 近四季 EPS 與毛利率依公開資訊觀測站財報彙總表計算（近四季合計），本益比為交易所 {date} 公布。金融業沒有毛利率。依市值排序。
+  group_basis_title: 列入依據
+  group_basis_none: 本次未找到個別報導
+  peer_switch_label: 切換同業族群
+  peer_primary: 主要
+  peer_show_all: 看全部 {count} 檔
+  peer_groups_note: 預設顯示主要族群；這檔股票也屬於其他族群時，可以切換。依市值排序，近四季 EPS 與毛利率來自公開資訊觀測站財報彙總表。
+  lite_note: 這檔股票尚未納入完整分析（健檢、估值河流圖等），以下只列交易所與公開資訊觀測站的基本數字。
+  lite_period: 財報計算至 {period}
+  lite_groups: 所屬族群
   etf_table_return: 1 年含息
   etf_table_note: 殖利率為近 12 個月現金配息 ÷ 目前價格；1 年含息為近 1 年含息報酬。
   etf_table_frequency: 配息

@@ -605,3 +605,36 @@ export interface DailyBrief {
   as_of: string | null;
   stocks: Record<string, StockBrief>;
 }
+
+/** groups.json: every listed and OTC company and the industry groups of the industry map. */
+export interface GroupStock {
+  name: string;
+  market: "twse" | "tpex";
+  pe: number | null;
+  eps: number | null;
+  gross_margin: number | null;
+  period: string | null;
+  /** group keys, primary first */
+  groups: string[];
+  /** has a full stock analysis page */
+  covered: boolean;
+}
+
+export interface GroupTile {
+  key: string;
+  name: string;
+  note?: string | null;
+  kind: "official" | "ai" | "tag";
+  avg_pe: number | null;
+  pe_count: number;
+  count: number;
+  /** member codes by market value, high to low */
+  members: string[];
+}
+
+export interface GroupsDoc {
+  as_of: string | null;
+  groups: GroupTile[];
+  stocks: Record<string, GroupStock>;
+  basis: { code: string; group: string; basis?: string; source?: string }[];
+}

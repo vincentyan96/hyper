@@ -4,7 +4,7 @@ import type { SiteStatus } from "@/lib/status/delay";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Copy, DailyBrief, EtfDoc, EtfEntry, IndexEntry, MarketDoc, Stock } from "./types";
+import type { Copy, DailyBrief, EtfDoc, EtfEntry, GroupsDoc, IndexEntry, MarketDoc, Stock } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
 
@@ -18,6 +18,17 @@ export function getIndex(): IndexEntry[] {
 
 export function getStock(code: string): Stock {
   return readJson<Stock>(`${code}.json`);
+}
+
+export function hasStock(code: string): boolean {
+  return getIndex().some((s) => s.code === code);
+}
+
+let groups: GroupsDoc | undefined;
+
+export function getGroups(): GroupsDoc {
+  groups ??= readJson<GroupsDoc>("groups.json");
+  return groups;
 }
 
 export function getEtfs(): EtfEntry[] {
