@@ -32,11 +32,16 @@ import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
 import Change from "@/components/Change";
 import Footnote from "@/components/Footnote";
+import GroupPeers from "@/components/GroupPeers";
+import GroupTable from "@/components/GroupTable";
+import { peerRows, stockGroups } from "@/lib/industry/groups";
 import {
   getCopy,
   getDcaSeries,
+  getGroups,
   getIndex,
   getStock,
+  hasStock,
   t,
   uiStrings,
 } from "@/lib/data";
@@ -55,13 +60,18 @@ const CHIPS_STORE_DAYS = 120;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return getIndex().map((s) => ({ code: s.code }));
+  const codes = new Set([...getIndex().map((s) => s.code), ...Object.keys(getGroups().stocks)]);
+  return [...codes].map((code) => ({ code }));
 }
+
+// peers listed on the stock page; the group page lists them all
+const PEER_ROWS = 12;
 
 type Params = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { code } = await params;
+  if (!hasStock(code)) return { title: `${getGroups().stocks[code].name} ${code}` };
   const stock = getStock(code);
   return {
     title: `${stock.name} ${stock.code}`,
@@ -71,6 +81,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function StockPage({ params }: Params) {
   const { code } = await params;
+  if (!hasStock(code)) return <LiteStock code={code} copy={getCopy()} />;
   const stock = getStock(code);
   const copy = getCopy();
   const overview = overviewSummaries(stock, copy, recentNews(stock));
@@ -159,7 +170,7 @@ export default async function StockPage({ params }: Params) {
               />
             ),
             health: <HealthSection stock={stock} copy={copy} />,
-            peers: stock.peer_table && stock.peer_table.length > 1 && <PeerTable stock={stock} copy={copy} />,
+            peers: stockGroups(getGroups(), stock.code).length > 0 && <PeerTable stock={stock} copy={copy} />,
             valuation: <ValuationSection stock={stock} copy={copy} />,
             dividends: (
               <Collapsible
@@ -867,95 +878,94 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
-function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
-  const zones: Record<string, string> = {
-    low: t(copy, "percentile_low"),
-    mid: t(copy, "percentile_mid"),
-    high: t(copy, "percentile_high"),
+function peerText(copy: Copy) {
+  return {
+    name: t(copy, "table_name"),
+    eps: t(copy, "group_col_eps"),
+    pe: t(copy, "group_col_pe"),
+    gm: t(copy, "group_col_gm"),
   };
+}
+
+function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
+  const doc = getGroups();
+  const options = stockGroups(doc, stock.code).map((g) => ({
+    key: g.key,
+    name: g.name,
+    count: g.count,
+    rows: peerRows(doc, g, stock.code, PEER_ROWS),
+  }));
   return (
     <Collapsible
       id="peers"
       title={t(copy, "peer_table_title")}
-      aside={stock.peer_table_group ?? stock.industry}
-      summary={summary("peers", {
-        industry: stock.peer_table_group ?? stock.industry,
-        count: stock.peer_table!.length,
-      })}
+      aside={options[0].name}
+      summary={summary("peers", { industry: options[0].name, count: options[0].count })}
       labels={foldLabels}
-      info={<Info k="peers" date={stock.as_of} />}
+      info={<Info k="peers" date={doc.as_of ?? stock.as_of} />}
     >
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-rule text-xs text-muted">
-              <th scope="col" className="py-2 text-left font-normal">
-                {t(copy, "table_name")}
-              </th>
-              <th scope="col" className="py-2 text-right font-normal">
-                {t(copy, "table_pe")}
-              </th>
-              <th scope="col" className="py-2 text-right font-normal">
-                {t(copy, "table_valuation")}
-              </th>
-              <th scope="col" className="py-2 text-right font-normal">
-                {t(copy, "etf_table_yield")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {stock.peer_table!.map((r) => (
-              <tr
-                key={r.code}
-                className={`border-b border-rule last:border-b-0 ${r.code === stock.code ? "bg-stock/5" : ""}`}
-              >
-                <th scope="row" className="py-2 text-left font-normal">
-                  {r.code === stock.code ? (
-                    <span className="font-semibold text-ink">{r.name}</span>
-                  ) : r.covered === false ? (
-                    <span className="text-ink">{r.name}</span>
-                  ) : (
-                    <Link
-                      href={`/stock/${r.code}/`}
-                      className="text-ink hover:text-brand"
-                    >
-                      {r.name}
-                    </Link>
-                  )}
-                  <span className="ml-1.5 text-xs tabular-nums text-muted">
-                    {r.code}
-                  </span>
-                </th>
-                <td className="py-2 text-right tabular-nums text-ink-soft">
-                  {r.pe ? formatOneDecimal(r.pe) : "—"}
-                </td>
-                <td className="py-2 text-right text-ink-soft">
-                  {r.covered === false ? (
-                    <span className="text-xs text-muted">{t(copy, "peer_outside")}</span>
-                  ) : r.valuation_zone ? (
-                    <>
-                      <span className="block whitespace-nowrap">
-                        {zones[r.valuation_zone]}
-                      </span>
-                      <span className="block text-xs tabular-nums text-muted">
-                        {formatPercent(r.valuation_percentile)}
-                      </span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className="py-2 text-right tabular-nums text-ink-soft">
-                  {r.dividend_yield !== null
-                    ? formatPercent(r.dividend_yield)
-                    : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="text-xs text-muted">{t(copy, "peer_table_note")}</p>
+      <GroupPeers
+        options={options}
+        self={stock.code}
+        text={{
+          ...peerText(copy),
+          switch_label: t(copy, "peer_switch_label"),
+          primary: t(copy, "peer_primary"),
+          show_all: t(copy, "peer_show_all"),
+        }}
+      />
+      <p className="text-xs text-muted">{t(copy, "peer_groups_note")}</p>
     </Collapsible>
+  );
+}
+
+// Stocks outside config/universe.yaml: the exchange and MOPS figures of groups.json and the peers.
+function LiteStock({ code, copy }: { code: string; copy: Copy }) {
+  const doc = getGroups();
+  const s = doc.stocks[code];
+  const groups = stockGroups(doc, code);
+  return (
+    <article className="space-y-6">
+      <header className="page-hero space-y-1.5">
+        <p className="text-sm tabular-nums text-muted">{code}</p>
+        <h1 className="text-[28px] font-semibold tracking-tight text-ink">{s.name}</h1>
+        <p className="text-sm text-ink-soft">{t(copy, "lite_note")}</p>
+      </header>
+      <GlassCard>
+        <GroupTable rows={[{ code, name: s.name, eps: s.eps, pe: s.pe, gross_margin: s.gross_margin, covered: false }]} text={peerText(copy)} self={code} />
+      </GlassCard>
+      {s.groups.length > 0 && (
+        <p className="text-sm text-ink-soft">
+          {t(copy, "lite_groups")}：
+          {s.groups.map((k, i) => {
+            const g = doc.groups.find((x) => x.key === k);
+            return g ? (
+              <span key={k}>
+                {i > 0 && "、"}
+                <Link href={`/industry/${k}/`} className="text-brand hover:underline">{g.name}</Link>
+              </span>
+            ) : null;
+          })}
+        </p>
+      )}
+      {groups.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold text-ink">{t(copy, "peer_table_title")}</h2>
+          <GroupPeers
+            options={groups.map((g) => ({ key: g.key, name: g.name, count: g.count, rows: peerRows(doc, g, code, PEER_ROWS) }))}
+            self={code}
+            text={{ ...peerText(copy), switch_label: t(copy, "peer_switch_label"), primary: t(copy, "peer_primary"), show_all: t(copy, "peer_show_all") }}
+          />
+          <p className="text-xs text-muted">{t(copy, "peer_groups_note")}</p>
+        </section>
+      )}
+      <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
+        <p className="tabular-nums">
+          {t(copy, "data_date", { date: doc.as_of ?? "—" })}
+          {s.period && `　${t(copy, "lite_period", { period: s.period })}`}
+        </p>
+        <p>{copy.disclaimer}</p>
+      </footer>
+    </article>
   );
 }

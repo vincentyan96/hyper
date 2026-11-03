@@ -6,6 +6,7 @@ import { BellRing, Circle, Landmark, Wallet } from "lucide-react";
 import IndexChart from "@/components/IndexChartLazy";
 import Collapsible from "@/components/Collapsible";
 import Info from "@/components/Info";
+import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";
 import StatTile, { StatGroup } from "@/components/StatTile";
 import StatusBadge from "@/components/StatusBadge";
@@ -18,7 +19,7 @@ import ModuleList from "@/components/ModuleList";
 import PercentileBar from "@/components/PercentileBar";
 import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
-import { getCopy, getIndex, getMarket, t } from "@/lib/data";
+import { getCopy, getGroups, getIndex, getMarket, t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import Mood from "@/components/Mood";
 import { MODULES } from "@/lib/modules/registry";
@@ -332,6 +333,17 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
         low: zones.filter((i) => i.valuation_zone === "low").length,
       })}
     >
+      <GroupMap
+        groups={getGroups().groups}
+        text={{
+          title: t(copy, "group_map_title"),
+          note: t(copy, "group_map_note"),
+          avg_pe: t(copy, "group_avg_pe"),
+          no_pe: t(copy, "group_no_pe"),
+          sample: t(copy, "group_sample"),
+          kinds: { official: t(copy, "group_kind_official"), ai: t(copy, "group_kind_ai"), tag: t(copy, "group_kind_tag") },
+        }}
+      />
       <IndustryMap
         map={map}
         text={{
