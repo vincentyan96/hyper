@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -21,7 +20,6 @@ export interface ColorGuideText {
   price: { up: string; down: string; flat: string };
 }
 
-const SEEN_KEY = "hyper:color-guide-seen";
 
 function Swatches({ k, text }: { k: string; text: ColorGuideText }) {
   const chip =
@@ -87,34 +85,10 @@ export default function ColorGuide({
   buttonClass: string;
 }) {
   const [open, setOpen] = useState(false);
-  const path = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!path.startsWith("/market")) return;
-    let seen = true;
-    try {
-      seen = localStorage.getItem(SEEN_KEY) === "1";
-    } catch {
-      // storage blocked: do not pop up on every visit
-    }
-    if (seen) return;
-    // wait for the opening animation to finish
-    const timer = window.setInterval(() => {
-      if (document.getElementById("splash")) return;
-      window.clearInterval(timer);
-      setOpen(true);
-    }, 300);
-    return () => window.clearInterval(timer);
-  }, [path]);
-
-  useEffect(() => {
     if (!open) return;
-    try {
-      localStorage.setItem(SEEN_KEY, "1");
-    } catch {
-      // the sheet still works for this visit
-    }
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
