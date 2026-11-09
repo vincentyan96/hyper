@@ -14,9 +14,9 @@ export default function Footnote({
       >
         <span
           aria-hidden="true"
-          className="flex size-[18px] items-center justify-center rounded-full border border-rule text-[12px] leading-none"
+          className="flex size-[18px] items-center justify-center text-[13px] leading-none"
         >
-          ＊
+          ★
         </span>
         <span>{label}</span>
       </summary>

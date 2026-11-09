@@ -3,6 +3,7 @@
 import { useId } from "react";
 
 import Floating from "./Floating";
+import { StarButton } from "./StarNote";
 import { usePopover } from "./usePopover";
 
 export interface InfoText {
@@ -13,7 +14,7 @@ export interface InfoText {
   update: string;
 }
 
-// ⓘ in the fixed order of readability spec article 1: what it is, why it matters, where it is now,
+// ★ panel in the fixed order of readability spec article 1: what it is, why it matters, where it is now,
 // then how it is computed (folded under 看算法), and one disclaimer line last.
 export default function InfoPopover({
   text,
@@ -37,16 +38,12 @@ export default function InfoPopover({
   const head = "block text-xs font-medium text-muted";
   return (
     <span ref={ref} className="relative inline-flex">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        aria-label={labels.info}
+      <StarButton
+        label={labels.info}
+        open={open}
+        controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex size-[22px] items-center justify-center rounded-full border border-muted/50 text-[12px] font-semibold leading-none text-muted hover:border-brand hover:text-brand"
-      >
-        i
-      </button>
+      />
       {open && (
         <Floating
           anchor={ref}
