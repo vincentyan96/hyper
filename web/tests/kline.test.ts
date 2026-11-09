@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { aggregate, bias, ema, kd, macd, obv, rsi, sma, dmi, type Candle } from "@/lib/kline/indicators";
+import {
+  aggregate, bias, bollinger, cci, dmi, ema, kd, macd, momentum, obv, psy, rsi, sma, williamsR, type Candle,
+} from "@/lib/kline/indicators";
 
 const c = (date: string, open: number, high: number, low: number, close: number, volume = 10, foreign: number | null = null): Candle => ({
   date, open, high, low, close, volume, foreign,
@@ -91,5 +93,43 @@ describe("dmi", () => {
 describe("obv", () => {
   it("adds up-day volume and subtracts down-day volume", () => {
     expect(obv([c("a", 0, 0, 0, 10, 5), c("b", 0, 0, 0, 11, 3), c("c", 0, 0, 0, 11, 4), c("d", 0, 0, 0, 9, 2)])).toEqual([0, 3, 3, 1]);
+  });
+});
+
+describe("bollinger", () => {
+  it("puts the bands k standard deviations around the average", () => {
+    const b = bollinger([1, 2, 3, 4, 5], 5, 2);
+    expect(b.mid[4]).toBe(3);
+    expect(b.upper[4]).toBeCloseTo(3 + 2 * Math.SQRT2);
+    expect(b.lower[4]).toBeCloseTo(3 - 2 * Math.SQRT2);
+    expect(b.upper[3]).toBeNull();
+  });
+});
+
+describe("williamsR", () => {
+  it("reads 0 at the high and −100 at the low of the window", () => {
+    const rows = [c("a", 0, 10, 5, 6), c("b", 0, 12, 6, 12), c("c", 0, 11, 4, 4)];
+    expect(williamsR(rows, 2)).toEqual([null, -0, -100]);
+  });
+});
+
+describe("cci", () => {
+  it("is zero when the typical price equals its average", () => {
+    const flat = [c("a", 0, 11, 9, 10), c("b", 0, 11, 9, 10), c("c", 0, 11, 9, 10)];
+    expect(cci(flat, 3)).toEqual([null, null, 0]);
+  });
+  it("uses 0.015 × mean absolute deviation", () => {
+    // typical prices 1, 2, 3: mean 2, mean deviation 2/3
+    const rows = [c("a", 0, 1, 1, 1), c("b", 0, 2, 2, 2), c("c", 0, 3, 3, 3)];
+    expect(cci(rows, 3)[2]).toBeCloseTo(1 / (0.015 * (2 / 3)));
+  });
+});
+
+describe("momentum and psy", () => {
+  it("momentum is the n-period close difference", () => {
+    expect(momentum([10, 11, 13, 12], 2)).toEqual([null, null, 3, 1]);
+  });
+  it("psy counts up closes in the window", () => {
+    expect(psy([10, 11, 10, 12, 13], 4)).toEqual([null, null, null, null, 75]);
   });
 });

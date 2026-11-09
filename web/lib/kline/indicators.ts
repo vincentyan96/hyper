@@ -211,3 +211,55 @@ export function obv(c: Candle[]): number[] {
     return total;
   });
 }
+
+/** Bollinger bands: n-period simple average ± k population standard deviations of the close. */
+export function bollinger(close: number[], n = 20, k = 2) {
+  const mid = sma(close, n);
+  const sd = close.map((_, i) => {
+    if (mid[i] === null) return null;
+    const w = close.slice(i - n + 1, i + 1);
+    return Math.sqrt(w.reduce((s, x) => s + (x - mid[i]!) ** 2, 0) / n);
+  });
+  return {
+    mid,
+    upper: mid.map((m, i) => (m === null ? null : m + k * sd[i]!)),
+    lower: mid.map((m, i) => (m === null ? null : m - k * sd[i]!)),
+  };
+}
+
+/** Williams %R over n candles: −100 (close at the low) to 0 (close at the high). */
+export function williamsR(c: Candle[], n = 14): (number | null)[] {
+  return c.map((x, i) => {
+    if (i < n - 1) return null;
+    const w = c.slice(i - n + 1, i + 1);
+    const hi = Math.max(...w.map((y) => y.high));
+    const lo = Math.min(...w.map((y) => y.low));
+    return hi === lo ? -50 : ((hi - x.close) / (hi - lo)) * -100;
+  });
+}
+
+/** CCI over n candles: (typical price − its average) ÷ (0.015 × mean absolute deviation). */
+export function cci(c: Candle[], n = 20): (number | null)[] {
+  const tp = c.map((x) => (x.high + x.low + x.close) / 3);
+  const m = sma(tp, n);
+  return tp.map((v, i) => {
+    if (m[i] === null) return null;
+    const md = tp.slice(i - n + 1, i + 1).reduce((s, x) => s + Math.abs(x - m[i]!), 0) / n;
+    return md === 0 ? 0 : (v - m[i]!) / (0.015 * md);
+  });
+}
+
+/** Momentum: close minus the close n periods earlier. */
+export function momentum(close: number[], n = 10): (number | null)[] {
+  return close.map((v, i) => (i >= n ? v - close[i - n] : null));
+}
+
+/** Psychological line: share of up closes in the last n periods, 0–100. */
+export function psy(close: number[], n = 12): (number | null)[] {
+  return close.map((_, i) => {
+    if (i < n) return null;
+    let up = 0;
+    for (let j = i - n + 1; j <= i; j++) if (close[j] > close[j - 1]) up++;
+    return (up / n) * 100;
+  });
+}

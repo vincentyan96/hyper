@@ -12,28 +12,41 @@ import {
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import StarNote from "@/components/StarNote";
 import { formatNumber, formatPrice } from "@/lib/format";
 import {
   aggregate,
+  atr,
   bias,
+  bollinger,
+  cci,
   dmi,
   kd,
   macd,
+  momentum,
   obv,
+  psy,
   rsi,
   sma,
   toCandles,
+  williamsR,
   type Candle,
   type KlineFile,
   type Period,
 } from "@/lib/kline/indicators";
 
 const PERIODS: Period[] = ["day", "week", "month"];
-export const INDICATORS = ["vol", "obv", "kd", "macd", "rsi", "dmi", "foreign", "bias"] as const;
+export const INDICATORS = [
+  "vol", "obv", "kd", "macd", "rsi", "dmi", "foreign", "bias", "wr", "cci", "atr", "mtm", "psy",
+] as const;
 type Indicator = (typeof INDICATORS)[number];
 const DEFAULT_PANES: [Indicator, Indicator] = ["vol", "obv"];
 const PANES_KEY = "hyper:kline-panes";
+const OVERLAY_KEY = "hyper:kline-overlay";
 const MA_DAYS = [5, 10, 20] as const;
+const OVERLAYS = ["ma", "boll"] as const;
+type Overlay = (typeof OVERLAYS)[number];
+const LINE_VARS = ["--color-portfolio", "--color-market", "--color-etf"] as const;
 // candles in view when the chart opens; the reader can pan and pinch for more
 const VISIBLE: Record<Period, number> = { day: 120, week: 104, month: 72 };
 const PRICE_H = 260;
@@ -111,7 +124,36 @@ function indicatorLines(id: Indicator, c: Candle[]): Line[] {
         { name: "BIAS10", values: bias(close, 10), kind: "line", color: 0 },
         { name: "BIAS20", values: bias(close, 20), kind: "line", color: 1 },
       ];
+    case "wr":
+      return [{ name: "%R14", values: williamsR(c, 14), kind: "line", color: 0 }];
+    case "cci":
+      return [{ name: "CCI20", values: cci(c, 20), kind: "line", color: 1 }];
+    case "atr":
+      return [{ name: "ATR14", values: atr(c, 14), kind: "line", color: 0 }];
+    case "mtm": {
+      const m = momentum(close, 10);
+      const first = m.findIndex((v) => v !== null);
+      const avg: (number | null)[] = m.map(() => null);
+      if (first >= 0) sma(m.slice(first) as number[], 10).forEach((v, j) => (avg[first + j] = v));
+      return [
+        { name: "MTM10", values: m, kind: "line", color: 0 },
+        { name: "MA10", values: avg, kind: "line", color: 1 },
+      ];
+    }
+    case "psy":
+      return [{ name: "PSY12", values: psy(close, 12), kind: "line", color: 0 }];
   }
+}
+
+/** The lines drawn over the candles: three moving averages, or the Bollinger bands. */
+function overlayLines(o: Overlay, close: number[]): { name: string; values: (number | null)[] }[] {
+  if (o === "ma") return MA_DAYS.map((n) => ({ name: `MA${n}`, values: sma(close, n) }));
+  const b = bollinger(close, 20, 2);
+  return [
+    { name: "UB", values: b.upper },
+    { name: "MB20", values: b.mid },
+    { name: "LB", values: b.lower },
+  ];
 }
 
 function loadPanes(): [Indicator, Indicator] {
@@ -132,21 +174,31 @@ function tickFormat(price: number): { precision: number; minMove: number } {
 const fmt = (v: number | null | undefined, digits: 0 | 2 = 2) =>
   v === null || v === undefined ? "—" : formatNumber(v, digits);
 
-// Daily, weekly or monthly candles with 5/10/20 moving averages and two indicator panes below,
-// each changeable from a picker. Data: web/public/data/kline/{code}.json, fetched on mount.
+// Daily, weekly or monthly candles with 5/10/20 moving averages (or Bollinger bands) and two
+// indicator panes below, each changeable from a picker. Data: web/public/data/kline/{code}.json,
+// fetched on mount (the TAIEX file has turnover and foreign net buy in 億元 instead of lots).
 export default function KChart({ code, text, foreignDays }: { code: string; text: Record<string, string>; foreignDays: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<KlineFile | null>(null);
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState<Period>("day");
   const [panes, setPanes] = useState<[Indicator, Indicator]>(DEFAULT_PANES);
+  const [overlay, setOverlay] = useState<Overlay>("ma");
   const [picking, setPicking] = useState<0 | 1 | null>(null);
   // candle index under the crosshair (null: the last one)
   const [hover, setHover] = useState<number | null>(null);
   const [theme, setTheme] = useState(0);
   const [tops, setTops] = useState<[number, number]>([PRICE_H, PRICE_H + PANE_H]);
 
-  useEffect(() => setPanes(loadPanes()), []);
+  useEffect(() => {
+    setPanes(loadPanes());
+    try {
+      const o = localStorage.getItem(OVERLAY_KEY);
+      if (o === "ma" || o === "boll") setOverlay(o);
+    } catch {
+      // storage blocked: moving averages
+    }
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -173,7 +225,7 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
   }, []);
 
   const candles = useMemo(() => (file ? aggregate(toCandles(file), period) : []), [file, period]);
-  const ma = useMemo(() => MA_DAYS.map((n) => sma(candles.map((c) => c.close), n)), [candles]);
+  const ma = useMemo(() => overlayLines(overlay, candles.map((c) => c.close)), [overlay, candles]);
   const paneLines = useMemo(() => panes.map((p) => indicatorLines(p, candles)), [panes, candles]);
 
   useEffect(() => {
@@ -210,7 +262,7 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
       priceFormat: { type: "price", ...tickFormat(candles[candles.length - 1].close) },
     });
     candle.setData(candles.map((c, i) => ({ time: time(i), open: c.open, high: c.high, low: c.low, close: c.close })));
-    ma.forEach((values, k) => {
+    ma.forEach(({ values }, k) => {
       const s = chart.addSeries(LineSeries, {
         color: col.lines[k],
         lineWidth: 1,
@@ -253,7 +305,9 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
               priceLineVisible: false,
               lastValueVisible: false,
               crosshairMarkerVisible: false,
-              ...(panes[p] === "vol" || panes[p] === "obv" ? { priceFormat: { type: "volume" as const } } : {}),
+              ...(code !== "TAIEX" && (panes[p] === "vol" || panes[p] === "obv")
+                ? { priceFormat: { type: "volume" as const } }
+                : {}),
             },
             p + 1,
           );
@@ -283,7 +337,16 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
       resize.disconnect();
       chart.remove();
     };
-  }, [candles, ma, paneLines, panes, period, theme]);
+  }, [candles, code, ma, paneLines, panes, period, theme]);
+
+  const chooseOverlay = (o: Overlay) => {
+    setOverlay(o);
+    try {
+      localStorage.setItem(OVERLAY_KEY, o);
+    } catch {
+      // the choice still applies for this visit
+    }
+  };
 
   const choose = (p: 0 | 1, id: Indicator) => {
     const next: [Indicator, Indicator] = p === 0 ? [id, panes[1]] : [panes[0], id];
@@ -312,12 +375,21 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
 
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label={text.kline_period_label} className="inline-flex gap-1 rounded-xl bg-paper p-1">
-        {PERIODS.map((p) => (
-          <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)} className={tab(period === p)}>
-            {text[`kline_${p}`]}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label={text.kline_period_label} className="inline-flex gap-1 rounded-xl bg-paper p-1">
+          {PERIODS.map((p) => (
+            <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)} className={tab(period === p)}>
+              {text[`kline_${p}`]}
+            </button>
+          ))}
+        </div>
+        <div role="radiogroup" aria-label={text.kline_overlay_label} className="inline-flex gap-1 rounded-xl bg-paper p-1">
+          {OVERLAYS.map((o) => (
+            <button key={o} type="button" role="radio" aria-checked={overlay === o} onClick={() => chooseOverlay(o)} className={tab(overlay === o)}>
+              {text[`kline_overlay_${o}`]}
+            </button>
+          ))}
+        </div>
       </div>
       {cur && (
         <div className="space-y-0.5 text-xs tabular-nums">
@@ -330,11 +402,13 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
               .replace("{close}", formatPrice(cur.close))}
           </p>
           <p className="flex flex-wrap gap-x-3">
-            {MA_DAYS.map((d, k) => (
-              <span key={d} style={{ color: `var(${["--color-portfolio", "--color-market", "--color-etf"][k]})` }}>
-                MA{d} {ma[k][at] === null || ma[k][at] === undefined ? "—" : formatPrice(ma[k][at]!)}
-              </span>
-            ))}
+            {ma.map((l, k) =>
+              l.values[at] === null || l.values[at] === undefined ? null : (
+                <span key={l.name} style={{ color: `var(${LINE_VARS[k]})` }}>
+                  {l.name} {formatPrice(l.values[at]!)}
+                </span>
+              ),
+            )}
           </p>
         </div>
       )}
@@ -357,20 +431,22 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
               </span>
               {paneLines[p].map((l, k) =>
                 l.kind === "line" ? (
-                  <span key={k} style={{ color: `var(${["--color-portfolio", "--color-market", "--color-etf"][l.color ?? 0]})` }}>
+                  <span key={k} style={{ color: `var(${LINE_VARS[l.color ?? 0]})` }}>
                     {l.name} {fmt(l.values[at], id === "vol" || id === "obv" ? 0 : 2)}
                   </span>
                 ) : (
                   <span key={k} className="text-ink-soft">
                     {l.name && `${l.name} `}
-                    {fmt(l.values[at], id === "macd" ? 2 : 0)}
+                    {fmt(l.values[at], id === "macd" || code === "TAIEX" ? 2 : 0)}
                   </span>
                 ),
               )}
             </button>
           ))}
       </div>
-      <p className="text-xs leading-relaxed text-muted">{text.kline_note.replace("{days}", String(foreignDays))}</p>
+      <StarNote label={text.kline_note_label}>
+        <span className="block">{text.kline_note.replace("{days}", String(foreignDays))}</span>
+      </StarNote>
 
       {picking !== null && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setPicking(null)}>
