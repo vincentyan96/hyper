@@ -34,7 +34,7 @@ from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
 from sources.directors import load_directors
-from compute.kline import kline_payload
+from compute.kline import index_kline_payload, kline_payload
 from compute.risk import credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
 from summarize import company_report
@@ -43,7 +43,7 @@ from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
 from chips import load_chips, load_holders
 from sources.logos import OUT_DIR as LOGO_DIR
-from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
+from compute.market_flows import DEALER, FOREIGN, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change, week_facts,
 )
@@ -794,6 +794,20 @@ def market_report(doc: dict, stocks_docs: list[dict]) -> dict[str, Any] | None:
         return {**json.loads(saved[-1].read_text(encoding="utf-8")), "stale": True} if saved else None
 
 
+def write_index_kline(client: FinMindClient) -> None:
+    """kline/TAIEX.json for the index detail page: daily candles with turnover and foreign net buy."""
+    foreign: dict[str, float] = {}
+    try:
+        for r in client.total_institutional(PRICES_START):
+            if r["name"] in FOREIGN:
+                foreign[r["date"]] = foreign.get(r["date"], 0.0) + float(r["buy"]) - float(r["sell"])
+    except FinMindError as exc:
+        log.warning("foreign net buy for the index chart not read: %s", exc)
+    payload = index_kline_payload(client.prices(MARKET_INDEX, PRICES_START), foreign)
+    KLINE_DIR.mkdir(parents=True, exist_ok=True)
+    (KLINE_DIR / f"{MARKET_INDEX}.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+
+
 def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None, stocks_docs: list[dict] | None = None) -> None:
     """market.json: index facts, valuation thermometer and industry overview from the built stocks,
     plus the aggregate market valuation, margin and foreign flows, and the business cycle signal."""
@@ -802,6 +816,7 @@ def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[
         close = series(client.prices(MARKET_INDEX, PRICES_START), "close", positive_only=True)
         tr = series(client.total_return_index(MARKET_INDEX, PRICES_START), "price", positive_only=True)
         doc["index"] = index_summary(close, tr, th["valuation"]["years"])
+        write_index_kline(client)
     except FinMindError as exc:
         log.warning("market index not built: %s", exc)
         doc["index"] = None

@@ -39,3 +39,25 @@ def kline_payload(rows: list[dict], factor: pd.Series, foreign: dict[str, float]
         net = foreign.get(day)
         out["foreign"].append(round(net) if net is not None else None)
     return out
+
+
+def index_kline_payload(rows: list[dict], foreign: dict[str, float]) -> dict[str, list[Any]]:
+    """Daily TAIEX candles for the index detail page. `rows`: FinMind TAIEX daily prices
+    (Trading_money in NT$); `foreign`: {date: foreign net buy in NT$}. Volume and foreign
+    net buy are written in 億元 (one decimal), as everywhere else on the market page."""
+    out: dict[str, list[Any]] = {k: [] for k in ("date", "open", "high", "low", "close", "volume", "foreign")}
+    for r in rows:
+        prices = [r.get(k) for k in ("open", "max", "min", "close")]
+        if any(not p or p <= 0 for p in prices):
+            continue
+        day = r["date"]
+        o, h, low, c = (round(p, 2) for p in prices)
+        out["date"].append(day)
+        out["open"].append(o)
+        out["high"].append(h)
+        out["low"].append(low)
+        out["close"].append(c)
+        out["volume"].append(round((r.get("Trading_money") or 0) / 1e8, 1))
+        net = foreign.get(day)
+        out["foreign"].append(round(net / 1e8, 1) if net is not None else None)
+    return out
