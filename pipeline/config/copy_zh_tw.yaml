@@ -563,6 +563,19 @@ ui:
   snapshot_date: 資料日期 {date}
   stocks_title: 個股分析
   market_title: 大盤分析
+  disclaimer_label: 免責聲明
+  calc_note_label: 計算說明
+  index_link: 看加權指數線圖
+  index_page_title: 加權指數
+  index_as_of: 資料日期 {date}
+  index_one_year: 近 1 年
+  index_periods_title: 期間漲跌
+  index_stats_title: 一年位置
+  index_kline_vol: 成交金額
+  index_kline_vol_desc: 每根 K 棒期間的上市成交金額（億元），線為 5 期平均。
+  index_kline_foreign: 外資買賣超
+  index_kline_foreign_desc: 外資及陸資在每根 K 棒期間的上市股票淨買賣金額（億元），正值為買超、負值為賣超。
+  index_kline_note: 加權指數為證交所發布的發行量加權股價指數（FinMind 整理）；成交金額與外資買賣超單位為億元。指標只是用歷史數字計算的結果，不是買賣訊號。
   market_index_title: 大盤漲幅
   market_change: 今日
   market_ytd: 今年以來
@@ -757,6 +770,20 @@ ui:
   kline_desc_dmi: +DI 與 −DI 分別衡量 14 期內上漲與下跌的幅度，ADX 是兩者差距的平均。
   kline_desc_foreign: 外資在每根 K 棒期間的淨買賣張數，正值為買超、負值為賣超。
   kline_desc_bias: 收盤價和 10 期、20 期平均價的差距百分比。
+  kline_ind_wr: 威廉指標 %R
+  kline_ind_cci: CCI
+  kline_ind_atr: 真實波幅 ATR
+  kline_ind_mtm: 動量 MTM
+  kline_ind_psy: 心理線 PSY
+  kline_desc_wr: 收盤價在最近 14 期高低區間中的位置，0 為區間最高、−100 為區間最低。
+  kline_desc_cci: 典型價（高、低、收的平均）和它 20 期平均的差距，除以平均偏差的 0.015 倍。
+  kline_desc_atr: 每期最大波動幅度（含跳空）的 14 期平均，數值越大代表這段期間的波動越大。
+  kline_desc_mtm: 收盤價和 10 期前收盤價的差，線為 10 期平均。
+  kline_desc_psy: 最近 12 期中收盤上漲的期數比例，範圍 0 到 100。
+  kline_overlay_label: 價格線疊加
+  kline_note_label: 計算說明
+  kline_overlay_ma: 均線
+  kline_overlay_boll: 布林通道
   tab_dca: 存股回測
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫
