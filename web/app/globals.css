@@ -9,22 +9,22 @@
     "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Neutral grey base and white cards, one brand blue for links and actions; colour is kept
+  /* Cool slate base and white cards, one brand blue for links and actions; colour is kept
      for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #f4f5f7;
+  --color-paper: #f5f7fa;
   --color-surface: #ffffff;
-  --color-ink: #14161b;
-  --color-ink-soft: #3b404a;
-  --color-muted: #5f6572;
-  --color-rule: #e6e8ec;
-  --color-accent: #1f4fd1;
-  --color-brand: #1f4fd1;
-  --color-navy: #0c2240;
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-muted: #526072;
+  --color-rule: #e2e8f0;
+  --color-accent: #1e40af;
+  --color-brand: #1e40af;
+  --color-navy: #0f172a;
   --color-gold: #e8b85a;
 
   /* section hues: market, stocks, ETFs, portfolio */
-  --color-market: #1f4fd1;
+  --color-market: #1e40af;
   --color-stock: #0b7a6f;
   --color-etf: #6941c6;
   --color-portfolio: #b45309;
@@ -83,16 +83,16 @@ html {
    >= 4.5:1 on paper and surface. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #0a0c11;
-  --color-surface: #14171e;
-  --color-ink: #e9ecf2;
-  --color-ink-soft: #c4cad6;
-  --color-muted: #9aa3b5;
-  --color-rule: #252a35;
-  --color-accent: #8aaaff;
-  --color-brand: #8aaaff;
-  --color-navy: #0a1424;
-  --color-market: #8aaaff;
+  --color-paper: #020617;
+  --color-surface: #0f172a;
+  --color-ink: #f1f5f9;
+  --color-ink-soft: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-rule: #1e293b;
+  --color-accent: #7da2ff;
+  --color-brand: #7da2ff;
+  --color-navy: #0b1120;
+  --color-market: #7da2ff;
   --color-stock: #4fc9b6;
   --color-etf: #bba6ff;
   --color-portfolio: #f2ad66;
