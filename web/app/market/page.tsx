@@ -16,6 +16,7 @@ import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term, { Label } from "@/components/Term";
 import ModuleList from "@/components/ModuleList";
+import { ReportDigest, WeekFacts } from "@/components/MarketDigest";
 import PercentileBar from "@/components/PercentileBar";
 import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
@@ -345,11 +346,17 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
           more: t(copy, "group_more_tiles"),
           less: t(copy, "group_show_less"),
           about: t(copy, "group_about"),
-          kinds: { official: t(copy, "group_kind_official"), ai: t(copy, "group_kind_ai"), tag: t(copy, "group_kind_tag") },
+          kinds: {
+            official: t(copy, "group_kind_official"),
+            ai: t(copy, "group_kind_ai"),
+            tag: t(copy, "group_kind_tag"),
+          },
         }}
       />
       <div className="space-y-3 border-t border-rule pt-4">
-        <h3 className="text-sm font-semibold text-ink">{t(copy, "group_covered_title")}</h3>
+        <h3 className="text-sm font-semibold text-ink">
+          {t(copy, "group_covered_title")}
+        </h3>
         <IndustryMap
           map={map}
           text={{
@@ -423,14 +430,16 @@ export default function MarketPage() {
         <div className="space-y-5 sm:space-y-6">
           <SummaryStats market={market} />
           <ModuleList
-          page="market"
-          items={modules("market", {
-            report: market.report && <ReportSection report={market.report} />,
-            ahead: <EventsAheadSection events={market.events_3m} />,
-            alerts: <AlertsSection market={market} />,
-            week: <EventsSection market={market} />,
-          })}
-          labels={moduleLabels()}
+            page="market"
+            items={modules("market", {
+              report: market.report && (
+                <ReportSection report={market.report} market={market} />
+              ),
+              ahead: <EventsAheadSection events={market.events_3m} />,
+              alerts: <AlertsSection market={market} />,
+              week: <EventsSection market={market} />,
+            })}
+            labels={moduleLabels()}
           />
         </div>
         <div className="space-y-5 sm:space-y-6">
@@ -614,7 +623,20 @@ function EventsSection({ market }: { market: MarketDoc }) {
           : t(copy, "events_none")
       }
     >
-      {market.events.length ? (
+      {market.week ? (
+        <>
+          <WeekFacts market={market} />
+          {market.events.length > 0 && (
+            <More label={t(copy, "digest_full")}>
+              <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
+                {market.events.map((e) => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            </More>
+          )}
+        </>
+      ) : market.events.length ? (
         <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
           {market.events.map((e) => (
             <li key={e}>{e}</li>
@@ -1238,9 +1260,7 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
                   key={y}
                   className="grid grid-cols-[2.75rem_repeat(12,minmax(0,1fr))] items-center gap-1"
                 >
-                  <span className="text-xs tabular-nums text-muted">
-                    {y}
-                  </span>
+                  <span className="text-xs tabular-nums text-muted">{y}</span>
                   {Array.from({ length: 12 }, (_, i) => {
                     const h = months.find(
                       (m) => Number(m.month.slice(5)) === i + 1,
@@ -1461,9 +1481,7 @@ function ThermometerSection({
                   key={i}
                   className="flex flex-1 flex-col items-center justify-end gap-1"
                 >
-                  <span className="text-xs tabular-nums text-muted">
-                    {n}
-                  </span>
+                  <span className="text-xs tabular-nums text-muted">{n}</span>
                   <div
                     className={`w-full ${tone}`}
                     style={{ height: `${(n / max) * 72}px` }}
@@ -1882,7 +1900,13 @@ function BalanceCard({
   );
 }
 
-function ReportSection({ report }: { report: MarketReport }) {
+function ReportSection({
+  report,
+  market,
+}: {
+  report: MarketReport;
+  market: MarketDoc;
+}) {
   return (
     <Fold
       id="report"
@@ -1911,40 +1935,59 @@ function ReportSection({ report }: { report: MarketReport }) {
           {t(copy, "report_stale")}
         </p>
       )}
-      <div className="space-y-4">
-        {report.sections.map((sec, i) => (
-          <div key={sec.key} className="space-y-1">
-            {sec.group && sec.group !== report.sections[i - 1]?.group && (
-              <h3 className="pt-2 text-base font-semibold text-ink first:pt-0">
-                {sec.group}
-              </h3>
-            )}
-            <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-              {sec.title}
-              {sec.scenario && (
-                <span className="rounded border border-rule px-1.5 text-xs font-normal text-muted">
-                  {t(copy, "report_scenario")}
-                </span>
-              )}
-            </h4>
-            {sec.text ? (
-              <p className="text-[15px] leading-relaxed text-ink-soft">
-                {sec.text}
-              </p>
-            ) : (
-              <ul className="space-y-0.5 text-[15px] leading-relaxed text-ink-soft">
-                {sec.lines.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </div>
+      <ReportDigest market={market} report={report} />
+      {report.kind === "analysis" ? (
+        <div className="space-y-2 border-t border-rule pt-4">
+          <h3 className="text-sm font-semibold text-ink">
+            {t(copy, "digest_analysis")}
+          </h3>
+          <ReportText report={report} />
+        </div>
+      ) : (
+        <More label={t(copy, "digest_full")}>
+          <ReportText report={report} />
+        </More>
+      )}
       <p className="border-t border-rule pt-3 text-xs leading-relaxed text-muted">
         {t(copy, "report_disclaimer")}
       </p>
     </Fold>
+  );
+}
+
+// The report sentences (template) or the AI analysis paragraphs
+function ReportText({ report }: { report: MarketReport }) {
+  return (
+    <div className="space-y-4">
+      {report.sections.map((sec, i) => (
+        <div key={sec.key} className="space-y-1">
+          {sec.group && sec.group !== report.sections[i - 1]?.group && (
+            <h3 className="pt-2 text-base font-semibold text-ink first:pt-0">
+              {sec.group}
+            </h3>
+          )}
+          <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+            {sec.title}
+            {sec.scenario && (
+              <span className="rounded border border-rule px-1.5 text-xs font-normal text-muted">
+                {t(copy, "report_scenario")}
+              </span>
+            )}
+          </h4>
+          {sec.text ? (
+            <p className="text-[15px] leading-relaxed text-ink-soft">
+              {sec.text}
+            </p>
+          ) : (
+            <ul className="space-y-0.5 text-[15px] leading-relaxed text-ink-soft">
+              {sec.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 

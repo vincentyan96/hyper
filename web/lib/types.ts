@@ -392,6 +392,13 @@ export interface MarketDoc {
     next: { date: string; weekday: string; time: string | null; name: string; source: string | null } | null;
   };
   events: string[];
+  /** the week's facts behind `events`, as numbers (absent before the pipeline added it) */
+  week?: {
+    taiex: WeekChange | null;
+    spx: WeekChange | null;
+    vix: WeekChange | null;
+    foreign_streak: { days: number; side: "buy" | "sell"; total: number; end: string } | null;
+  };
   alerts: { key: string; on: boolean; level: "low" | "mid" | "high" | "none"; badge: string; rule: string; text: string }[];
   dates: Partial<Record<"quotes" | "valuation" | "margin" | "foreign" | "futures" | "us" | "periods", string>>;
   futures: {
@@ -565,6 +572,14 @@ export interface MarketEvent {
   soon: boolean;
 }
 
+export interface WeekChange {
+  from: number;
+  to: number;
+  change: number;
+  start: string;
+  end: string;
+}
+
 export interface MarketReport {
   as_of: string;
   generated_at: string;
@@ -572,6 +587,7 @@ export interface MarketReport {
   /** "analysis": AI analysis sections (prompt v2); absent: the fixed-sentence fact list */
   kind?: "analysis";
   stale: boolean;
+  earnings?: { period: string; count: number; revenue_yoy_median: number; eps_growth_share: number } | null;
   sections: {
     key: string;
     title: string;
