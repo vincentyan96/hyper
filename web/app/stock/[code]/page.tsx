@@ -937,7 +937,7 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
         <p className="text-sm text-ink-soft">
           {t(copy, "lite_groups")}：
           {s.groups.map((k, i) => {
-            const g = doc.groups.find((x) => x.key === k);
+            const g = doc.groups.find((x) => x.key === k && x.kind !== "tag");
             return g ? (
               <span key={k}>
                 {i > 0 && "、"}

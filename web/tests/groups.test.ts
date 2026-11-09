@@ -28,6 +28,14 @@ describe("stockGroups", () => {
     expect(stockGroups(doc, "A").map((g) => g.key)).toEqual(["g"]);
     expect(stockGroups(doc, "Z")).toEqual([]);
   });
+  it("leaves out tag groups", () => {
+    const tagged: GroupsDoc = {
+      ...doc,
+      groups: [...doc.groups, { key: "ky", name: "KY", kind: "tag", avg_pe: 10, pe_count: 2, count: 2, members: ["A", "B"] }],
+      stocks: { ...doc.stocks, A: s(["g", "ky"]) },
+    };
+    expect(stockGroups(tagged, "A").map((g) => g.key)).toEqual(["g"]);
+  });
 });
 
 describe("sortRows", () => {

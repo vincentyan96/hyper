@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import StarNote from "@/components/StarNote";
 import { formatOneDecimal } from "@/lib/format";
 import type { GroupTile } from "@/lib/types";
 
@@ -21,20 +22,28 @@ export interface GroupMapText {
 
 // tiles shown before "show all"
 const FIRST_TILES = 12;
-const KINDS: GroupTile["kind"][] = ["ai", "official", "tag"];
+// the one filter besides 全部; official industries are in 全部, and tag groups (傳產轉型 AI, KY 股)
+// stay in the data for the pipeline and the stock pages but are not shown as tiles here
+const KINDS: GroupTile["kind"][] = ["ai"];
 
 // One tile per group, ordered by average P/E from high to low as built: name, the average and how
-// many members it counts. A filter narrows to one kind; each tile opens the group's member list.
+// many members it counts. A filter narrows to the AI groups; each tile opens the group's member list.
 export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: GroupMapText }) {
   const [kind, setKind] = useState<GroupTile["kind"] | null>(null);
   const [all, setAll] = useState(false);
-  const list = kind ? groups.filter((g) => g.kind === kind) : groups;
+  const visible = groups.filter((g) => g.kind !== "tag");
+  const list = kind ? visible.filter((g) => g.kind === kind) : visible;
   const shown = all ? list : list.slice(0, FIRST_TILES);
   const chip = (active: boolean) =>
     `rounded-full px-3 py-1 text-xs ${active ? "bg-ink font-semibold text-surface" : "bg-paper text-ink-soft hover:text-ink"}`;
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-ink">{text.title.replace("{count}", String(groups.length))}</h3>
+      <h3 className="flex items-center gap-1 text-sm font-semibold text-ink">
+        {text.title.replace("{count}", String(visible.length))}
+        <StarNote label={text.about}>
+          <span className="block">{text.note}</span>
+        </StarNote>
+      </h3>
       <div role="radiogroup" aria-label={text.filter_label} className="flex flex-wrap gap-1.5">
         <button type="button" role="radio" aria-checked={kind === null} onClick={() => setKind(null)} className={chip(kind === null)}>
           {text.all}
@@ -53,10 +62,12 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
               className={`flex h-full flex-col rounded-xl p-3 ring-1 ring-inset transition-colors hover:ring-brand ${g.kind === "ai" ? "bg-brand/[0.04] ring-brand/20" : "bg-paper ring-rule"}`}
             >
               <span className="truncate text-sm font-medium text-ink-soft">{g.name}</span>
-              <span className="mt-1 text-xl font-semibold tabular-nums text-ink">
-                {g.avg_pe !== null ? formatOneDecimal(g.avg_pe) : "—"}
-                {g.avg_pe !== null && <span className="ml-0.5 text-xs font-normal text-muted">{text.times}</span>}
-              </span>
+              {g.avg_pe !== null && (
+                <span className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                  {formatOneDecimal(g.avg_pe)}
+                  <span className="ml-0.5 text-xs font-normal text-muted">{text.times}</span>
+                </span>
+              )}
               <span className="text-[11px] tabular-nums text-muted">
                 {text.tile_used.replace("{used}", String(g.pe_count)).replace("{total}", String(g.count))}
               </span>
@@ -73,12 +84,6 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
           {all ? text.less : text.more.replace("{count}", String(list.length))}
         </button>
       )}
-      <details className="group text-xs leading-relaxed text-muted">
-        <summary className="cursor-pointer list-none font-medium text-ink-soft [&::-webkit-details-marker]:hidden">
-          {text.about} <span aria-hidden="true">⌄</span>
-        </summary>
-        <p className="mt-1">{text.note}</p>
-      </details>
     </div>
   );
 }

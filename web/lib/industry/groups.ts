@@ -29,7 +29,8 @@ export function stockGroups(doc: GroupsDoc, code: string): GroupTile[] {
   const byKey = new Map(doc.groups.map((g) => [g.key, g]));
   return (doc.stocks[code]?.groups ?? [])
     .map((k) => byKey.get(k))
-    .filter((g): g is GroupTile => g !== undefined && g.count > 1);
+    // tag groups (傳產轉型 AI, KY 股) are kept for the pipeline only and never shown
+    .filter((g): g is GroupTile => g !== undefined && g.kind !== "tag" && g.count > 1);
 }
 
 export type SortKey = "eps" | "pe" | "gross_margin";

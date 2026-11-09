@@ -116,7 +116,10 @@ export default function IndustryMap({
         ))}
       </ul>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {sortTiles(map.industries, mode).map((row) => (
+        {/* an industry without a number for this mode is left out (spec 0: missing data hidden) */}
+        {sortTiles(map.industries, mode)
+          .filter((row) => tileValue(row, mode) !== null)
+          .map((row) => (
           <li
             key={row.industry}
             className={`rounded-xl p-3 ring-1 ring-inset ${TONE[tileTone(row, mode)]}`}
@@ -129,7 +132,7 @@ export default function IndustryMap({
               {text.count.replace("{count}", String(row.count))}
             </p>
           </li>
-        ))}
+          ))}
       </ul>
       <p
         aria-live="polite"
