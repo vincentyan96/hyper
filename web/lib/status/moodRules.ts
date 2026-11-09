@@ -39,6 +39,14 @@ export const MOOD_RULES = {
   margin: { better: "lower", good: 0.2, bad: 0.8 },
   // Short balance: percentile in the last 5 years. Many open short sales (high) read as 偏負面.
   short: { better: "lower", good: 0.2, bad: 0.8 },
+  // Median revenue growth (YoY) of the covered companies: the same 5% / -10% cut as the
+  // growth light in thresholds.yaml.
+  revenue_yoy_median: { better: "higher", good: 0.05, bad: -0.1 },
+  // Share of covered companies whose trailing-four-quarter EPS grew: above 60% / below 40%.
+  eps_growth_share: { better: "higher", good: 0.6, bad: 0.4 },
+  // NDC business-cycle score (9–45). 黃紅燈 and 紅燈 (32 and up, described by NDC as
+  // 景氣活絡 / 熱絡) read as 偏正面; 藍燈 (16 and below, 景氣低迷) as 偏負面.
+  cycle_score: { better: "higher", good: 31, bad: 17 },
   // Foreign net open interest in TAIEX futures, contracts. Net long reads as 偏正面; a net
   // short beyond 20,000 contracts as 偏負面.
   futures_oi: { better: "higher", good: 0, bad: -20000 },
