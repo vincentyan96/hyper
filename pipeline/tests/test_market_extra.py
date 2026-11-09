@@ -139,6 +139,10 @@ def test_week_change_streak_and_sentences():
     out = fact_sentences(taiex_week=w, vix_week=w, spx_week=None, foreign_streak=streak(net), calendar=cal, streak_min=3, copy=copy)
     assert out == ["10/12–10/16，加權指數上漲 21.0%。", "10/12–10/16，美國 VIX 從 100.00 上升到 121.00（21.0%）。",
                    "外資及陸資連續 3 個交易日賣超上市股票（截至 10/16），合計 6.0 億元。", "週三（10/28）Fed。"]
+    from compute.market_facts import week_facts
+    f = week_facts(taiex_week=w, vix_week=None, spx_week=None, foreign_streak=streak(net), streak_min=3)
+    assert f["taiex"] == w and f["vix"] is None and f["foreign_streak"]["days"] == 3
+    assert week_facts(taiex_week=None, vix_week=None, spx_week=None, foreign_streak=streak(net), streak_min=4)["foreign_streak"] is None
 
 
 def test_universe_valuation_ignores_a_day_only_one_market_has_published():

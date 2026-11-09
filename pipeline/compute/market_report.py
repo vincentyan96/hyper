@@ -98,7 +98,8 @@ def build_report(m: dict[str, Any], tpex: dict[str, Any] | None, earnings: dict[
     soon = [e for e in m.get("events_3m", []) if e["soon"]]
     add("events", [c["event"].format(date=e["date"][5:].replace("-", "/"), weekday=e["weekday"], name=e["name"]) for e in soon[:8]]
         or [c["no_events"]])
-    return {"sections": sections}
+    # the earnings snapshot as numbers too, for the page's tiles (the rest is already in m)
+    return {"sections": sections, "earnings": earnings}
 
 
 def earnings_snapshot(stocks: list[dict[str, Any]]) -> dict[str, Any] | None:

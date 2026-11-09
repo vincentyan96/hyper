@@ -312,6 +312,50 @@ ui:
   report_scenario: 假設情境，非預測
   report_disclaimer: 本內容僅為市場資訊整理與分析，不構成任何投資建議，投資人應自行判斷並承擔風險。
   report_stale: 今日報告產生失敗，以下為最近一次成功產生的版本。
+  # 每日報告與本週事件的圖卡（web/components/MarketDigest.tsx）：數字和報告文字同一份資料
+  digest_tw: 台股
+  digest_us: 美股與全球
+  digest_fund: 基本面
+  digest_flows: 籌碼面
+  digest_dates: 接下來的行程
+  digest_taiex: 加權指數
+  digest_tpex: 櫃買指數
+  digest_points: "{points} 點"
+  digest_ytd: 今年以來 {pct}
+  digest_day: 當日
+  digest_days: "{days} 日"
+  digest_5d: 近 5 日 {pct}
+  digest_cycle: 景氣燈號
+  digest_cycle_value: "{signal}燈 {score} 分"
+  digest_cycle_month: "{month} 國發會公布"
+  digest_revenue: 營收年增中位數
+  digest_revenue_detail: "{count} 檔公司・{period} 財報"
+  digest_eps_share: 近四季 EPS 成長的公司
+  digest_eps_share_detail: 占收錄公司的比例
+  digest_pe: 成分股合計本益比
+  digest_pe_detail: 高於近 5 年 {pct} 的交易日
+  digest_net_title: 三大法人當日買賣超（億元）
+  digest_foreign: 外資
+  digest_trust: 投信
+  digest_dealer: 自營商
+  digest_margin: 融資餘額
+  digest_short: 融券餘額
+  digest_futures: 外資期貨淨未平倉
+  digest_vs_prev: 較前一日 {change}
+  digest_yi: "{value} 億"
+  digest_lots: "{value} 張"
+  digest_contracts: "{value} 口"
+  digest_full: 看完整文字
+  digest_analysis: AI 分析
+  week_moves: 本週漲跌（{range}）
+  week_vix: 美國 VIX
+  week_vix_from: 上週 {a}
+  week_streak: 外資連續 {days} 個交易日{side}
+  week_streak_detail: 合計 {amount} 億元，截至 {end}
+  week_calendar: 本週行程（{range}）
+  week_today: 今天
+  week_past: 已公布
+  week_days: 一二三四五六日
   ahead_title: 未來一個月重大事件
   ahead_note: 只列已公布的日期與事件名稱。資料來源：美國勞工統計局（CPI、PPI、非農）、聯準會（FOMC）、財政部（進出口）官網公告，以及證交所除權息預告。主要科技公司財報日、法說會與董事會的資料來源尚在確認授權，暫未列入。
   ahead_none: 未來一個月沒有列入的事件。

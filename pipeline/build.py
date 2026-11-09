@@ -45,7 +45,7 @@ from chips import load_chips, load_holders
 from sources.logos import OUT_DIR as LOGO_DIR
 from compute.market_flows import DEALER, TRUST, foreign_summary, futures_summary, margin_and_short
 from compute.market_facts import (
-    fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change,
+    fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change, week_facts,
 )
 from compute.indicator_status import status as indicator_status
 from compute.market_report import build_report, earnings_snapshot
@@ -703,11 +703,12 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
         foreign_streak = streak(net)
     except FinMindError:
         foreign_streak = None
-    out["events"] = fact_sentences(
-        taiex_week=week_change(taiex) if taiex is not None else None,
-        vix_week=week_change(vix) if vix is not None else None,
-        spx_week=week_change(us["^GSPC"]) if "^GSPC" in us else None,
-        foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=th["events"]["streak_min_days"], copy=copy)
+    weeks = {"taiex_week": week_change(taiex) if taiex is not None else None,
+             "vix_week": week_change(vix) if vix is not None else None,
+             "spx_week": week_change(us["^GSPC"]) if "^GSPC" in us else None}
+    streak_min = th["events"]["streak_min_days"]
+    out["events"] = fact_sentences(**weeks, foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=streak_min, copy=copy)
+    out["week"] = week_facts(**weeks, foreign_streak=foreign_streak, streak_min=streak_min)
     mv = doc.get("valuation") or {}
     rules = load_rules()
     vix_pct = _pr(vix, float(vix.iloc[-1])) if vix is not None and len(vix) > 20 else None

@@ -113,6 +113,13 @@ def _range(w: dict) -> str:
     return _md(w["start"]) if w["start"] == w["end"] else f"{_md(w['start'])}–{_md(w['end'])}"
 
 
+def week_facts(*, taiex_week: dict | None, vix_week: dict | None, spx_week: dict | None,
+               foreign_streak: dict | None, streak_min: int) -> dict[str, Any]:
+    """The same facts as fact_sentences, as numbers for the page's tiles; a short streak is left out."""
+    return {"taiex": taiex_week, "spx": spx_week, "vix": vix_week,
+            "foreign_streak": foreign_streak if foreign_streak and foreign_streak["days"] >= streak_min else None}
+
+
 def fact_sentences(*, taiex_week: dict | None, vix_week: dict | None, spx_week: dict | None,
                    foreign_streak: dict | None, calendar: dict, streak_min: int, copy: dict) -> list[str]:
     """Plain sentences about what happened; templates in copy (events section)."""
