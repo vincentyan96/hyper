@@ -305,9 +305,7 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
               priceLineVisible: false,
               lastValueVisible: false,
               crosshairMarkerVisible: false,
-              ...(code !== "TAIEX" && (panes[p] === "vol" || panes[p] === "obv")
-                ? { priceFormat: { type: "volume" as const } }
-                : {}),
+              ...(panes[p] === "vol" || panes[p] === "obv" ? { priceFormat: { type: "volume" as const } } : {}),
             },
             p + 1,
           );
@@ -337,7 +335,7 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
       resize.disconnect();
       chart.remove();
     };
-  }, [candles, code, ma, paneLines, panes, period, theme]);
+  }, [candles, ma, paneLines, panes, period, theme]);
 
   const chooseOverlay = (o: Overlay) => {
     setOverlay(o);
@@ -437,7 +435,7 @@ export default function KChart({ code, text, foreignDays }: { code: string; text
                 ) : (
                   <span key={k} className="text-ink-soft">
                     {l.name && `${l.name} `}
-                    {fmt(l.values[at], id === "macd" || code === "TAIEX" ? 2 : 0)}
+                    {fmt(l.values[at], id === "macd" ? 2 : 0)}
                   </span>
                 ),
               )}
