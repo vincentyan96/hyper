@@ -47,6 +47,8 @@ export const MOOD_RULES = {
   // NDC business-cycle score (9–45). 黃紅燈 and 紅燈 (32 and up, described by NDC as
   // 景氣活絡 / 熱絡) read as 偏正面; 藍燈 (16 and below, 景氣低迷) as 偏負面.
   cycle_score: { better: "higher", good: 31, bad: 17 },
+  // Number of history-position alerts that are on: none reads as 偏正面, three or more as 偏負面.
+  alerts_on: { better: "lower", good: 0.5, bad: 2.5 },
   // Foreign net open interest in TAIEX futures, contracts. Net long reads as 偏正面; a net
   // short beyond 20,000 contracts as 偏負面.
   futures_oi: { better: "higher", good: 0, bad: -20000 },

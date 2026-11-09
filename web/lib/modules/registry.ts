@@ -25,7 +25,6 @@ export const MODULES = {
     { id: "position", title: "mkt_position_title", source: "src_market" },
     // title from content/indicators.yaml (the indicator with the same id)
     { id: "industry_map", title: "industry_map", source: "src_market" },
-    { id: "index", title: "market_index_title", source: "src_twse" },
     { id: "attribution", title: "attr_title", source: "src_twse" },
     { id: "flows", title: "flows_title", source: "src_flows" },
   ],

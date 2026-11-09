@@ -43,6 +43,16 @@ export function getMarket(): MarketDoc {
   return readJson<MarketDoc>("market.json");
 }
 
+/** Daily TAIEX closes (kline/TAIEX.json), or null when the file has not been built yet. */
+export function getIndexCloses(): { date: string; close: number }[] | null {
+  try {
+    const f = readJson<{ date: string[]; close: number[] }>("kline/TAIEX.json");
+    return f.date.map((date, i) => ({ date, close: f.close[i] }));
+  } catch {
+    return null;
+  }
+}
+
 export interface NewsHeadline {
   title: string;
   source: string;

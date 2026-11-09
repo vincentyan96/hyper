@@ -1,35 +1,45 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BellRing, Circle, Landmark, Wallet } from "lucide-react";
+import { Circle } from "lucide-react";
 
 import IndexChart from "@/components/IndexChartLazy";
 import Collapsible from "@/components/Collapsible";
+import Footnote from "@/components/Footnote";
 import Info from "@/components/Info";
 import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";
-import StatTile, { StatGroup } from "@/components/StatTile";
+import MarketCards, { type CardOption } from "@/components/MarketCards";
+import StarNote from "@/components/StarNote";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
 import Change from "@/components/Change";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term, { Label } from "@/components/Term";
+import TrendLine from "@/components/TrendLine";
 import ModuleList from "@/components/ModuleList";
-import { ReportDigest, WeekFacts } from "@/components/MarketDigest";
+import {
+  ReportDigest,
+  WeekFacts,
+  signBar,
+  signTone,
+} from "@/components/MarketDigest";
 import PercentileBar from "@/components/PercentileBar";
 import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
-import { getCopy, getGroups, getIndex, getMarket, t } from "@/lib/data";
+import {
+  getCopy,
+  getGroups,
+  getIndex,
+  getIndexCloses,
+  getMarket,
+  t,
+} from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import Mood from "@/components/Mood";
 import { MODULES } from "@/lib/modules/registry";
-import { mood } from "@/lib/status/moodRules";
-import {
-  ALERT_THRESHOLDS,
-  dailyMoveAlert,
-  type MoveAlert,
-} from "@/lib/status/alertThresholds";
+import { MOOD_RULES, mood } from "@/lib/status/moodRules";
 import type {
   Attribution,
   AttributionStock,
@@ -240,6 +250,29 @@ function modules(
 function PositionSection({ market }: { market: MarketDoc }) {
   const pe = market.valuation?.pe?.status;
   const thermo = market.thermometer?.status;
+  // tabs without data are left out (spec 0: missing data is hidden)
+  const tabs: [string, React.ReactNode][] = [
+    [
+      t(copy, "tab_valuation"),
+      market.valuation && (
+        <MarketValuationSection
+          mv={market.valuation}
+          market={market}
+          copy={copy}
+        />
+      ),
+    ],
+    [
+      t(copy, "tab_thermo"),
+      market.thermometer && <ThermometerSection market={market} copy={copy} />,
+    ],
+    [
+      t(copy, "tab_cycle"),
+      market.cycle && <CycleSection cycle={market.cycle} copy={copy} />,
+    ],
+    [t(copy, "tab_vix"), <VixPanel key="vix" market={market} />],
+  ];
+  const shown = tabs.filter(([, node]) => node);
   return (
     <Fold
       id="position"
@@ -251,33 +284,17 @@ function PositionSection({ market }: { market: MarketDoc }) {
         signal: market.cycle?.signal ?? "—",
       })}
     >
-      <Tabs
-        labels={[
-          t(copy, "tab_valuation"),
-          t(copy, "tab_thermo"),
-          t(copy, "tab_cycle"),
-          t(copy, "tab_vix"),
-        ]}
-      >
-        {market.valuation ? (
-          <MarketValuationSection
-            mv={market.valuation}
-            market={market}
-            copy={copy}
-          />
-        ) : (
-          <p className="text-ink-soft">—</p>
-        )}
-        {market.thermometer ? (
-          <ThermometerSection market={market} copy={copy} />
-        ) : (
-          <p className="text-ink-soft">—</p>
-        )}
-        {market.cycle ? (
-          <CycleSection cycle={market.cycle} copy={copy} />
-        ) : (
-          <p className="text-ink-soft">—</p>
-        )}
+      <Tabs labels={shown.map(([label]) => label)}>
+        {shown.map(([label, node]) => (
+          <div key={label}>{node}</div>
+        ))}
+      </Tabs>
+    </Fold>
+  );
+}
+
+function VixPanel({ market }: { market: MarketDoc }) {
+  return (
         <div className="space-y-3">
           {market.vix && (
             <>
@@ -294,11 +311,11 @@ function PositionSection({ market }: { market: MarketDoc }) {
                   now={market.vix.close}
                   prev={market.vix_position?.prev}
                 />
+                <Mood level={mood("us_vix", market.vix.close)} />
               </p>
             </>
           )}
-          <p className="text-sm text-ink-soft">{t(copy, "vix_pending")}</p>
-          <p>
+          <p className="flex items-center gap-1.5">
             <a
               href={VIX_URL}
               target="_blank"
@@ -308,13 +325,12 @@ function PositionSection({ market }: { market: MarketDoc }) {
               {t(copy, "vix_link")}
               <span aria-hidden="true"> ↗</span>
             </a>
-            <span className="ml-2 text-xs text-muted">
-              {t(copy, "vix_link_note")}
-            </span>
+            <StarNote label={t(copy, "calc_note_label")}>
+              <span className="block">{t(copy, "vix_pending")}</span>
+              <span className="block">{t(copy, "vix_link_note")}</span>
+            </StarNote>
           </p>
         </div>
-      </Tabs>
-    </Fold>
   );
 }
 
@@ -404,31 +420,33 @@ export default function MarketPage() {
           </span>
         </div>
         {market.index && (
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <Link
+            href="/market/index/"
+            aria-label={t(copy, "index_link")}
+            className="group flex flex-wrap items-end gap-x-4 gap-y-2"
+          >
             <span className="text-xs text-muted">
               {t(copy, "snapshot_index")}
             </span>
             <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
               {formatNumber(market.index.close)}
             </span>
-            <Change
-              value={market.index.change}
-              text={`${formatNumber(Math.abs(market.index.change ?? 0))}（${formatPercent(Math.abs(market.index.change_pct ?? 0))}）`}
-            />
-            {market.valuation?.pe?.status && (
-              <span>
-                <StatusBadge
-                  level={market.valuation.pe.status.level}
-                  text={`${t(copy, "hero_valuation")} ${market.valuation.pe.status.badge}`}
-                />
-              </span>
+            {market.index.change !== null && (
+              <Change
+                value={market.index.change}
+                text={`${formatNumber(Math.abs(market.index.change))}（${formatPercent(Math.abs(market.index.change_pct ?? 0))}）`}
+              />
             )}
-          </div>
+            <Mood level={mood("index_day", market.index.change_pct)} />
+            <span className="text-sm text-brand group-hover:underline">
+              {t(copy, "index_link")} ›
+            </span>
+          </Link>
         )}
       </header>
       <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]}>
         <div className="space-y-5 sm:space-y-6">
-          <SummaryStats market={market} />
+          <SummaryCards market={market} />
           <ModuleList
             page="market"
             items={modules("market", {
@@ -437,7 +455,7 @@ export default function MarketPage() {
               ),
               ahead: <EventsAheadSection events={market.events_3m} />,
               alerts: <AlertsSection market={market} />,
-              week: <EventsSection market={market} />,
+              week: market.week && <EventsSection market={market} />,
             })}
             labels={moduleLabels()}
           />
@@ -451,9 +469,6 @@ export default function MarketPage() {
               industry_map: market.industry_map && (
                 <IndustryMapSection market={market} />
               ),
-              index: market.index && (
-                <IndexSection index={market.index} copy={copy} />
-              ),
               attribution: market.attribution && (
                 <AttributionSection attr={market.attribution} copy={copy} />
               ),
@@ -465,46 +480,178 @@ export default function MarketPage() {
           />
         </div>
       </Tabs>
-      <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
+      <Footnote label={t(copy, "disclaimer_label")}>
+        <p>{copy.disclaimer}</p>
+      </Footnote>
     </article>
   );
 }
 
-// Summary tab header: headline numbers as a stat group (the index itself is in the page header)
-function SummaryStats({ market }: { market: MarketDoc }) {
-  const pe = market.valuation?.pe?.status;
-  const f = market.foreign;
+const DEFAULT_CARDS = ["valuation", "foreign", "alerts"];
+
+// The indicators a top card can show; one without data is left out of the list.
+function cardOptions(market: MarketDoc): CardOption[] {
+  const unit = t(copy, "margin_unit");
+  const vsPrev = (now: number, prev: number | null | undefined, fmt: (v: number) => string) =>
+    prev === null || prev === undefined
+      ? {}
+      : { sub: t(copy, "card_vs_prev", { change: fmt(now - prev) }), subSign: now - prev };
+  const pe = market.valuation?.pe;
   const on = market.alerts.filter((a) => a.on).length;
-  return (
-    <StatGroup cols={3}>
-      <StatTile
-        icon={Landmark}
-        index={0}
-        label={t(copy, "home_stat_valuation")}
-        value={pe ? <StatusBadge level={pe.level} text={pe.badge} /> : "—"}
-        detail={
-          market.valuation?.pe && (
-            <Mood level={mood("market_pe", market.valuation.pe.percentile)} />
-          )
+  const p5 = market.periods?.items.find((p) => p.days === 5);
+  const cy = market.cycle;
+  const fo = market.futures?.investors.find((i) => i.key === "foreign");
+  const lots = (v: number) => `${v > 0 ? "+" : ""}${formatNumber(v, 0)}`;
+  const opts: (CardOption | null)[] = [
+    pe?.status
+      ? {
+          id: "valuation",
+          label: t(copy, "home_stat_valuation"),
+          value: pe.status.badge,
+          sub: `${formatNumber(pe.current)} 倍`,
+          mood: mood("market_pe", pe.percentile),
         }
-      />
-      {f && (
-        <StatTile
-          icon={Wallet}
-          index={1}
-          label={t(copy, "mkt_stat_foreign")}
-          value={`${signedHundredMillion(f.net)} ${t(copy, "margin_unit")}`}
-          detail={<Mood level={mood("foreign_net", f.net)} />}
-        />
-      )}
-      <StatTile
-        icon={BellRing}
-        index={2}
-        href="#alerts"
-        label={t(copy, "alert_title")}
-        value={t(copy, "alert_count", { on, total: market.alerts.length })}
-      />
-    </StatGroup>
+      : null,
+    market.foreign
+      ? {
+          id: "foreign",
+          label: t(copy, "mkt_stat_foreign"),
+          value: signedHundredMillion(market.foreign.net),
+          unit,
+          sign: market.foreign.net,
+          mood: mood("foreign_net", market.foreign.net),
+        }
+      : null,
+    market.alerts.length
+      ? {
+          id: "alerts",
+          label: t(copy, "alert_title"),
+          value: t(copy, "card_alerts_value", { on, total: market.alerts.length }),
+          mood: mood("alerts_on", on),
+        }
+      : null,
+    p5
+      ? {
+          id: "index5",
+          label: t(copy, "card_index5"),
+          value: signed(p5.change),
+          sign: p5.change,
+          mood: mood("index_period", p5.change),
+        }
+      : null,
+    market.tpex
+      ? {
+          id: "tpex",
+          label: t(copy, "card_tpex"),
+          value: formatNumber(market.tpex.close),
+          sub: t(copy, "card_day", { pct: signed(market.tpex.change_pct) }),
+          subSign: market.tpex.change_pct,
+          mood: mood("index_day", market.tpex.change_pct),
+        }
+      : null,
+    market.margin
+      ? {
+          id: "margin",
+          label: t(copy, "card_margin"),
+          value: hundredMillion(market.margin.balance),
+          unit,
+          ...vsPrev(market.margin.balance, market.margin.prev, (v) => signedHundredMillion(v)),
+          mood: mood("margin", market.margin.percentile),
+        }
+      : null,
+    market.short
+      ? {
+          id: "short",
+          label: t(copy, "card_short"),
+          value: formatNumber(market.short.balance, 0),
+          unit: t(copy, "lots_unit"),
+          ...vsPrev(market.short.balance, market.short.prev, lots),
+          mood: mood("short", market.short.percentile),
+        }
+      : null,
+    market.trust
+      ? {
+          id: "trust",
+          label: t(copy, "card_trust"),
+          value: signedHundredMillion(market.trust.net),
+          unit,
+          sign: market.trust.net,
+          mood: mood("trust_net", market.trust.net),
+        }
+      : null,
+    market.dealer
+      ? {
+          id: "dealer",
+          label: t(copy, "card_dealer"),
+          value: signedHundredMillion(market.dealer.net),
+          unit,
+          sign: market.dealer.net,
+          mood: mood("dealer_net", market.dealer.net),
+        }
+      : null,
+    fo
+      ? {
+          id: "futures",
+          label: t(copy, "card_futures"),
+          value: lots(fo.net),
+          unit: t(copy, "futures_unit"),
+          sign: fo.net,
+          ...(fo.change_1d === null
+            ? {}
+            : { sub: t(copy, "card_vs_prev", { change: lots(fo.change_1d) }), subSign: fo.change_1d }),
+          mood: mood("futures_oi", fo.net),
+        }
+      : null,
+    market.vix
+      ? {
+          id: "vix",
+          label: t(copy, "card_vix"),
+          value: formatNumber(market.vix.close),
+          // VIX is not a price: the day's change is shown without up / down colours
+          ...(market.vix.change_1d === undefined
+            ? {}
+            : { sub: t(copy, "card_day", { pct: signed(market.vix.change_1d) }) }),
+          mood: mood("us_vix", market.vix.close),
+        }
+      : null,
+    ...market.us.map((u) => ({
+      id: u.symbol,
+      label: u.name,
+      value: formatNumber(u.close),
+      ...(u.change_1d === undefined
+        ? {}
+        : { sub: t(copy, "card_day", { pct: signed(u.change_1d) }), subSign: u.change_1d }),
+      mood: mood("us_index_day", u.change_1d),
+    })),
+    cy
+      ? {
+          id: "cycle",
+          label: t(copy, "card_cycle"),
+          value: t(copy, "card_cycle_value", { signal: cy.signal, score: cy.score }),
+          sub: cy.month,
+          mood: mood("cycle_score", cy.score),
+        }
+      : null,
+  ];
+  return opts.filter((o): o is CardOption => o !== null);
+}
+
+// Summary tab header: three cards the reader can swap for other indicators
+function SummaryCards({ market }: { market: MarketDoc }) {
+  const words = content.mood;
+  return (
+    <MarketCards
+      options={cardOptions(market)}
+      defaults={DEFAULT_CARDS}
+      moods={{ green: words.green.word, yellow: words.yellow.word, red: words.red.word }}
+      text={{
+        change: t(copy, "cards_change"),
+        pick_title: t(copy, "cards_pick_title"),
+        close: t(copy, "cards_close"),
+        reset: t(copy, "cards_reset"),
+        current: t(copy, "cards_current"),
+      }}
+    />
   );
 }
 
@@ -622,30 +769,9 @@ function EventsSection({ market }: { market: MarketDoc }) {
           ? summary("week", { count: market.events.length })
           : t(copy, "events_none")
       }
+      note={<span className="block">{t(copy, "events_note")}</span>}
     >
-      {market.week ? (
-        <>
-          <WeekFacts market={market} />
-          {market.events.length > 0 && (
-            <More label={t(copy, "digest_full")}>
-              <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
-                {market.events.map((e) => (
-                  <li key={e}>{e}</li>
-                ))}
-              </ul>
-            </More>
-          )}
-        </>
-      ) : market.events.length ? (
-        <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink">
-          {market.events.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-ink-soft">{t(copy, "events_none")}</p>
-      )}
-      <p className="text-xs text-muted">{t(copy, "events_note")}</p>
+      <WeekFacts market={market} />
     </Fold>
   );
 }
@@ -666,115 +792,12 @@ function MoveSection({ market }: { market: MarketDoc }) {
           : t(copy, "move_title")
       }
     >
-      <div className="grid gap-6 lg:grid-cols-2">
-        {market.periods ? (
-          <PeriodPanel periods={market.periods} market={market} copy={copy} />
-        ) : (
-          <div />
-        )}
+      {market.periods && market.index && (
+        <PeriodPanel periods={market.periods} index={market.index} />
+      )}
+      <div className="border-t border-rule pt-5">
         <DashboardPanel market={market} copy={copy} />
       </div>
-      <div className="space-y-2 border-t border-rule pt-4">
-        <h3 className="text-sm font-semibold text-ink">
-          {t(copy, "move_events")}
-        </h3>
-        {market.events.length ? (
-          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
-            {market.events.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-ink-soft">{t(copy, "events_none")}</p>
-        )}
-      </div>
-      <p className="text-sm font-medium text-ink-soft">
-        {t(copy, "periods_disclaimer")}
-      </p>
-    </Fold>
-  );
-}
-
-function IndexSection({
-  index,
-  copy,
-}: {
-  index: NonNullable<MarketDoc["index"]>;
-  copy: Copy;
-}) {
-  const stats: [string, string][] = [
-    [
-      t(copy, "market_change"),
-      `${index.change !== null && index.change > 0 ? "+" : ""}${formatNumber(index.change)}（${signed(index.change_pct)}）`,
-    ],
-    [t(copy, "market_ytd"), signed(index.ytd)],
-    [
-      t(copy, "market_total_return", { years: index.years }),
-      signed(index.total_return_years),
-    ],
-    [t(copy, "market_from_high"), signed(index.from_high_52w)],
-    [t(copy, "market_from_low"), signed(index.from_low_52w)],
-  ];
-  return (
-    <Fold
-      id="index"
-      k="taiex"
-      title={t(copy, "market_index_title")}
-      date={index.as_of}
-      summary={summary("index", {
-        ytd: signed(index.ytd),
-        from_high: signed(index.from_high_52w),
-      })}
-      now={
-        <span className="block">
-          {formatNumber(index.close)}（{t(copy, "market_ytd")}{" "}
-          {signed(index.ytd)}）
-        </span>
-      }
-    >
-      <div className="flex flex-wrap gap-3">
-        <div className="space-y-1">
-          <p className="text-xs text-muted">{t(copy, "market_ytd")}</p>
-          <Change
-            value={index.ytd}
-            size="lg"
-            text={formatPercent(Math.abs(index.ytd ?? 0))}
-          />
-        </div>
-      </div>
-      <RangeBar
-        low={index.ytd_low}
-        high={index.ytd_high}
-        current={index.close}
-        text={{
-          low: formatNumber(index.ytd_low, 0),
-          high: formatNumber(index.ytd_high, 0),
-          current: formatNumber(index.close, 0),
-        }}
-        labels={{
-          ...rangeLabels,
-          low: t(copy, "range_ytd_low"),
-          high: t(copy, "range_ytd_high"),
-        }}
-      />
-      <More label={t(copy, "more")}>
-        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-          {stats.map(([label, value]) => (
-            <div
-              key={label}
-              className="flex items-baseline justify-between gap-3 border-b border-rule py-2 text-sm"
-            >
-              <dt className="text-muted">{label}</dt>
-              <dd className="font-medium tabular-nums text-ink">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <figure
-          aria-label={t(copy, "market_chart_aria", { years: index.years })}
-        >
-          <IndexChart series={index.series} label={t(copy, "snapshot_index")} />
-        </figure>
-      </More>
     </Fold>
   );
 }
@@ -785,12 +808,6 @@ function signedPoints(points: number): string {
 
 function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
   const covered = new Set(getIndex().map((s) => s.code));
-  const summaryKey =
-    attr.change > 0
-      ? "attr_summary_up"
-      : attr.change < 0
-        ? "attr_summary_down"
-        : "attr_summary_flat";
   // the stock that moved the index the most today, either way
   const mover = [...attr.up, ...attr.down].reduce(
     (a, b) => (Math.abs(b.points) > Math.abs(a.points) ? b : a),
@@ -813,11 +830,13 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
           <span className="relative h-2" aria-hidden="true">
             <span className="absolute inset-y-0 left-1/2 w-px bg-rule" />
             <span
-              className={`absolute inset-y-0 ${i.points >= 0 ? "left-1/2 bg-accent" : "right-1/2 bg-accent/40"}`}
+              className={`absolute inset-y-0 rounded-full ${i.points >= 0 ? "left-1/2" : "right-1/2"} ${signBar(i.points)}`}
               style={{ width: `${(Math.abs(i.points) / maxIndustry) * 50}%` }}
             />
           </span>
-          <span className="text-right tabular-nums text-ink">
+          <span
+            className={`text-right font-semibold tabular-nums ${signTone(i.points)}`}
+          >
             {signedPoints(i.points)}
           </span>
         </li>
@@ -836,26 +855,50 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
         points: signedPoints(mover.points),
       })}
       note={
-        <span className="block">
-          {t(copy, "attr_note", { excluded: attr.excluded })}
-        </span>
+        <>
+          <span className="block">
+            {t(copy, "attr_note", { excluded: attr.excluded })}
+          </span>
+          <span className="block">
+            {t(copy, "attr_breadth", {
+              count: formatNumber(attr.count, 0),
+              up: formatNumber(attr.advancers, 0),
+              down: formatNumber(attr.decliners, 0),
+            })}
+          </span>
+          <span className="block">
+            {t(copy, "attr_reconcile", {
+              sum: signedPoints(attr.attributed),
+              gap: formatOneDecimal(Math.abs(attr.residual)),
+            })}
+          </span>
+        </>
       }
     >
-      <div className="space-y-2 text-[15px] leading-relaxed text-ink-soft">
-        <p className="text-ink">
-          {t(copy, summaryKey, {
-            points: formatNumber(Math.abs(attr.change)),
-            pct: signed(attr.change_pct),
-          })}
+      <div className="space-y-1">
+        <p className="text-xs text-muted">{t(copy, "attr_day")}</p>
+        <p
+          className={`flex flex-wrap items-baseline gap-x-3 font-display font-semibold tabular-nums tracking-tight ${signTone(attr.change)}`}
+        >
+          <span className="text-[40px] leading-none">
+            {signedPoints(attr.change)}
+            <span className="ml-1 text-base font-medium">{t(copy, "attr_points_unit")}</span>
+          </span>
+          <span className="text-lg">{signed(attr.change_pct)}</span>
+          <Mood level={mood("index_day", attr.change_pct)} />
         </p>
-        <p>
-          {t(copy, "attr_largest", {
-            name: attr.largest.name,
-            weight: formatPercent(attr.largest.weight),
-            ret: signed(attr.largest.return),
-            points: signedPoints(attr.largest.points),
-          })}
-        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <MoverCard
+          label={t(copy, "attr_top_up")}
+          row={attr.up[0]}
+          covered={covered}
+        />
+        <MoverCard
+          label={t(copy, "attr_top_down")}
+          row={attr.down[0]}
+          covered={covered}
+        />
       </div>
       <More label={t(copy, "more")}>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -884,23 +927,85 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
             <div className="mt-3">{industryRows(attr.industries)}</div>
           </details>
         </div>
-        <div className="space-y-1 text-sm tabular-nums text-ink-soft">
-          <p>
-            {t(copy, "attr_breadth", {
-              count: formatNumber(attr.count, 0),
-              up: formatNumber(attr.advancers, 0),
-              down: formatNumber(attr.decliners, 0),
-            })}
-          </p>
-          <p>
-            {t(copy, "attr_reconcile", {
-              sum: signedPoints(attr.attributed),
-              gap: formatOneDecimal(Math.abs(attr.residual)),
-            })}
-          </p>
-        </div>
+        <BreadthBar up={attr.advancers} down={attr.decliners} count={attr.count} />
       </More>
     </Fold>
+  );
+}
+
+// The stock that added (or took away) the most points, as one large number
+function MoverCard({
+  label,
+  row,
+  covered,
+}: {
+  label: string;
+  row: AttributionStock | undefined;
+  covered: Set<string>;
+}) {
+  if (!row) return null;
+  const name = covered.has(row.code) ? (
+    <Link href={`/stock/${row.code}/`} className="hover:underline">
+      {row.name}
+    </Link>
+  ) : (
+    row.name
+  );
+  return (
+    <div className="space-y-1 rounded-2xl bg-paper p-4">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="truncate text-[15px] font-semibold text-ink">
+          {name}
+          <span className="ml-1.5 text-xs font-normal tabular-nums text-muted">
+            {row.code}
+          </span>
+        </span>
+        <span
+          className={`shrink-0 font-display text-2xl font-semibold tabular-nums ${signTone(row.points)}`}
+        >
+          {signedPoints(row.points)}
+        </span>
+      </p>
+      <p className={`text-xs tabular-nums ${signTone(row.return)}`}>
+        {t(copy, "attr_col_return")} {signed(row.return)}
+      </p>
+    </div>
+  );
+}
+
+// Advancers against decliners among the stocks in the calculation, as one split bar
+function BreadthBar({
+  up,
+  down,
+  count,
+}: {
+  up: number;
+  down: number;
+  count: number;
+}) {
+  if (!count) return null;
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold text-ink">
+        {t(copy, "attr_breadth_title")}
+      </h3>
+      <div
+        aria-hidden="true"
+        className="flex h-2.5 overflow-hidden rounded-full bg-rule"
+      >
+        <span className="bg-price-up" style={{ width: `${(up / count) * 100}%` }} />
+        <span className="ml-auto bg-price-down" style={{ width: `${(down / count) * 100}%` }} />
+      </div>
+      <p className="flex justify-between text-sm tabular-nums">
+        <span className="text-price-up">
+          {t(copy, "attr_breadth_up", { n: formatNumber(up, 0) })}
+        </span>
+        <span className="text-price-down">
+          {t(copy, "attr_breadth_down", { n: formatNumber(down, 0) })}
+        </span>
+      </p>
+    </div>
   );
 }
 
@@ -950,10 +1055,12 @@ function StockPoints({
                   {s.code}
                 </span>
               </td>
-              <td className="py-1.5 text-right tabular-nums text-ink-soft">
+              <td className={`py-1.5 text-right tabular-nums ${signTone(s.return)}`}>
                 {signed(s.return)}
               </td>
-              <td className="py-1.5 text-right font-medium tabular-nums text-ink">
+              <td
+                className={`py-1.5 text-right font-semibold tabular-nums ${signTone(s.points)}`}
+              >
                 {signedPoints(s.points)}
               </td>
             </tr>
@@ -1362,7 +1469,9 @@ function NetCard({
         now={<span className="block">{line}</span>}
       />
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-display text-[28px] font-semibold tabular-nums text-ink">
+        <span
+          className={`font-display text-[28px] font-semibold tabular-nums ${signTone(flow.net)}`}
+        >
           {signedHundredMillion(flow.net)} {t(copy, "margin_unit")}
         </span>
         <Trend now={flow.net} prev={flow.prev} />
@@ -1387,7 +1496,7 @@ function NetCard({
                 className="relative flex-1"
               >
                 <span
-                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2 bg-accent" : "top-1/2 bg-accent/40"}`}
+                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2" : "top-1/2"} ${signBar(p.value)}`}
                   style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
                 />
               </span>
@@ -1471,11 +1580,13 @@ function ThermometerSection({
           >
             {th.histogram.map((n, i) => {
               const mid = (i + 0.5) / th.histogram.length;
-              // neutral tones: the outer zones are only darker, not colored good/bad
+              // coloured by zone: 相對低檔 green, 中間 yellow, 相對高檔 red (the zone labels below say the same)
               const tone =
-                mid < market.low_below || mid > market.high_above
-                  ? "bg-accent/70"
-                  : "bg-accent/35";
+                mid < market.low_below
+                  ? "bg-status-low"
+                  : mid > market.high_above
+                    ? "bg-status-high"
+                    : "bg-status-mid";
               return (
                 <div
                   key={i}
@@ -1483,7 +1594,7 @@ function ThermometerSection({
                 >
                   <span className="text-xs tabular-nums text-muted">{n}</span>
                   <div
-                    className={`w-full ${tone}`}
+                    className={`w-full rounded-t-[3px] ${tone}`}
                     style={{ height: `${(n / max) * 72}px` }}
                   />
                 </div>
@@ -1495,6 +1606,17 @@ function ThermometerSection({
             <span>50%</span>
             <span>100%</span>
           </div>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+            {(["low", "mid", "high"] as const).map((z) => (
+              <span key={z} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`size-2.5 rounded-sm ${z === "low" ? "bg-status-low" : z === "mid" ? "bg-status-mid" : "bg-status-high"}`}
+                />
+                {zoneLabel(z)}
+              </span>
+            ))}
+          </p>
         </figure>
       </More>
     </div>
@@ -1533,7 +1655,16 @@ function FuturesBlock({
           )
         }
       />
-      {foreign && <Mood level={mood("futures_oi", foreign.net)} />}
+      {foreign && (
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span
+            className={`font-display text-[28px] font-semibold tabular-nums ${signTone(foreign.net)}`}
+          >
+            {lots(foreign.net)} {t(copy, "futures_unit")}
+          </span>
+          <Mood level={mood("futures_oi", foreign.net)} />
+        </p>
+      )}
       {foreign && (
         <p className="text-[15px] font-medium leading-relaxed text-ink">
           {t(copy, "futures_lead", {
@@ -1572,14 +1703,18 @@ function FuturesBlock({
               >
                 {t(copy, `futures_${i.key}`)}
               </th>
-              <td className="py-1.5 text-right font-medium text-ink">
+              <td className={`py-1.5 text-right font-semibold ${signTone(i.net)}`}>
                 {lots(i.net)}
               </td>
-              <td className="py-1.5 text-right text-ink-soft">
-                {i.change_1d === null ? "—" : lots(i.change_1d)}
+              <td
+                className={`py-1.5 text-right ${i.change_1d === null ? "" : signTone(i.change_1d)}`}
+              >
+                {i.change_1d === null ? "" : lots(i.change_1d)}
               </td>
-              <td className="py-1.5 text-right text-ink-soft">
-                {i.change_recent === null ? "—" : lots(i.change_recent)}
+              <td
+                className={`py-1.5 text-right ${i.change_recent === null ? "" : signTone(i.change_recent)}`}
+              >
+                {i.change_recent === null ? "" : lots(i.change_recent)}
               </td>
             </tr>
           ))}
@@ -1608,7 +1743,7 @@ function FuturesBlock({
                 className="relative flex-1"
               >
                 <span
-                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2 bg-accent" : "top-1/2 bg-accent/40"}`}
+                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2" : "top-1/2"} ${signBar(p.value)}`}
                   style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
                 />
               </span>
@@ -1624,59 +1759,51 @@ function FuturesBlock({
   );
 }
 
-// tinted box per daily-move alert; the words beside it carry the same meaning
-const MOVE_ALERT_TONE: Record<MoveAlert, string> = {
-  green: "border-status-low/30 bg-status-low/10",
-  yellow: "border-status-mid/40 bg-status-mid/15",
-  red: "border-status-high/40 bg-status-high/15",
-};
-
+// 大盤漲跌歷史位置: the day's move in large type, then one tab per period with the change, its
+// mood face and a line of the period's daily closes. Only the numbers; no colouring of the panel.
 function PeriodPanel({
   periods,
-  market,
-  copy,
+  index,
 }: {
   periods: NonNullable<MarketDoc["periods"]>;
-  market: MarketDoc;
-  copy: Copy;
+  index: NonNullable<MarketDoc["index"]>;
 }) {
-  const day = market.index?.change_pct;
-  const alert = dailyMoveAlert(day);
+  const closes = getIndexCloses();
+  const day = index.change_pct;
   const pct = (v: number) => formatPercent(v);
   return (
-    <div
-      className={`space-y-4 ${alert ? `rounded-xl border p-4 ${MOVE_ALERT_TONE[alert]}` : ""}`}
-    >
+    <div className="space-y-5">
       <PanelHead
         k="index_move"
         title={t(copy, "periods_title")}
         date={periods.as_of}
-        now={<Now status={periods.items[0]?.status} />}
       >
         <span className="block">
-          {t(copy, "move_alert_rule", {
-            yellow: pct(ALERT_THRESHOLDS.yellow),
-            red: pct(ALERT_THRESHOLDS.red),
+          {t(copy, "mood_index_rule", {
+            band: pct(MOOD_RULES.index_period.good),
           })}
         </span>
-        {periods.items[0]?.status?.rule && (
-          <span className="block">{periods.items[0].status.rule}</span>
-        )}
-        <span className="block">
-          {t(copy, "periods_basis_all", {
-            since: periods.items[0]?.since ?? "",
-            count: formatNumber(periods.items[0]?.count ?? 0, 0),
-          })}
-        </span>
+        <span className="block">{t(copy, "periods_disclaimer")}</span>
       </PanelHead>
-      {alert && day !== null && day !== undefined && (
-        <p className="text-sm font-medium text-ink">
-          {t(copy, `move_alert_${alert}`, {
-            pct: signed(day),
-            yellow: pct(ALERT_THRESHOLDS.yellow),
-            red: pct(ALERT_THRESHOLDS.red),
-          })}
-        </p>
+      {index.change !== null && day !== null && (
+        <div className="space-y-1">
+          <p className="text-xs text-muted">{t(copy, "move_day")}</p>
+          <p
+            className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 font-display font-semibold tabular-nums tracking-tight ${signTone(day)}`}
+          >
+            <span className="text-[44px] leading-none sm:text-[52px]">
+              <span aria-hidden="true" className="mr-1 text-[0.6em]">
+                {day > 0 ? "▲" : day < 0 ? "▼" : "—"}
+              </span>
+              {formatPercent(Math.abs(day))}
+            </span>
+            <span className="text-xl">
+              {index.change > 0 ? "+" : index.change < 0 ? "-" : ""}
+              {formatNumber(Math.abs(index.change))}
+            </span>
+            <Mood level={mood("index_day", day)} />
+          </p>
+        </div>
       )}
       <Tabs
         labels={periods.items.map((p) =>
@@ -1684,35 +1811,26 @@ function PeriodPanel({
         )}
       >
         {periods.items.map((p) => (
-          <div key={p.days} className="space-y-4">
-            <p className="flex flex-wrap items-center gap-2">
+          <div key={p.days} className="space-y-3">
+            <p className="flex flex-wrap items-center gap-3">
               <Change
                 value={p.change}
                 size="lg"
                 text={formatPercent(Math.abs(p.change))}
               />
-              {p.status && (
-                <StatusBadge level={p.status.level} text={p.status.badge} />
-              )}
+              <Mood level={mood("index_period", p.change)} />
             </p>
-            <p className="text-[15px] font-medium leading-relaxed text-ink">
-              {t(copy, p.change >= 0 ? "periods_up" : "periods_down", {
-                days: p.days,
-                pct: formatPercent(Math.abs(p.change)),
-                years: periods.years,
-                share: formatPercent(p.change >= 0 ? p.higher : p.lower),
-              })}
-            </p>
-            <PercentileBar
-              percentile={p.percentile}
-              lowBelow={market.low_below}
-              highAbove={market.high_above}
-              labels={{
-                low: t(copy, "percentile_low"),
-                mid: t(copy, "percentile_mid"),
-                high: t(copy, "percentile_high"),
-              }}
-            />
+            {closes && closes.length > p.days && (
+              <TrendLine
+                points={closes.slice(-(p.days + 1))}
+                label={t(copy, "trend_aria", { days: p.days })}
+                format={(v) => formatNumber(v, 0)}
+                labels={{
+                  high: t(copy, "trend_high"),
+                  low: t(copy, "trend_low"),
+                }}
+              />
+            )}
           </div>
         ))}
       </Tabs>
@@ -1723,6 +1841,7 @@ function PeriodPanel({
 function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
   const f = market.foreign;
   const f5 = f?.sums.find((x) => x.days === 5);
+  const streak = market.week?.foreign_streak;
   const cal = market.calendar;
   const card = "space-y-1 rounded-xl bg-paper p-3";
   return (
@@ -1746,7 +1865,7 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
               {formatNumber(u.close)}
             </p>
             {u.change_1d !== undefined && (
-              <p className="text-xs tabular-nums text-ink-soft">
+              <p className={`text-xs tabular-nums ${signTone(u.change_1d)}`}>
                 {t(copy, "dash_1d")} {signed(u.change_1d)}
               </p>
             )}
@@ -1780,14 +1899,24 @@ function DashboardPanel({ market, copy }: { market: MarketDoc; copy: Copy }) {
               <Term k="foreign_net" />
               <Mood level={mood("foreign_net", f.net)} />
             </p>
-            <p className="text-lg font-semibold tabular-nums text-ink">
+            <p
+              className={`text-lg font-semibold tabular-nums ${signTone(f.net)}`}
+            >
               {signedHundredMillion(f.net)} 億
             </p>
-            <p className="text-xs tabular-nums text-ink-soft">
-              {t(copy, "dash_foreign_day", { date: f.as_of })}
-              {f5 &&
-                `；${t(copy, "dash_foreign_5d")} ${signedHundredMillion(f5.net)} 億`}
-            </p>
+            {f5 && (
+              <p className={`text-xs tabular-nums ${signTone(f5.net)}`}>
+                {t(copy, "dash_foreign_5d")} {signedHundredMillion(f5.net)} 億
+              </p>
+            )}
+            {streak && (
+              <p className="text-xs tabular-nums text-ink-soft">
+                {t(copy, "week_streak", {
+                  days: streak.days,
+                  side: t(copy, streak.side === "buy" ? "mkt_buy" : "mkt_sell"),
+                })}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -1853,13 +1982,15 @@ function BalanceCard({
       >
         {b.periods.map((p) => (
           <div key={p.days} className="space-y-2">
-            <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium tabular-nums text-ink">
+            <p
+              className={`flex flex-wrap items-center gap-2 text-[15px] font-semibold tabular-nums ${signTone(p.change)}`}
+            >
               {signedFmt(p.change)}（{signed(p.pct)}）
               {p.status && (
                 <StatusBadge level={p.status.level} text={p.status.badge} />
               )}
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-ink-soft">
               {t(copy, "balance_period_line", {
                 days: p.days,
                 pct: formatPercent(p.percentile),
@@ -1920,14 +2051,18 @@ function ReportSection({
       })}
       date={report.as_of}
       note={
-        <span className="block">
-          {t(
-            copy,
-            report.source === "ai"
-              ? "report_source_ai"
-              : "report_source_template",
-          )}
-        </span>
+        <>
+          <span className="block">
+            {t(
+              copy,
+              report.source === "ai"
+                ? "report_source_ai"
+                : "report_source_template",
+            )}
+          </span>
+          {/* folded behind the ★, never removed (PLAN.md section 2) */}
+          <span className="block">{t(copy, "report_disclaimer")}</span>
+        </>
       }
     >
       {report.stale && (
@@ -1936,58 +2071,7 @@ function ReportSection({
         </p>
       )}
       <ReportDigest market={market} report={report} />
-      {report.kind === "analysis" ? (
-        <div className="space-y-2 border-t border-rule pt-4">
-          <h3 className="text-sm font-semibold text-ink">
-            {t(copy, "digest_analysis")}
-          </h3>
-          <ReportText report={report} />
-        </div>
-      ) : (
-        <More label={t(copy, "digest_full")}>
-          <ReportText report={report} />
-        </More>
-      )}
-      <p className="border-t border-rule pt-3 text-xs leading-relaxed text-muted">
-        {t(copy, "report_disclaimer")}
-      </p>
     </Fold>
-  );
-}
-
-// The report sentences (template) or the AI analysis paragraphs
-function ReportText({ report }: { report: MarketReport }) {
-  return (
-    <div className="space-y-4">
-      {report.sections.map((sec, i) => (
-        <div key={sec.key} className="space-y-1">
-          {sec.group && sec.group !== report.sections[i - 1]?.group && (
-            <h3 className="pt-2 text-base font-semibold text-ink first:pt-0">
-              {sec.group}
-            </h3>
-          )}
-          <h4 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-            {sec.title}
-            {sec.scenario && (
-              <span className="rounded border border-rule px-1.5 text-xs font-normal text-muted">
-                {t(copy, "report_scenario")}
-              </span>
-            )}
-          </h4>
-          {sec.text ? (
-            <p className="text-[15px] leading-relaxed text-ink-soft">
-              {sec.text}
-            </p>
-          ) : (
-            <ul className="space-y-0.5 text-[15px] leading-relaxed text-ink-soft">
-              {sec.lines.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-    </div>
   );
 }
 

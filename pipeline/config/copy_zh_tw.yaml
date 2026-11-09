@@ -147,6 +147,29 @@ ui:
   dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
   move_title: 大盤漲跌與市場數據
   move_events: 相關事件與數據變化
+  move_day: 今日漲跌
+  mood_index_rule: 數字旁的表情依加權指數當日或期間漲跌幅：上漲超過 {band} 為 😊 偏正面，下跌超過 {band} 為 😢 偏負面，其餘為 😐 中性。表情只描述數字，不是買賣訊號。
+  trend_aria: 近 {days} 個交易日加權指數收盤走勢
+  trend_high: 高
+  trend_low: 低
+  cards_change: 更換「{label}」卡片
+  cards_pick_title: 選擇這張卡片要顯示的指標
+  cards_close: 關閉
+  cards_reset: 恢復預設三張
+  cards_current: 顯示中
+  card_alerts_value: "{on} / {total} 項"
+  card_margin: 融資餘額
+  card_short: 融券餘額
+  card_trust: 投信買賣超（當日）
+  card_dealer: 自營商買賣超（當日）
+  card_futures: 外資期貨淨未平倉
+  card_vix: 美國 VIX
+  card_tpex: 櫃買指數
+  card_cycle: 景氣燈號
+  card_index5: 加權指數近 5 日
+  card_vs_prev: 較前一日 {change}
+  card_day: 當日 {pct}
+  card_cycle_value: "{signal}燈 {score} 分"
   win_half_month: 半個月
   win_one_month: 1 個月
   win_one_year: 1 年
@@ -192,6 +215,7 @@ ui:
   net_day_line: "{date} {direction} {amount} 億元；前一交易日{prev_direction} {prev_amount} 億元。"
   net_day_only: "{date} {direction} {amount} 億元。"
   futures_title: 臺股期貨未平倉（三大法人）
+  futures_unit: 口
   futures_lead: 外資臺股期貨淨{side} {net} 口，較前一日 {change} 口。
   futures_long: 多單
   futures_short: 空單
@@ -636,7 +660,14 @@ ui:
   foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）
   flows_date: 資料日期 {date}
   flows_note: 資料來源：FinMind（整理自證交所）。融資餘額為上市市場融資金額，融資張數已與證交所 OpenAPI 各股合計核對一致。外資為上市市場「外資及陸資（不含外資自營商）」加「外資自營商」，已抽查 2026-10-15、10-16 兩日，與證交所「三大法人買賣金額統計表」一致。
-  attr_title: 今天為什麼漲跌？
+  attr_title: 今日個股貢獻點數
+  attr_day: 加權指數今日漲跌
+  attr_points_unit: 點
+  attr_top_up: 貢獻最多點數
+  attr_top_down: 減少最多點數
+  attr_breadth_title: 上漲與下跌家數
+  attr_breadth_up: 上漲 {n} 檔
+  attr_breadth_down: 下跌 {n} 檔
   attr_date: 資料日期 {date}
   attr_summary_up: 當日加權指數上漲 {points} 點（{pct}）。
   attr_summary_down: 當日加權指數下跌 {points} 點（{pct}）。
