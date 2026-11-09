@@ -17,6 +17,10 @@ export interface MoodRule {
 export const MOOD_RULES = {
   // US index one-day change (fraction). A move within ±0.5% is an ordinary day.
   us_index_day: { better: "higher", good: 0.005, bad: -0.005 },
+  // TAIEX change over a period of trading days (fraction), the same ±0.5% band for every period.
+  index_period: { better: "higher", good: 0.005, bad: -0.005 },
+  // TAIEX / TPEx one-day change (fraction), the same band as the US indices.
+  index_day: { better: "higher", good: 0.005, bad: -0.005 },
   // US VIX level. Below 15 is usually described as calm and above 25 as stressed markets
   // (the levels commonly cited in CBOE commentary).
   us_vix: { better: "lower", good: 15, bad: 25 },
