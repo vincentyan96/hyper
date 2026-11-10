@@ -1,8 +1,9 @@
 import type { Mood as MoodLevel } from "@/lib/status/moodRules";
 
 // Line-drawn face per reading (spec: 😊 偏正面 / 😐 中性 / 😢 偏負面), in the style of a UI icon set
-// rather than colour emoji. Drawn in the text colour only, so it never clashes with the
-// red-up / green-down price colours next to it.
+// rather than colour emoji. Coloured by reading: green smile, yellow flat mouth, red frown.
+const COLORS: Record<MoodLevel, string> = { green: "text-good", yellow: "text-fair", red: "text-poor" };
+
 const MOUTHS: Record<MoodLevel, string> = {
   green: "M8.5 13.5 Q12 16.8 15.5 13.5",
   yellow: "M8.8 14.6 H15.2",
@@ -17,7 +18,7 @@ export default function MoodIcon({ level, size = 14 }: { level: MoodLevel; size?
       viewBox="0 0 24 24"
       width={size}
       height={size}
-      className="inline-block shrink-0 text-ink"
+      className={`inline-block shrink-0 ${COLORS[level]}`}
       fill="none"
       stroke="currentColor"
       strokeWidth={1.8}

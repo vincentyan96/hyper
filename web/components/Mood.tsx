@@ -19,7 +19,7 @@ export default function Mood({
       className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-ink-soft ${compact ? "" : "rounded-md border border-rule px-1.5 py-0.5"}`}
       title={m.word}
     >
-      <MoodIcon level={level} size={11} />
+      <MoodIcon level={level} size={14} />
       <span className={compact ? "sr-only" : undefined}>{m.word}</span>
     </span>
   );

@@ -108,7 +108,7 @@ export default function MarketCards({
                   </span>
                   {o.mood && (
                     <span title={moods[o.mood]}>
-                      <MoodIcon level={o.mood} size={16} />
+                      <MoodIcon level={o.mood} size={19} />
                       <span className="sr-only">{moods[o.mood]}</span>
                     </span>
                   )}
@@ -190,7 +190,7 @@ export default function MarketCards({
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
-                          {o.mood && <MoodIcon level={o.mood} size={16} />}
+                          {o.mood && <MoodIcon level={o.mood} size={19} />}
                           {(here || elsewhere) && (
                             <span
                               className={here ? "font-medium text-brand" : ""}
