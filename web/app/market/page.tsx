@@ -400,24 +400,24 @@ export default function MarketPage() {
   return (
     <article className="space-y-5 sm:space-y-6">
       <header className="page-hero space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <h1 className="text-[28px] font-semibold tracking-tight text-ink">
             {t(copy, "market_title")}
           </h1>
-          <span className="flex gap-3">
+          <StarNote label={t(copy, "calc_note_label")}>
             <Link
               href="/glossary/"
-              className="text-sm text-brand underline-offset-4 hover:underline"
+              className="block text-sm text-brand underline-offset-4 hover:underline"
             >
               {content.glossary_page.nav}
             </Link>
             <Link
               href="/market/guide/"
-              className="text-sm text-brand underline-offset-4 hover:underline"
+              className="block text-sm text-brand underline-offset-4 hover:underline"
             >
               {t(copy, "guide_title")}
             </Link>
-          </span>
+          </StarNote>
         </div>
         {market.index && (
           <Link
