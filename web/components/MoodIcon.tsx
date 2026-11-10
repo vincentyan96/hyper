@@ -1,30 +1,32 @@
 import type { Mood as MoodLevel } from "@/lib/status/moodRules";
 
-// Three rising bars, like a signal-strength meter: 1 bar 偏負面, 2 bars 中性, 3 bars 偏正面.
-// Drawn in the text colour only, so it never clashes with the red-up / green-down price colours.
-const FILLED: Record<MoodLevel, number> = { red: 1, yellow: 2, green: 3 };
+// Line-drawn face per reading (spec: 😊 偏正面 / 😐 中性 / 😢 偏負面), in the style of a UI icon set
+// rather than colour emoji. Drawn in the text colour only, so it never clashes with the
+// red-up / green-down price colours next to it.
+const MOUTHS: Record<MoodLevel, string> = {
+  green: "M8.5 13.5 Q12 16.8 15.5 13.5",
+  yellow: "M8.8 14.6 H15.2",
+  red: "M8.5 15.8 Q12 12.6 15.5 15.8",
+};
 
-const BARS = [
-  { x: 1, y: 8, h: 5 },
-  { x: 6, y: 5, h: 8 },
-  { x: 11, y: 1, h: 12 },
-];
-
-/** The meter alone, hidden from screen readers (the word always sits next to it). */
+/** The face alone, hidden from screen readers (the word always sits next to it). */
 export default function MoodIcon({ level, size = 14 }: { level: MoodLevel; size?: number }) {
-  const n = FILLED[level];
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 15 14"
-      width={(size * 15) / 14}
+      viewBox="0 0 24 24"
+      width={size}
       height={size}
       className="inline-block shrink-0 text-ink"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
     >
-      {BARS.map((b, i) => (
-        <rect key={b.x} x={b.x} y={b.y} width={3} height={b.h} rx={0.8} opacity={i < n ? 1 : 0.18} />
-      ))}
+      <circle cx={12} cy={12} r={9.6} />
+      <circle cx={9} cy={9.6} r={1.15} fill="currentColor" stroke="none" />
+      <circle cx={15} cy={9.6} r={1.15} fill="currentColor" stroke="none" />
+      <path d={MOUTHS[level]} />
     </svg>
   );
 }

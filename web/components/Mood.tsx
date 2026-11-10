@@ -3,7 +3,7 @@ import { getContent } from "@/lib/content";
 import type { Mood as MoodLevel } from "@/lib/status/moodRules";
 
 // 偏正面 / 中性 / 偏負面 next to a market number (rules in lib/status/moodRules.ts).
-// The word is always shown with the face, so the meaning does not rest on the icon alone.
+// The word is always shown with the face icon, so the meaning does not rest on the icon alone.
 export default function Mood({
   level,
   compact = false,
