@@ -1,5 +1,4 @@
 import HistoryBars from "@/components/HistoryBars";
-import MoodIcon from "@/components/MoodIcon";
 import { Label } from "@/components/Term";
 import { getContent } from "@/lib/content";
 import {
@@ -29,12 +28,11 @@ const PRIMARY: Record<HealthItem["dimension"], string> = {
 };
 
 // One metric opened in place, in the ⓘ order of readability spec article 1: what it is, why it
-// matters, where it is now (with the mood face icon), how it is computed, and the disclaimer.
+// matters, where it is now, how it is computed, and the disclaimer.
 function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
   const c = getContent();
   const ind = c.indicators[k];
   const head = "block text-xs font-medium text-muted";
-  const mood = item.status ? c.mood[item.status] : null;
   return (
     <div className="space-y-2.5 rounded-xl bg-paper p-3 text-[13px] leading-relaxed text-ink-soft">
       <p>
@@ -50,11 +48,6 @@ function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
       <p>
         <span className={head}>{c.labels.now}</span>
         <span className="block font-medium text-ink">
-          {mood && (
-            <span className="mr-1.5 whitespace-nowrap">
-              <MoodIcon level={item.status!} /> {mood.word}
-            </span>
-          )}
           {item.example}
         </span>
       </p>
@@ -102,7 +95,6 @@ export default function HealthRow({
   const content = getContent();
   // the card's headline number: the dimension's primary metric (compute/industry.py PRIMARY_METRIC)
   const key = PRIMARY[item.dimension] in item.values ? PRIMARY[item.dimension] : null;
-  const status = key ? explain.get(key)?.status ?? null : null;
   const peer = key ? item.peers?.[key] : undefined;
   return (
     <details className="group border-b border-rule last:border-b-0">
@@ -112,11 +104,6 @@ export default function HealthRow({
           <span className="flex items-center gap-2">
             {key && (
               <span className="text-lg font-semibold tabular-nums text-ink">
-                {status && (
-                  <span className="mr-1 align-[-2px]" role="img" aria-label={content.mood[status].word}>
-                    <MoodIcon level={status} />
-                  </span>
-                )}
                 {VALUE_FORMAT[key](item.values[key])}
               </span>
             )}
@@ -162,15 +149,6 @@ export default function HealthRow({
                   </span>
                   <span className="text-right">
                     <span className="font-medium tabular-nums text-ink">
-                      {ex?.status && (
-                        <span
-                          className="mr-1"
-                          role="img"
-                          aria-label={content.mood[ex.status].word}
-                        >
-                          <MoodIcon level={ex.status} />
-                        </span>
-                      )}
                       {VALUE_FORMAT[key](value)}
                     </span>
                     {item.peers?.[key] && (

@@ -34,6 +34,8 @@ export const MOOD_RULES = {
   // 歷史偏低 / 歷史偏高 badges. A lower valuation position reads as 偏正面.
   market_pe: { better: "lower", good: 0.2, bad: 0.8 },
   market_pb: { better: "lower", good: 0.2, bad: 0.8 },
+  // Valuation thermometer: median valuation percentile of the covered stocks, the same 20% / 80% cut.
+  thermometer: { better: "lower", good: 0.2, bad: 0.8 },
   // Margin balance: percentile in the last 5 years. Heavy borrowing to buy (high) reads as
   // 偏負面, the same 20% / 80% cut as the badges.
   margin: { better: "lower", good: 0.2, bad: 0.8 },

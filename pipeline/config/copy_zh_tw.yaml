@@ -114,7 +114,7 @@ ui:
   mkt_lead_margin: 融資餘額 {value} 億元，比過去 {years} 年中 {pct} 的交易日都高。
   mkt_lead_foreign: "{who}近 {days} 個交易日合計{direction} {amount} 億元。"
   mkt_position_title: 市場位階
-  periods_title: 大盤漲跌歷史位置
+  periods_title: 大盤和櫃買指數漲跌
   move_alert_rule: 方塊顏色依加權指數當日漲跌幅：絕對值 {yellow} 以內為綠色，超過 {yellow} 為黃色，超過 {red} 為紅色。顏色只表示當日波動大小，不是買賣訊號。
   move_alert_green: 當日漲跌 {pct}，未達 {yellow} 提醒條件
   move_alert_yellow: 當日漲跌 {pct}，超過 {yellow} 提醒條件
@@ -142,6 +142,7 @@ ui:
   alert_title: 歷史位置提醒
   alert_count: "{on} / {total} 項符合"
   alert_off: 目前未符合
+  alert_tone_note: 模塊顏色：綠色為未達提醒條件，黃色為剛超過提醒條件，紅色為符合或明顯超過提醒條件。顏色只描述數字的歷史位置，不是買賣訊號。
   view_summary: 看重點
   view_analysis: 看分析
   dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
@@ -150,10 +151,11 @@ ui:
   move_day: 今日漲跌
   mood_index_rule: 數字旁的表情依加權指數當日或期間漲跌幅：上漲超過 {band} 為綠色微笑（偏正面），下跌超過 {band} 為紅色皺眉（偏負面），其餘為黃色平嘴（中性）。表情只描述數字，不是買賣訊號。
   trend_aria: 近 {days} 個交易日加權指數收盤走勢
+  trend_aria_named: 近 {days} 個交易日{name}收盤走勢
   trend_high: 高
   trend_low: 低
   cards_change: 更換「{label}」卡片
-  cards_pick_title: 選擇這張卡片要顯示的指標
+  cards_pick_title: 選擇模塊要顯示的數據
   cards_close: 關閉
   cards_reset: 恢復預設三張
   cards_current: 顯示中
@@ -479,6 +481,8 @@ ui:
   group_filter_label: 篩選族群類別
   group_filter_all: 全部
   group_tile_used: "{used}/{total} 檔"
+  group_tile_note: 方塊上的數字是族群平均本益比（倍），只納入本益比為正的股票；點進族群可以看納入檔數與每檔股票。
+  industry_tile_note: 方塊上的數值是產業內個股的中位數；只列本站收錄 3 檔以上的產業（今日漲跌除外），點進個股頁可以看每檔股票。
   group_more_tiles: 顯示全部 {count} 個族群
   group_covered_title: 本站完整收錄的個股，依官方產業
   peer_switch_label: 切換同業族群

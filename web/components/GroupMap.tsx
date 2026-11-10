@@ -11,7 +11,9 @@ export interface GroupMapText {
   title: string;
   note: string;
   times: string;
-  tile_used: string;
+  /** the tiles' data note, the same for every tile, and the disclaimer (behind the ★) */
+  tile_note: string;
+  disclaimer: string;
   filter_label: string;
   all: string;
   more: string;
@@ -42,6 +44,8 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
         {text.title.replace("{count}", String(visible.length))}
         <StarNote label={text.about}>
           <span className="block">{text.note}</span>
+          <span className="block">{text.tile_note}</span>
+          <span className="block">{text.disclaimer}</span>
         </StarNote>
       </h3>
       <div role="radiogroup" aria-label={text.filter_label} className="flex flex-wrap gap-1.5">
@@ -68,9 +72,6 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
                   <span className="ml-0.5 text-xs font-normal text-muted">{text.times}</span>
                 </span>
               )}
-              <span className="text-[11px] tabular-nums text-muted">
-                {text.tile_used.replace("{used}", String(g.pe_count)).replace("{total}", String(g.count))}
-              </span>
             </Link>
           </li>
         ))}

@@ -1,6 +1,7 @@
 import Change from "@/components/Change";
 import Mood from "@/components/Mood";
 import RangeBar from "@/components/RangeBar";
+import Tabs from "@/components/Tabs";
 import { SIGNAL_FILL } from "@/lib/cycle";
 import { getCopy, t } from "@/lib/data";
 import {
@@ -60,20 +61,39 @@ function Pct({ value }: { value: number | null | undefined }) {
   return <Change value={value} text={formatPercent(Math.abs(value))} />;
 }
 
+// Period choice under the day's numbers: one period at a time (5 / 10 / 30 / 60 days)
+const DIGEST_DAYS = [5, 10, 30, 60];
+
+function PeriodPick({
+  changes,
+}: {
+  changes: { days: number; change: number }[] | undefined;
+}) {
+  const items = DIGEST_DAYS.map((d) => changes?.find((c) => c.days === d)).filter(
+    (c): c is { days: number; change: number } => c !== undefined,
+  );
+  if (!items.length) return null;
+  return (
+    <Tabs labels={items.map((c) => t(copy, "digest_days", { days: c.days }))}>
+      {items.map((c) => (
+        <p
+          key={c.days}
+          className={`text-center text-lg font-semibold tabular-nums ${signTone(c.change)}`}
+        >
+          <span aria-hidden="true">
+            {c.change > 0 ? "▲" : c.change < 0 ? "▼" : "—"}
+          </span>
+          {formatPercent(Math.abs(c.change))}
+        </p>
+      ))}
+    </Tabs>
+  );
+}
+
 function TaiwanBlock({ market }: { market: MarketDoc }) {
   const idx = market.index;
   if (!idx) return null;
-  const p = Object.fromEntries(
-    (market.periods?.items ?? []).map((x) => [x.days, x.change]),
-  );
-  const chips = (
-    [
-      [t(copy, "digest_day"), idx.change_pct],
-      [t(copy, "digest_days", { days: 5 }), p[5]],
-      [t(copy, "digest_days", { days: 20 }), p[20]],
-      [t(copy, "digest_days", { days: 60 }), p[60]],
-    ] as [string, number | null | undefined][]
-  ).filter((c): c is [string, number] => typeof c[1] === "number");
+  const tp = market.tpex;
   return (
     <div className="space-y-3 rounded-xl bg-paper p-4">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -84,10 +104,7 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
           </p>
         </div>
         <div className="space-y-1 text-right">
-          <span className="flex items-center justify-end gap-1.5">
-            <Pct value={idx.change_pct} />
-            <Mood level={mood("index_day", idx.change_pct)} compact />
-          </span>
+          <Pct value={idx.change_pct} />
           {idx.change !== null && (
             <p
               className={`text-xs tabular-nums ${signTone(idx.change)}`}
@@ -104,32 +121,7 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
           {t(copy, "digest_ytd", { pct: formatSignedPercent(idx.ytd) })}
         </p>
       )}
-      {chips.length > 0 && (
-        <div
-          className="grid gap-1.5"
-          style={{
-            gridTemplateColumns: `repeat(${chips.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {chips.map(([label, v]) => (
-            <div
-              key={label}
-              className="flex flex-col items-center gap-1 rounded-lg bg-surface/60 py-2"
-            >
-              <span className="text-xs text-muted">{label}</span>
-              <span
-                className={`text-sm font-semibold tabular-nums ${signTone(v)}`}
-              >
-                <span aria-hidden="true">
-                  {v > 0 ? "▲" : v < 0 ? "▼" : "—"}
-                </span>
-                {formatPercent(Math.abs(v))}
-              </span>
-              <Mood level={mood("index_period", v)} compact />
-            </div>
-          ))}
-        </div>
-      )}
+      <PeriodPick changes={market.periods?.items} />
       <RangeBar
         low={idx.low_52w}
         high={idx.high_52w}
@@ -145,17 +137,26 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
           now: t(copy, "tech_range_now"),
         }}
       />
-      {market.tpex && (
-        <p className="flex items-center justify-between gap-2 border-t border-rule pt-3 text-sm">
-          <span className="text-ink-soft">{t(copy, "digest_tpex")}</span>
-          <span className="flex items-center gap-2 tabular-nums">
-            <span className="font-semibold text-ink">
-              {formatNumber(market.tpex.close)}
-            </span>
-            <Pct value={market.tpex.change_pct} />
-            <Mood level={mood("index_day", market.tpex.change_pct)} compact />
-          </span>
-        </p>
+      {tp && (
+        <div className="space-y-3 border-t border-rule pt-3">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <div>
+              <p className="text-xs text-muted">{t(copy, "digest_tpex")}</p>
+              <p className="font-display text-[22px] font-semibold leading-tight tabular-nums text-ink">
+                {formatNumber(tp.close)}
+              </p>
+            </div>
+            <div className="space-y-1 text-right">
+              <Pct value={tp.change_pct} />
+              <p className={`text-xs tabular-nums ${signTone(tp.change)}`}>
+                {t(copy, "digest_points", {
+                  points: signedInt(Math.round(tp.change)),
+                })}
+              </p>
+            </div>
+          </div>
+          <PeriodPick changes={tp.periods} />
+        </div>
       )}
     </div>
   );
@@ -169,7 +170,6 @@ function GlobalBlock({ market }: { market: MarketDoc }) {
         <div key={u.symbol} className={CELL}>
           <CellHead
             label={u.name}
-            face={<Mood level={mood("us_index_day", u.change_1d)} compact />}
           />
           <p className="text-lg font-semibold tabular-nums text-ink">
             {formatNumber(u.close, 0)}
@@ -184,7 +184,7 @@ function GlobalBlock({ market }: { market: MarketDoc }) {
         <div className={CELL}>
           <CellHead
             label={t(copy, "week_vix")}
-            face={<Mood level={mood("us_vix", market.vix.close)} compact />}
+            face={<Mood level={mood("us_vix", market.vix.close)} />}
           />
           <p className="text-lg font-semibold tabular-nums text-ink">
             {formatNumber(market.vix.close)}
@@ -237,7 +237,6 @@ function FundamentalsBlock({
         <div className={CELL}>
           <CellHead
             label={t(copy, "digest_cycle")}
-            face={<Mood level={mood("cycle_score", cy.score)} compact />}
           />
           <p className="flex items-center gap-2 text-lg font-semibold text-ink">
             <span
@@ -259,7 +258,7 @@ function FundamentalsBlock({
         <div className={CELL}>
           <CellHead
             label={t(copy, "digest_pe")}
-            face={<Mood level={mood("market_pe", pe.percentile)} compact />}
+            face={<Mood level={mood("market_pe", pe.percentile)} />}
           />
           <p className="text-lg font-semibold tabular-nums text-ink">
             {formatNumber(pe.current)} 倍
@@ -281,7 +280,6 @@ function FundamentalsBlock({
                     "revenue_yoy_median",
                     earnings.revenue_yoy_median,
                   )}
-                  compact
                 />
               }
             />
@@ -303,7 +301,6 @@ function FundamentalsBlock({
               face={
                 <Mood
                   level={mood("eps_growth_share", earnings.eps_growth_share)}
-                  compact
                 />
               }
             />
@@ -342,10 +339,10 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
       {rows.length > 0 && (
         <div className="space-y-2.5 rounded-xl bg-paper p-4">
           <p className="text-xs text-muted">{t(copy, "digest_net_title")}</p>
-          {rows.map(([key, rule, v]) => (
+          {rows.map(([key, , v]) => (
             <div
               key={key}
-              className="grid grid-cols-[3.5rem_1fr_5.5rem_1rem] items-center gap-2 text-sm"
+              className="grid grid-cols-[3.5rem_1fr_5.5rem] items-center gap-2 text-sm"
             >
               <span className="text-ink-soft">{t(copy, key)}</span>
               <span aria-hidden="true" className="relative h-3">
@@ -363,7 +360,6 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
                   {t(copy, v >= 0 ? "mkt_buy" : "mkt_sell")}
                 </span>
               </span>
-              <Mood level={mood(rule, v)} compact />
             </div>
           ))}
         </div>
@@ -373,7 +369,7 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
           <div className={CELL}>
             <CellHead
               label={t(copy, "digest_margin")}
-              face={<Mood level={mood("margin", mg.percentile)} compact />}
+              face={<Mood level={mood("margin", mg.percentile)} />}
             />
             <p className="text-lg font-semibold tabular-nums text-ink">
               {t(copy, "digest_yi", { value: yi(mg.balance) })}
@@ -391,7 +387,7 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
           <div className={CELL}>
             <CellHead
               label={t(copy, "digest_short")}
-              face={<Mood level={mood("short", sh.percentile)} compact />}
+              face={<Mood level={mood("short", sh.percentile)} />}
             />
             <p className="text-lg font-semibold tabular-nums text-ink">
               {t(copy, "digest_lots", { value: formatNumber(sh.balance, 0) })}
@@ -409,7 +405,7 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
           <div className={CELL}>
             <CellHead
               label={t(copy, "digest_futures")}
-              face={<Mood level={mood("futures_oi", fo.net)} compact />}
+              face={<Mood level={mood("futures_oi", fo.net)} />}
             />
             <p
               className={`text-lg font-semibold tabular-nums ${signTone(fo.net)}`}
@@ -497,7 +493,6 @@ function WeekMove({ label, w }: { label: string; w: WeekChange }) {
     <div className={CELL}>
       <CellHead
         label={label}
-        face={<Mood level={mood("index_period", w.change)} compact />}
       />
       <p className="text-lg font-semibold tabular-nums text-ink">
         {formatNumber(w.to, 0)}
@@ -547,7 +542,7 @@ export function WeekFacts({ market }: { market: MarketDoc }) {
               <div className={CELL}>
                 <CellHead
                   label={t(copy, "week_vix")}
-                  face={<Mood level={mood("us_vix", w.vix.to)} compact />}
+                  face={<Mood level={mood("us_vix", w.vix.to)} />}
                 />
                 <p className="text-lg font-semibold tabular-nums text-ink">
                   {formatNumber(w.vix.to)}
@@ -571,7 +566,6 @@ export function WeekFacts({ market }: { market: MarketDoc }) {
               days: fs.days,
               side: t(copy, fs.side === "buy" ? "mkt_buy" : "mkt_sell"),
             })}
-            <Mood level={fs.side === "buy" ? "green" : "red"} compact />
           </p>
           <div aria-hidden="true" className="flex flex-wrap gap-1">
             {Array.from({ length: Math.min(fs.days, 20) }, (_, i) => (

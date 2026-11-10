@@ -377,7 +377,16 @@ export interface MarketDoc {
   report: MarketReport | null;
   events_3m: MarketEvent[];
   vix_position: { percentile: number; since: string; prev: number; status?: IndicatorStatus } | null;
-  tpex: { close: number; change: number; change_pct: number; as_of: string } | null;
+  tpex: {
+    close: number;
+    change: number;
+    change_pct: number;
+    as_of: string;
+    /** change over each period (same days as TAIEX periods); older files lack it */
+    periods?: { days: number; change: number }[];
+    /** closes behind the longest period, oldest first */
+    closes?: { date: string; close: number }[];
+  } | null;
   periods: {
     as_of: string;
     years: number;
@@ -399,7 +408,16 @@ export interface MarketDoc {
     vix: WeekChange | null;
     foreign_streak: { days: number; side: "buy" | "sell"; total: number; end: string } | null;
   };
-  alerts: { key: string; on: boolean; level: "low" | "mid" | "high" | "none"; badge: string; rule: string; text: string }[];
+  alerts: {
+    key: string;
+    on: boolean;
+    level: "low" | "mid" | "high" | "none";
+    badge: string;
+    /** module colour: green not met, yellow just past, red met or clearly past */
+    tone?: "green" | "yellow" | "red";
+    rule: string;
+    text: string;
+  }[];
   dates: Partial<Record<"quotes" | "valuation" | "margin" | "foreign" | "futures" | "us" | "periods", string>>;
   futures: {
     as_of: string;
