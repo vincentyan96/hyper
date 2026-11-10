@@ -672,6 +672,17 @@ LONG_START = "2015-06-01"  # daily.py fetches TAIEX from the same date (cache ke
 US_START = "2025-01-01"
 
 
+def tpex_summary(tp: pd.Series, days: list[int]) -> dict[str, Any]:
+    """OTC index: the day's move, the change over each period, and the closes behind the longest
+    period (for the same period tabs as TAIEX on the market page)."""
+    last = float(tp.iloc[-1])
+    n = max(days) + 1
+    return {"close": last, "change": float(last - tp.iloc[-2]), "change_pct": float(last / tp.iloc[-2] - 1),
+            "as_of": tp.index[-1].strftime("%Y-%m-%d"),
+            "periods": [{"days": d, "change": float(last / tp.iloc[-1 - d] - 1)} for d in days if len(tp) > d],
+            "closes": [{"date": i.strftime("%Y-%m-%d"), "close": float(v)} for i, v in tp.iloc[-n:].items()]}
+
+
 def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
     """Period positions, US indices and VIX, the week's calendar and fact sentences."""
     copy = load_config()[1]
@@ -725,8 +736,7 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
     # OTC index for the report
     try:
         tp = series(client.prices("TPEx", US_START), "close", positive_only=True)
-        out["tpex"] = {"close": float(tp.iloc[-1]), "change": float(tp.iloc[-1] - tp.iloc[-2]), "change_pct": float(tp.iloc[-1] / tp.iloc[-2] - 1),
-                       "as_of": tp.index[-1].strftime("%Y-%m-%d")}
+        out["tpex"] = tpex_summary(tp, th["periods"]["days"])
     except (FinMindError, IndexError) as exc:
         log.warning("TPEx index not built: %s", exc)
         out["tpex"] = None

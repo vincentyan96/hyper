@@ -155,7 +155,9 @@ def preset_alerts(*, pe: dict | None, pb: dict | None, margin: dict | None, shor
 
     def add(key: str, ok: bool, level: dict | None = None, **fields: Any) -> None:
         lv = level or ({"level": "mid", "badge": w["alert_on"]} if ok else {"level": "low", "badge": w["alert_low"]})
-        out.append({"key": key, "on": bool(ok), "level": lv["level"], "badge": lv["badge"],
+        # module colour: green not met, yellow just past the threshold, red met or clearly past
+        tone = "green" if not ok else "yellow" if lv["badge"] in (w["alert_low"], w["alert_mid"]) else "red"
+        out.append({"key": key, "on": bool(ok), "level": lv["level"], "badge": lv["badge"], "tone": tone,
                     "rule": c[f"{key}_rule"].format(**fields), "text": c[f"{key}_text"].format(**fields)})
 
     for key, pos in (("pe_high", pe), ("pb_high", pb)):
