@@ -527,6 +527,8 @@ export interface EtfEntry {
   trailing_yield: number | null;
   frequency: string;
   payouts_12m: number;
+  /** day change on the split-adjusted closes; older files lack it */
+  change_pct?: number | null;
   one_year: number | null;
 }
 

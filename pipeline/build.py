@@ -575,6 +575,8 @@ def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview:
     dividend_rows = dividend_rows_for(client, code)
     as_of = prices.index[-1]
     summary = etf_summary(prices, cash_series(dividend_rows, events), th["valuation"]["years"])
+    # day change on the split-adjusted series, so a split day does not show as a fall
+    change_pct = float(prices.iloc[-1] / prices.iloc[-2] - 1) if len(prices) > 1 else None
     return {
         "code": code,
         "name": etf["name"],
@@ -583,6 +585,7 @@ def build_etf(etf: dict, client: FinMindClient, splits_all: list[dict], preview:
         "saving_rank": etf.get("rank"),
         "saving_accounts": etf.get("saving_accounts"),
         **summary,
+        "change_pct": change_pct,
         "dividends": {
             "history": history_by_year(dividend_rows, DIVIDEND_HISTORY_YEARS, as_of),
             "yield": None,
@@ -607,7 +610,7 @@ def write_etfs(client: FinMindClient, splits_all: list[dict], preview: list[dict
             continue
         (DCA_DIR / f"{etf['code']}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
         (ETF_DIR / f"{etf['code']}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
-        rows.append({k: doc[k] for k in ("code", "name", "index", "saving_rank", "close", "trailing_yield", "frequency", "payouts_12m")}
+        rows.append({k: doc[k] for k in ("code", "name", "index", "saving_rank", "close", "trailing_yield", "frequency", "payouts_12m", "change_pct")}
                     | {"one_year": doc["returns"]["one_year"]})
     (OUT_DIR / "etfs.json").write_text(json.dumps(to_json({"generated_at": date.today().isoformat(), "etfs": rows}), ensure_ascii=False), encoding="utf-8")
 
