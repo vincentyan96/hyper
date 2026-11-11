@@ -13,8 +13,10 @@ import {
   type RecognizedItem,
   addCode,
   mergeHoldings,
+  setCost,
   setShares,
   toRows,
+  validCost,
 } from "@/lib/portfolio/holdings";
 import {
   loadHoldings,
@@ -40,23 +42,27 @@ async function prepare(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
 }
 
-/** Share count in the list: type to fill in or change; saved when leaving the field or on Enter. */
+/** Share count or average cost in the list: type to fill in or change; saved when leaving the field or on Enter. */
 function SharesInput({
   shares,
   label,
   placeholder,
   unit,
+  decimal = false,
   onSave,
 }: {
   shares: number | null;
   label: string;
   placeholder: string;
   unit: string;
+  /** average cost: allow decimals */
+  decimal?: boolean;
   onSave: (v: number | null) => void;
 }) {
   const [value, setValue] = useState(shares === null ? "" : String(shares));
   const commit = () => {
-    const n = Math.round(Number(value.replace(/[^\d]/g, "")));
+    const raw = Number(value.replace(decimal ? /[^\d.]/g : /[^\d]/g, ""));
+    const n = decimal ? raw : Math.round(raw);
     const next = n > 0 ? n : null;
     if (next !== shares) onSave(next);
   };
@@ -64,10 +70,12 @@ function SharesInput({
     <span className="flex items-center gap-1">
       <input
         aria-label={label}
-        inputMode="numeric"
+        inputMode={decimal ? "decimal" : "numeric"}
         value={value}
         placeholder={placeholder}
-        onChange={(e) => setValue(e.target.value.replace(/[^\d,]/g, ""))}
+        onChange={(e) =>
+          setValue(e.target.value.replace(decimal ? /[^\d.,]/g : /[^\d,]/g, ""))
+        }
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -187,7 +195,11 @@ export default function HoldingsImport({
     if (phase.kind !== "review" || !list) return;
     const incoming = phase.rows
       .filter((r) => r.code && r.shares > 0)
-      .map((r) => ({ code: r.code as string, shares: r.shares }));
+      .map((r) => ({
+        code: r.code as string,
+        shares: r.shares,
+        ...(r.cost !== null && { cost: r.cost }),
+      }));
     update(mergeHoldings(list, incoming));
     setPhase({ kind: "idle" });
   };
@@ -276,8 +288,8 @@ export default function HoldingsImport({
             {list.map((h) => {
               const s = byCode.get(h.code);
               return (
-                <li key={h.code} className="flex items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1">
+                <li key={h.code} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                  <span className="min-w-0 flex-1 basis-40">
                     {s ? (
                       <Link
                         href={s.href}
@@ -306,6 +318,15 @@ export default function HoldingsImport({
                     placeholder={text.pf_no_shares}
                     unit={text.pf_shares_unit}
                     onSave={(v) => update(setShares(list, h.code, v))}
+                  />
+                  <SharesInput
+                    key={`${h.code}-cost-${h.cost ?? ""}`}
+                    shares={h.cost ?? null}
+                    decimal
+                    label={`${text.pf_cost}：${s?.name ?? h.code}`}
+                    placeholder={text.pf_cost_placeholder}
+                    unit={text.pf_cost_unit}
+                    onSave={(v) => update(setCost(list, h.code, v))}
                   />
                   <button
                     type="button"
@@ -375,7 +396,7 @@ export default function HoldingsImport({
             {phase.rows.map((r, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[5rem_1fr_6rem_auto] items-center gap-2 py-2.5"
+                className="grid grid-cols-[4.5rem_1fr_5rem_5rem_auto] items-center gap-2 py-2.5"
               >
                 <input
                   aria-label={text.pf_code}
@@ -415,6 +436,20 @@ export default function HoldingsImport({
                           Number(e.target.value.replace(/\D/g, "")) || 0,
                         ),
                       ),
+                    })
+                  }
+                />
+                <input
+                  aria-label={text.pf_cost}
+                  className={`${input} text-right`}
+                  inputMode="decimal"
+                  placeholder={text.pf_cost_placeholder}
+                  defaultValue={r.cost ?? ""}
+                  onBlur={(e) =>
+                    setRow(i, {
+                      cost:
+                        validCost(Number(e.target.value.replace(/[^\d.]/g, ""))) ??
+                        null,
                     })
                   }
                 />

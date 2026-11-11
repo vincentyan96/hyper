@@ -1,5 +1,5 @@
 // POST /api/recognize: read the holdings in a broker app screenshot (Vercel Function).
-// The image is sent to the Claude API and not stored. Only code, name and quantity come back.
+// The image is sent to the Claude API and not stored. Only code, name, quantity and average cost per share come back.
 import Anthropic from "@anthropic-ai/sdk";
 
 import { ALLOWED_ORIGINS, OUTPUT_SCHEMA, checkRequest, cleanItems, makeLimiter } from "./_lib/recognize-core.js";
@@ -13,7 +13,8 @@ const SYSTEM = `你會收到一張券商 App、網頁或對帳單的「庫存／
 - code：畫面上有顯示股票代號才填，沒有就填空字串，不要自己推測代號。
 - name：畫面上的股票名稱。
 - quantity 與 unit：持有數量與單位，依畫面標示填「股」或「張」；畫面寫「庫存股數」或零股時用「股」。
-不要輸出金額、成本、損益、帳號、姓名或任何其他資訊。看不清楚的列直接略過，不要猜。
+- avg_cost：畫面上有顯示每股平均成本（例如「成本均價」「平均成本」「持有均價」「均價」）才填該數字（元／股）；沒有顯示、或只顯示總成本金額時填 0，不要自己用總金額換算。
+不要輸出市值、損益、帳號、姓名或任何其他資訊。看不清楚的列直接略過，不要猜。
 如果截圖不是持股畫面，is_holdings_screen 填 false，holdings 給空陣列。`;
 
 const json = (status: number, body: unknown) =>
