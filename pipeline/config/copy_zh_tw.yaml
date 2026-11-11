@@ -539,9 +539,63 @@ ui:
   home_alloc_split_title: 資金部位配置
   home_alloc_cash: 現金
   home_alloc_tw: 台股
-  home_alloc_us: 美股
-  home_alloc_mock: 目前為示意數字，資料來源尚未接上。
-  home_alloc_disclaimer: 以上為參考配置，非投資建議
+  home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤歷史估值位置分級，未考慮個人的資金需求與風險承受度。
+  home_alloc_reason: 大盤本益比（本站收錄成分股合計）目前位於近 5 年的 {pct} 位置，屬{zone}。此參考配置依大盤歷史估值位置分級，位置越高、現金比例越高，目前對應現金 {cash}、台股 {tw}。
+  home_alloc_rule: 分級：{rule}
+  home_alloc_rule_below: 低於 {below} 現金 {cash}
+  home_alloc_rule_rest: "{from} 以上 現金 {cash}"
+  home_alloc_empty: 大盤估值資料暫時無法取得，目前無法產生參考比例。
+  pf_alloc_title: 參考持股比例
+  home_track_title: 持股追蹤
+  track_value: 持股市值
+  track_cost: 總成本 {cost}
+  track_cost_none: 總成本：未填平均成本
+  track_pnl: 累積損益
+  track_day: 今日損益
+  track_weights: 持股占比
+  track_other: 其他
+  track_as_of: 以 {date} 收盤價計算
+  track_missing_cost: "{count} 檔未填平均成本，未計入總成本與累積損益。"
+  track_missing_shares: "{count} 檔未填股數，未計入。"
+  track_unpriced: "{count} 檔本站沒有股價，未計入。"
+  track_source_linked: 資料來源：我的持股
+  track_source_manual: 資料來源：手動輸入（只存在這台裝置）
+  track_settings: 資料來源設定
+  track_consent_title: 持股資料使用同意
+  track_consent_body: 本軟體會讀取您在「我的持股」的持股資料（代號、股數、平均成本），以計算市值與損益。計算只在這台裝置的瀏覽器中進行，持股資料不會上傳或傳送到外部。
+  track_consent_check: 我已閱讀並同意上述說明
+  track_consent_agree: 同意並啟用
+  track_consent_decline: 不同意，改用手動輸入
+  track_consent_note: 之後可以在本卡片右上角的「資料來源設定」更改。
+  track_empty_linked: 「我的持股」還沒有可計算的持股，加入持股並填上股數後，這裡會顯示市值與損益。
+  track_empty_link: 前往我的持股 →
+  track_empty_manual: 尚未輸入持股。輸入股票、股數和平均成本，就能計算市值與損益。
+  track_manual_title: 手動輸入的持股
+  track_manual_add: 新增持股
+  track_manual_stock: 股票（代號或名稱）
+  track_manual_shares: 股數
+  track_manual_cost: 平均成本（元／股，選填）
+  track_manual_save: 儲存
+  track_manual_cancel: 取消
+  track_manual_edit: 編輯
+  track_manual_delete: 刪除
+  track_manual_delete_confirm: 確定要刪除 {name} 嗎？
+  track_manual_pick: 請從清單選一檔股票。
+  track_manual_bad_shares: 請輸入大於 0 的股數。
+  track_manual_none: 未收錄這檔股票。
+  track_manual_row: "{shares} 股｜成本 {cost}"
+  track_settings_title: 資料來源設定
+  track_settings_linked: 讀取「我的持股」（同意使用持股資料）
+  track_settings_manual: 手動輸入（不同意，只用卡片內輸入的持股）
+  track_settings_close: 完成
+  track_replace_body: 這台裝置上有 {count} 檔手動輸入的持股。要用「我的持股」資料取代手動輸入的內容嗎？
+  track_replace_yes: 取代並刪除手動資料
+  track_replace_keep: 改用我的持股，手動資料先保留
+  track_replace_cancel: 取消，維持手動輸入
+  track_info: 持股市值＝股數 × 最近收盤價；總成本＝股數 × 平均成本，只計入有填成本的持股。累積損益＝這些持股的市值 − 總成本，未扣除手續費、證交稅，也未計入已領股利。今日損益依最近一個交易日的漲跌計算。股價來自本站每日更新的證交所、櫃買中心收盤資料，持股資料只在這台裝置上計算。
+  pf_cost: 平均成本
+  pf_cost_placeholder: 均價
+  pf_cost_unit: 元
   home_holdings_info: 和「我的持股」頁共用這個瀏覽器裡的資料，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
   home_holdings_rule: 估值徽章：每檔股票的本益比（虧損時用股價淨值比）和自己近 5 年比較，位置低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   home_index_info: 估值徽章：收錄股票合計本益比在近 5 年交易日中的位置，低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
@@ -1003,13 +1057,13 @@ ui:
   added_to_watchlist: 已在自選（再按移除）
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
-  pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數。
+  pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數；畫面有每股均價時，也會讀出平均成本。
   pf_step_3: 檢查辨識結果，有錯可以直接修改，確認後加入清單。持股很多時可以分幾張截圖匯入。
   pf_upload: 選擇截圖
   pf_reading: 辨識中…
-  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYPER 不保存圖片，也只取回代號、名稱和股數；上傳前可以先裁掉帳號、姓名等資訊。
+  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYPER 不保存圖片，也只取回代號、名稱、股數和平均成本；上傳前可以先裁掉帳號、姓名等資訊。
   pf_review_title: 確認辨識結果
-  pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字。
+  pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字；畫面沒有均價時成本欄會空白，可以之後在清單補填。
   pf_code: 代號
   pf_shares: 股數
   pf_need_code: 對不到代號，請填入

@@ -1,16 +1,16 @@
-import { Bot, Minus, Newspaper, TrendingDown, TrendingUp } from "lucide-react";
+import { Newspaper } from "lucide-react";
 
 import GlassCard from "@/components/GlassCard";
 import StatTile, { StatGroup } from "@/components/StatTile";
 
-import Change from "@/components/Change";
 import HomeAllocation from "@/components/HomeAllocation";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
+import HoldingsTracker, { type TrackerQuote } from "@/components/HoldingsTracker";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
-import StatusBadge from "@/components/StatusBadge";
 import Tabs from "@/components/Tabs";
 import {
+  getAllocationTiers,
   getCopy,
   getEtfs,
   getHomeHoldings,
@@ -18,9 +18,10 @@ import {
   getIndex,
   getMarket,
   t,
+  uiStrings,
 } from "@/lib/data";
 import { referenceAllocation } from "@/lib/allocation/allocation";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
 
 function Title({
@@ -56,8 +57,8 @@ export default function Home() {
   const market = getMarket();
   const news = getHomeNews();
   const info = getHomeHoldings();
-  const index = market.index;
   const pe = market.valuation?.pe;
+  const tiers = getAllocationTiers();
   const updated = news.updated_at
     ? `${news.updated_at.slice(5, 10).replace("-", "/")} ${news.updated_at.slice(11, 16)}`
     : null;
@@ -85,69 +86,51 @@ export default function Home() {
       ex: info[e.code]?.ex ?? null,
     };
   const newsCount = news.tw.length + news.us.length;
-  const IndexIcon =
-    !index || !index.change ? Minus : index.change > 0 ? TrendingUp : TrendingDown;
-  const indexModule = index && (
-    <StatGroup cols={2}>
-      <StatTile
-        icon={IndexIcon}
-        index={0}
-        wide
-        href="/market/"
-        label={t(copy, "snapshot_index")}
-        value={formatNumber(index.close)}
-        detail={
-          <Change
-            value={index.change}
-            text={`${formatNumber(Math.abs(index.change ?? 0))}（${formatPercent(Math.abs(index.change_pct ?? 0))}）`}
-          />
-        }
-        corner={
-          <Info
-            k="taiex"
-            date={index.as_of}
-            now={
-              <>
-                <span className="block">
-                  {formatNumber(index.close)}（
-                  {index.change !== null && index.change > 0 ? "+" : ""}
-                  {formatNumber(index.change)}）
-                </span>
-                {pe?.status && (
-                  <StatusBadge
-                    level={pe.status.level}
-                    text={`${t(copy, "hero_valuation")} ${pe.status.badge}`}
-                  />
-                )}
-              </>
-            }
-          >
-            <span className="block">
-              {t(copy, "home_index_info", {
-                low: formatPercent(market.low_below),
-                high: formatPercent(market.high_above),
-              })}
-            </span>
-          </Info>
-        }
-      />
-      <StatTile
-        icon={Bot}
-        index={1}
-        compact
-        href="/assistant/"
-        label={t(copy, "home_stat_assistant")}
-        value={t(copy, "home_stat_assistant_value")}
-      />
-      <StatTile
-        icon={Newspaper}
-        index={2}
-        compact
-        href="#news"
-        label={t(copy, "home_stat_news")}
-        value={t(copy, "home_stat_news_count", { n: String(newsCount) })}
-      />
-    </StatGroup>
+  const quotes: Record<string, TrackerQuote> = {};
+  for (const s of stocks)
+    quotes[s.code] = {
+      name: s.name,
+      href: `/stock/${s.code}/`,
+      close: s.close,
+      change_pct: s.change_pct ?? null,
+    };
+  for (const e of etfs)
+    quotes[e.code] = {
+      name: e.name,
+      href: `/etf/${e.code}/`,
+      close: e.close,
+      change_pct: e.change_pct ?? null,
+    };
+  const ui = uiStrings(copy);
+  const trackText = Object.fromEntries(
+    Object.entries(ui).filter(([k]) => k.startsWith("track_") || k === "home_holdings_manage"),
+  );
+  const asOf = (market.index?.as_of ?? market.generated_at).slice(0, 10).replaceAll("-", "/");
+  const trackingModule = (
+    <div className="space-y-3">
+      <GlassCard aria-labelledby="tracking" className="space-y-3">
+        <Title
+          id="tracking"
+          title={t(copy, "home_track_title")}
+          info={
+            <Info k="tracking">
+              <span className="block">{t(copy, "track_info")}</span>
+            </Info>
+          }
+        />
+        <HoldingsTracker quotes={quotes} asOf={asOf} text={trackText} />
+      </GlassCard>
+      <StatGroup cols={2}>
+        <StatTile
+          icon={Newspaper}
+          index={1}
+          compact
+          href="#news"
+          label={t(copy, "home_stat_news")}
+          value={t(copy, "home_stat_news_count", { n: String(newsCount) })}
+        />
+      </StatGroup>
+    </div>
   );
 
   const holdingsModule = (
@@ -172,16 +155,10 @@ export default function Home() {
         initial={1}
       >
         <HomeAllocation
-          allocation={referenceAllocation({ pePercentile: pe?.percentile ?? null })}
-          text={{
-            cash_title: t(copy, "home_alloc_cash_title"),
-            split_title: t(copy, "home_alloc_split_title"),
-            cash: t(copy, "home_alloc_cash"),
-            tw: t(copy, "home_alloc_tw"),
-            us: t(copy, "home_alloc_us"),
-            mock: t(copy, "home_alloc_mock"),
-            disclaimer: t(copy, "home_alloc_disclaimer"),
-          }}
+          allocation={referenceAllocation(pe?.percentile, tiers)}
+          tiers={tiers}
+          zone={pe?.zone ? t(copy, `zone_full_${pe.zone}`) : null}
+          copy={copy}
         />
         <HomeHoldings
           meta={meta}
@@ -245,7 +222,7 @@ export default function Home() {
   );
 
   const nodes: Record<string, React.ReactNode> = {
-    index: indexModule,
+    tracking: trackingModule,
     holdings: holdingsModule,
     news: newsModule,
   };
