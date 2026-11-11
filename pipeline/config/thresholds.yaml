@@ -115,3 +115,16 @@ brief:
   streak_days: 5
   # close within this share of the one-year range from the high or the low
   year_edge: 0.05
+
+# Reference cash / Taiwan-stock split on the home page and 我的持股 (deviation approved by Vincent,
+# BASIC_APP_PLAN progress log 2026-10-23 and 2026-11-11). Input: market P/E position over the last
+# 5 years (market.json valuation.pe.percentile, 0–1). The first tier whose `below` is above the
+# position applies; the last tier (below: null) covers the rest. cash is a fraction; Taiwan stocks
+# take the remainder.
+reference_allocation:
+  tiers:
+    - { below: 0.20, cash: 0.10 }
+    - { below: 0.40, cash: 0.20 }
+    - { below: 0.60, cash: 0.30 }
+    - { below: 0.80, cash: 0.40 }
+    - { below: null, cash: 0.50 }

@@ -4,6 +4,10 @@ import type { SiteStatus } from "@/lib/status/delay";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { parse } from "yaml";
+
+import type { AllocationTier } from "./allocation/allocation";
+
 import type { Copy, DailyBrief, EtfDoc, EtfEntry, GroupsDoc, IndexEntry, MarketDoc, Stock } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "public", "data");
@@ -112,4 +116,11 @@ export function uiStrings(copy: Copy): Record<string, string> {
 /** Fill "{name}" placeholders in a copy template. */
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));
+}
+
+/** Reference allocation tiers from pipeline/config/thresholds.yaml (reference_allocation). */
+export function getAllocationTiers(): AllocationTier[] {
+  const file = path.join(process.cwd(), "..", "pipeline", "config", "thresholds.yaml");
+  const doc = parse(readFileSync(file, "utf-8")) as { reference_allocation?: { tiers?: AllocationTier[] } };
+  return doc.reference_allocation?.tiers ?? [];
 }

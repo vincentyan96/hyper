@@ -1,25 +1,32 @@
-// Reference allocation for the home "參考持股比例" tab: cash / Taiwan stocks / US stocks as fractions
-// that sum to 1. Pure function; the page passes in market data and renders the result.
+// Reference allocation (cash / Taiwan stocks) for the home "參考持股比例" tab and 我的持股.
+// Pure function: the market P/E position picks a tier from pipeline/config/thresholds.yaml
+// (reference_allocation.tiers); a higher position gives a higher cash share.
 
-export interface AllocationInput {
-  /** market P/E position over the last 5 years (0–1), from market.json valuation.pe.percentile */
-  pePercentile: number | null;
+export interface AllocationTier {
+  /** applies while the position is below this (0–1); null on the last tier */
+  below: number | null;
+  /** cash share, 0–1; Taiwan stocks take the rest */
+  cash: number;
 }
 
 export interface Allocation {
   cash: number;
   tw: number;
-  us: number;
-  /** true while the numbers are placeholders, so the page can say so */
-  mock: boolean;
+  /** the market P/E position the tier was picked from */
+  percentile: number;
+  /** index of the tier used */
+  tier: number;
 }
 
-// TODO: replace with real data (no cash-ratio source yet, see docs/data-sources.md A.10)
-const MOCK: Allocation = { cash: 0.3, tw: 0.5, us: 0.2, mock: true };
-
-export function referenceAllocation(input: AllocationInput): Allocation {
-  // TODO: shift weight toward cash as input.pePercentile rises; the rule is not decided yet,
-  // so the valuation input is accepted but not used.
-  void input;
-  return { ...MOCK };
+export function referenceAllocation(
+  pePercentile: number | null | undefined,
+  tiers: readonly AllocationTier[],
+): Allocation | null {
+  if (pePercentile === null || pePercentile === undefined || !Number.isFinite(pePercentile))
+    return null;
+  if (tiers.length === 0) return null;
+  let tier = tiers.findIndex((t) => t.below !== null && pePercentile < t.below);
+  if (tier < 0) tier = tiers.length - 1;
+  const cash = Math.min(1, Math.max(0, tiers[tier].cash));
+  return { cash, tw: 1 - cash, percentile: pePercentile, tier };
 }
