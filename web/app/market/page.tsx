@@ -45,6 +45,7 @@ import type {
   CycleSignal,
   CycleSummary,
   BalanceSummary,
+  ForeignSummary,
   IndicatorStatus,
   MarketDoc,
   MarketEvent,
@@ -472,7 +473,7 @@ export default function MarketPage() {
               attribution: market.attribution && (
                 <AttributionSection attr={market.attribution} copy={copy} />
               ),
-              flows: (market.margin || market.short || market.futures) && (
+              flows: (market.margin || market.foreign || market.short || market.futures) && (
                 <FlowsSection market={market} copy={copy} />
               ),
             })}
@@ -1382,15 +1383,24 @@ function CycleSection({ cycle, copy }: { cycle: CycleSummary; copy: Copy }) {
 }
 
 function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
-  const { margin, futures } = market;
+  const { margin, foreign, trust, futures } = market;
+  const dealer = market.dealer;
   const marginBadge = margin?.status?.badge ?? "—";
   return (
     <Fold
       id="flows"
       k="flows"
       title={t(copy, "flows_title")}
-      date={(margin ?? market.short ?? futures)!.as_of}
-      summary={summary("flows_margin_only", { margin: marginBadge })}
+      date={(margin ?? foreign ?? market.short ?? futures)!.as_of}
+      summary={
+        foreign
+          ? summary("flows", {
+              margin: marginBadge,
+              direction: summary(foreign.net >= 0 ? "buy" : "sell"),
+              amount: hundredMillion(Math.abs(foreign.net)),
+            })
+          : summary("flows_margin_only", { margin: marginBadge })
+      }
       note={
         <>
           <span className="block">{t(copy, "flows_note")}</span>
@@ -1403,8 +1413,95 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
         {margin && <BalanceCard b={margin} kind="margin" />}
         {market.short && <BalanceCard b={market.short} kind="short" />}
         {futures && <FuturesBlock futures={futures} copy={copy} />}
+        {foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />}
+        {trust && <NetCard flow={trust} copy={copy} k="trust_net" />}
+        {dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />}
       </div>
     </Fold>
+  );
+}
+
+// One investor group's net buy on the latest trading day, laid out like the balance cards
+function NetCard({
+  flow,
+  copy,
+  k,
+}: {
+  flow: ForeignSummary;
+  copy: Copy;
+  k: "foreign_net" | "trust_net" | "dealer_net";
+}) {
+  const max = Math.max(...flow.series.map((p) => Math.abs(p.value)), 1);
+  const side = (v: number) => t(copy, v >= 0 ? "mkt_buy" : "mkt_sell");
+  const line =
+    flow.prev === null
+      ? t(copy, "net_day_only", {
+          date: flow.as_of,
+          direction: side(flow.net),
+          amount: hundredMillion(Math.abs(flow.net)),
+        })
+      : t(copy, "net_day_line", {
+          date: flow.as_of,
+          direction: side(flow.net),
+          amount: hundredMillion(Math.abs(flow.net)),
+          prev_direction: side(flow.prev),
+          prev_amount: hundredMillion(Math.abs(flow.prev)),
+        });
+  return (
+    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+      <PanelHead
+        k={k}
+        title={<Term k={k} />}
+        date={flow.as_of}
+        now={<span className="block">{line}</span>}
+      />
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span
+          className={`font-display text-[28px] font-semibold tabular-nums ${signTone(flow.net)}`}
+        >
+          {signedHundredMillion(flow.net)} {t(copy, "margin_unit")}
+        </span>
+        <Trend now={flow.net} prev={flow.prev} />
+      </p>
+      <p className="text-[15px] font-medium leading-relaxed text-ink">{line}</p>
+      <More label={t(copy, "more")}>
+        <figure className="space-y-2">
+          <div
+            className="relative flex h-28 items-stretch gap-px"
+            role="img"
+            aria-label={t(copy, "foreign_chart_aria", { days: flow.days })}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 top-1/2 h-px bg-rule"
+            />
+            {flow.series.map((p) => (
+              <span
+                key={p.date}
+                title={`${p.date} ${p.value > 0 ? "+" : ""}${formatOneDecimal(p.value)} 億元`}
+                className="relative flex-1"
+              >
+                <span
+                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2" : "top-1/2"} ${signBar(p.value)}`}
+                  style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
+                />
+              </span>
+            ))}
+          </div>
+          <div className="flex justify-between text-xs tabular-nums text-muted">
+            <span>{flow.series[0]?.date}</span>
+            <span>{flow.series[flow.series.length - 1]?.date}</span>
+          </div>
+          <figcaption className="text-sm text-ink-soft">
+            {t(copy, "foreign_days", {
+              days: flow.days,
+              buy: flow.buy_days,
+              sell: flow.sell_days,
+            })}
+          </figcaption>
+        </figure>
+      </More>
+    </div>
   );
 }
 
