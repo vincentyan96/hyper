@@ -1,11 +1,10 @@
-import { Newspaper } from "lucide-react";
-
 import GlassCard from "@/components/GlassCard";
-import StatTile, { StatGroup } from "@/components/StatTile";
 
 import HomeAllocation from "@/components/HomeAllocation";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
-import HoldingsTracker, { type TrackerQuote } from "@/components/HoldingsTracker";
+import HoldingsTracker, {
+  type TrackerQuote,
+} from "@/components/HoldingsTracker";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import Tabs from "@/components/Tabs";
@@ -85,7 +84,6 @@ export default function Home() {
       news: info[e.code]?.news_30d ?? 0,
       ex: info[e.code]?.ex ?? null,
     };
-  const newsCount = news.tw.length + news.us.length;
   const quotes: Record<string, TrackerQuote> = {};
   for (const s of stocks)
     quotes[s.code] = {
@@ -103,34 +101,26 @@ export default function Home() {
     };
   const ui = uiStrings(copy);
   const trackText = Object.fromEntries(
-    Object.entries(ui).filter(([k]) => k.startsWith("track_") || k === "home_holdings_manage"),
+    Object.entries(ui).filter(
+      ([k]) => k.startsWith("track_") || k === "home_holdings_manage",
+    ),
   );
-  const asOf = (market.index?.as_of ?? market.generated_at).slice(0, 10).replaceAll("-", "/");
+  const asOf = (market.index?.as_of ?? market.generated_at)
+    .slice(0, 10)
+    .replaceAll("-", "/");
   const trackingModule = (
-    <div className="space-y-3">
-      <GlassCard aria-labelledby="tracking" className="space-y-3">
-        <Title
-          id="tracking"
-          title={t(copy, "home_track_title")}
-          info={
-            <Info k="tracking">
-              <span className="block">{t(copy, "track_info")}</span>
-            </Info>
-          }
-        />
-        <HoldingsTracker quotes={quotes} asOf={asOf} text={trackText} />
-      </GlassCard>
-      <StatGroup cols={2}>
-        <StatTile
-          icon={Newspaper}
-          index={1}
-          compact
-          href="#news"
-          label={t(copy, "home_stat_news")}
-          value={t(copy, "home_stat_news_count", { n: String(newsCount) })}
-        />
-      </StatGroup>
-    </div>
+    <GlassCard aria-labelledby="tracking" className="space-y-3">
+      <Title
+        id="tracking"
+        title={t(copy, "home_track_title")}
+        info={
+          <Info k="tracking">
+            <span className="block">{t(copy, "track_info")}</span>
+          </Info>
+        }
+      />
+      <HoldingsTracker quotes={quotes} asOf={asOf} text={trackText} />
+    </GlassCard>
   );
 
   const holdingsModule = (
