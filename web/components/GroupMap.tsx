@@ -63,6 +63,8 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
           <li key={g.key}>
             <Link
               href={`/industry/${g.key}/`}
+              // the browser's back button then returns to this map, not the market page's first tab
+              onClick={() => window.history.replaceState(window.history.state, "", "#industry-map")}
               className={`flex h-full flex-col rounded-xl p-3 ring-1 ring-inset transition-colors hover:ring-brand ${g.kind === "ai" ? "bg-brand/[0.04] ring-brand/20" : "bg-paper ring-rule"}`}
             >
               <span className="truncate text-sm font-medium text-ink-soft">{g.name}</span>

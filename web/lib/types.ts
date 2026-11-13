@@ -386,6 +386,9 @@ export interface MarketDoc {
     periods?: { days: number; change: number }[];
     /** closes behind the longest period, oldest first */
     closes?: { date: string; close: number }[];
+    /** one-year range (older files lack it) */
+    low_52w?: number;
+    high_52w?: number;
   } | null;
   periods: {
     as_of: string;
@@ -424,6 +427,12 @@ export interface MarketDoc {
     recent_days: number;
     investors: { key: "foreign" | "trust" | "dealer"; net: number; change_1d: number | null; change_recent: number | null }[];
     series: { date: string; value: number }[];
+    /** foreign net open interest: change over each period, range and whole history (older files lack them) */
+    periods?: { days: number; change: number }[];
+    low?: number;
+    high?: number;
+    since?: string;
+    history?: { date: string; value: number }[];
   } | null;
   cycle: CycleSummary | null;
 }
@@ -471,6 +480,10 @@ export interface ForeignSummary {
   sell_days: number;
   days: number;
   series: { date: string; value: number }[];
+  /** window of the period ranges, years (older files lack it) */
+  years?: number;
+  /** total over each period with its buy / sell days and the range of same-length totals (NTD) */
+  periods?: { days: number; net: number; buy_days: number; sell_days: number; low: number; high: number; percentile: number }[];
 }
 
 export type CycleSignal = "藍" | "黃藍" | "綠" | "黃紅" | "紅";
@@ -650,6 +663,16 @@ export interface GroupStock {
   eps: number | null;
   gross_margin: number | null;
   period: string | null;
+  /** industry-page metrics (older files lack them): TTM operating margin and ROE, latest single-quarter
+   * revenue / net income growth, close ÷ (latest quarter EPS × 4), TTM free cash flow (NTD, covered only) */
+  operating_margin?: number | null;
+  revenue_yoy?: number | null;
+  revenue_qoq?: number | null;
+  profit_yoy?: number | null;
+  profit_qoq?: number | null;
+  forward_pe?: number | null;
+  fcf?: number | null;
+  roe?: number | null;
   /** group keys, primary first */
   groups: string[];
   /** has a full stock analysis page */

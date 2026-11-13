@@ -151,6 +151,15 @@ indicators:
     calc: 上半部涵蓋全部上市櫃公司，點進族群可以看每檔股票。平均本益比：族群內本益比為正的股票的算術平均（虧損或沒有本益比的不納入，方塊上列出納入檔數）。下半部只計算本站完整收錄的股票。估值位置：產業內各股估值歷史百分位的中位數。營收年增率：產業內各股最近一季營收年增率的中位數（月營收尚未收錄，先用季營收）。今日漲跌：證交所類股指數的漲跌幅。只列本站收錄 3 檔以上的產業（今日漲跌除外）。
     source: FinMind、臺灣證券交易所
     update: 每個交易日收盤後
+  industry_track:
+    label: 本站完整收錄的個股
+    term: 產業追蹤
+    what: 本站完整收錄的每一檔股票，依證交所／櫃買中心的官方產業分類排列。
+    why: 依產業找到想看的股票，並看到同產業股票今天的收盤與漲跌。
+    calc: 產業順序依官方產業代號；同產業內依市值由大到小。點進股票可以看完整健檢與估值。
+    source: 臺灣證券交易所、證券櫃檯買賣中心、FinMind
+    update: 每個交易日收盤後
+    glossary: false
   margin:
     label: 投資人借錢買股的金額
     term: 融資餘額
@@ -695,6 +704,7 @@ summaries:
   week: 本週 {count} 項值得留意的事件
   leading: 領先指標較上月{direction} {pct}
   industry_map: "{high} 個產業估值歷史偏高，{low} 個歷史偏低"
+  industry_track: "{industries} 個產業、{count} 檔股票"
   peers: "{industry}共 {count} 家並列比較"
   valuation: "{metric} {current} 倍，{label}"
   news: 近 30 天 {count} 則重大訊息

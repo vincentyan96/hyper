@@ -7,15 +7,17 @@ import Footnote from "@/components/Footnote";
 import Info from "@/components/Info";
 import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";
+import IndustryTrack from "@/components/IndustryTrack";
+import CardTabs from "@/components/CardTabs";
 import MarketCards, { type CardOption } from "@/components/MarketCards";
-import StarNote from "@/components/StarNote";
+import StarNote, { BangIcon, BulbIcon } from "@/components/StarNote";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
 import Change from "@/components/Change";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term, { Label } from "@/components/Term";
-import TrendLine from "@/components/TrendLine";
+import MiniCandles, { type MiniCandle } from "@/components/MiniCandles";
 import ModuleList from "@/components/ModuleList";
 import {
   ReportDigest,
@@ -30,7 +32,7 @@ import {
   getCopy,
   getGroups,
   getIndex,
-  getIndexCloses,
+  getIndexCandles,
   getMarket,
   t,
 } from "@/lib/data";
@@ -184,6 +186,7 @@ function Fold({
   title,
   summary,
   aside,
+  addon,
   date,
   now,
   note,
@@ -194,6 +197,7 @@ function Fold({
   title: string;
   summary: string;
   aside?: string;
+  addon?: React.ReactNode;
   date?: string | null;
   now?: React.ReactNode;
   note?: React.ReactNode;
@@ -205,6 +209,7 @@ function Fold({
       title={title}
       summary={summary}
       aside={aside}
+      addon={addon}
       labels={foldLabels}
       info={
         <Info k={k} date={date} now={now}>
@@ -230,7 +235,7 @@ function moduleLabels() {
 
 // Registry order and titles; modules without data are left out.
 function modules(
-  page: "market" | "market-analysis",
+  page: "market" | "market-trend" | "market-position" | "market-industry",
   nodes: Record<string, React.ReactNode>,
 ) {
   return MODULES[page]
@@ -461,30 +466,97 @@ export default function MarketPage() {
             labels={moduleLabels()}
           />
         </div>
-        <div className="space-y-5 sm:space-y-6">
-          <ModuleList
-            page="market-analysis"
-            items={modules("market-analysis", {
-              move: <MoveSection market={market} />,
-              position: <PositionSection market={market} />,
-              industry_map: market.industry_map && (
-                <IndustryMapSection market={market} />
-              ),
-              attribution: market.attribution && (
-                <AttributionSection attr={market.attribution} copy={copy} />
-              ),
-              flows: (market.margin || market.foreign || market.short || market.futures) && (
-                <FlowsSection market={market} copy={copy} />
-              ),
-            })}
-            labels={moduleLabels()}
-          />
-        </div>
+        <AnalysisView market={market} />
       </Tabs>
       <Footnote label={t(copy, "disclaimer_label")}>
         <p>{copy.disclaimer}</p>
       </Footnote>
     </article>
+  );
+}
+
+// 看分析: three cards across the top switch between the module groups below
+function AnalysisView({ market }: { market: MarketDoc }) {
+  const day = market.index?.change_pct ?? null;
+  const pe = market.valuation?.pe?.status;
+  const groups = getGroups().groups;
+  const list = (page: "market-trend" | "market-position" | "market-industry", nodes: Record<string, React.ReactNode>) => (
+    <ModuleList page={page} items={modules(page, nodes)} labels={moduleLabels()} />
+  );
+  return (
+    <CardTabs
+      label={t(copy, "view_analysis")}
+      tabs={[
+        {
+          label: t(copy, "analysis_tab_trend"),
+          value:
+            day === null ? undefined : (
+              <span className={signTone(day)}>
+                {t(copy, "analysis_tab_trend_value", { pct: signed(day) })}
+              </span>
+            ),
+        },
+        {
+          label: t(copy, "analysis_tab_position"),
+          value: pe ? t(copy, "analysis_tab_position_value", { badge: pe.badge }) : undefined,
+        },
+        {
+          label: t(copy, "analysis_tab_industry"),
+          value: t(copy, "analysis_tab_industry_value", { count: groups.length }),
+        },
+      ]}
+    >
+      {list("market-trend", {
+        move: <MoveSection market={market} />,
+        attribution: market.attribution && (
+          <AttributionSection attr={market.attribution} copy={copy} />
+        ),
+      })}
+      {list("market-position", {
+        position: <PositionSection market={market} />,
+        flows: (market.margin || market.foreign || market.short || market.futures) && (
+          <FlowsSection market={market} copy={copy} />
+        ),
+      })}
+      {list("market-industry", {
+        industry_map: market.industry_map && <IndustryMapSection market={market} />,
+        industry_track: <IndustryTrackSection />,
+      })}
+    </CardTabs>
+  );
+}
+
+// 產業追蹤: covered stocks by official industry, in official code order, by market value within one
+function IndustryTrackSection() {
+  const stocks = getIndex();
+  const groups = getGroups();
+  const codeOf = (code: string) => {
+    const g = groups.stocks[code]?.groups.find((k) => k.startsWith("ind_"));
+    return g ? g.slice(4) : "99";
+  };
+  const by = new Map<string, { order: string; stocks: typeof stocks }>();
+  for (const s of stocks) {
+    const row = by.get(s.industry) ?? { order: codeOf(s.code), stocks: [] };
+    row.stocks.push(s);
+    by.set(s.industry, row);
+  }
+  const industries = [...by.entries()]
+    .sort(([a, x], [b, y]) => x.order.localeCompare(y.order) || a.localeCompare(b))
+    .map(([name, row]) => ({
+      name,
+      stocks: [...row.stocks]
+        .sort((a, b) => (b.market_value ?? 0) - (a.market_value ?? 0))
+        .map((s) => ({ code: s.code, name: s.name, close: s.close ?? null, change_pct: s.change_pct ?? null })),
+    }));
+  return (
+    <Fold
+      id="industry-track"
+      k="industry_track"
+      title={content.indicators.industry_track.term ?? content.indicators.industry_track.label}
+      summary={summary("industry_track", { industries: industries.length, count: stocks.length })}
+    >
+      <IndustryTrack industries={industries} unit={t(copy, "track_unit")} />
+    </Fold>
   );
 }
 
@@ -689,6 +761,23 @@ function alertTone(a: MarketDoc["alerts"][number]): keyof typeof ALERT_TONE {
   return a.tone ?? (!a.on ? "green" : a.level === "high" ? "red" : "yellow");
 }
 
+// 💡 beside the 歷史位置提醒 title: what each module colour means
+const LEGEND_DOT = { red: "bg-poor", yellow: "bg-fair", green: "bg-good" } as const;
+
+function AlertLegend() {
+  return (
+    <StarNote label={t(copy, "alert_legend_label")} icon={<BulbIcon />} align="left">
+      <span className="block font-medium text-ink">{t(copy, "alert_legend_label")}</span>
+      {(["red", "yellow", "green"] as const).map((c) => (
+        <span key={c} className="flex items-center gap-2">
+          <span aria-hidden="true" className={`size-2.5 rounded-full ${LEGEND_DOT[c]}`} />
+          {t(copy, `alert_legend_${c}`)}
+        </span>
+      ))}
+    </StarNote>
+  );
+}
+
 function AlertsSection({ market }: { market: MarketDoc }) {
   const on = market.alerts.filter((a) => a.on);
   const ordered = [...on, ...market.alerts.filter((a) => !a.on)];
@@ -709,6 +798,7 @@ function AlertsSection({ market }: { market: MarketDoc }) {
         on: on.length,
         total: market.alerts.length,
       })}
+      addon={<AlertLegend />}
       note={
         <>
           <span className="block">{t(copy, "alert_tone_note")}</span>
@@ -1072,54 +1162,69 @@ function MarketValuationSection({
   copy: Copy;
 }) {
   const zoneLabel = (z: Zone) => t(copy, `percentile_${z}`);
-  const metric = (key: "mv_pe" | "mv_pb", pos: ValuationPosition) => (
-    <div className="space-y-3">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-muted">
-            <Label k={key === "mv_pe" ? "market_pe" : "market_pb"} />
-          </p>
-          <p className="flex items-baseline gap-2 text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
-            {formatNumber(pos.current)}
-            <Mood
-              level={mood(
-                key === "mv_pe" ? "market_pe" : "market_pb",
-                pos.percentile,
-              )}
-            />
+  // one metric in 看更多: the term in large type (its plain description behind the !), the number,
+  // the 5-year position bar and range, and its history with the current point marked
+  const metric = (key: "mv_pe" | "mv_pb", pos: ValuationPosition) => {
+    const ind = key === "mv_pe" ? "market_pe" : "market_pb";
+    const entry = content.indicators[ind];
+    return (
+      <div className="space-y-3">
+        <div className="flex items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <p className="flex items-center gap-1.5 text-lg font-semibold text-ink">
+              {entry.term ?? entry.label}
+              <StarNote label={entry.label} icon={<BangIcon />} align="left">
+                <span className="block">{entry.label}</span>
+              </StarNote>
+            </p>
+            <p className="flex items-baseline gap-2 text-[34px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+              {formatNumber(pos.current)}
+              <Mood level={mood(ind, pos.percentile)} />
+            </p>
+          </div>
+          <p className="pb-1 text-base font-semibold text-accent">
+            {t(copy, `zone_full_${pos.zone}`)}
           </p>
         </div>
-        <p className="pb-1 text-base font-semibold text-accent">
-          {t(copy, `zone_full_${pos.zone}`)}
+        <PercentileBar
+          percentile={pos.percentile}
+          lowBelow={market.low_below}
+          highAbove={market.high_above}
+          labels={{
+            low: zoneLabel("low"),
+            mid: zoneLabel("mid"),
+            high: zoneLabel("high"),
+          }}
+        />
+        <p className="text-xs tabular-nums text-muted">
+          {t(copy, "mv_range", {
+            years: mv.years,
+            low: formatNumber(pos.low),
+            high: formatNumber(pos.high),
+            median: formatNumber(pos.median),
+          })}
         </p>
+        {pos.series.length > 1 && (
+          <figure
+            aria-label={t(copy, key === "mv_pe" ? "mv_chart_aria" : "mv_pb_chart_aria", {
+              years: mv.years,
+            })}
+          >
+            <IndexChart
+              series={pos.series.map((p) => ({ date: p.date, close: p.value }))}
+              label={t(copy, key === "mv_pe" ? "mv_chart_label" : "mv_pb_chart_label")}
+              marker={{
+                text: t(copy, `mv_marker_${pos.zone}`),
+                aria: t(copy, "mv_marker_aria", {
+                  value: formatNumber(pos.current),
+                }),
+              }}
+            />
+          </figure>
+        )}
       </div>
-      <PercentileBar
-        percentile={pos.percentile}
-        lowBelow={market.low_below}
-        highAbove={market.high_above}
-        labels={{
-          low: zoneLabel("low"),
-          mid: zoneLabel("mid"),
-          high: zoneLabel("high"),
-        }}
-      />
-      <p className="text-[15px] text-ink-soft">
-        {t(copy, "mv_position", {
-          years: mv.years,
-          percentile: formatPercent(pos.percentile),
-          label: t(copy, `zone_full_${pos.zone}`),
-        })}
-      </p>
-      <p className="text-xs tabular-nums text-muted">
-        {t(copy, "mv_range", {
-          years: mv.years,
-          low: formatNumber(pos.low),
-          high: formatNumber(pos.high),
-          median: formatNumber(pos.median),
-        })}
-      </p>
-    </div>
-  );
+    );
+  };
   const fm = mv.full_market;
   return (
     <div className="space-y-6">
@@ -1198,17 +1303,6 @@ function MarketValuationSection({
           {mv.pe && metric("mv_pe", mv.pe)}
           {mv.pb && metric("mv_pb", mv.pb)}
         </div>
-        {mv.pe && (
-          <figure aria-label={t(copy, "mv_chart_aria", { years: mv.years })}>
-            <IndexChart
-              series={mv.pe.series.map((p) => ({
-                date: p.date,
-                close: p.value,
-              }))}
-              label={t(copy, "mv_chart_label")}
-            />
-          </figure>
-        )}
       </More>
     </div>
   );
@@ -1421,7 +1515,14 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   );
 }
 
-// One investor group's net buy on the latest trading day, laid out like the balance cards
+// running total of daily net buys (億元), for the 看更多 line
+function cumulative(series: { date: string; value: number }[]) {
+  let sum = 0;
+  return series.map((p) => ({ date: p.date, close: Math.round((sum += p.value) * 10) / 10 }));
+}
+
+// One investor group's net buy: the latest day, then one tab per period like the margin card
+// (the period's total, buy / sell days, where it falls among same-length totals), and the running total
 function NetCard({
   flow,
   copy,
@@ -1464,7 +1565,48 @@ function NetCard({
         <Trend now={flow.net} prev={flow.prev} />
       </p>
       <p className="text-[15px] font-medium leading-relaxed text-ink">{line}</p>
+      {flow.periods && flow.periods.length > 0 && (
+        <Tabs
+          labels={flow.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
+        >
+          {flow.periods.map((p) => (
+            <div key={p.days} className="space-y-2">
+              <p
+                className={`text-[15px] font-semibold tabular-nums ${signTone(p.net)}`}
+              >
+                {signedHundredMillion(p.net)} {t(copy, "margin_unit")}
+              </p>
+              <p className="text-xs text-ink-soft">
+                {t(copy, "net_period_line", {
+                  days: p.days,
+                  buy: p.buy_days,
+                  sell: p.sell_days,
+                  years: flow.years ?? 5,
+                  pct: formatPercent(p.percentile),
+                })}
+              </p>
+              <RangeBar
+                low={p.low}
+                high={p.high}
+                current={p.net}
+                text={{
+                  low: `${signedHundredMillion(p.low)} 億`,
+                  high: `${signedHundredMillion(p.high)} 億`,
+                  current: `${signedHundredMillion(p.net)} 億`,
+                }}
+                labels={rangeLabels}
+              />
+            </div>
+          ))}
+        </Tabs>
+      )}
       <More label={t(copy, "more")}>
+        <figure aria-label={t(copy, "net_cum_chart_aria", { days: flow.days })}>
+          <IndexChart
+            series={cumulative(flow.series)}
+            label={t(copy, "net_cum_chart_label")}
+          />
+        </figure>
         <figure className="space-y-2">
           <div
             className="relative flex h-28 items-stretch gap-px"
@@ -1661,6 +1803,44 @@ function FuturesBlock({
           })}
         </p>
       )}
+      {foreign && futures.periods && futures.periods.length > 0 && (
+        <Tabs
+          labels={futures.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
+        >
+          {futures.periods.map((p) => (
+            <div key={p.days} className="space-y-2">
+              <p
+                className={`text-[15px] font-semibold tabular-nums ${signTone(p.change)}`}
+              >
+                {lots(p.change)} {t(copy, "futures_unit")}
+              </p>
+              <p className="text-xs text-ink-soft">
+                {t(copy, "futures_period_line", { days: p.days })}
+              </p>
+            </div>
+          ))}
+        </Tabs>
+      )}
+      {foreign && futures.low !== undefined && futures.high !== undefined && (
+        <div className="space-y-1">
+          <RangeBar
+            low={futures.low}
+            high={futures.high}
+            current={foreign.net}
+            text={{
+              low: `${lots(futures.low)} 口`,
+              high: `${lots(futures.high)} 口`,
+              current: `${lots(foreign.net)} 口`,
+            }}
+            labels={rangeLabels}
+          />
+          {futures.since && (
+            <p className="text-xs text-muted">
+              {t(copy, "futures_range_since", { since: futures.since })}
+            </p>
+          )}
+        </div>
+      )}
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-rule text-xs text-muted">
@@ -1708,6 +1888,14 @@ function FuturesBlock({
         </tbody>
       </table>
       <More label={t(copy, "more")}>
+        {futures.history && futures.history.length > 1 && (
+          <figure aria-label={t(copy, "futures_history_aria", { since: futures.since ?? "" })}>
+            <IndexChart
+              series={futures.history.map((p) => ({ date: p.date, close: p.value }))}
+              label={t(copy, "futures_history_label")}
+            />
+          </figure>
+        )}
         <figure className="space-y-2">
           <figcaption className="text-xs text-muted">
             {t(copy, "futures_chart", { days: futures.series.length })}
@@ -1753,13 +1941,13 @@ function IndexMove({
   day,
   points,
   periods,
-  closes,
+  candles,
 }: {
   name: string;
   day: number | null;
   points: number | null;
   periods: { days: number; change: number }[];
-  closes: { date: string; close: number }[] | null;
+  candles: MiniCandle[] | null;
 }) {
   return (
     <section className="space-y-3">
@@ -1796,10 +1984,10 @@ function IndexMove({
                   text={formatPercent(Math.abs(p.change))}
                 />
               </p>
-              {closes && closes.length > p.days && (
-                <TrendLine
-                  points={closes.slice(-(p.days + 1))}
-                  label={t(copy, "trend_aria_named", { name, days: p.days })}
+              {candles && candles.length >= p.days && (
+                <MiniCandles
+                  candles={candles.slice(-p.days)}
+                  label={t(copy, "candles_aria_named", { name, days: p.days })}
                   format={(v) => formatNumber(v, 0)}
                   labels={{
                     high: t(copy, "trend_high"),
@@ -1824,7 +2012,6 @@ function PeriodPanel({
   index: NonNullable<MarketDoc["index"]>;
   tpex: MarketDoc["tpex"];
 }) {
-  const closes = getIndexCloses();
   return (
     <div className="space-y-5">
       <PanelHead
@@ -1839,7 +2026,7 @@ function PeriodPanel({
         day={index.change_pct}
         points={index.change}
         periods={periods.items}
-        closes={closes}
+        candles={getIndexCandles("TAIEX")}
       />
       {tpex && (
         <div className="border-t border-rule pt-5">
@@ -1848,7 +2035,7 @@ function PeriodPanel({
             day={tpex.change_pct}
             points={tpex.change}
             periods={tpex.periods ?? []}
-            closes={tpex.closes ?? null}
+            candles={getIndexCandles("TPEx")}
           />
         </div>
       )}

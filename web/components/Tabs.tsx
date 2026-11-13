@@ -1,6 +1,8 @@
 "use client";
 
-import { Children, useId, useState } from "react";
+import { Children, useId, useRef, useState } from "react";
+
+import { useHashPanel } from "@/lib/useHashPanel";
 
 // One panel at a time. All panels are in the server HTML; inactive ones are hidden.
 export default function Tabs({
@@ -16,6 +18,8 @@ export default function Tabs({
   const [active, setActive] = useState(initial);
   const id = useId();
   const panels = Children.toArray(children);
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+  useHashPanel(refs, setActive);
   return (
     <div className="min-w-0 space-y-5">
       <div
@@ -44,6 +48,9 @@ export default function Tabs({
           id={`${id}-panel-${i}`}
           aria-labelledby={`${id}-tab-${i}`}
           hidden={active !== i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
         >
           {panel}
         </div>

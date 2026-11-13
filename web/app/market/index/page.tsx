@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import Change from "@/components/Change";
 import Footnote from "@/components/Footnote";
 import GlassCard from "@/components/GlassCard";
 import KChart from "@/components/KChart";
-import Tabs from "@/components/Tabs";
 import { signTone } from "@/components/MarketDigest";
 import { getCopy, getMarket, t, uiStrings } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
@@ -14,12 +12,57 @@ const copy = getCopy();
 
 export const metadata: Metadata = { title: t(copy, "index_page_title") };
 
-// TAIEX detail: the day's move, one chosen period return and the K-line chart with switchable indicators
-// (the same chart as the stock page, fed by kline/TAIEX.json).
+// Index K-line charts: TAIEX and TPEx, each with the day's move and the same K-line chart as the stock
+// page (kline/TAIEX.json, kline/TPEx.json).
+function IndexBlock({
+  name,
+  close,
+  change,
+  changePct,
+  asOf,
+  children,
+}: {
+  name: string;
+  close: number;
+  change: number | null;
+  changePct: number | null;
+  asOf: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <GlassCard className="space-y-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 className="text-base font-semibold text-ink">{name}</h2>
+          <p className="font-display text-[40px] font-semibold leading-none tracking-tight tabular-nums text-ink">
+            {formatNumber(close)}
+          </p>
+        </div>
+        <div className="space-y-1 text-right">
+          {change !== null && changePct !== null && (
+            <p
+              className={`flex items-center justify-end gap-1.5 text-lg font-semibold tabular-nums ${signTone(change)}`}
+            >
+              <span aria-hidden="true">
+                {change > 0 ? "▲" : change < 0 ? "▼" : "—"}
+              </span>
+              {formatNumber(Math.abs(change))}（{formatPercent(Math.abs(changePct))}）
+            </p>
+          )}
+          <p className="text-xs text-muted">
+            {t(copy, "index_as_of", { date: asOf })}
+          </p>
+        </div>
+      </div>
+      {children}
+    </GlassCard>
+  );
+}
+
 export default function IndexPage() {
   const market = getMarket();
   const idx = market.index;
-  const periods = market.periods?.items ?? [];
+  const tp = market.tpex;
   const text = {
     ...uiStrings(copy),
     kline_ind_vol: t(copy, "index_kline_vol"),
@@ -28,9 +71,15 @@ export default function IndexPage() {
     kline_desc_foreign: t(copy, "index_kline_foreign_desc"),
     kline_note: t(copy, "index_kline_note"),
   };
+  const tpexText = {
+    ...text,
+    kline_desc_vol: t(copy, "tpex_kline_vol_desc"),
+    kline_desc_foreign: t(copy, "tpex_kline_foreign_desc"),
+    kline_note: t(copy, "tpex_kline_note"),
+  };
   return (
     <article className="space-y-5 sm:space-y-6">
-      <header className="page-hero space-y-4">
+      <header className="page-hero space-y-2">
         <nav aria-label="breadcrumb" className="text-sm text-muted">
           <Link href="/market/" className="hover:text-ink">
             {t(copy, "market_title")}
@@ -43,57 +92,31 @@ export default function IndexPage() {
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">
           {t(copy, "index_page_title")}
         </h1>
-        {idx && (
-          <div className="space-y-2">
-            <p className="font-display text-[52px] font-semibold leading-none tracking-tight tabular-nums text-ink">
-              {formatNumber(idx.close)}
-            </p>
-            {idx.change !== null && idx.change_pct !== null && (
-              <p
-                className={`flex flex-wrap items-center gap-2 text-2xl font-semibold tabular-nums ${signTone(idx.change)}`}
-              >
-                <span aria-hidden="true">
-                  {idx.change > 0 ? "▲" : idx.change < 0 ? "▼" : "—"}
-                </span>
-                {formatNumber(Math.abs(idx.change))}（
-                {formatPercent(Math.abs(idx.change_pct))}）
-              </p>
-            )}
-            <p className="text-xs text-muted">
-              {t(copy, "index_as_of", { date: idx.as_of })}
-            </p>
-          </div>
-        )}
       </header>
 
-      {periods.length > 0 && (
-        <GlassCard className="space-y-3 p-4 sm:p-5">
-          <h2 className="text-base font-semibold text-ink">
-            {t(copy, "index_periods_title")}
-          </h2>
-          {/* one period at a time: the chosen tab's change only */}
-          <Tabs
-            labels={periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
-          >
-            {periods.map((p) => (
-              <p key={p.days} className="flex justify-center">
-                <Change
-                  value={p.change}
-                  size="lg"
-                  text={formatPercent(Math.abs(p.change))}
-                />
-              </p>
-            ))}
-          </Tabs>
-        </GlassCard>
+      {idx && (
+        <IndexBlock
+          name={t(copy, "digest_taiex")}
+          close={idx.close}
+          change={idx.change}
+          changePct={idx.change_pct}
+          asOf={idx.as_of}
+        >
+          <KChart code="TAIEX" text={text} foreignDays={0} />
+        </IndexBlock>
       )}
 
-      <GlassCard className="space-y-3 p-4 sm:p-5">
-        <h2 className="text-base font-semibold text-ink">
-          {t(copy, "kline_title")}
-        </h2>
-        <KChart code="TAIEX" text={text} foreignDays={0} />
-      </GlassCard>
+      {tp && (
+        <IndexBlock
+          name={t(copy, "digest_tpex")}
+          close={tp.close}
+          change={tp.change}
+          changePct={tp.change_pct}
+          asOf={tp.as_of}
+        >
+          <KChart code="TPEx" text={tpexText} foreignDays={0} />
+        </IndexBlock>
+      )}
 
       <Footnote label={t(copy, "disclaimer_label")}>
         <p>{copy.disclaimer}</p>

@@ -47,11 +47,15 @@ export function getMarket(): MarketDoc {
   return readJson<MarketDoc>("market.json");
 }
 
-/** Daily TAIEX closes (kline/TAIEX.json), or null when the file has not been built yet. */
-export function getIndexCloses(): { date: string; close: number }[] | null {
+/** Daily index candles (kline/TAIEX.json or kline/TPEx.json), oldest first; null when not built. */
+export function getIndexCandles(
+  code: "TAIEX" | "TPEx",
+): { date: string; open: number; high: number; low: number; close: number }[] | null {
   try {
-    const f = readJson<{ date: string[]; close: number[] }>("kline/TAIEX.json");
-    return f.date.map((date, i) => ({ date, close: f.close[i] }));
+    const f = readJson<{ date: string[]; open: number[]; high: number[]; low: number[]; close: number[] }>(
+      `kline/${code}.json`,
+    );
+    return f.date.map((date, i) => ({ date, open: f.open[i], high: f.high[i], low: f.low[i], close: f.close[i] }));
   } catch {
     return null;
   }

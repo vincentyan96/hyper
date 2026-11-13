@@ -11,11 +11,14 @@ export function StarButton({
   open,
   controls,
   onClick,
+  icon = "★",
 }: {
   label: string;
   open: boolean;
   controls: string;
   onClick: () => void;
+  /** the mark on the button; ★ unless a note asks for another (💡 legend, ! description) */
+  icon?: React.ReactNode;
 }) {
   return (
     <button
@@ -26,7 +29,7 @@ export function StarButton({
       onClick={onClick}
       className={`flex size-[22px] items-center justify-center rounded-full text-[13px] leading-none transition-colors ${open ? "bg-brand/10 text-brand" : "text-muted hover:text-brand"}`}
     >
-      ★
+      {icon}
     </button>
   );
 }
@@ -36,18 +39,20 @@ export function StarButton({
 export default function StarNote({
   label,
   align = "right",
+  icon,
   children,
 }: {
   /** accessible name of the button, e.g. 計算說明 */
   label: string;
   align?: "left" | "right";
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { open, setOpen, ref, panelRef } = usePopover<HTMLSpanElement>();
   const id = useId();
   return (
     <span ref={ref} className="relative inline-flex align-middle">
-      <StarButton label={label} open={open} controls={id} onClick={() => setOpen((o) => !o)} />
+      <StarButton label={label} open={open} controls={id} icon={icon} onClick={() => setOpen((o) => !o)} />
       {open && (
         <Floating
           anchor={ref}
@@ -60,6 +65,25 @@ export default function StarNote({
           {children}
         </Floating>
       )}
+    </span>
+  );
+}
+
+/** Light-bulb mark for a colour legend. */
+export function BulbIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 18h6M10 22h4" />
+      <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z" />
+    </svg>
+  );
+}
+
+/** "!" mark for a folded description. */
+export function BangIcon() {
+  return (
+    <span aria-hidden="true" className="flex size-4 items-center justify-center rounded-full border border-current text-[10px] font-bold leading-none">
+      !
     </span>
   );
 }

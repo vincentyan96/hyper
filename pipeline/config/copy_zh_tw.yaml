@@ -142,16 +142,27 @@ ui:
   alert_title: 歷史位置提醒
   alert_count: "{on} / {total} 項符合"
   alert_off: 目前未符合
+  alert_legend_label: 模塊顏色說明
+  alert_legend_red: 紅色：糟糕
+  alert_legend_yellow: 黃色：還行
+  alert_legend_green: 綠色：可以
   alert_tone_note: 模塊顏色：綠色為未達提醒條件，黃色為剛超過提醒條件，紅色為符合或明顯超過提醒條件。顏色只描述數字的歷史位置，不是買賣訊號。
   view_summary: 看重點
   view_analysis: 看分析
+  analysis_tab_trend: 盤勢
+  analysis_tab_trend_value: 加權指數 {pct}
+  analysis_tab_position: 位階與資金
+  analysis_tab_position_value: 大盤估值{badge}
+  analysis_tab_industry: 產業
+  analysis_tab_industry_value: "{count} 個族群"
+  track_unit: "{n} 檔"
   dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
   move_title: 大盤漲跌與市場數據
   move_events: 相關事件與數據變化
   move_day: 今日漲跌
   mood_index_rule: 數字旁的表情依加權指數當日或期間漲跌幅：上漲超過 {band} 為綠色微笑（偏正面），下跌超過 {band} 為紅色皺眉（偏負面），其餘為黃色平嘴（中性）。表情只描述數字，不是買賣訊號。
   trend_aria: 近 {days} 個交易日加權指數收盤走勢
-  trend_aria_named: 近 {days} 個交易日{name}收盤走勢
+  candles_aria_named: 近 {days} 個交易日{name}日 K 線
   trend_high: 高
   trend_low: 低
   cards_change: 更換「{label}」卡片
@@ -343,7 +354,6 @@ ui:
   digest_us: 美股與全球
   digest_fund: 基本面
   digest_flows: 籌碼面
-  digest_dates: 接下來的行程
   digest_taiex: 加權指數
   digest_tpex: 櫃買指數
   digest_points: "{points} 點"
@@ -467,6 +477,19 @@ ui:
   group_kind_ai: AI 族群
   group_kind_tag: 標籤
   group_back: 回產業地圖
+  rank_podium: 五項指標綜合前三名
+  rank_total: 名次合計 {n}
+  rank_col_om: 營業利益率
+  rank_col_revenue: 營收成長
+  rank_col_profit: 獲利成長
+  rank_yoy: 年
+  rank_qoq: 季
+  rank_col_fpe: 預估本益比
+  rank_col_fcf: 自由現金流
+  rank_col_roe: ROE
+  rank_unit_yi: 億
+  rank_page_note: 營業利益率、ROE 為近四季合計（ROE＝近四季歸屬母公司淨利 ÷ 最新一季歸屬母公司權益），營收與獲利成長為最新一季單季數字和去年同季（年）、上一季（季）比較，獲利為歸屬母公司淨利；基期為虧損時不計算成長率。以上依公開資訊觀測站財報彙總表計算。預估本益比＝{date} 收盤價 ÷（最新一季 EPS × 4），為推算，非預測；EPS 為負時不顯示。自由現金流＝近四季營業活動現金流＋取得不動產、廠房及設備（FinMind），目前只有本站完整收錄的股票有資料。
+  rank_method_note: 綜合排名：族群內每個指標各自排名（營業利益率、成長率、自由現金流、ROE 越高排越前；預估本益比越低排越前；成長率取營收年成長與獲利年成長兩個名次的平均），五個名次相加，合計越小排越前，同分依市值。缺資料的指標以族群最後一名計；缺兩項以上的股票不列入前三名，排在最後。排名只是歷史財報數字的計算結果，不代表任何投資建議。
   group_page_note: 近四季 EPS 與毛利率依公開資訊觀測站財報彙總表計算（近四季合計），本益比為交易所 {date} 公布。金融業沒有毛利率。依市值排序。
   group_basis_title: 列入依據
   group_basis_none: 本次未找到個別報導
@@ -647,8 +670,8 @@ ui:
   market_title: 大盤分析
   disclaimer_label: 免責聲明
   calc_note_label: 計算說明
-  index_link: 看加權指數線圖
-  index_page_title: 加權指數
+  index_link: 看指數K線圖
+  index_page_title: 指數K線圖
   index_as_of: 資料日期 {date}
   index_one_year: 近 1 年
   index_periods_title: 期間漲跌
@@ -658,6 +681,9 @@ ui:
   index_kline_foreign: 外資買賣超
   index_kline_foreign_desc: 外資及陸資在每根 K 棒期間的上市股票淨買賣金額（億元），正值為買超、負值為賣超。
   index_kline_note: 加權指數為證交所發布的發行量加權股價指數（FinMind 整理）；成交金額與外資買賣超單位為億元。指標只是用歷史數字計算的結果，不是買賣訊號。
+  tpex_kline_vol_desc: 每根 K 棒期間的上櫃成交金額（億元），線為 5 期平均。
+  tpex_kline_foreign_desc: 外資買賣超只有上市市場的全體合計，沒有上櫃單獨的數字，此軌道不顯示。
+  tpex_kline_note: 櫃買指數為櫃買中心發布的上櫃股價指數（FinMind 整理），自 2025 年起；成交金額單位為億元。指標只是用歷史數字計算的結果，不是買賣訊號。
   market_index_title: 大盤漲幅
   market_change: 今日
   market_ytd: 今年以來
@@ -687,6 +713,12 @@ ui:
   mv_range: 近 {years} 年區間 {low} – {high}，中位數 {median}
   mv_chart_aria: 成分股合計本益比近 {years} 年走勢
   mv_chart_label: 本益比
+  mv_pb_chart_aria: 成分股合計股價淨值比近 {years} 年走勢
+  mv_pb_chart_label: 股價淨值比
+  mv_marker_aria: 目前位置 {value} 倍，點一下看歷史位階
+  mv_marker_low: 歷史偏低
+  mv_marker_mid: 歷史中間區間
+  mv_marker_high: 歷史偏高
   mv_scope: 以臺灣 50 與中型 100 成分股中，具完整 {years} 年資料的 {count} 檔合計計算（占成分股市值 {share}）。這不是證交所公布的大盤本益比。
   mv_definition: 本益比 = 近四季 EPS 為正的公司總市值 ÷ 這些公司近四季稅後淨利合計；股價淨值比 = 總市值 ÷ 淨值合計。市值為目前普通股股數 × 已還原分割與股票股利的股價；EPS 在財報法定公告期限後才計入，不使用當時還不知道的數字。
   mv_full_market: 全體上市普通股 {date}：本益比 {pe}、股價淨值比 {pb}（{count} 檔；本益比只含 {count_pe} 檔近四季獲利公司）。全市場數字自 {first} 起每日累積，目前 {days} 個交易日，尚不足以計算歷史位置。
@@ -715,6 +747,13 @@ ui:
   foreign_sum: 近 {days} 日合計
   foreign_ytd: 今年以來
   foreign_days: 近 {days} 個交易日中，買超 {buy} 天、賣超 {sell} 天。
+  net_period_line: 這 {days} 個交易日累計，買超 {buy} 天、賣超 {sell} 天；累計金額高於近 {years} 年同長度期間的 {pct}。
+  net_cum_chart_label: 累計買賣超（億元）
+  net_cum_chart_aria: 近 {days} 個交易日累計買賣超（億元）
+  futures_period_line: 這 {days} 個交易日外資淨未平倉的增減（口）。
+  futures_range_since: 區間為 {since} 起每個交易日的外資淨未平倉。
+  futures_history_label: 外資淨未平倉（口）
+  futures_history_aria: "{since} 起外資淨未平倉（口）走勢"
   foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）
   flows_date: 資料日期 {date}
   flows_note: 資料來源：FinMind（整理自證交所）。融資餘額為上市市場融資金額，融資張數已與證交所 OpenAPI 各股合計核對一致。外資為上市市場「外資及陸資（不含外資自營商）」加「外資自營商」，已抽查 2026-10-15、10-16 兩日，與證交所「三大法人買賣金額統計表」一致。

@@ -13,7 +13,6 @@ import {
 import { mood } from "@/lib/status/moodRules";
 import type {
   MarketDoc,
-  MarketEvent,
   MarketReport,
   WeekChange,
 } from "@/lib/types";
@@ -61,8 +60,8 @@ function Pct({ value }: { value: number | null | undefined }) {
   return <Change value={value} text={formatPercent(Math.abs(value))} />;
 }
 
-// Period choice under the day's numbers: one period at a time (5 / 10 / 30 / 60 days)
-const DIGEST_DAYS = [5, 10, 30, 60];
+// Period choice under the day's numbers: one period at a time (5 / 10 / 20 / 30 / 60 days)
+const DIGEST_DAYS = [5, 10, 20, 30, 60];
 
 function PeriodPick({
   changes,
@@ -87,6 +86,27 @@ function PeriodPick({
         </p>
       ))}
     </Tabs>
+  );
+}
+
+// one-year low / high / now line, the same for TAIEX and TPEx
+function YearRange({ low, high, current }: { low: number; high: number; current: number }) {
+  return (
+    <RangeBar
+      low={low}
+      high={high}
+      current={current}
+      text={{
+        low: formatNumber(low, 0),
+        high: formatNumber(high, 0),
+        current: formatNumber(current, 0),
+      }}
+      labels={{
+        low: t(copy, "tech_range_low"),
+        high: t(copy, "tech_range_high"),
+        now: t(copy, "tech_range_now"),
+      }}
+    />
   );
 }
 
@@ -122,21 +142,7 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
         </p>
       )}
       <PeriodPick changes={market.periods?.items} />
-      <RangeBar
-        low={idx.low_52w}
-        high={idx.high_52w}
-        current={idx.close}
-        text={{
-          low: formatNumber(idx.low_52w, 0),
-          high: formatNumber(idx.high_52w, 0),
-          current: formatNumber(idx.close, 0),
-        }}
-        labels={{
-          low: t(copy, "tech_range_low"),
-          high: t(copy, "tech_range_high"),
-          now: t(copy, "tech_range_now"),
-        }}
-      />
+      <YearRange low={idx.low_52w} high={idx.high_52w} current={idx.close} />
       {tp && (
         <div className="space-y-3 border-t border-rule pt-3">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
@@ -156,6 +162,9 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
             </div>
           </div>
           <PeriodPick changes={tp.periods} />
+          {tp.low_52w !== undefined && tp.high_52w !== undefined && (
+            <YearRange low={tp.low_52w} high={tp.high_52w} current={tp.close} />
+          )}
         </div>
       )}
     </div>
@@ -424,31 +433,6 @@ function FlowsBlock({ market }: { market: MarketDoc }) {
   );
 }
 
-function DateList({
-  events,
-}: {
-  events: Pick<MarketEvent, "date" | "weekday" | "name">[];
-}) {
-  return (
-    <ul className="divide-y divide-rule rounded-xl bg-paper px-3">
-      {events.map((e) => (
-        <li
-          key={e.date + e.name}
-          className="flex items-center gap-3 py-2.5 text-sm"
-        >
-          <span className="flex w-12 shrink-0 flex-col items-center rounded-lg bg-surface/60 py-1 leading-tight">
-            <span className="text-[11px] text-muted">週{e.weekday}</span>
-            <span className="font-semibold tabular-nums text-ink">
-              {md(e.date)}
-            </span>
-          </span>
-          <span className="flex-1 text-ink">{e.name}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function ReportDigest({
   market,
   report,
@@ -456,10 +440,6 @@ export function ReportDigest({
   market: MarketDoc;
   report: MarketReport;
 }) {
-  // the report's macro and this-week sections list overlapping dates; show each once
-  const dates = market.events_3m
-    .filter((e) => e.soon || e.kind === "macro")
-    .slice(0, 6);
   return (
     <div className="space-y-5">
       <section className="space-y-2">
@@ -478,12 +458,7 @@ export function ReportDigest({
         <Heading>{t(copy, "digest_flows")}</Heading>
         <FlowsBlock market={market} />
       </section>
-      {dates.length > 0 && (
-        <section className="space-y-2">
-          <Heading>{t(copy, "digest_dates")}</Heading>
-          <DateList events={dates} />
-        </section>
-      )}
+      {/* upcoming dates are left to 未來一個月重大事件, not repeated here */}
     </div>
   );
 }
