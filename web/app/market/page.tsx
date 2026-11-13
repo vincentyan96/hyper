@@ -408,8 +408,6 @@ export default function MarketPage() {
     <article className="space-y-5 sm:space-y-6">
       <header className="page-hero space-y-4">
         <div className="flex items-center justify-end gap-3">
-          {/* no visible title; kept for screen readers and the page outline */}
-          <h1 className="sr-only">{t(copy, "market_title")}</h1>
           <StarNote label={t(copy, "calc_note_label")}>
             <Link
               href="/glossary/"
