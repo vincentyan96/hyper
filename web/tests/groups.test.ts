@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { peerRows, stockGroups } from "@/lib/industry/groups";
+import { peerRows, rankGroup, stockGroups, type MetricRow } from "@/lib/industry/groups";
 import type { GroupsDoc, GroupStock } from "@/lib/types";
 
 const s = (groups: string[]): GroupStock => ({
@@ -45,5 +45,45 @@ describe("sortRows", () => {
     const rows = [r("a", 10), r("b", null), r("c", 30)];
     expect(sortRows(rows, "pe", true).map((x) => x.code)).toEqual(["c", "a", "b"]);
     expect(sortRows(rows, "pe", false).map((x) => x.code)).toEqual(["a", "c", "b"]);
+  });
+});
+
+const m = (code: string, v: Partial<MetricRow>): MetricRow => ({
+  code, name: code, operating_margin: null, revenue_yoy: null, revenue_qoq: null, profit_yoy: null,
+  profit_qoq: null, forward_pe: null, fcf: null, roe: null, ...v,
+});
+
+describe("rankGroup", () => {
+  const full = (om: number, yoy: number, pe: number, fcf: number, roe: number) => ({
+    operating_margin: om, revenue_yoy: yoy, profit_yoy: yoy, forward_pe: pe, fcf, roe,
+  });
+  it("adds equal-weight ranks; forward P/E low first", () => {
+    const r = rankGroup([
+      m("A", full(0.1, 0.1, 30, 1, 0.1)),
+      m("B", full(0.3, 0.3, 10, 3, 0.3)),
+      m("C", full(0.2, 0.2, 20, 2, 0.2)),
+    ]);
+    expect(r.map((x) => [x.code, x.total, x.place])).toEqual([["B", 5, 1], ["C", 10, 2], ["A", 15, 3]]);
+    expect(r[0].ranks.forward_pe).toBe(1);
+  });
+  it("counts a missing metric as last and drops stocks missing two from the top three", () => {
+    const r = rankGroup([
+      m("A", full(0.3, 0.3, 10, 3, 0.3)),
+      m("B", { ...full(0.2, 0.2, 20, 2, 0.2), fcf: null }),
+      m("C", { operating_margin: 0.9, roe: 0.9, revenue_yoy: 0.9 }),
+      m("D", full(0.1, 0.1, 30, 1, 0.1)),
+    ]);
+    expect(r.find((x) => x.code === "B")!.ranks.fcf).toBe(4);
+    expect(r.find((x) => x.code === "C")!.place).toBeNull();
+    expect(r.at(-1)!.code).toBe("C");
+    expect(r.filter((x) => x.place).map((x) => x.code)).toEqual(["A", "B", "D"]);
+  });
+  it("averages the revenue and profit growth ranks; ties keep market-value order", () => {
+    const r = rankGroup([
+      m("A", { ...full(0.2, 0, 10, 1, 0.2), revenue_yoy: 0.5, profit_yoy: 0.1 }),
+      m("B", { ...full(0.2, 0, 10, 1, 0.2), revenue_yoy: 0.1, profit_yoy: 0.5 }),
+    ]);
+    expect(r.map((x) => x.ranks.growth)).toEqual([1.5, 1.5]);
+    expect(r.map((x) => x.code)).toEqual(["A", "B"]);
   });
 });

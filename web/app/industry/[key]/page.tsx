@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import GroupTable from "@/components/GroupTable";
+import GroupRanking from "@/components/GroupRanking";
 import { getCopy, getGroups, t } from "@/lib/data";
 import { formatOneDecimal } from "@/lib/format";
 import { GLASS } from "@/lib/glass";
-import { groupRows } from "@/lib/industry/groups";
+import { metricRows, rankGroup } from "@/lib/industry/groups";
 
 const copy = getCopy();
 
@@ -49,6 +49,7 @@ export default async function IndustryPage({ params }: Params) {
   return (
     <div className="space-y-5">
       <header className="page-hero space-y-2">
+        {/* the hash opens 看分析 › 產業 › 產業地圖 on the market page */}
         <Link href="/market/#industry-map" className="text-xs text-muted hover:text-brand">
           ← {t(copy, "group_back")}
         </Link>
@@ -65,15 +66,23 @@ export default async function IndustryPage({ params }: Params) {
         <Stat label={t(copy, "group_stat_used")} value={String(g.pe_count)} unit={stocks} />
         <Stat label={t(copy, "group_stat_count")} value={String(g.count)} unit={stocks} />
       </div>
-      <div className={`${GLASS} px-4 py-2`}>
-        <GroupTable
-          rows={groupRows(doc, g)}
+      <div className={`${GLASS} p-4`}>
+        <GroupRanking
+          rows={rankGroup(metricRows(doc, g))}
           limit={FIRST_ROWS}
           text={{
-            name: t(copy, "table_name"),
-            eps: t(copy, "group_col_eps"),
-            pe: t(copy, "group_col_pe"),
-            gm: t(copy, "group_col_gm"),
+            podium: t(copy, "rank_podium"),
+            total: t(copy, "rank_total"),
+            om: t(copy, "rank_col_om"),
+            revenue: t(copy, "rank_col_revenue"),
+            profit: t(copy, "rank_col_profit"),
+            yoy: t(copy, "rank_yoy"),
+            qoq: t(copy, "rank_qoq"),
+            fpe: t(copy, "rank_col_fpe"),
+            fcf: t(copy, "rank_col_fcf"),
+            roe: t(copy, "rank_col_roe"),
+            times,
+            yi: t(copy, "rank_unit_yi"),
             show_all: t(copy, "group_show_all_rows"),
             show_less: t(copy, "group_show_less"),
           }}
@@ -85,7 +94,8 @@ export default async function IndustryPage({ params }: Params) {
           <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">⌄</span>
         </summary>
         <div className="mt-3 space-y-3 text-xs leading-relaxed text-muted">
-          <p>{t(copy, "group_page_note", { date: doc.as_of ?? "—" })}</p>
+          <p>{t(copy, "rank_page_note", { date: doc.as_of ?? "—" })}</p>
+          <p>{t(copy, "rank_method_note")}</p>
           <p>{t(copy, "group_map_note")}</p>
           {basis.length > 0 && (
             <div className="space-y-1">
