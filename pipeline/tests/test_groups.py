@@ -85,3 +85,31 @@ def test_ttm_metrics_margin_and_financials():
     bank = ttm_metrics({"revenue": 50, "gross_profit": None, "eps": 1}, {"revenue": 90, "eps": 2}, {"revenue": 40, "eps": 1}, 2)
     assert bank == {"eps": 2, "gross_margin": None}
     assert ttm_metrics(cur, None, None, 2) == {"eps": None, "gross_margin": None}
+
+
+def test_industry_metrics_single_quarter_growth_and_ratios():
+    from compute.groups import industry_metrics
+    row = lambda rev, op, net, eps: {"revenue": rev, "operating_income": op, "net_income": net, "eps": eps}  # noqa: E731
+    ytd = {
+        (2026, 1): row(100, 10, 8, 1.0), (2026, 2): row(220, 24, 20, 2.5),
+        (2025, 1): row(80, 8, 6, 0.8), (2025, 2): row(180, 18, 15, 1.8), (2025, 4): row(400, 40, 30, 4.0),
+    }
+    m = industry_metrics(ytd, (2026, 2), equity=200, close=60, fcf=12)
+    # TTM = 2026 H1 + 2025 full year - 2025 H1
+    assert m["operating_margin"] == pytest.approx((24 + 40 - 18) / (220 + 400 - 180))
+    assert m["roe"] == pytest.approx((20 + 30 - 15) / 200)
+    # single Q2: revenue 120 vs Q2 2025 100 and Q1 2026 100
+    assert m["revenue_yoy"] == pytest.approx(0.2) and m["revenue_qoq"] == pytest.approx(0.2)
+    assert m["profit_yoy"] == pytest.approx(12 / 9 - 1) and m["profit_qoq"] == pytest.approx(12 / 8 - 1)
+    assert m["forward_pe"] == pytest.approx(60 / (1.5 * 4)) and m["fcf"] == 12
+
+
+def test_industry_metrics_losses_and_missing():
+    from compute.groups import industry_metrics
+    ytd = {(2026, 1): {"revenue": 50, "operating_income": -5, "net_income": -4, "eps": -0.2},
+           (2025, 1): {"revenue": 40, "operating_income": 2, "net_income": -1, "eps": 0.1}}
+    m = industry_metrics(ytd, (2026, 1), equity=None, close=30)
+    assert m["forward_pe"] is None and m["roe"] is None
+    assert m["profit_yoy"] is None  # a change from a loss is not shown
+    assert m["revenue_yoy"] == pytest.approx(0.25)
+    assert m["revenue_qoq"] is None and m["operating_margin"] is None  # 2025Q4 missing

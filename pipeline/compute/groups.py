@@ -104,3 +104,61 @@ def ttm_metrics(
 
     revenue, gross = t("revenue"), t("gross_profit")
     return {"eps": t("eps"), "gross_margin": gross / revenue if gross is not None and revenue and revenue > 0 else None}
+
+
+def _growth(now: float | None, base: float | None) -> float | None:
+    """Change against a positive base; None when the base is missing, zero or a loss (a % change
+    from a loss means nothing)."""
+    if now is None or base is None or base <= 0:
+        return None
+    return now / base - 1
+
+
+def single_quarter(ytd: Mapping[tuple[int, int], Mapping[str, float | None] | None], field: str,
+                   period: tuple[int, int]) -> float | None:
+    """One quarter's figure from year-to-date tables: Q1 as is, Qn = YTD(n) - YTD(n-1)."""
+    y, q = period
+    now = (ytd.get(period) or {}).get(field)
+    if now is None or q == 1:
+        return now
+    before = (ytd.get((y, q - 1)) or {}).get(field)
+    return None if before is None else now - before
+
+
+def industry_metrics(
+    ytd: Mapping[tuple[int, int], Mapping[str, float | None] | None],
+    period: tuple[int, int],
+    equity: float | None,
+    close: float | None,
+    fcf: float | None = None,
+) -> dict[str, float | None]:
+    """The five industry-page metrics of one company from its year-to-date summaries.
+
+    `ytd` maps (year, quarter) -> {revenue, operating_income, net_income, eps}; `period` is the
+    company's latest filed quarter; `equity` is parent equity at that quarter end. Operating margin and
+    ROE are trailing four quarters; growth is the latest single quarter against the same quarter a year
+    earlier (YoY) and the quarter before (QoQ), for revenue and net income; the forward P/E is the close
+    over the latest single-quarter EPS x 4 (an annualised figure, not a forecast) and None when that EPS
+    is not positive; `fcf` (operating cash flow + capex, trailing four quarters) is passed through."""
+    y, q = period
+    prev = (y - 1, 4) if q == 1 else (y, q - 1)
+
+    def ttm(field: str) -> float | None:
+        return ttm_from_ytd((ytd.get(period) or {}).get(field), (ytd.get((y - 1, 4)) or {}).get(field),
+                            (ytd.get((y - 1, q)) or {}).get(field), q)
+
+    def one(field: str, p: tuple[int, int]) -> float | None:
+        return single_quarter(ytd, field, p)
+
+    revenue, op, net = ttm("revenue"), ttm("operating_income"), ttm("net_income")
+    eps_q = one("eps", period)
+    return {
+        "operating_margin": op / revenue if op is not None and revenue and revenue > 0 else None,
+        "revenue_yoy": _growth(one("revenue", period), one("revenue", (y - 1, q))),
+        "revenue_qoq": _growth(one("revenue", period), one("revenue", prev)),
+        "profit_yoy": _growth(one("net_income", period), one("net_income", (y - 1, q))),
+        "profit_qoq": _growth(one("net_income", period), one("net_income", prev)),
+        "forward_pe": close / (eps_q * 4) if close and eps_q is not None and eps_q > 0 else None,
+        "fcf": fcf,
+        "roe": net / equity if net is not None and equity and equity > 0 else None,
+    }

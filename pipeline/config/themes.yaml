@@ -95,6 +95,7 @@ themes:
       - { code: "5483", name: 中美晶 }
       - { code: "6182", name: 合晶 }
       - { code: "3532", name: 台勝科 }
+      - { code: "3016", name: 嘉晶 }
   - key: server_odm
     name: AI 伺服器組裝
     note: 組裝 AI 伺服器與機櫃

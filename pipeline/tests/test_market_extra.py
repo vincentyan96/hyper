@@ -79,6 +79,18 @@ def test_foreign_summary_adds_foreign_dealer():
     assert r["buy_days"] == 2 and r["sell_days"] == 1
 
 
+def test_foreign_summary_periods_rank_same_length_totals():
+    rows = [{"date": d, "name": "Foreign_Investor", "buy": 100 + v, "sell": 100}
+            for d, v in zip(["2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"], [10, -30, 50, 20])]
+    r = foreign_summary(rows, days=60, sums=(), periods=(1, 2, 9))
+    one, two = r["periods"]  # 9 days is longer than the history and left out
+    assert (one["days"], one["net"], one["buy_days"], one["sell_days"]) == (1, 20, 1, 0)
+    assert (one["low"], one["high"], one["percentile"]) == (-30, 50, 0.5)  # 20 is above -30 and 10
+    # two-day totals: -20, 20, 70; the latest is the highest
+    assert (two["net"], two["low"], two["high"], two["percentile"]) == (70, -20, 70, 2 / 3)
+    assert (two["buy_days"], two["sell_days"]) == (2, 0)
+
+
 CSV = '﻿"Date","領先指標綜合指數","領先指標不含趨勢指數","同時指標綜合指數","同時指標不含趨勢指數","落後指標綜合指數","落後指標不含趨勢指數","景氣對策信號綜合分數","景氣對策信號"\n' \
       '198312,1,99,1,98,1,97,-,-\n202605,1,100,1,100,1,100,30,綠\n202606,1,101,1,102,1,100,38,紅\n202607,1,103,1,101,1,100,41,紅\n202608,1,103.5,1,100,1,100,41,黃藍 \n'
 
@@ -112,6 +124,10 @@ def test_futures_summary_net_open_interest():
     assert (f["net"], f["change_1d"], f["change_recent"]) == (-100, 80, 100)
     assert next(i for i in r["investors"] if i["key"] == "trust")["net"] == 40
     assert [p["value"] for p in r["series"]] == [-200, -180, -100]
+    r = futures_summary(rows, days=60, recent_days=2, periods=(1, 2, 3))
+    assert r["periods"] == [{"days": 1, "change": 80}, {"days": 2, "change": 100}]  # 3 days needs a 4th day
+    assert (r["low"], r["high"], r["since"]) == (-200, -100, "2026-10-14")
+    assert len(r["history"]) == 3
 
 
 def test_period_positions_rank_against_history():

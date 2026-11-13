@@ -64,9 +64,12 @@ def margin_summary(rows: list[dict[str, Any]], years: int, recent_days: int) -> 
     }
 
 
-def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...], names: tuple[str, ...] = FOREIGN) -> dict[str, Any] | None:
+def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...], names: tuple[str, ...] = FOREIGN,
+                    periods: tuple[int, ...] = (), years: int = 5) -> dict[str, Any] | None:
     """Daily net buy (buy - sell, NTD) of one investor group: foreign and mainland investors by default, TRUST or DEALER.
-    `net` is the latest trading day, `prev` the one before."""
+    `net` is the latest trading day, `prev` the one before. Each of `periods` (trading days) carries the
+    period's total and its buy / sell days, with the range of every same-length total in the last `years`
+    years, laid out like the margin balance periods."""
     net = None
     for name in names:
         s = _by_name(rows, name, "buy") - _by_name(rows, name, "sell")
@@ -87,11 +90,29 @@ def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...]
         "sell_days": int((recent < 0).sum()),
         "days": len(recent),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": round(float(v) / 1e8, 2)} for d, v in recent.items()],
+        "years": years,
+        "periods": _net_periods(net[net.index >= as_of - pd.DateOffset(years=years)], periods),
     }
 
 
-def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int) -> dict[str, Any] | None:
-    """Net open interest (long - short contracts) in TAIEX futures per institutional investor type."""
+def _net_periods(net: pd.Series, periods: tuple[int, ...]) -> list[dict[str, Any]]:
+    out = []
+    for n in periods:
+        if len(net) < n:
+            continue
+        totals = net.rolling(n).sum().dropna()
+        cur = float(totals.iloc[-1])
+        last = net.iloc[-n:]
+        out.append({"days": n, "net": cur, "buy_days": int((last > 0).sum()), "sell_days": int((last < 0).sum()),
+                    "low": float(totals.min()), "high": float(totals.max()),
+                    "percentile": float((totals < cur).mean())})
+    return out
+
+
+def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int, periods: tuple[int, ...] = ()) -> dict[str, Any] | None:
+    """Net open interest (long - short contracts) in TAIEX futures per institutional investor type.
+    For foreign investors also the change over each of `periods` (trading days), the range since the
+    first saved day, and the whole history for a line chart (like the margin balance)."""
     by: dict[str, dict[pd.Timestamp, float]] = {k: {} for k in FUTURES_INVESTORS}
     for r in rows:
         for key, name in FUTURES_INVESTORS.items():
@@ -109,8 +130,14 @@ def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int) -> 
             "change_1d": float(s.iloc[-1] - s.iloc[-2]) if len(s) > 1 else None,
             "change_recent": float(s.iloc[-1] - s.iloc[-1 - recent_days]) if len(s) > recent_days else None,
         })
-    f = series["foreign"].iloc[-days:]
+    whole = series["foreign"]
+    f = whole.iloc[-days:]
     out["series"] = [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in f.items()]
+    now = float(whole.iloc[-1])
+    out["periods"] = [{"days": n, "change": now - float(whole.iloc[-1 - n])} for n in periods if len(whole) > n]
+    out["low"], out["high"] = float(whole.min()), float(whole.max())
+    out["since"] = whole.index[0].strftime("%Y-%m-%d")
+    out["history"] = [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in whole.items()]
     return out
 
 

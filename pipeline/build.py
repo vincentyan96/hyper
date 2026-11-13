@@ -28,7 +28,8 @@ from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_groups, p
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
-from compute.groups import KY_KEY, TRANSFORM_KEY, group_tiles, memberships, official_key, stock_groups, ttm_metrics
+from compute.groups import (KY_KEY, TRANSFORM_KEY, group_tiles, industry_metrics, memberships, official_key, stock_groups,
+                            ttm_metrics)
 from sources import mops_summary
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
@@ -223,11 +224,27 @@ def market_close(client: FinMindClient) -> pd.Series:
     return _MARKET_CLOSE[0]
 
 
+CAPEX = "PropertyAndPlantAndEquipment"  # FinMind: purchase of property, plant and equipment (negative)
+
+
+def fcf_ttm(cash: pd.DataFrame) -> float | None:
+    """Free cash flow over the last four quarters: operating cash flow + capex (capex is negative).
+    None unless the last four quarters are consecutive and complete."""
+    need = ["CashFlowsFromOperatingActivities", CAPEX]
+    if cash.empty or any(c not in cash.columns for c in need):
+        return None
+    last = cash[need].tail(4)
+    if len(last) < 4 or last.isna().any().any() or (last.index[-1] - last.index[0]).days > 300:
+        return None
+    return float(last.sum().sum())
+
+
 def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], preview: list[dict], th: dict, copy: dict) -> dict[str, Any]:
     code = stock["code"]
     income = pivot_statements(client.income_statements(code, STATEMENTS_START))
     balance = pivot_statements(client.balance_sheets(code, STATEMENTS_START))
-    cash = ytd_to_quarterly(pivot_statements(client.cash_flows(code, STATEMENTS_START), ["CashFlowsFromOperatingActivities"]))
+    cash = ytd_to_quarterly(pivot_statements(client.cash_flows(code, STATEMENTS_START),
+                                             ["CashFlowsFromOperatingActivities", CAPEX]))
     price_rows = price_rows_for(client, code)
     val_rows = valuation_rows_for(client, code)
     if income.empty or "EPS" not in income.columns:
@@ -358,6 +375,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     doc["_kline"] = kline_payload(price_rows, kline_factor, foreign)
     # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
     doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}
+    doc["fcf_ttm"] = fcf_ttm(cash)
 
     doc["share_events"] = [
         {"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events
@@ -657,14 +675,16 @@ def market_flows(client: FinMindClient, th: dict) -> tuple[dict | None, ...]:
         margin = short = None
     try:
         inst = client.total_institutional(PRICES_START)
-        foreign = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]))
-        trust = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), TRUST)
-        dealer = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), DEALER)
+        bp = tuple(m["balance_periods"])
+        foreign = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), periods=bp, years=m["margin_years"])
+        trust = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), TRUST, bp, m["margin_years"])
+        dealer = foreign_summary(inst, m["foreign_days"], tuple(m["foreign_sums"]), DEALER, bp, m["margin_years"])
     except FinMindError as exc:
         log.warning("institutional totals not built: %s", exc)
         foreign = trust = dealer = None
     try:
-        futures = futures_summary(client.futures_institutional(FUTURES_START), m["foreign_days"], m["recent_days"])
+        futures = futures_summary(client.futures_institutional(FUTURES_START), m["foreign_days"], m["recent_days"],
+                                  tuple(m["balance_periods"]))
     except FinMindError as exc:
         log.warning("futures open interest not built: %s", exc)
         futures = None
@@ -680,9 +700,12 @@ def tpex_summary(tp: pd.Series, days: list[int]) -> dict[str, Any]:
     period (for the same period tabs as TAIEX on the market page)."""
     last = float(tp.iloc[-1])
     n = max(days) + 1
+    year = tp[tp.index > tp.index[-1] - pd.DateOffset(years=1)]
     return {"close": last, "change": float(last - tp.iloc[-2]), "change_pct": float(last / tp.iloc[-2] - 1),
             "as_of": tp.index[-1].strftime("%Y-%m-%d"),
             "periods": [{"days": d, "change": float(last / tp.iloc[-1 - d] - 1)} for d in days if len(tp) > d],
+            # one-year range for the report, like TAIEX (index_summary)
+            "low_52w": float(year.min()), "high_52w": float(year.max()),
             "closes": [{"date": i.strftime("%Y-%m-%d"), "close": float(v)} for i, v in tp.iloc[-n:].items()]}
 
 
@@ -740,6 +763,7 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
     try:
         tp = series(client.prices("TPEx", US_START), "close", positive_only=True)
         out["tpex"] = tpex_summary(tp, th["periods"]["days"])
+        write_index_kline(client, "TPEx", US_START, with_foreign=False)
     except (FinMindError, IndexError) as exc:
         log.warning("TPEx index not built: %s", exc)
         out["tpex"] = None
@@ -807,18 +831,21 @@ def market_report(doc: dict, stocks_docs: list[dict]) -> dict[str, Any] | None:
         return {**json.loads(saved[-1].read_text(encoding="utf-8")), "stale": True} if saved else None
 
 
-def write_index_kline(client: FinMindClient) -> None:
-    """kline/TAIEX.json for the index detail page: daily candles with turnover and foreign net buy."""
+def write_index_kline(client: FinMindClient, index: str = MARKET_INDEX, start: str = PRICES_START,
+                      with_foreign: bool = True) -> None:
+    """kline/{index}.json for the index detail page: daily candles with turnover, plus foreign net buy
+    for TAIEX (the listed-market total; there is no OTC-only figure, so TPEx has none)."""
     foreign: dict[str, float] = {}
-    try:
-        for r in client.total_institutional(PRICES_START):
-            if r["name"] in FOREIGN:
-                foreign[r["date"]] = foreign.get(r["date"], 0.0) + float(r["buy"]) - float(r["sell"])
-    except FinMindError as exc:
-        log.warning("foreign net buy for the index chart not read: %s", exc)
-    payload = index_kline_payload(client.prices(MARKET_INDEX, PRICES_START), foreign)
+    if with_foreign:
+        try:
+            for r in client.total_institutional(PRICES_START):
+                if r["name"] in FOREIGN:
+                    foreign[r["date"]] = foreign.get(r["date"], 0.0) + float(r["buy"]) - float(r["sell"])
+        except FinMindError as exc:
+            log.warning("foreign net buy for the index chart not read: %s", exc)
+    payload = index_kline_payload(client.prices(index, start), foreign)
     KLINE_DIR.mkdir(parents=True, exist_ok=True)
-    (KLINE_DIR / f"{MARKET_INDEX}.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    (KLINE_DIR / f"{index}.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
 
 
 def write_market(client: FinMindClient, stocks: list[dict], th: dict, agg: list[dict] | None, stocks_docs: list[dict] | None = None) -> None:
@@ -1011,6 +1038,9 @@ def to_json(obj: Any) -> Any:
 EXTRA_INDUSTRIES = {"32": "文化創意", "33": "農業科技", "34": "電子商務", "91": "存託憑證"}
 
 
+INDUSTRY_METRICS = ("operating_margin", "revenue_yoy", "revenue_qoq", "profit_yoy", "profit_qoq", "forward_pe", "fcf", "roe")
+
+
 def write_groups(population: dict) -> None:
     """groups.json: every listed and OTC company with its groups (primary first), trailing-four-quarter
     EPS and gross margin (MOPS summaries) and the latest exchange P/E; one tile per group with its
@@ -1027,6 +1057,9 @@ def write_groups(population: dict) -> None:
     tables: dict[tuple[int, int], dict] = {}
     def table(p):
         return tables.setdefault(p, mops_summary.load(p))
+    balances: dict[tuple[int, int], dict] = {}
+    def balance(p):
+        return balances.setdefault(p, mops_summary.load(p, "balance"))
     shares = shares_by_code(load_companies(), load_tpex_companies())
     stocks, values, missing = {}, {}, []
     for c in companies:
@@ -1034,15 +1067,21 @@ def write_groups(population: dict) -> None:
         period = next((p for p in (latest, mops_summary.previous(latest))
                        if (table(p).get(code) or {}).get("eps") is not None), None)
         m = {"eps": None, "gross_margin": None}
+        last = (DAILY.get(code) or [{}])[-1]
+        fcf = (population.get(code) or {}).get("fcf_ttm")
+        im = {k: None for k in INDUSTRY_METRICS}
         if period:
             y, q = period
             m = ttm_metrics(table(period)[code], table((y - 1, 4)).get(code), table((y - 1, q)).get(code), q)
+            ytd = {p: table(p).get(code) for p in mops_summary.periods_needed(date.today())}
+            equity = (balance(period).get(code) or {}).get("equity")
+            im = industry_metrics(ytd, period, equity, last.get("close"), fcf)
         else:
             missing.append(code)
-        last = (DAILY.get(code) or [{}])[-1]
         stocks[code] = {"name": c["name"], "market": c["market"], "pe": last.get("per") or None,
                         "eps": round(m["eps"], 2) if m["eps"] is not None else None,
                         "gross_margin": round(m["gross_margin"], 4) if m["gross_margin"] is not None else None, "period": f"{period[0]}Q{period[1]}" if period else None,
+                        **{k: (round(v) if k == "fcf" else round(v, 4)) if v is not None else None for k, v in im.items()},
                         "groups": stock_groups(code, rows), "covered": code in population}
         values[code] = (last.get("close") or 0) * shares.get(code, 0)
     groups = [{"key": official_key(k), "name": v, "kind": "official"} for k, v in names.items()]
