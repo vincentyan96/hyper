@@ -36,3 +36,23 @@ def test_index_candles_in_hundred_million():
     assert out["close"] == [41574.72]
     assert out["volume"] == [13210.7]
     assert out["foreign"] == [-911.9]
+
+
+def test_open_outside_the_day_range_is_clamped():
+    import pandas as pd
+
+    from compute.kline import kline_payload
+
+    rows = [{"date": "2022-02-23", "open": 90.73, "max": 90.5, "min": 84.7, "close": 85.0, "Trading_Volume": 1000}]
+    out = kline_payload(rows, pd.Series(dtype=float), {})
+    assert out["open"] == [90.5]
+
+
+def test_foreign_net_buy_is_on_the_volume_share_basis():
+    import pandas as pd
+
+    from compute.kline import kline_payload
+
+    rows = [{"date": "2021-01-04", "open": 100, "max": 100, "min": 100, "close": 100, "Trading_Volume": 2000}]
+    out = kline_payload(rows, pd.Series({pd.Timestamp("2021-01-04"): 4.0}), {"2021-01-04": 10.0})
+    assert out["volume"] == [8] and out["foreign"] == [40]

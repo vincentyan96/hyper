@@ -61,8 +61,10 @@ class FinMindClient:
         *,
         refresh: bool = False,
         keep: bool = True,
+        cache_only: bool = False,
     ) -> list[dict[str, Any]]:
-        """Return rows for one query, from cache unless `refresh` is set; `keep=False` skips writing the cache."""
+        """Return rows for one query, from cache unless `refresh` is set; `keep=False` skips writing the cache;
+        `cache_only=True` returns [] instead of requesting when the query is not cached."""
         params = {"dataset": dataset}
         if data_id:
             params["data_id"] = data_id
@@ -75,6 +77,8 @@ class FinMindClient:
         if path.exists() and not refresh:
             return json.loads(path.read_text(encoding="utf-8"))["data"]
 
+        if cache_only:
+            return []
         if self.offline:
             raise FinMindError(f"{params}: not in cache (offline mode)")
         rows = self._request(params)

@@ -57,7 +57,7 @@ def summarize(rows: list[dict]) -> dict:
     return {"rows": len(rows), "first": dates[0] if dates else None, "last": dates[-1] if dates else None}
 
 
-ALL_JOBS = ("prices", "valuation", "income", "balance", "cash_flow", "reductions", "dividends")
+ALL_JOBS = ("prices", "valuation", "income", "balance", "cash_flow", "reductions", "dividends", "institutional")
 
 
 def fetch_stock(client: FinMindClient, code: str, refresh: bool, only: set[str] | None = None) -> dict:
@@ -69,6 +69,9 @@ def fetch_stock(client: FinMindClient, code: str, refresh: bool, only: set[str] 
         "cash_flow": lambda: client.cash_flows(code, STATEMENTS_START, refresh=refresh),
         "reductions": lambda: client.capital_reductions(code, EVENTS_START, refresh=refresh),
         "dividends": lambda: client.dividends(code, EVENTS_START, refresh=refresh),
+        # five years of institutional net buy for the K-line foreign pane; fetched once (chips.py
+        # keeps the recent days current), so it is never part of a weekly --refresh
+        "institutional": lambda: client.institutional(code, PRICES_START, refresh=refresh and only is not None and "institutional" in only),
     }
     result = {}
     for name, job in jobs.items():

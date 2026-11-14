@@ -4,19 +4,20 @@ from sources.daily_quotes import merge_prices, merge_valuation, normalize, table
 def test_normalize_merges_markets_and_tables():
     raw = {
         "twse_quotes": [{"Date": "1151019", "Code": "2330", "ClosingPrice": "2,450.00", "OpeningPrice": "2,430.00",
-                         "HighestPrice": "2,460.00", "LowestPrice": "2,420.00", "TradeVolume": "30,000,000", "Change": "-15.0000"}],
+                         "HighestPrice": "2,460.00", "LowestPrice": "2,420.00", "TradeVolume": "30,000,000", "TradeValue": "73,500,000,000", "Change": "-15.0000"}],
         "twse_valuation": [{"Date": "1151019", "Code": "2330", "PEratio": "28.40", "DividendYield": "0.90", "PBratio": "8.10"},
                            {"Date": "1151019", "Code": "1101", "PEratio": "", "DividendYield": "2.93", "PBratio": "0.88"}],
         "tpex_quotes": [{"Date": "1151019", "SecuritiesCompanyCode": "6488", "Close": "450.00", "Open": "445.00",
-                         "High": "452.00", "Low": "444.00", "TradingShares": "1000000"}],
+                         "High": "452.00", "Low": "444.00", "TradingShares": "1000000", "TransactionAmount": "449,000,000"}],
         "tpex_valuation": [{"Date": "1151019", "SecuritiesCompanyCode": "6488", "PriceEarningRatio": "20.1",
                             "YieldRatio": "2.5", "PriceBookRatio": "1.9"}],
     }
     out = normalize(raw)
     assert out["2330"] == {"date": "2026-10-19", "close": 2450.0, "open": 2430.0, "high": 2460.0, "low": 2420.0,
-                           "volume": 30000000.0, "change": -15.0, "per": 28.4, "pbr": 8.1, "dividend_yield": 0.9}
+                           "volume": 30000000.0, "turnover": 73500000000.0, "change": -15.0, "per": 28.4, "pbr": 8.1, "dividend_yield": 0.9}
     assert out["1101"]["per"] is None  # loss: no P/E
     assert out["6488"]["close"] == 450.0 and out["6488"]["per"] == 20.1
+    assert out["6488"]["turnover"] == 449000000.0
 
 
 def test_merge_appends_only_newer_days():
@@ -46,3 +47,11 @@ def test_table_dates_per_table():
     }
     assert table_dates(raw) == {"twse_quotes": "2026-10-19", "twse_valuation": "2026-10-16",
                                 "tpex_quotes": None, "tpex_valuation": None}
+
+
+def test_merge_carries_open_and_turnover_for_the_k_line():
+    finmind = [{"date": "2026-10-16", "close": 2420.0}]
+    daily = [{"date": "2026-10-19", "close": 2450.0, "open": 2430.0, "high": 2460.0, "low": 2420.0,
+              "volume": 30000000.0, "turnover": 73500000000.0}]
+    assert merge_prices(finmind, daily)[-1] == {"date": "2026-10-19", "close": 2450.0, "open": 2430.0, "max": 2460.0,
+                                                "min": 2420.0, "Trading_Volume": 30000000.0, "Trading_money": 73500000000.0}

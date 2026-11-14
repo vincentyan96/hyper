@@ -35,7 +35,7 @@ def _num(value: Any) -> float | None:
 
 
 def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
-    """Merge the four tables into {code: {date, close, open, high, low, volume, per, pbr, dividend_yield}}.
+    """Merge the four tables into {code: {date, close, open, high, low, volume, turnover, per, pbr, dividend_yield}}.
 
     TWSE rows also carry change (vs the reference price), used for the TAIEX attribution.
     """
@@ -47,11 +47,12 @@ def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
     for r in raw.get("twse_quotes", []):
         d = row(r["Code"], roc_to_iso(r["Date"]))
         d.update(close=_num(r.get("ClosingPrice")), open=_num(r.get("OpeningPrice")), high=_num(r.get("HighestPrice")),
-                 low=_num(r.get("LowestPrice")), volume=_num(r.get("TradeVolume")), change=_num(r.get("Change")))
+                 low=_num(r.get("LowestPrice")), volume=_num(r.get("TradeVolume")), turnover=_num(r.get("TradeValue")),
+                 change=_num(r.get("Change")))
     for r in raw.get("tpex_quotes", []):
         d = row(r["SecuritiesCompanyCode"], roc_to_iso(r["Date"]))
         d.update(close=_num(r.get("Close")), open=_num(r.get("Open")), high=_num(r.get("High")),
-                 low=_num(r.get("Low")), volume=_num(r.get("TradingShares")))
+                 low=_num(r.get("Low")), volume=_num(r.get("TradingShares")), turnover=_num(r.get("TransactionAmount")))
     for r in raw.get("twse_valuation", []):
         d = row(r["Code"], roc_to_iso(r["Date"]))
         d.update(per=_num(r.get("PEratio")), pbr=_num(r.get("PBratio")), dividend_yield=_num(r.get("DividendYield")))
@@ -144,10 +145,14 @@ def load_overlay() -> dict[str, list[dict[str, Any]]]:
 
 
 def merge_prices(finmind_rows: list[dict], daily: list[dict]) -> list[dict]:
-    """Append daily closes (and volume in shares, high and low, like FinMind) after the last FinMind date, in FinMind's row shape."""
+    """Append daily closes (and open, high, low, volume in shares and turnover in NT$, like FinMind)
+    after the last FinMind date, in FinMind's row shape. Without the open the K-line chart would
+    leave the day out (kline_payload needs all four prices)."""
     last = max((r["date"] for r in finmind_rows), default="")
     extra = [
         {"date": r["date"], "close": r["close"], **({"Trading_Volume": r["volume"]} if r.get("volume") is not None else {}),
+         **({"Trading_money": r["turnover"]} if r.get("turnover") else {}),
+         **({"open": r["open"]} if r.get("open") else {}),
          **({"max": r["high"], "min": r["low"]} if r.get("high") and r.get("low") else {})}
         for r in daily if r["date"] > last and r.get("close")
     ]
