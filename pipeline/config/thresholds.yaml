@@ -30,6 +30,12 @@ health:
     green_positive_quarters: 8
     yellow_positive_quarters_at_least: 6
 
+  # 財報健康 (the four items together), shown with the 偏正面 / 中性 / 偏負面 face (Vincent, 2026-11-13).
+  # Each item's own face follows its light: green 偏正面, yellow 中性, red 偏負面, na none.
+  overall:
+    good_green_at_least: 3   # and no red
+    bad_red_at_least: 2
+
 valuation:
   years: 5
   band_percentiles: [10, 25, 50, 75, 90]
@@ -106,6 +112,11 @@ chips:
 # risk facts: one year of daily closes
 risk:
   days: 250
+  # 信用風險 faces (Vincent, 2026-11-13); fractions of total assets, cash in times of short-term loans
+  credit:
+    borrowing_ratio: {good_below: 0.20, bad_above: 0.40}
+    cash_to_short: {good_at_least: 1.5, bad_below: 0.5}   # no short-term loans counts as 偏正面
+    net_debt_to_assets_bad_above: 0.20                      # net cash >= 0 is 偏正面
 
 # daily holdings brief on the AI assistant page (compute/brief.py)
 brief:

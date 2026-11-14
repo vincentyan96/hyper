@@ -2,7 +2,9 @@
 // the one-line summaries shown while they are folded.
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
 import Collapsible from "@/components/Collapsible";
-import RangeBar from "@/components/RangeBar";
+import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
+import { AmountBars, DivergingBars, ShareBar } from "@/components/MiniBars";
+import { MoodTitle } from "@/components/Mood";
 import { t } from "@/lib/data";
 import {
   formatNumber,
@@ -12,7 +14,7 @@ import {
   formatSigned,
   formatSignedPercent,
 } from "@/lib/format";
-import type { ChipKind, Chips, CompanyReport, Copy, Credit, GroupRisk, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
+import type { ChipKind, Chips, CompanyReport, Copy, Credit, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
@@ -24,11 +26,22 @@ export interface Fold {
   defaultOpen?: boolean;
 }
 
-function Row({ label, value, note }: { label: React.ReactNode; value: React.ReactNode; note?: React.ReactNode }) {
+function Row({
+  label,
+  value,
+  note,
+  mood,
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  note?: React.ReactNode;
+  /** the face beside the label and its reason underneath */
+  mood?: { level: "green" | "yellow" | "red" | null | undefined; reason?: string };
+}) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-rule py-2.5 last:border-b-0">
-      <dt className="text-sm text-ink-soft">
-        {label}
+      <dt className="min-w-0 flex-1 text-sm text-ink-soft">
+        {mood ? <MoodTitle title={label} level={mood.level} reason={mood.reason} /> : label}
         {note && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
       </dt>
       <dd className="shrink-0 text-right text-sm font-medium tabular-nums text-ink">{value}</dd>
@@ -101,67 +114,15 @@ export function overviewSummaries(stock: Stock, copy: Copy, recentNews: number):
 
 // --- technical ------------------------------------------------------------------------------
 
-export function TechnicalPanel({ tech, copy, fold }: { tech: Technical; copy: Copy; fold: Fold }) {
-  return (
-    <Collapsible id="technical" title={t(copy, "tech_levels_title")} {...fold}>
-      <div className="space-y-5">
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "tech_ma_title")}</h3>
-          <dl>
-            {tech.ma.map((m) => (
-              <Row
-                key={m.days}
-                label={t(copy, "tech_ma_row", { days: m.days })}
-                note={t(copy, m.gap >= 0 ? "tech_ma_gap_above" : "tech_ma_gap_below", {
-                  gap: formatPercent(Math.abs(m.gap)),
-                })}
-                value={formatPrice(m.value)}
-              />
-            ))}
-          </dl>
-        </div>
-        <div className="space-y-1 text-sm text-ink-soft">
-          <h3 className="font-semibold text-ink">{t(copy, "tech_volume_title")}</h3>
-          {tech.volume_lots !== null && tech.volume_ratio !== null && (
-            <p>
-              {t(copy, "tech_volume_text", {
-                lots: formatNumber(tech.volume_lots, 0),
-                ratio: formatOneDecimal(tech.volume_ratio),
-              })}
-            </p>
-          )}
-          {tech.amplitude !== null && <p>{t(copy, "tech_amplitude", { pct: formatPercent(tech.amplitude) })}</p>}
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "tech_range_title")}</h3>
-          <RangeBar
-            low={tech.year_low}
-            high={tech.year_high}
-            current={tech.close}
-            text={{ low: formatPrice(tech.year_low), high: formatPrice(tech.year_high), current: formatPrice(tech.close) }}
-            labels={{ low: t(copy, "tech_range_low"), high: t(copy, "tech_range_high"), now: t(copy, "tech_range_now") }}
-          />
-        </div>
-        <p className="text-xs leading-relaxed text-muted">{t(copy, "tech_note")}</p>
-      </div>
-    </Collapsible>
-  );
-}
-
-/** Price change over 5, 20 and 60 trading days, half a year and a year, as tiles. */
 export function ReturnsPanel({ tech, copy, fold }: { tech: Technical; copy: Copy; fold: Fold }) {
   return (
     <Collapsible id="returns" title={t(copy, "tech_returns_title")} {...fold}>
-      <dl className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {Object.entries(tech.returns).map(([d, r]) => (
-          <div key={d} className="rounded-xl bg-paper px-3 py-2.5 text-center">
-            <dt className="text-xs text-muted">{t(copy, `tech_return_${d}`)}</dt>
-            <dd className="mt-1 text-base font-semibold tabular-nums">
-              <Signed value={r} text={formatSignedPercent(r)} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <DivergingBars
+        label={t(copy, "tech_returns_title")}
+        rows={Object.entries(tech.returns)
+          .filter((e): e is [string, number] => e[1] !== null)
+          .map(([d, r]) => ({ label: t(copy, `tech_return_${d}`), value: r, text: formatSignedPercent(r) }))}
+      />
       <p className="mt-3 text-xs leading-relaxed text-muted">{t(copy, "tech_returns_note")}</p>
     </Collapsible>
   );
@@ -663,7 +624,9 @@ export function CompanyReportPanel({
           </div>
         )}
         {fields.map((f) =>
-          data[f]?.length ? (
+          f === "products" && report.product_mix ? (
+            <ProductMix key={f} mix={report.product_mix} copy={copy} />
+          ) : data[f]?.length ? (
             <div key={f}>
               <h3 className="text-sm font-semibold text-ink">{t(copy, `cr_${f}`)}</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
@@ -680,6 +643,27 @@ export function CompanyReportPanel({
   );
 }
 
+/** 主要產品 as a donut of the report's own 營業比重; the part the report does not list is shown as such. */
+function ProductMix({ mix, copy }: { mix: NonNullable<CompanyReport["product_mix"]>; copy: Copy }) {
+  const parts: DonutPart[] = mix.items.map((it, i) => ({
+    key: `${i}`,
+    label: it.name,
+    ratio: it.share / 100,
+    color: DONUT_COLORS[i % DONUT_COLORS.length],
+  }));
+  const rest = 100 - mix.items.reduce((sum, it) => sum + it.share, 0);
+  if (rest >= 0.5) parts.push({ key: "rest", label: t(copy, "cr_mix_rest"), ratio: rest / 100, color: "var(--color-rule)" });
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-ink">{t(copy, "cr_products")}</h3>
+      <p className="mb-2 mt-0.5 text-xs text-muted">
+        {mix.year ? t(copy, "cr_mix_caption", { year: /年(度)?$/.test(mix.year) ? mix.year : `${mix.year}年` }) : t(copy, "cr_mix_caption_no_year")}
+      </p>
+      <Donut parts={parts} label={t(copy, "cr_mix_aria")} />
+    </div>
+  );
+}
+
 // --- risk -----------------------------------------------------------------------------------
 
 /** Financial risk: the safety and cash-quality health items, and any data warnings. */
@@ -692,7 +676,9 @@ export function FinanceRiskPanel({ stock, copy, fold }: { stock: Stock; copy: Co
           <dl>
             {finance.map((h) => (
               <div key={h.dimension} className="border-b border-rule py-2.5 last:border-b-0">
-                <dt className="text-sm text-ink-soft">{h.title}</dt>
+                <dt>
+                  <MoodTitle title={h.title} level={h.mood} />
+                </dt>
                 <dd className="mt-0.5 text-sm text-ink">{h.text}</dd>
                 {h.peer_text && <dd className="mt-0.5 text-xs text-muted">{h.peer_text}</dd>}
               </div>
@@ -716,70 +702,42 @@ function yi(v: number): string {
   return `${formatNumber(v / 1e8, 0)} 億元`;
 }
 
+/** One credit figure's face and reason (thresholds.yaml risk.credit). */
+function moodNote(credit: Credit, key: keyof NonNullable<Credit["moods"]>, copy: Copy) {
+  const level = credit.moods?.[key];
+  return level ? { level, reason: t(copy, `credit_mood_${key}_${level}`) } : undefined;
+}
+
 export function CreditPanel({ credit, copy, fold }: { credit: Credit | null | undefined; copy: Copy; fold: Fold }) {
   return (
     <Collapsible id="credit" title={t(copy, "risk_credit_title")} {...fold}>
       {!credit ? (
         <p className="text-sm text-ink-soft">{t(copy, "overview_none")}</p>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
+          <AmountBars
+            label={t(copy, "risk_credit_chart")}
+            rows={[
+              { label: t(copy, "risk_credit_bar_cash"), value: credit.cash, text: yi(credit.cash), color: "var(--color-market)" },
+              { label: t(copy, "risk_credit_bar_short"), value: credit.short_borrowings, text: yi(credit.short_borrowings), color: "var(--color-portfolio)" },
+              { label: t(copy, "risk_credit_bar_all"), value: credit.borrowings, text: yi(credit.borrowings), color: "var(--color-portfolio)" },
+            ]}
+          />
           <dl>
             <Row
               label={t(copy, "risk_credit_ratio")}
-              note={t(copy, "risk_credit_ratio_note", { amount: yi(credit.borrowings) })}
+              note={<ShareBar value={credit.borrowing_ratio} marks={[0.2, 0.4]} scale={0.6} label={t(copy, "risk_credit_ratio_bar")} />}
+              mood={moodNote(credit, "borrowing_ratio", copy)}
               value={formatPercent(credit.borrowing_ratio)}
             />
             <Row
               label={t(copy, "risk_credit_cash")}
-              note={t(copy, "risk_credit_cash_note", { cash: yi(credit.cash), short: yi(credit.short_borrowings) })}
+              mood={moodNote(credit, "cash_to_short", copy)}
               value={credit.cash_to_short === null ? t(copy, "risk_credit_cash_none") : `${formatOneDecimal(credit.cash_to_short)} 倍`}
             />
-            <Row label={t(copy, "risk_credit_net")} value={yi(credit.net_cash)} />
+            <Row label={t(copy, "risk_credit_net")} mood={moodNote(credit, "net_cash", copy)} value={yi(credit.net_cash)} />
           </dl>
           <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_credit_note", { period: credit.period })}</p>
-        </div>
-      )}
-    </Collapsible>
-  );
-}
-
-export function GroupRiskPanel({ group, copy, fold }: { group: GroupRisk | null | undefined; copy: Copy; fold: Fold }) {
-  return (
-    <Collapsible id="group-risk" title={t(copy, "risk_group_title")} {...fold}>
-      {!group ? (
-        <p className="text-sm text-ink-soft">{t(copy, "peer_insufficient")}</p>
-      ) : (
-        <div className="space-y-3">
-          <table className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="border-b border-rule text-xs text-muted">
-                <th className="py-2 text-left font-normal" />
-                <th className="py-2 text-right font-normal">{t(copy, "risk_group_col_stock")}</th>
-                <th className="py-2 text-right font-normal">{t(copy, "risk_group_col_median")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ["risk_group_revenue", group.revenue_yoy, group.revenue_yoy_median],
-                  ["risk_group_return", group.return_250, group.return_250_median],
-                ] as const
-              ).map(([k, mine, median]) => (
-                <tr key={k} className="border-b border-rule last:border-b-0">
-                  <th scope="row" className="py-2.5 text-left font-normal text-ink-soft">
-                    {t(copy, k)}
-                  </th>
-                  <td className="py-2.5 text-right">
-                    <Signed value={mine} text={formatSignedPercent(mine)} />
-                  </td>
-                  <td className="py-2.5 text-right">
-                    <Signed value={median} text={formatSignedPercent(median)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="text-xs leading-relaxed text-muted">{t(copy, "risk_group_note", { name: group.name, count: group.count })}</p>
         </div>
       )}
     </Collapsible>

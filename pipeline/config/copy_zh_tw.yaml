@@ -247,16 +247,28 @@ ui:
   filter_weight: 權值股
   filter_twse: 上市
   filter_tpex: 上櫃
-  filter_emerging: 興櫃
-  empty_emerging: 目前沒有收錄興櫃股票。
   empty_watch: 還沒有自選股。在個股分析列表長按一檔股票，滑到「加入自選」再放開；或打開個股頁，按「加入自選」。
   watch_title: 自選股
   watch_toggle: 自選模式
   watch_banner: 自選模式已開啟
-  watch_pick_hint: 點選上方任一檔股票，下方會顯示它的估值情境與價位參考。
+  watch_pick_hint: 點選上方任一檔股票，下方顯示它的操作週期價位與估值情境。
+  wc_open: 看分析
+  wc_cycle_title: 操作週期
+  wc_basis: "{date} 收盤 {close} 元・以下為歷史價位，不是買賣點"
+  wc_day_method: 日高低＋成交均價
+  wc_short_method: EMA20＋近 20 日高低
+  wc_long_method: 52 週均線＋近一年高低
+  wc_day_high: 日高
+  wc_vwap: 成交均價
+  wc_day_low: 日低
+  wc_high20: 20 日高
+  wc_ema20: EMA20
+  wc_low20: 20 日低
+  wc_high250: 一年高
+  wc_week52: 52 週線
+  wc_low250: 一年低
+  wc_note: 只整理公開的歷史價格，不構成投資建議；當沖價格波動大，可能在一天內產生大額虧損。
   watch_tab_scenario: 估值情境
-  watch_tab_levels: 價位參考
-  watch_open_stock: 看完整個股分析
   watch_loading: 資料載入中…
   watch_error: 資料暫時無法載入
   scn_intro: 用公司自己公布的 EPS 和它自己近 5 年的本益比，各點選一個相乘，得到情境股價。
@@ -276,43 +288,10 @@ ui:
   scn_matrix_title: 九種組合
   scn_note: 情境股價只是兩個數字相乘的結果，不是預測，也不代表股價會到這個位置。
   scn_none: 近四季 EPS 為負或資料不足，不提供本益比情境。
-  lv_basis: 以 {date} 收盤資料計算，供下一個交易日參考。
-  lv_disclaimer: 以下都是用歷史價格算出的數字，僅供參考，不構成投資建議。
-  lv_chart: 近 60 個交易日收盤與上列價位
-  lv_day_high: 前一交易日最高
-  lv_day_low: 前一交易日最低
-  lv_day_close: 前一交易日收盤
-  lv_vwap: 前一交易日成交均價（VWAP）
-  lv_atr: 平均真實波幅（ATR 14 日）
-  lv_volume_ratio: 成交量 ÷ 前 20 日平均
-  lv_gap: 前一交易日開盤跳空
-  lv_tick: 最小跳動單位
-  lv_cost: 當沖成本（手續費兩次＋當沖證交稅，未含折扣）
-  lv_news: 最近一則重大訊息
-  lv_news_none: 近 30 天沒有重大訊息
-  lv_day_note: 開盤區間與盤中價差需要即時資料，本站只有每日收盤資料，因此不提供。
-  lv_ema: EMA 20 ／ EMA 50
-  lv_macd: MACD（DIF ／ 訊號線 ／ 柱狀）
-  lv_rsi: RSI 14
-  lv_adx: ADX 14（+DI ／ −DI）
-  lv_range20: 近 20 日最高 ／ 最低
-  lv_range60: 近 60 日最高 ／ 最低
-  lv_rel_market: 相對加權指數（近 20 日 ／ 60 日）
-  lv_rel_group: 相對族群中位數（近一年）
-  lv_gap_up: "{date} 向上缺口 {from}–{to} 尚未回補"
-  lv_gap_down: "{date} 向下缺口 {from}–{to} 尚未回補"
-  lv_gap_none: 近 60 日沒有未回補的缺口
-  lv_gap_title: 缺口
-  lv_week: 週均線（13 ／ 26 ／ 52 週）
-  lv_month: 月均線（12 ／ 24 個月）
-  lv_range250: 近一年最高 ／ 最低
-  lv_fund: 營收年增 ／ 近四季 EPS
-  lv_val: 估值位置
-  lv_peers: 同業族群
-  lv_next_report: 下一次財報公告期限
-  lv_ex_div: 下一次除權息
-  lv_ex_div_none: 尚未公告
-  lv_scn_link: 多情境估值見「估值情境」
+  scn_custom: 自訂
+  scn_custom_eps: EPS（元）
+  scn_custom_pe: 本益比（倍）
+  scn_custom_invalid: 請輸入 EPS 和大於 0 的本益比。
   long_press_add: 加入自選
   long_press_open: 已在自選，前往查看
   long_press_hint: 長按一檔股票可加入自選
@@ -511,6 +490,7 @@ ui:
   peer_switch_label: 切換同業族群
   peer_primary: 主要
   peer_show_all: 看全部 {count} 檔
+  peer_open_group: 看「{name}」族群頁
   peer_groups_note: 預設顯示主要族群；這檔股票也屬於其他族群時，可以切換。依市值排序，近四季 EPS 與毛利率來自公開資訊觀測站財報彙總表。
   lite_note: 這檔股票尚未納入完整分析（健檢、估值河流圖等），以下只列交易所與公開資訊觀測站的基本數字。
   lite_period: 財報計算至 {period}
@@ -806,7 +786,7 @@ ui:
   dca_loading: 載入中
   dca_error: 回測資料載入失敗。
   dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
-  dca_note: 歷史回測，不代表未來報酬。每月指定日投入（遇休市順延），以零股計算；手續費自動以 0.1425% 計算（定期定額常見最低 1 元，無條件捨去）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
+  dca_note: 歷史回測，不代表未來報酬。以零股計算，遇休市順延；手續費 0.1425%（最低 1 元）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
   dca_rules: 計算規則（手續費、二代健保等）
   dca_tab_backtest: 歷史回測
   dca_tab_projection: 假設試算
@@ -821,12 +801,12 @@ ui:
   dca_fees: 手續費合計
   dca_worst: 最大帳面虧損
   dca_below: 低於成本的扣款次數
-  dca_worst_line: 這段期間（股利再投入）帳面最多虧損 {loss}（{date}）；{count} 次扣款中，有 {months} 次扣款當天市值低於累積投入。
-  dca_never_below: 這段期間（股利再投入），每次扣款當天的市值都不低於累積投入。
+  dca_worst_line: 帳面最多虧損 {loss}（{date}）；{count} 次扣款中 {months} 次低於成本。
+  dca_never_below: 每次扣款時，市值都不低於累積投入。
   dca_chart_invested: 累積投入
   dca_chart_aria: 累積投入與市值走勢
   dca_spread_title: 換個起點會怎樣
-  dca_spread_line: 任選一個月開始、連續投入 {horizon} 年（共 {count} 個起點，股利再投入）：報酬率最差 {worst}（{worst_start} 開始），中位數 {median}，最好 {best}（{best_start} 開始）；{positive} 個起點結束時是正報酬。
+  dca_spread_line: 連續投入 {horizon} 年：最差 {worst}（{worst_start} 起）、中位數 {median}、最好 {best}（{best_start} 起）；{count} 個起點中 {positive} 個正報酬。
   dca_spread_none: 資料不足 {horizon} 年加一個月，無法比較不同起點。
   dca_yearly_title: 年度明細（股利再投入）
   dca_year: 年度
@@ -923,6 +903,10 @@ ui:
   cr_summary_outlook: 公司年報：{first}
   cr_business: 主要業務
   cr_products: 主要產品
+  cr_mix_caption: 年報所列 {year} 營業比重
+  cr_mix_caption_no_year: 年報所列營業比重
+  cr_mix_rest: 年報未列出
+  cr_mix_aria: 主要產品營業比重圓餅圖
   cr_market: 市場與產業位置
   cr_ai_role: 與 AI 相關的業務
   cr_advantages: 公司自述的有利因素
@@ -953,22 +937,13 @@ ui:
   net_flat: 買賣相抵
   # technical tab
   tech_title: 技術面
-  tech_ma_title: 均線位置
-  tech_ma_row: "{days} 日均線"
-  tech_ma_gap_above: 收盤在均線之上 {gap}
-  tech_ma_gap_below: 收盤在均線之下 {gap}
   tech_returns_title: 區間漲跌
   tech_returns_note: 以收盤價計算，已換算股票分割、減資與股票股利；近半年為 120 個交易日、近一年為 250 個交易日。
-  tech_levels_title: 均線與成交量
   tech_return_5: 近 5 日
   tech_return_20: 近 20 日
   tech_return_60: 近 60 日
   tech_return_120: 近半年
   tech_return_250: 近一年
-  tech_volume_title: 成交量
-  tech_volume_text: 最近一日成交 {lots} 張，是前 20 日平均量的 {ratio} 倍。
-  tech_amplitude: 最近一日振幅（最高減最低 ÷ 前一日收盤）{pct}
-  tech_range_title: 一年價格區間
   tech_range_low: 一年最低
   tech_range_high: 一年最高
   tech_range_now: 目前
@@ -976,7 +951,6 @@ ui:
   tech_chart_close: 收盤價
   tech_chart_ma20: 20 日均線
   tech_chart_ma60: 60 日均線
-  tech_note: 均線與漲跌幅用還原分割、減資後的收盤價計算，只描述目前位置，不代表未來走勢。
   # chips tab
   chips_title: 籌碼面
   chips_inst_title: 三大法人買賣超（張）
@@ -1040,21 +1014,26 @@ ui:
   risk_credit_title: 信用風險
   risk_credit_summary: 有息借款占總資產 {ratio}
   risk_credit_ratio: 有息借款占總資產
-  risk_credit_ratio_note: 短期借款、長期借款與應付公司債合計 {amount}。
   risk_credit_cash: 現金 ÷ 短期借款
-  risk_credit_cash_note: 帳上現金 {cash}，短期借款 {short}。
   risk_credit_cash_none: 沒有短期借款
   risk_credit_net: 淨現金（現金 − 有息借款）
+  risk_credit_chart: 帳上現金與借款
+  risk_credit_bar_cash: 現金
+  risk_credit_bar_short: 短期借款
+  risk_credit_bar_all: 有息借款合計
+  risk_credit_ratio_bar: 有息借款占總資產，刻度為 20% 與 40%
+  credit_mood_borrowing_ratio_green: 有息借款占總資產兩成以下
+  credit_mood_borrowing_ratio_yellow: 有息借款占總資產兩到四成
+  credit_mood_borrowing_ratio_red: 有息借款占總資產超過四成
+  credit_mood_cash_to_short_green: 現金至少是短期借款的 1.5 倍，或沒有短期借款
+  credit_mood_cash_to_short_yellow: 現金是短期借款的 0.5 到 1.5 倍
+  credit_mood_cash_to_short_red: 現金不到短期借款的一半
+  credit_mood_net_cash_green: 現金多於有息借款
+  credit_mood_net_cash_yellow: 借款多於現金，差額在總資產兩成以內
+  credit_mood_net_cash_red: 借款多於現金，差額超過總資產兩成
+  health_overall_title: 財報健康
+  health_overall_text: 四項中 {green} 項偏正面、{yellow} 項中性、{red} 項偏負面
   risk_credit_note: "{period} 合併資產負債表。財報摘要沒有利息費用，所以不計算利息保障倍數。"
-  risk_valuation_title: 估值位置
-  risk_valuation_link: 看估值河流圖
-  risk_group_title: 產業風險
-  risk_group_summary: "{name} {count} 檔，近一年漲跌中位數 {median}"
-  risk_group_col_stock: 本股
-  risk_group_col_median: 族群中位數
-  risk_group_revenue: 營收年增（最近一季）
-  risk_group_return: 近一年股價漲跌
-  risk_group_note: 族群為「{name}」，共 {count} 檔本站收錄的公司；中位數是排在正中間的數字。
   risk_stress_title: 壓力測試（股價波動走勢）
   risk_stress_summary: 近一年最大跌幅 {drawdown}，大盤跌最深的 {days} 日本股 {stock}
   risk_beta: 和大盤的連動（β 值）
@@ -1068,31 +1047,9 @@ ui:
   risk_drawdown_low: 最深 {pct}
   risk_drawdown_aria: 近一年股價距離前高的跌幅走勢
   # watchlist horizons
-  horizon_label: 選擇觀察週期
   horizon_day: 當沖
   horizon_short: 短線
   horizon_long: 中長線
-  horizon_day_title: 當沖觀察面向
-  horizon_day_scope: 適用：同一個交易日內的價格波動。
-  horizon_day_points: 最近一日振幅（最高減最低 ÷ 前一日收盤）|量比：最近一日成交量 ÷ 前 20 日平均量|最近一日漲跌幅
-  horizon_short_title: 短線觀察面向
-  horizon_short_scope: 適用：數日到數週的價格與籌碼變化。
-  horizon_short_points: 近 5 日漲跌幅|收盤價與 20 日均線的距離|外資近 5 日買賣超|融資餘額近 5 日增減
-  horizon_long_title: 中長線觀察面向
-  horizon_long_scope: 適用：數月以上的趨勢與基本面。
-  horizon_long_points: 近一年漲跌幅|收盤價與 60 日均線的距離|本益比在歷史上的位置|殖利率
-  horizon_note: 這裡只整理已公開的歷史資料，不是買賣建議。當沖的價格波動大，可能在一天內產生大額虧損。
-  hz_amplitude: 振幅 {v}
-  hz_volume_ratio: 量比 {v} 倍
-  hz_day_change: 漲跌 {v}
-  hz_ret5: 5 日 {v}
-  hz_ma20: 距 20 日均線 {v}
-  hz_foreign5: 外資 5 日 {v} 張
-  hz_margin5: 融資 5 日 {v} 張
-  hz_ret250: 一年 {v}
-  hz_ma60: 距 60 日均線 {v}
-  hz_valuation: 估值 {v}
-  hz_yield: 殖利率 {v}
   added_to_watchlist: 已在自選（再按移除）
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。

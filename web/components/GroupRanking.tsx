@@ -79,14 +79,19 @@ export default function GroupRanking({
   rows,
   text,
   limit,
+  self,
 }: {
   rows: RankedRow[];
   text: GroupRankingText;
   limit: number;
+  /** the stock page's own stock: outlined, and kept in the list when it ranks below the limit */
+  self?: string;
 }) {
   const [all, setAll] = useState(false);
   const top = rows.filter((r) => r.place !== null);
-  const shown = all ? rows : rows.slice(0, limit);
+  const first = rows.slice(0, limit);
+  const own = self && !first.some((r) => r.code === self) ? rows.find((r) => r.code === self) : undefined;
+  const shown = all ? rows : own ? [...first, own] : first;
   const name = (r: RankedRow) => (
     <Link href={`/stock/${r.code}/`} className="font-semibold text-ink hover:text-brand">
       {r.name}
@@ -112,17 +117,18 @@ export default function GroupRanking({
         </section>
       )}
       <ol className="space-y-3">
-        {shown.map((r, i) => (
+        {shown.map((r) => (
           <li
             key={r.code}
-            className={`space-y-2.5 rounded-2xl p-3 ring-1 ring-inset ${r.place ? `${MEDAL[r.place].bg} ${MEDAL[r.place].ring}` : "ring-rule"}`}
+            aria-current={r.code === self ? "true" : undefined}
+            className={`space-y-2.5 rounded-2xl p-3 ring-inset ${r.code === self ? "ring-2 ring-brand" : "ring-1"} ${r.place ? `${MEDAL[r.place].bg} ${r.code === self ? "" : MEDAL[r.place].ring}` : r.code === self ? "" : "ring-rule"}`}
           >
             <div className="flex items-center gap-3">
               {r.place ? (
                 <Medal place={r.place} />
               ) : (
                 <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-paper text-xs tabular-nums text-muted">
-                  {r.missing < 2 ? i + 1 : "–"}
+                  {r.missing < 2 ? rows.indexOf(r) + 1 : "–"}
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate">

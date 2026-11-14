@@ -40,6 +40,7 @@ def credit_risk(balance: pd.DataFrame) -> dict[str, Any] | None:
     cash = _val(row, "CashAndCashEquivalents")
     return {
         "period": _period(balance.index[-1]),
+        "total_assets": assets,
         "borrowings": borrowings,
         "borrowing_ratio": borrowings / assets,
         "short_borrowings": short,
@@ -48,6 +49,23 @@ def credit_risk(balance: pd.DataFrame) -> dict[str, Any] | None:
         "cash_to_short": cash / short if short > 0 else None,
         "net_cash": cash - borrowings,
     }
+
+
+def credit_moods(credit: Mapping[str, Any] | None, th: Mapping[str, Any]) -> dict[str, str] | None:
+    """偏正面 / 中性 / 偏負面 (green / yellow / red) for the three credit figures, from
+    thresholds.yaml risk.credit. Describes the balance sheet only."""
+    if not credit:
+        return None
+    br = th["borrowing_ratio"]
+    ratio = credit["borrowing_ratio"]
+    borrowing = "green" if ratio < br["good_below"] else "red" if ratio > br["bad_above"] else "yellow"
+    cs = th["cash_to_short"]
+    cover = credit["cash_to_short"]
+    cash = "green" if cover is None or cover >= cs["good_at_least"] else "red" if cover < cs["bad_below"] else "yellow"
+    net = credit["net_cash"]
+    net_debt_share = -net / credit["total_assets"] if credit.get("total_assets") else 0.0
+    net_mood = "green" if net >= 0 else "red" if net_debt_share > th["net_debt_to_assets_bad_above"] else "yellow"
+    return {"borrowing_ratio": borrowing, "cash_to_short": cash, "net_cash": net_mood}
 
 
 def stress_test(close: pd.Series, market: pd.Series, window: int = 20, episodes: int = 3,

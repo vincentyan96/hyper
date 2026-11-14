@@ -5,7 +5,7 @@ import Link from "next/link";
 import StockLogo from "@/components/StockLogo";
 import WatchAnalysis from "@/components/WatchAnalysis";
 import { GLASS } from "@/lib/glass";
-import { formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
+import { formatPercent, formatPrice } from "@/lib/format";
 import { loadWatchlist, onWatchlistChange, toggleWatch } from "@/lib/watchlist/store";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -27,40 +27,11 @@ interface Props {
 const ROW_GRID =
   "grid grid-cols-[2.25rem_1fr_4.5rem_4rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_4.5rem] items-center gap-x-3";
 
-type Market = "weight" | "twse" | "tpex" | "emerging";
-const MARKETS: Market[] = ["weight", "twse", "tpex", "emerging"];
+type Market = "weight" | "twse" | "tpex";
+const MARKETS: Market[] = ["weight", "twse", "tpex"];
 const WEIGHT_INDEX = "臺灣50";
 const LONG_PRESS_MS = 450;
 const MOVE_SLOP = 10;
-type Horizon = "day" | "short" | "long";
-const HORIZONS: Horizon[] = ["day", "short", "long"];
-
-/** The facts shown under a watched stock for one horizon: [copy key, value] pairs. */
-function horizonFacts(s: IndexEntry, h: Horizon, zones: Props["zones"]): [string, string][] {
-  const g = s.signals;
-  const out: [string, string | null][] =
-    h === "day"
-      ? [
-          ["hz_amplitude", g?.amplitude != null ? formatPercent(g.amplitude) : null],
-          ["hz_volume_ratio", g?.volume_ratio != null ? formatOneDecimal(g.volume_ratio) : null],
-          ["hz_day_change", s.change_pct != null ? formatSignedPercent(s.change_pct) : null],
-        ]
-      : h === "short"
-        ? [
-            ["hz_ret5", g?.ret?.["5"] != null ? formatSignedPercent(g.ret["5"]) : null],
-            ["hz_ma20", g?.ma20_gap != null ? formatSignedPercent(g.ma20_gap) : null],
-            ["hz_foreign5", g?.foreign_5d != null ? formatSigned(g.foreign_5d) : null],
-            ["hz_margin5", g?.margin_5d != null ? formatSigned(g.margin_5d) : null],
-          ]
-        : [
-            ["hz_ret250", g?.ret?.["250"] != null ? formatSignedPercent(g.ret["250"]) : null],
-            ["hz_ma60", g?.ma60_gap != null ? formatSignedPercent(g.ma60_gap) : null],
-            ["hz_valuation", s.valuation ? zones[s.valuation.zone] : null],
-            ["hz_yield", s.dividend_yield !== null ? formatPercent(s.dividend_yield) : null],
-          ];
-  return out.filter((f): f is [string, string] => f[1] !== null);
-}
-
 function matches(stock: IndexEntry, q: string): number {
   if (!q) return 0;
   if (stock.code === q) return 0;
@@ -83,7 +54,6 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
   const [query, setQuery] = useState("");
   const [market, setMarket] = useState<Market | null>(null);
   const [watch, setWatch] = useState<string[]>([]);
-  const [horizon, setHorizon] = useState<Horizon>("short");
   // watchlist: the stock analysed under the list (defaults to the first one)
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => {
@@ -278,7 +248,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
 
       {mode === "all" && (
         // tap a chip again to show every stock
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label={text.filter_label}>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={text.filter_label}>
           {MARKETS.map((m) => (
             <button
               key={m}
@@ -298,44 +268,13 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
         </span>
       </div>
 
-      {mode === "watch" && (
-        <div className="space-y-3">
-          <div role="radiogroup" aria-label={text.horizon_label} className="grid grid-cols-3 gap-2">
-            {HORIZONS.map((h) => (
-              <button
-                key={h}
-                type="button"
-                role="radio"
-                aria-checked={horizon === h}
-                onClick={() => setHorizon(h)}
-                className={`rounded-xl border px-3 py-2.5 text-sm transition-colors ${horizon === h ? "border-stock bg-stock/10 font-semibold text-stock" : "border-rule bg-surface text-ink-soft hover:text-ink"}`}
-              >
-                {text[`horizon_${h}`]}
-              </button>
-            ))}
-          </div>
-          <div className={`${GLASS} space-y-2 p-4`}>
-            <p className="font-semibold text-ink">{text[`horizon_${horizon}_title`]}</p>
-            <p className="text-sm text-ink-soft">{text[`horizon_${horizon}_scope`]}</p>
-            <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
-              {text[`horizon_${horizon}_points`].split("|").map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-            <p className="text-xs leading-relaxed text-muted">{text.horizon_note}</p>
-          </div>
-        </div>
-      )}
-
       {rows.length === 0 ? (
         <p className="py-8 text-muted">
           {(q
             ? text.empty
             : mode === "watch"
               ? text.empty_watch
-              : market === "emerging"
-                ? text.empty_emerging
-                : text.empty_filter
+              : text.empty_filter
           ).replace("{query}", q)}
         </p>
       ) : (
@@ -402,13 +341,6 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                     {s.valuation ? zones[s.valuation.zone] : "—"}
                   </span>
                 </Link>
-                {mode === "watch" && (
-                  <p className="-mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pb-3 pl-[3rem] text-xs tabular-nums text-ink-soft">
-                    {horizonFacts(s, horizon, zones).map(([k, v]) => (
-                      <span key={k}>{text[k].replace("{v}", v)}</span>
-                    ))}
-                  </p>
-                )}
               </li>
             ))}
           </ul>
@@ -420,7 +352,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
       {mode === "watch" && current && (
         <section id="watch-analysis" className={`${GLASS} scroll-mt-28 space-y-2 p-4`}>
           <p className="text-xs text-muted">{text.watch_pick_hint}</p>
-          <WatchAnalysis code={current} horizon={horizon} text={text} />
+          <WatchAnalysis code={current} text={text} />
         </section>
       )}
       {press &&

@@ -46,7 +46,6 @@ export const MODULES = {
   "stock-technical": [
     { id: "kline", title: "kline_title", source: "src_market" },
     { id: "returns", title: "tech_returns_title", source: "src_market" },
-    { id: "technical", title: "tech_levels_title", source: "src_market" },
     { id: "volume_profile", title: "volume_profile_title", source: "src_market" },
   ],
   "stock-chips": [
@@ -58,8 +57,6 @@ export const MODULES = {
   "stock-risk": [
     { id: "finance", title: "risk_finance_title", source: "src_finmind" },
     { id: "credit", title: "risk_credit_title", source: "src_finmind" },
-    { id: "valuation", title: "risk_valuation_title", source: "src_market" },
-    { id: "group", title: "risk_group_title", source: "src_market" },
     { id: "stress", title: "risk_stress_title", source: "src_market" },
   ],
   "stock-outlook": [{ id: "outlook", title: "outlook_title", source: "src_filings" }],

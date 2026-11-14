@@ -5,6 +5,8 @@ export type Zone = "low" | "mid" | "high";
 export interface HealthItem {
   dimension: "growth" | "quality" | "safety" | "stability";
   title: string;
+  /** 偏正面 / 中性 / 偏負面 from the item's light (thresholds.yaml health); null when it does not apply */
+  mood?: "green" | "yellow" | "red" | null;
   values: Record<string, number | null>;
   text: string;
   peers?: Record<string, { count: number; median: number; median_text: string; above_share: number; equal_share: number }>;
@@ -147,6 +149,8 @@ export interface Stock {
   supported: boolean;
   unsupported_reason?: string;
   health: HealthItem[];
+  /** 財報健康: the four items together (thresholds.yaml health.overall) */
+  health_mood?: "green" | "yellow" | "red" | null;
   valuation: Valuation;
   dividends: Dividends;
   latest_close: number;
@@ -193,6 +197,9 @@ export interface Credit {
   cash: number;
   cash_to_short: number | null;
   net_cash: number;
+  total_assets?: number;
+  /** 偏正面 / 中性 / 偏負面 per figure (thresholds.yaml risk.credit) */
+  moods?: Record<"borrowing_ratio" | "cash_to_short" | "net_cash", "green" | "yellow" | "red">;
 }
 
 export interface Stress {
@@ -219,6 +226,8 @@ export interface CompanyReport {
   source_url: string;
   model: string;
   created_at: string;
+  /** 營業比重 as written in the report, checked against the source (summarize/product_mix.py) */
+  product_mix?: { year: string; items: { name: string; share: number }[] } | null;
 }
 
 export interface Risk {

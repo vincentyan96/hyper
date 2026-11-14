@@ -172,6 +172,24 @@ def health_check(m: dict[str, Any], thresholds: dict[str, Any]) -> list[Result]:
 # text --------------------------------------------------------------------------
 
 
+def light_mood(light: str) -> str | None:
+    """The face shown next to an item: its light, or none when the item does not apply."""
+    return None if light == NA else light
+
+
+def overall_mood(lights: list[str], th: dict[str, Any]) -> str | None:
+    """財報健康: 偏正面 (green) with at least `good_green_at_least` greens and no red, 偏負面 (red)
+    with at least `bad_red_at_least` reds, otherwise 中性 (yellow). None without any light."""
+    if not lights:
+        return None
+    greens, reds = lights.count(GREEN), lights.count(RED)
+    if reds >= th["bad_red_at_least"]:
+        return RED
+    if greens >= th["good_green_at_least"] and reds == 0:
+        return GREEN
+    return YELLOW
+
+
 def fmt_pct(x: float | None) -> str:
     return "無法計算" if x is None else f"{x * 100:,.1f}%"
 

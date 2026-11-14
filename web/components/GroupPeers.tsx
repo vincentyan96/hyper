@@ -3,25 +3,28 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import GroupTable, { type GroupTableText } from "@/components/GroupTable";
-import type { GroupRow } from "@/lib/industry/groups";
+import GroupRanking, { type GroupRankingText } from "@/components/GroupRanking";
+import type { RankedRow } from "@/lib/industry/groups";
 
 export interface PeerOption {
   key: string;
   name: string;
   count: number;
-  rows: GroupRow[];
+  rows: RankedRow[];
 }
 
-// Peer table of the stock's primary group, with a switch to its other groups (if any).
+// The stock page's peer comparison: the industry page's five metrics and combined order for the
+// stock's primary group, with a switch to its other groups (if any). The stock itself is outlined.
 export default function GroupPeers({
   options,
   self,
+  limit,
   text,
 }: {
   options: PeerOption[];
   self: string;
-  text: GroupTableText & { switch_label: string; primary: string; show_all: string };
+  limit: number;
+  text: GroupRankingText & { switch_label: string; primary: string; open_group: string };
 }) {
   const [i, setI] = useState(0);
   const g = options[i];
@@ -44,14 +47,12 @@ export default function GroupPeers({
           ))}
         </div>
       )}
-      <GroupTable rows={g.rows} text={text} self={self} />
-      {g.count > g.rows.length && (
-        <p className="text-sm">
-          <Link href={`/industry/${g.key}/`} className="text-brand hover:underline">
-            {text.show_all.replace("{count}", g.count.toLocaleString("zh-TW"))}
-          </Link>
-        </p>
-      )}
+      <GroupRanking key={g.key} rows={g.rows} self={self} limit={limit} text={text} />
+      <p className="text-sm">
+        <Link href={`/industry/${g.key}/`} className="text-brand hover:underline">
+          {text.open_group.replace("{name}", g.name)}
+        </Link>
+      </p>
     </div>
   );
 }

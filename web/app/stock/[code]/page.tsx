@@ -8,6 +8,7 @@ import StockWatchSwitch from "@/components/StockWatchSwitch";
 import DividendSection from "@/components/DividendSection";
 import HealthRow from "@/components/HealthRow";
 import Collapsible from "@/components/Collapsible";
+import { MoodTitle } from "@/components/Mood";
 import Info from "@/components/Info";
 import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
@@ -20,11 +21,9 @@ import {
   CompanyReportPanel,
   CreditPanel,
   FinanceRiskPanel,
-  GroupRiskPanel,
   HoldersPanel,
   ReturnsPanel,
   StressPanel,
-  TechnicalPanel,
   overviewSummaries,
 } from "@/components/StockAnalysis";
 import StockLogo from "@/components/StockLogo";
@@ -34,7 +33,7 @@ import Change from "@/components/Change";
 import Footnote from "@/components/Footnote";
 import GroupPeers from "@/components/GroupPeers";
 import GroupTable from "@/components/GroupTable";
-import { peerRows, stockGroups } from "@/lib/industry/groups";
+import { metricRows, rankGroup, stockGroups } from "@/lib/industry/groups";
 import {
   getCopy,
   getDcaSeries,
@@ -64,8 +63,8 @@ export function generateStaticParams() {
   return [...codes].map((code) => ({ code }));
 }
 
-// peers listed on the stock page; the group page lists them all
-const PEER_ROWS = 12;
+// peers listed on the stock page before "show all" (the stock itself is always listed)
+const PEER_ROWS = 5;
 
 type Params = { params: Promise<{ code: string }> };
 
@@ -213,13 +212,6 @@ export default async function StockPage({ params }: Params) {
                 fold={{ summary: returnsSummary(stock, copy), labels: foldLabels, info: <Info k="technical" date={stock.as_of} />, defaultOpen: true }}
               />
             ),
-            technical: stock.technical && (
-              <TechnicalPanel
-                tech={stock.technical}
-                copy={copy}
-                fold={{ summary: overview.technical, labels: foldLabels, info: <Info k="technical" date={stock.as_of} /> }}
-              />
-            ),
             volume_profile: stock.volume_profile && (
               <Collapsible
                 id="advanced"
@@ -296,37 +288,6 @@ export default async function StockPage({ params }: Params) {
                     : t(copy, "overview_none"),
                   labels: foldLabels,
                   info: <Info k="credit" date={stock.credit?.period} />,
-                }}
-              />
-            ),
-            valuation: (
-              <Collapsible
-                id="risk-valuation"
-                title={t(copy, "risk_valuation_title")}
-                summary={stock.valuation.summary}
-                labels={foldLabels}
-                info={<Info k="valuation" date={stock.as_of} />}
-              >
-                <p className="text-sm leading-relaxed text-ink">{stock.valuation.summary}</p>
-                <a href="#valuation" className="mt-2 inline-block text-sm text-brand hover:underline">
-                  {t(copy, "risk_valuation_link")} →
-                </a>
-              </Collapsible>
-            ),
-            group: (
-              <GroupRiskPanel
-                group={stock.group_risk}
-                copy={copy}
-                fold={{
-                  summary: stock.group_risk
-                    ? t(copy, "risk_group_summary", {
-                        name: stock.group_risk.name,
-                        count: stock.group_risk.count,
-                        median: formatSignedPercent(stock.group_risk.return_250_median),
-                      })
-                    : t(copy, "peer_insufficient"),
-                  labels: foldLabels,
-                  info: <Info k="group_risk" date={stock.as_of} />,
                 }}
               />
             ),
@@ -575,6 +536,20 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
+/** 財報健康: the four items together, with the same face as each item. */
+function HealthOverall({ stock, copy }: { stock: Stock; copy: Copy }) {
+  if (!stock.health_mood) return null;
+  const n = (m: string) => stock.health.filter((h) => h.mood === m).length;
+  return (
+    <div className="border-b border-rule py-4">
+      <h3>
+        <MoodTitle title={t(copy, "health_overall_title")} level={stock.health_mood} className="font-semibold text-ink" />
+      </h3>
+      <p className="mt-1 text-sm text-ink-soft">{t(copy, "health_overall_text", { green: n("green"), yellow: n("yellow"), red: n("red") })}</p>
+    </div>
+  );
+}
+
 function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
     <Collapsible
@@ -595,6 +570,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
     >
       {stock.supported ? (
         <div>
+          <HealthOverall stock={stock} copy={copy} />
           {stock.health.map((item) => (
             <HealthRow
               key={item.dimension}
@@ -878,6 +854,7 @@ function ConclusionCard({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
+// the lite page's own row: the exchange and MOPS figures
 function peerText(copy: Copy) {
   return {
     name: t(copy, "table_name"),
@@ -887,14 +864,37 @@ function peerText(copy: Copy) {
   };
 }
 
+function rankingText(copy: Copy) {
+  return {
+    podium: t(copy, "rank_podium"),
+    total: t(copy, "rank_total"),
+    om: t(copy, "rank_col_om"),
+    revenue: t(copy, "rank_col_revenue"),
+    profit: t(copy, "rank_col_profit"),
+    yoy: t(copy, "rank_yoy"),
+    qoq: t(copy, "rank_qoq"),
+    fpe: t(copy, "rank_col_fpe"),
+    fcf: t(copy, "rank_col_fcf"),
+    roe: t(copy, "rank_col_roe"),
+    times: t(copy, "group_unit_times"),
+    yi: t(copy, "rank_unit_yi"),
+    show_all: t(copy, "group_show_all_rows"),
+    show_less: t(copy, "group_show_less"),
+    switch_label: t(copy, "peer_switch_label"),
+    primary: t(copy, "peer_primary"),
+    open_group: t(copy, "peer_open_group"),
+  };
+}
+
+/** The stock's groups, each ranked on the industry page's five metrics. */
+function peerOptions(code: string) {
+  const doc = getGroups();
+  return stockGroups(doc, code).map((g) => ({ key: g.key, name: g.name, count: g.count, rows: rankGroup(metricRows(doc, g)) }));
+}
+
 function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
   const doc = getGroups();
-  const options = stockGroups(doc, stock.code).map((g) => ({
-    key: g.key,
-    name: g.name,
-    count: g.count,
-    rows: peerRows(doc, g, stock.code, PEER_ROWS),
-  }));
+  const options = peerOptions(stock.code);
   return (
     <Collapsible
       id="peers"
@@ -904,16 +904,7 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
       labels={foldLabels}
       info={<Info k="peers" date={doc.as_of ?? stock.as_of} />}
     >
-      <GroupPeers
-        options={options}
-        self={stock.code}
-        text={{
-          ...peerText(copy),
-          switch_label: t(copy, "peer_switch_label"),
-          primary: t(copy, "peer_primary"),
-          show_all: t(copy, "peer_show_all"),
-        }}
-      />
+      <GroupPeers options={options} self={stock.code} limit={PEER_ROWS} text={rankingText(copy)} />
     </Collapsible>
   );
 }
@@ -950,11 +941,7 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
       {groups.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">{t(copy, "peer_table_title")}</h2>
-          <GroupPeers
-            options={groups.map((g) => ({ key: g.key, name: g.name, count: g.count, rows: peerRows(doc, g, code, PEER_ROWS) }))}
-            self={code}
-            text={{ ...peerText(copy), switch_label: t(copy, "peer_switch_label"), primary: t(copy, "peer_primary"), show_all: t(copy, "peer_show_all") }}
-          />
+          <GroupPeers options={peerOptions(code)} self={code} limit={PEER_ROWS} text={rankingText(copy)} />
             </section>
       )}
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">

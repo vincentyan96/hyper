@@ -24,3 +24,26 @@ export default function Mood({
     </span>
   );
 }
+
+/** A title with its face and word right beside it, and an optional one-line reason underneath. */
+export function MoodTitle({
+  title,
+  level,
+  reason,
+  className = "text-sm text-ink-soft",
+}: {
+  title: React.ReactNode;
+  level: MoodLevel | null | undefined;
+  reason?: string;
+  className?: string;
+}) {
+  return (
+    <>
+      <span className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${className}`}>
+        {title}
+        <Mood level={level ?? null} />
+      </span>
+      {level && reason && <span className="mt-0.5 block text-xs text-muted">{reason}</span>}
+    </>
+  );
+}

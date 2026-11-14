@@ -36,9 +36,9 @@ from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
 from sources.directors import load_directors
 from compute.kline import index_kline_payload, kline_payload
-from compute.risk import credit_risk, group_risk, stress_test
+from compute.risk import credit_moods, credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
-from summarize import company_report
+from summarize import company_report, product_mix
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -55,7 +55,7 @@ from compute.market_valuation import universe_valuation
 from compute.shares import shares_by_code
 from compute.etf import etf_summary
 from compute.explain import explain_metrics, quarterly_history, rules
-from compute.health import fmt_pct, fmt_times, health_check, metrics_from_statements, render_text
+from compute.health import fmt_pct, fmt_times, health_check, light_mood, metrics_from_statements, overall_mood, render_text
 from compute.valuation import daily_per_share, percentile_rank, position_label, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
 from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
@@ -205,6 +205,8 @@ def company_report_doc(code: str) -> dict[str, Any] | None:
         "source_url": f"https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={code}&year={western - 1911 + 1}&mtype=F",
         "model": r["model"],
         "created_at": r["created_at"][:10],
+        # 營業比重 for the pie chart, only when it passed its own checks (summarize/product_mix.py)
+        "product_mix": mix["mix"] if (mix := product_mix.load(code)) and mix.get("status") == "ok" else None,
     }
 
 
@@ -282,7 +284,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "risk": risk_summary(prices, th["risk"]["days"]),
         "chips": chips,
         "holders": holders,
-        "credit": credit_risk(balance),
+        "credit": (credit := credit_risk(balance)) and {**credit, "moods": credit_moods(credit, th["risk"]["credit"])},
         "company_report": company_report_doc(code),
         "stress": stress_test(prices, market_close(client)),
     }
@@ -303,8 +305,10 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         history = quarterly_history(eps_q, income.get("Revenue", pd.Series(dtype=float)),
                                     income.get("IncomeAfterTaxes", pd.Series(dtype=float)),
                                     cash.get("CashFlowsFromOperatingActivities", pd.Series(dtype=float)), balance)
+        doc["health_mood"] = overall_mood([r.light for r in results if r.light != "na"], th["health"]["overall"])
         doc["health"] = [
-            {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "values": r.values, "text": render_text(r, copy),
+            {"dimension": r.dimension, "title": copy["dimensions"][r.dimension], "mood": light_mood(r.light),
+             "values": r.values, "text": render_text(r, copy),
              "details": explain_metrics(r.values, th["health"], copy),
              "history": history_block(r.dimension, history[r.dimension], th["health"], copy)}
             for r in results
@@ -371,7 +375,9 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         doc["financial_basics"] = financial_basics(income, balance, doc, copy)
     doc["_dca"] = dca_payload(code, stock["name"], prices, dividend_rows, events)
     kline_factor = cumulative_factor(pd.DatetimeIndex([r["date"] for r in price_rows]), events)
-    foreign = {d: v["foreign"] for d, v in daily_net(chip_rows["institutional"]).items()}
+    # five-year history fetched once (fetch.py), overlaid by the recent days chips.py keeps current
+    foreign = {d: v["foreign"] for d, v in daily_net(client.institutional(code, PRICES_START, cache_only=True)).items()}
+    foreign.update({d: v["foreign"] for d, v in daily_net(chip_rows["institutional"]).items()})
     doc["_kline"] = kline_payload(price_rows, kline_factor, foreign)
     # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
     doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}

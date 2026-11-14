@@ -1,4 +1,5 @@
 import HistoryBars from "@/components/HistoryBars";
+import { MoodTitle } from "@/components/Mood";
 import { Label } from "@/components/Term";
 import { getContent } from "@/lib/content";
 import {
@@ -100,7 +101,9 @@ export default function HealthRow({
     <details className="group border-b border-rule last:border-b-0">
       <summary className="cursor-pointer list-none py-4 [&::-webkit-details-marker]:hidden">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-semibold text-ink">{item.title}</h3>
+          <h3>
+            <MoodTitle title={item.title} level={item.mood} className="font-semibold text-ink" />
+          </h3>
           <span className="flex items-center gap-2">
             {key && (
               <span className="text-lg font-semibold tabular-nums text-ink">

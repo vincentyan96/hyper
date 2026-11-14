@@ -164,3 +164,15 @@ def test_every_light_has_copy():
     for dim in ("growth", "quality", "safety", "stability"):
         for key in ("green", "yellow", "red", "na"):
             assert key in COPY["health"][dim], (dim, key)
+
+
+def test_overall_mood_counts_the_four_lights():
+    from compute.health import light_mood, overall_mood
+
+    th = {"good_green_at_least": 3, "bad_red_at_least": 2}
+    assert overall_mood(["green", "green", "green", "yellow"], th) == "green"
+    assert overall_mood(["green", "green", "green", "red"], th) == "yellow"
+    assert overall_mood(["green", "green", "red", "red"], th) == "red"
+    assert overall_mood(["green", "yellow", "yellow"], th) == "yellow"
+    assert overall_mood([], th) is None
+    assert light_mood("na") is None and light_mood("red") == "red"
