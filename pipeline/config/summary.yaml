@@ -17,3 +17,9 @@ company_report:
   effort: low
   max_tokens: 6000
   max_items: 4                         # statements per field
+
+# 營業比重 pie in 市場定位; summarize/product_mix.py
+product_mix:
+  prompt_version: product_mix_v1
+  effort: low
+  max_tokens: 1000
