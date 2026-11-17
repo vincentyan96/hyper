@@ -19,11 +19,14 @@ import logging
 import sys
 import time
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
+from chips import update_institutional_from_exchange
 from fetch import MARKET_INDEX, PRICES_START
 from compute.market_valuation import full_market_day
 from compute.shares import shares_by_code
+from sources import exchange_web
 from sources.daily_quotes import fetch_daily_quotes, is_complete, latest_saved_date, load_day
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
@@ -61,10 +64,17 @@ def record_market_valuation(date: str) -> str:
     return f"{row['date']} P/E {row['pe']:.2f}, P/B {row['pb']:.2f} ({len(history)} days recorded)"
 
 
-def fetch_flows(client: FinMindClient) -> None:
-    """Margin, institutional and futures totals; published later in the evening than the close."""
+def fetch_flows(client: FinMindClient, today: date | None = None) -> None:
+    """Margin, institutional and futures totals; published later than the close. FinMind has
+    institutional data only late in the evening, so today's totals and per-stock rows also come
+    straight from the exchange websites (around 15:00-16:30) and are merged into the same caches."""
+    day = today or date.today()
     optional("margin totals rows", lambda: len(client.total_margin(PRICES_START, refresh=True)))
     optional("institutional totals rows", lambda: len(client.total_institutional(PRICES_START, refresh=True)))
+    optional("institutional totals from TWSE (new rows)", lambda: client.merge_cached(
+        "TaiwanStockTotalInstitutionalInvestors", None, PRICES_START,
+        exchange_web.fetch_total_institutional(day), ("date", "name")))
+    optional("per-stock institutional from TWSE/TPEx (stocks)", lambda: update_institutional_from_exchange(day))
     optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))
 
 

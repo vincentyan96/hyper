@@ -77,6 +77,29 @@ def update(client: FinMindClient, code: str, keep_days: int) -> dict[str, Any]:
     return {"institutional": len(inst), "margin": len(margin)}
 
 
+def update_institutional_from_exchange(day: date, keep_days: int | None = None) -> int:
+    """Merge one day's per-stock institutional rows from the exchange websites (T86 and TPEx, two
+    requests for every stock) into the stores, so the stock pages have them the same evening;
+    the morning FinMind run later overwrites them with the same figures. Returns stocks updated."""
+    from sources.exchange_web import fetch_stock_institutional
+
+    keep = keep_days or yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))["chips"]["store_days"]
+    by_code = fetch_stock_institutional(day)
+    if not by_code:
+        return 0
+    n = 0
+    for s in load_universe():
+        rows = by_code.get(s["code"])
+        if not rows:
+            continue
+        store = load_chips(s["code"])
+        store["institutional"] = merge(store["institutional"], rows, ("date", "name"), keep)
+        STORE.mkdir(parents=True, exist_ok=True)
+        (STORE / f"{s['code']}.json").write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+        n += 1
+    return n
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)

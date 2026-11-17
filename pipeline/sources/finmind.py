@@ -89,6 +89,22 @@ class FinMindClient:
         path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         return rows
 
+    def merge_cached(self, dataset: str, data_id: str | None, start_date: str, rows: list[dict[str, Any]],
+                     key: tuple[str, ...]) -> int:
+        """Merge rows from another source (the exchange websites) into a cached query, replacing rows
+        with the same key; returns how many were new. The query must already be cached."""
+        params = {"dataset": dataset, **({"data_id": data_id} if data_id else {}), "start_date": start_date}
+        path = self._cache_path(params)
+        if not path.exists() or not rows:
+            return 0
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        merged = {tuple(r.get(k) for k in key): r for r in payload["data"]}
+        new = sum(tuple(r.get(k) for k in key) not in merged for r in rows)
+        merged.update({tuple(r.get(k) for k in key): r for r in rows})
+        payload["data"] = sorted(merged.values(), key=lambda r: tuple(str(r.get(k)) for k in key))
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return new
+
     # dataset helpers --------------------------------------------------------
 
     def prices(self, code: str, start: str, end: str | None = None, **kw: Any) -> list[dict]:
