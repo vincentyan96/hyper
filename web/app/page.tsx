@@ -1,3 +1,4 @@
+import Footnote from "@/components/Footnote";
 import GlassCard from "@/components/GlassCard";
 
 import HomeAllocation from "@/components/HomeAllocation";
@@ -117,11 +118,11 @@ export default function Home() {
     .replaceAll("-", "/");
   const rules = getFeeRules();
   const pct = (v: number) => `${Number((v * 100).toFixed(4))}%`;
-  const trackCard = (id: string, title: string, card: React.ReactNode) => (
-    <GlassCard aria-labelledby={id} className="space-y-3">
+  const trackingModule = (
+    <GlassCard aria-labelledby="tracking" className="space-y-3">
       <Title
-        id={id}
-        title={t(copy, title)}
+        id="tracking"
+        title={t(copy, "home_track_title")}
         info={
           <Info
             k="tracking"
@@ -136,18 +137,11 @@ export default function Home() {
           </Info>
         }
       />
-      {card}
+      <Tabs labels={[t(copy, "track_tab_photo"), t(copy, "track_tab_manual")]}>
+        <PhotoTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />
+        <ManualTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />
+      </Tabs>
     </GlassCard>
-  );
-  const photoModule = trackCard(
-    "track-photo",
-    "home_track_photo_title",
-    <PhotoTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />,
-  );
-  const manualModule = trackCard(
-    "track-manual",
-    "home_track_manual_title",
-    <ManualTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />,
   );
 
   const holdingsModule = (
@@ -239,8 +233,7 @@ export default function Home() {
   );
 
   const nodes: Record<string, React.ReactNode> = {
-    track_photo: photoModule,
-    track_manual: manualModule,
+    tracking: trackingModule,
     holdings: holdingsModule,
     news: newsModule,
   };
@@ -267,7 +260,9 @@ export default function Home() {
         }}
       />
 
-      <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
+      <Footnote label={t(copy, "disclaimer_label")}>
+        <p>{copy.disclaimer}</p>
+      </Footnote>
     </div>
   );
 }

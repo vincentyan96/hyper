@@ -549,8 +549,9 @@ ui:
   home_alloc_rule_rest: "{from} 以上 現金 {cash}"
   home_alloc_empty: 大盤估值資料暫時無法取得，目前無法產生參考比例。
   pf_alloc_title: 參考持股比例
-  home_track_photo_title: 持股追蹤・拍照上傳
-  home_track_manual_title: 持股追蹤・手動輸入
+  home_track_title: 持股追蹤
+  track_tab_photo: 拍照上傳
+  track_tab_manual: 手動輸入
   track_value: 持股市值
   track_cost: 總成本 {cost}（含買入手續費 {fee}）
   track_fees: 累積損益已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）

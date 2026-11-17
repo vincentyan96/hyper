@@ -1,3 +1,4 @@
+import Footnote from "@/components/Footnote";
 import type { Allocation, AllocationTier } from "@/lib/allocation/allocation";
 import { t } from "@/lib/data";
 import { formatPercent } from "@/lib/format";
@@ -31,9 +32,9 @@ export default function HomeAllocation({
         <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">
           {t(copy, "home_alloc_empty")}
         </p>
-        <p className="text-xs leading-relaxed text-muted">
-          {t(copy, "home_alloc_disclaimer")}
-        </p>
+        <Footnote label={t(copy, "calc_note_label")}>
+          <p>{t(copy, "home_alloc_disclaimer")}</p>
+        </Footnote>
       </div>
     );
 
@@ -95,7 +96,7 @@ export default function HomeAllocation({
         </ul>
       </div>
 
-      <div className="space-y-1.5 text-sm leading-relaxed text-ink-soft">
+      <Footnote label={t(copy, "calc_note_label")}>
         <p>
           {t(copy, "home_alloc_reason", {
             pct: formatPercent(allocation.percentile),
@@ -104,12 +105,9 @@ export default function HomeAllocation({
             tw: formatPercent(allocation.tw),
           })}
         </p>
-        <p className="text-xs text-muted">{t(copy, "home_alloc_rule", { rule })}</p>
-      </div>
-
-      <p className="text-xs leading-relaxed text-muted">
-        {t(copy, "home_alloc_disclaimer")}
-      </p>
+        <p>{t(copy, "home_alloc_rule", { rule })}</p>
+        <p>{t(copy, "home_alloc_disclaimer")}</p>
+      </Footnote>
     </div>
   );
 }

@@ -10,8 +10,7 @@ export interface ModuleDef {
 
 export const MODULES = {
   home: [
-    { id: "track_photo", title: "home_track_photo_title", source: "src_twse" },
-    { id: "track_manual", title: "home_track_manual_title", source: "src_twse" },
+    { id: "tracking", title: "home_track_title", source: "src_twse" },
     { id: "holdings", title: "home_holdings_title", source: "src_holdings" },
     { id: "news", title: "home_news_title", source: "src_news" },
   ],
