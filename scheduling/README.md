@@ -5,12 +5,18 @@
 | `com.hyper.update.news` | every day 07:30 | `update.sh --news` |
 | `com.hyper.update.poll` | every 15 min, acts Mon–Fri 14:00–18:15 | `update.sh --poll` |
 | `com.hyper.update.daily` | Mon–Fri 18:30 | `update.sh` |
-| `com.hyper.update.evening` | Mon–Fri 21:30 | `update.sh --evening` (margin, institutional, futures) |
+| `com.hyper.update.evening` | Mon–Fri 17:00, 21:30 | `update.sh --evening` (institutional totals and per-stock, futures; margin at 21:30) |
 | `com.hyper.update.weekly` | Sat 09:00 | `update.sh --weekly` |
 
-The poll deploys as soon as the TWSE/TPEx OpenAPI has all four tables (quotes and valuation,
-both markets) on a new trading day, then stays quiet until the next day. The 18:30 job runs
-regardless as a fallback and refreshes TAIEX from FinMind, which can lag the OpenAPI.
+The poll deploys as soon as all four tables (quotes and valuation, both markets) are out for a
+new trading day: from the TWSE/TPEx websites around 14:30 on the day itself, falling back to the
+OpenAPI, which publishes a day only the next afternoon. Then it stays quiet until the next day.
+The 18:30 job runs regardless as a fallback. Institutional data comes from the exchange websites
+at 17:00 (FinMind has it only late in the evening); margin is published around 21:00.
+Scheduled runs wait up to 20 minutes for a running poll instead of skipping.
+
+Keep the Mac awake on power so the jobs run on time (once, in Terminal):
+`sudo pmset -c sleep 0` and `sudo pmset repeat wakeorpoweron MTWRF 14:25:00`.
 
 The news job runs on weekends too: the exchanges' announcement feeds only hold the latest
 day, so a missed day is lost. The poll and the daily job also pick up new announcements.

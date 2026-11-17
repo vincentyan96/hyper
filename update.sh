@@ -3,12 +3,13 @@
 #
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
-#                          when the OpenAPI has a complete new trading day (else exits quietly)
+#                          when a complete new trading day is out (exchange websites around 14:30,
+#                          else the OpenAPI a day later; otherwise exits quietly)
 #   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
 #                          trading day's TWSE data if it was published overnight; Tue-Fri also the
 #                          per-stock institutional and margin data (chips.py, ~1 hour without a token)
-#   ./update.sh --evening  Mon-Fri 21:30: re-fetch margin, institutional and futures totals, which
-#                          are published later than the close
+#   ./update.sh --evening  Mon-Fri 17:00 and 21:30: institutional totals and per-stock rows (from the
+#                          exchange websites, around 15:00-16:30), futures, and margin (around 21:00)
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements; and
 #                          Friday's per-stock institutional and margin data
@@ -37,10 +38,18 @@ echo "=== $(date '+%F %T') start ${1:-daily} ==="
 
 # one run at a time (a weekly refresh can take hours)
 LOCK="$ROOT/logs/update.lock"
-if ! mkdir "$LOCK" 2>/dev/null; then
-  echo "another update is running; skipping"
-  exit 0
-fi
+# the poll skips when another run holds the lock; the scheduled runs (17:00 institutional,
+# 18:30, 21:30) wait up to 20 minutes for it instead, so a poll that is still deploying
+# does not make them miss the day
+WAIT=0
+case "${1:-}" in --poll|--news|--weekly) ;; *) WAIT=1200 ;; esac
+until mkdir "$LOCK" 2>/dev/null; do
+  if [ "$WAIT" -le 0 ]; then
+    echo "another update is running; skipping"
+    exit 0
+  fi
+  sleep 30; WAIT=$((WAIT - 30))
+done
 TASK="${1:-daily}"; TASK="${TASK#--}"
 START="$(date '+%FT%T')"
 STEP="start"
