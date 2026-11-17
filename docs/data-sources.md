@@ -196,6 +196,29 @@ ETF 列表有幾檔殖利率超過 9%，逐筆和證交所除權息結果（`rwd
 
 市場定位的「主要產品」改為圓餅圖。`summarize/product_mix.py` 只送營運概況中第一個「比重」前後約 2,800 字給模型，模型照抄營業比重；每個百分比必須出現在原文、至少兩項、合計 90%–105% 才採用，否則維持文字。151 檔中 100 檔通過，27 檔原文沒有百分比或表格不完整，17 檔營運概況沒有「比重」。每次約 3,600 個輸入 token（約 US$0.0005）。
 
+### A.18 當日盤後資料改用交易所網站（2026-11-17，經 Vincent 決定）
+
+**問題**：證交所 OpenAPI 要到**隔天下午約 14:30** 才放出前一個交易日的完整資料（11/11 14:37 拿到 11/10、11/17 14:34 拿到 11/16），櫃買 OpenAPI 當天就有。FinMind 加權、櫃買指數當天 14:36 已有；FinMind 三大法人、融資總計當天 14:35 還沒有，21:30 才有。
+
+**作法**（`pipeline/sources/exchange_web.py`）：轉成 OpenAPI／FinMind 相同欄位，後續計算不變；網站還沒公布時退回 OpenAPI。每次請求間隔 3 秒。
+
+| 資料 | 網站端點 | 對應 |
+|---|---|---|
+| 上市個股收盤 | `rwd/zh/afterTrading/MI_INDEX?type=ALLBUT0999` | OpenAPI STOCK_DAY_ALL；漲跌號是 HTML（`<p style= color:green>-</p>`） |
+| 上市類股指數 | 同上 `type=IND`（6 張表、267 列） | OpenAPI MI_INDEX |
+| 上市本益比 | `rwd/zh/afterTrading/BWIBBU_d?selectType=ALL` | OpenAPI BWIBBU_ALL |
+| 上櫃收盤 | `www/zh-tw/afterTrading/dailyQuotes?type=EW`（股、元） | OpenAPI tpex_mainboard_daily_close_quotes |
+| 上櫃本益比 | `www/zh-tw/afterTrading/peQryDate` | OpenAPI tpex_mainboard_peratio_analysis |
+| 上市三大法人總計 | `rwd/zh/fund/BFI82U?type=day`（元） | FinMind TaiwanStockTotalInstitutionalInvestors |
+| 上市個股法人 | `rwd/zh/fund/T86?selectType=ALLBUT0999`（股） | FinMind TaiwanStockInstitutionalInvestorsBuySell |
+| 上櫃個股法人 | `www/zh-tw/insti/dailyTrade?type=Daily&sect=EW`（股；欄名重複，依位置對應） | 同上 |
+
+**驗證**（2026-11-16 一天）：指數 267 列與 OpenAPI 完全一致；15,233 檔收盤、成交、漲跌、本益比、淨值比、殖利率一致，唯一差異是無成交證券的成交量 OpenAPI 為空白、網站為 0；三大法人總計 6 列與 FinMind 一致；151 檔個股法人五類買賣股數全部一致。
+
+**排程**：盤後輪詢 14:00–18:15 每 15 分鐘，網站四張表都到齊就更新部署（預期約 14:30）；17:00 抓法人；融資融券交易所約 21:00 才公布，維持 21:30。公布時間是一般情況，待交易日實測。
+
+**授權**：這些是網站內容，不是開放資料（見第 4 節），使用條款禁止未經同意的自動下載。Vincent 決定先使用並同時向證交所、櫃買申請書面同意或詢問付費盤後資料方案（待辦）。
+
 ## B. 完整版（PLAN.md）驗證結果
 
 > 驗證日期：2026-10-18（週日）。所有結論都來自實際呼叫，樣本存在 `research/phase0/samples/`，重跑方式見 `research/phase0/README.md`。
