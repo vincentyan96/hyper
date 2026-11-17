@@ -1,4 +1,4 @@
-"""Daily close and valuation for the whole market from the TWSE / TPEx OpenAPI.
+"""Daily close and valuation for the whole market from the TWSE / TPEx websites and OpenAPI.
 
 Four requests cover every listed stock and ETF, versus one FinMind request per
 stock. Each run saves the trading day it returns as .cache/daily/{date}.json;
@@ -8,13 +8,18 @@ build.py appends those days to the FinMind history (docs/data-sources.md A.2).
 from __future__ import annotations
 
 import json
+import logging
 import time
+import datetime as dt
 from pathlib import Path
 from typing import Any
 
 import httpx
 
+from sources import exchange_web
 from sources.exchange import roc_to_iso
+
+log = logging.getLogger(__name__)
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "daily"
 URLS = {
@@ -91,18 +96,38 @@ def latest_saved_date() -> str | None:
     return days[-1] if days else None
 
 
-def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False) -> tuple[str, int] | None:
+def _web_tables(day: dt.date, timeout_s: float) -> dict[str, list[dict]] | None:
+    """All four tables for `day` from the exchange websites, or None when any is not published yet."""
+    try:
+        raw = exchange_web.fetch_quote_tables(day, timeout_s)
+    except httpx.HTTPError as exc:
+        log.warning("exchange websites failed, using the OpenAPI: %s", exc)
+        return None
+    if all(raw.values()):
+        return raw
+    log.info("websites not complete for %s yet: %s", day, {k: len(v) for k, v in raw.items()})
+    return None
+
+
+def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False,
+                       today: dt.date | None = None) -> tuple[str, int] | None:
     """Fetch the latest trading day; returns (date, number of codes). Re-running a day overwrites it.
+
+    Today's tables come from the exchange websites as soon as all four are published (around
+    14:30); until then, and on failure, from the OpenAPI, which has a day only the next afternoon.
 
     With require_all, returns None without saving unless all four tables are on the same day,
     so a poll right after the close never saves a day that is missing one market or table.
     """
-    raw: dict[str, list[dict]] = {}
-    with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
-        for name, url in URLS.items():
-            raw[name] = _get_json(client, url)
-            time.sleep(2)
-    complete = len(set(table_dates(raw).values())) == 1
+    raw = _web_tables(today or dt.date.today(), timeout_s)
+    if raw is None:
+        raw = {}
+        with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            for name, url in URLS.items():
+                raw[name] = _get_json(client, url)
+                time.sleep(3)
+    dates = set(table_dates(raw).values())
+    complete = len(dates) == 1 and None not in dates
     if require_all and not complete:
         return None
     rows = normalize(raw)

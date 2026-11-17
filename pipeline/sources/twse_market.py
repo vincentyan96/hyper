@@ -9,12 +9,17 @@ so build.py stays offline (government open data licence, docs/data-sources.md).
 from __future__ import annotations
 
 import json
+import logging
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import httpx
 
+from sources import exchange_web
 from sources.exchange import roc_to_iso
+
+log = logging.getLogger(__name__)
 
 CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "exchange"
 INDEX_CACHE = CACHE_DIR / "twse_mi_index.json"
@@ -38,9 +43,16 @@ def index_date(rows: list[dict]) -> str | None:
     return max(dates) if dates else None
 
 
-def fetch_index(timeout_s: float = 60.0) -> str | None:
-    """Fetch and cache MI_INDEX; returns its trading day."""
-    rows = _get(INDEX_URL, timeout_s)
+def fetch_index(timeout_s: float = 60.0, today: date | None = None) -> str | None:
+    """Fetch and cache MI_INDEX; returns its trading day. Today's table comes from the TWSE website
+    (published right after the close); before that, or when it fails, from the OpenAPI (a day later)."""
+    rows: list[dict] = []
+    try:
+        rows = exchange_web.fetch_index(today or date.today(), timeout_s)
+    except httpx.HTTPError as exc:
+        log.warning("TWSE website index failed, using the OpenAPI: %s", exc)
+    if not rows:
+        rows = _get(INDEX_URL, timeout_s)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     INDEX_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
     return index_date(rows)
