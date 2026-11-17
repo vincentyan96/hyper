@@ -71,4 +71,35 @@ describe("track", () => {
     expect(r.unpriced).toBe(1);
     expect(r.positions).toHaveLength(1);
   });
+
+  it("adds the buy commission to cost and deducts the sell commission and tax", () => {
+    const fees = {
+      commission_rate: 0.001425,
+      default_discount: 0.6,
+      min_fee: 20,
+      tax_stock: 0.003,
+      tax_etf: 0.001,
+      discount: 0.6,
+    };
+    const r = track(
+      [
+        { code: "2330", shares: 1000, cost: 500 }, // paid 500,000, value 1,000,000
+        { code: "0050", shares: 100, cost: 90 }, // paid 9,000, value 10,000 (ETF)
+        { code: "2317", shares: 100 }, // no cost: no fees
+      ],
+      { ...Q, "0050": { close: 100, change_pct: null, is_etf: true } },
+      fees,
+    )!;
+    // buy: 500,000 -> 427; 9,000 -> 20 (minimum)
+    expect(r.buy_fee).toBe(427 + 20);
+    expect(r.cost).toBe(500_000 + 427 + 9_000 + 20);
+    // sell: 1,000,000 -> 855; 10,000 -> 20; tax 3,000 (stock) + 10 (ETF)
+    expect(r.sell_fee).toBe(855 + 20);
+    expect(r.sell_tax).toBe(3000 + 10);
+    expect(r.pnl).toBe(1_010_000 - 875 - 3010 - 509_447);
+    expect(r.pnl_pct).toBeCloseTo(r.pnl! / 509_447);
+    // market value stays gross and includes the holding without a cost
+    expect(r.value).toBe(1_010_000 + 20_000);
+    expect(r.positions.find((p) => p.code === "2317")!.sell_fee).toBe(0);
+  });
 });

@@ -7,6 +7,7 @@ import path from "node:path";
 import { parse } from "yaml";
 
 import type { AllocationTier } from "./allocation/allocation";
+import type { FeeRules } from "./portfolio/fees";
 
 import type { Copy, DailyBrief, EtfDoc, EtfEntry, GroupsDoc, IndexEntry, MarketDoc, Stock } from "./types";
 
@@ -120,6 +121,12 @@ export function uiStrings(copy: Copy): Record<string, string> {
 /** Fill "{name}" placeholders in a copy template. */
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));
+}
+
+/** Trading costs from config/fees.yaml (commission rate, default discount, minimum fee, sell tax). */
+export function getFeeRules(): FeeRules {
+  const file = path.join(process.cwd(), "..", "config", "fees.yaml");
+  return parse(readFileSync(file, "utf-8")) as FeeRules;
 }
 
 /** Reference allocation tiers from pipeline/config/thresholds.yaml (reference_allocation). */

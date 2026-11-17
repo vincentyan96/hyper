@@ -1,19 +1,28 @@
 // Holdings tracking for the home page: market value, cost, total and day profit, and each
 // holding's share of the value. Pure function; prices come from the site's own JSON.
+// With fees, cost includes the buy commission and profit is net of the commission and tax of
+// selling everything at the latest close.
+import { type FeeParams, commission, sellTax } from "@/lib/portfolio/fees";
 import type { Holding } from "@/lib/portfolio/holdings";
 
 export interface Quote {
   close: number;
   /** last day's change as a fraction; null or absent when unknown */
   change_pct?: number | null;
+  /** ETFs pay the lower securities transaction tax */
+  is_etf?: boolean;
 }
 
 export interface Position {
   code: string;
   shares: number;
   value: number;
-  /** shares x average cost; null when no cost was given */
+  /** shares x average cost plus the buy commission; null when no cost was given */
   cost: number | null;
+  /** buy commission, sell commission and sell tax at the latest close; 0 without a cost */
+  buy_fee: number;
+  sell_fee: number;
+  sell_tax: number;
   /** value change over the last trading day; null when the change is unknown */
   day: number | null;
   /** share of the total value, 0–1 */
@@ -24,9 +33,13 @@ export interface Tracking {
   positions: Position[];
   /** market value of every priced holding */
   value: number;
-  /** total cost of the holdings that have a cost */
+  /** total cost (with buy commission) of the holdings that have a cost */
   cost: number;
-  /** value minus cost, over the holdings that have a cost; null when none has one */
+  /** fee totals over the holdings that have a cost */
+  buy_fee: number;
+  sell_fee: number;
+  sell_tax: number;
+  /** value minus sell fee and tax minus cost, over the holdings that have a cost; null when none has one */
   pnl: number | null;
   pnl_pct: number | null;
   /** value change over the last trading day, over holdings with a known change */
@@ -44,6 +57,8 @@ export interface Tracking {
 export function track(
   holdings: readonly Holding[],
   quotes: Readonly<Record<string, Quote | undefined>>,
+  /** omitted: no fees or tax */
+  fees?: FeeParams,
 ): Tracking | null {
   let missingShares = 0;
   let unpriced = 0;
@@ -64,11 +79,16 @@ export function track(
       typeof pct === "number" && Number.isFinite(pct) && pct > -1
         ? value - value / (1 + pct)
         : null;
+    const paid = h.cost !== undefined && h.cost > 0 ? h.shares * h.cost : null;
+    const buyFee = paid !== null && fees ? commission(paid, fees) : 0;
     raw.push({
       code: h.code,
       shares: h.shares,
       value,
-      cost: h.cost !== undefined && h.cost > 0 ? h.shares * h.cost : null,
+      cost: paid !== null ? paid + buyFee : null,
+      buy_fee: buyFee,
+      sell_fee: paid !== null && fees ? commission(value, fees) : 0,
+      sell_tax: paid !== null && fees ? sellTax(value, q.is_etf === true, fees) : 0,
       day,
     });
   }
@@ -77,8 +97,11 @@ export function track(
   const value = raw.reduce((s, p) => s + p.value, 0);
   const withCost = raw.filter((p) => p.cost !== null);
   const cost = withCost.reduce((s, p) => s + (p.cost ?? 0), 0);
+  const sum = (k: "buy_fee" | "sell_fee" | "sell_tax") => withCost.reduce((s, p) => s + p[k], 0);
+  const sellFee = sum("sell_fee");
+  const tax = sum("sell_tax");
   const pnl = withCost.length
-    ? withCost.reduce((s, p) => s + p.value, 0) - cost
+    ? withCost.reduce((s, p) => s + p.value, 0) - sellFee - tax - cost
     : null;
   const withDay = raw.filter((p) => p.day !== null);
   const day = withDay.length
@@ -92,6 +115,9 @@ export function track(
       .sort((a, b) => b.value - a.value),
     value,
     cost,
+    buy_fee: sum("buy_fee"),
+    sell_fee: sellFee,
+    sell_tax: tax,
     pnl,
     pnl_pct: pnl !== null && cost > 0 ? pnl / cost : null,
     day,

@@ -1,0 +1,8 @@
+# Trading costs used by the home holdings tracker (PLAN.md 4.4).
+# Commission = trade amount x rate x discount, rounded down, never below min_fee.
+# Securities transaction tax is charged on sells only, rounded down.
+commission_rate: 0.001425
+default_discount: 0.6
+min_fee: 20
+tax_stock: 0.003
+tax_etf: 0.001
