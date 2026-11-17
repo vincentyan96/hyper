@@ -85,7 +85,7 @@ describe("track", () => {
       [
         { code: "2330", shares: 1000, cost: 500 }, // paid 500,000, value 1,000,000
         { code: "0050", shares: 100, cost: 90 }, // paid 9,000, value 10,000 (ETF)
-        { code: "2317", shares: 100 }, // no cost: no fees
+        { code: "2317", shares: 100 }, // no cost: no buy fee, still sell costs
       ],
       { ...Q, "0050": { close: 100, change_pct: null, is_etf: true } },
       fees,
@@ -93,13 +93,16 @@ describe("track", () => {
     // buy: 500,000 -> 427; 9,000 -> 20 (minimum)
     expect(r.buy_fee).toBe(427 + 20);
     expect(r.cost).toBe(500_000 + 427 + 9_000 + 20);
-    // sell: 1,000,000 -> 855; 10,000 -> 20; tax 3,000 (stock) + 10 (ETF)
-    expect(r.sell_fee).toBe(855 + 20);
-    expect(r.sell_tax).toBe(3000 + 10);
+    // sell: 1,000,000 -> 855; 10,000 -> 20; 20,000 (2317) -> 20; tax 3,000 + 10 (ETF) + 60
+    expect(r.sell_fee).toBe(855 + 20 + 20);
+    expect(r.sell_tax).toBe(3000 + 10 + 60);
     expect(r.pnl).toBe(1_010_000 - 875 - 3010 - 509_447);
     expect(r.pnl_pct).toBeCloseTo(r.pnl! / 509_447);
-    // market value stays gross and includes the holding without a cost
-    expect(r.value).toBe(1_010_000 + 20_000);
-    expect(r.positions.find((p) => p.code === "2317")!.sell_fee).toBe(0);
+    // market value is net of every holding's sell costs, like a broker's reference value
+    expect(r.gross).toBe(1_030_000);
+    expect(r.value).toBe(1_030_000 - 895 - 3070);
+    const p2317 = r.positions.find((p) => p.code === "2317")!;
+    expect(p2317.value).toBe(20_000 - 20 - 60);
+    expect(r.positions.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(1);
   });
 });

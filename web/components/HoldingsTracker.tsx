@@ -150,7 +150,7 @@ function Summary({
               ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
               : text.track_cost_none}
           </p>
-          {data.cost > 0 && (
+          {data.sell_fee + data.sell_tax > 0 && (
             <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
               {fill(text.track_fees, { sell_fee: yuan(data.sell_fee), tax: yuan(data.sell_tax) })}
             </p>

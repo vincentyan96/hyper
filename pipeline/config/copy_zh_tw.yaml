@@ -554,7 +554,7 @@ ui:
   track_tab_manual: 手動輸入
   track_value: 持股市值
   track_cost: 總成本 {cost}（含買入手續費 {fee}）
-  track_fees: 累積損益已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
+  track_fees: 市值已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
   track_discount: 手續費折扣
   track_discount_unit: 折
   track_discount_note: 0.1425% × 折扣，每檔最低 {min} 元；兩張卡片共用
