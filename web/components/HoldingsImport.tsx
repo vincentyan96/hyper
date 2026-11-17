@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { Check, Plus, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import GlassCard from "@/components/GlassCard";
+import PhotoImport from "@/components/PhotoImport";
 
 import {
   type Holding,
-  type ImportRow,
   type KnownSecurity,
-  type RecognizedItem,
   addCode,
   mergeHoldings,
   setCost,
   setShares,
-  toRows,
-  validCost,
 } from "@/lib/portfolio/holdings";
 import {
   loadHoldings,
@@ -24,23 +21,9 @@ import {
   saveHoldings,
 } from "@/lib/portfolio/store";
 
-// Claude reads images up to about this long side; larger ones only cost upload time.
-const MAX_SIDE = 1568;
 const MAX_HITS = 6;
 
 export type Security = KnownSecurity & { href: string };
-
-/** Downscale on the phone before upload; returns base64 JPEG without the data: prefix. */
-async function prepare(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
-}
 
 /** Share count or average cost in the list: type to fill in or change; saved when leaving the field or on Enter. */
 function SharesInput({
@@ -87,12 +70,6 @@ function SharesInput({
   );
 }
 
-type Phase =
-  | { kind: "idle" }
-  | { kind: "reading" }
-  | { kind: "review"; rows: ImportRow[] }
-  | { kind: "error"; message: string };
-
 export default function HoldingsImport({
   securities,
   text,
@@ -101,9 +78,6 @@ export default function HoldingsImport({
   text: Record<string, string>;
 }) {
   const [list, setList] = useState<Holding[] | null>(null);
-  const [phase, setPhase] = useState<Phase>({ kind: "idle" });
-  const inputId = useId();
-  const reviewRef = useRef<HTMLElement>(null);
   const byCode = new Map(securities.map((s) => [s.code, s]));
 
   const [query, setQuery] = useState("");
@@ -114,13 +88,6 @@ export default function HoldingsImport({
     sync();
     return onHoldingsChange(sync);
   }, []);
-
-  // bring the results into view on a phone, where they appear below the fold
-  const reviewing = phase.kind === "review";
-  useEffect(() => {
-    if (reviewing)
-      reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [reviewing]);
 
   const lower = query.trim().toLowerCase();
   const hits = lower
@@ -137,75 +104,6 @@ export default function HoldingsImport({
     setList(next);
     saveHoldings(next);
   };
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    setPhase({ kind: "reading" });
-    try {
-      const image = await prepare(file);
-      const res = await fetch("/api/recognize", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ image, media_type: "image/jpeg" }),
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        holdings?: RecognizedItem[];
-        not_holdings?: boolean;
-        error?: string;
-      };
-      if (!res.ok) {
-        setPhase({
-          kind: "error",
-          message: text[`pf_error_${body.error}`] ?? text.pf_error_upstream,
-        });
-        return;
-      }
-      const rows = toRows(body.holdings ?? [], securities);
-      if (rows.length === 0) {
-        setPhase({
-          kind: "error",
-          message: body.not_holdings
-            ? text.pf_not_holdings
-            : text.pf_none_found,
-        });
-        return;
-      }
-      setPhase({ kind: "review", rows });
-    } catch {
-      setPhase({ kind: "error", message: text.pf_error_network });
-    }
-  };
-
-  const setRow = (i: number, patch: Partial<ImportRow>) => {
-    if (phase.kind !== "review") return;
-    const rows = phase.rows.map((r, j) => {
-      if (j !== i) return r;
-      const next = { ...r, ...patch };
-      if (patch.code !== undefined) {
-        const s = next.code ? byCode.get(next.code) : undefined;
-        next.covered = Boolean(s);
-        if (s) next.name = s.name;
-      }
-      return next;
-    });
-    setPhase({ kind: "review", rows });
-  };
-
-  const confirm = () => {
-    if (phase.kind !== "review" || !list) return;
-    const incoming = phase.rows
-      .filter((r) => r.code && r.shares > 0)
-      .map((r) => ({
-        code: r.code as string,
-        shares: r.shares,
-        ...(r.cost !== null && { cost: r.cost }),
-      }));
-    update(mergeHoldings(list, incoming));
-    setPhase({ kind: "idle" });
-  };
-
-  const input =
-    "w-full rounded-lg border border-rule bg-surface px-2 py-1.5 text-sm tabular-nums text-ink";
 
   return (
     <div className="space-y-6">
@@ -354,147 +252,12 @@ export default function HoldingsImport({
           <li>{text.pf_step_2}</li>
           <li>{text.pf_step_3}</li>
         </ol>
-        <label
-          htmlFor={inputId}
-          className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-medium text-white ${phase.kind === "reading" ? "pointer-events-none bg-navy/60" : "bg-navy hover:bg-navy/90"}`}
-        >
-          {phase.kind === "reading" ? text.pf_reading : text.pf_upload}
-        </label>
-        <input
-          id={inputId}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          disabled={phase.kind === "reading"}
-          onChange={(e) => {
-            void onFile(e.target.files?.[0]);
-            e.target.value = "";
-          }}
+        <PhotoImport
+          securities={securities}
+          text={text}
+          onConfirm={(incoming) => list && update(mergeHoldings(list, incoming))}
         />
-        <p className="text-xs leading-relaxed text-muted">{text.pf_privacy}</p>
-        {phase.kind === "error" && (
-          <p
-            role="alert"
-            className="rounded-lg bg-paper px-3 py-2 text-sm text-ink-soft"
-          >
-            {phase.message}
-          </p>
-        )}
       </GlassCard>
-
-      {phase.kind === "review" && (
-        <GlassCard
-          ref={reviewRef}
-          aria-labelledby="pf-review"
-          className="space-y-4"
-        >
-          <h2 id="pf-review" className="text-base font-semibold text-ink">
-            {text.pf_review_title}
-          </h2>
-          <p className="text-sm text-ink-soft">{text.pf_review_hint}</p>
-          <ul className="divide-y divide-rule">
-            {phase.rows.map((r, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[4.5rem_1fr_5rem_5rem_auto] items-center gap-2 py-2.5"
-              >
-                <input
-                  aria-label={text.pf_code}
-                  className={input}
-                  value={r.code ?? ""}
-                  placeholder={text.pf_code}
-                  onChange={(e) =>
-                    setRow(i, {
-                      code: e.target.value.trim().toUpperCase() || null,
-                    })
-                  }
-                />
-                <span className="min-w-0 text-sm text-ink">
-                  <span className="block truncate">{r.name}</span>
-                  {!r.code ? (
-                    <span className="block text-xs text-muted">
-                      {text.pf_need_code}
-                    </span>
-                  ) : (
-                    !r.covered && (
-                      <span className="block text-xs text-muted">
-                        {text.pf_not_covered}
-                      </span>
-                    )
-                  )}
-                </span>
-                <input
-                  aria-label={text.pf_shares}
-                  className={`${input} text-right`}
-                  inputMode="numeric"
-                  value={r.shares}
-                  onChange={(e) =>
-                    setRow(i, {
-                      shares: Math.max(
-                        0,
-                        Math.round(
-                          Number(e.target.value.replace(/\D/g, "")) || 0,
-                        ),
-                      ),
-                    })
-                  }
-                />
-                <input
-                  aria-label={text.pf_cost}
-                  className={`${input} text-right`}
-                  inputMode="decimal"
-                  placeholder={text.pf_cost_placeholder}
-                  defaultValue={r.cost ?? ""}
-                  onBlur={(e) =>
-                    setRow(i, {
-                      cost:
-                        validCost(Number(e.target.value.replace(/[^\d.]/g, ""))) ??
-                        null,
-                    })
-                  }
-                />
-                <button
-                  type="button"
-                  aria-label={`${text.pf_remove}：${r.name}`}
-                  className="px-1.5 text-muted hover:text-ink"
-                  onClick={() =>
-                    setPhase({
-                      kind: "review",
-                      rows: phase.rows.filter((_, j) => j !== i),
-                    })
-                  }
-                >
-                  <X size={16} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {phase.rows.some((r) => !r.code) && (
-            <p className="text-xs text-muted">
-              {text.pf_skip_no_code.replace(
-                "{count}",
-                String(phase.rows.filter((r) => !r.code).length),
-              )}
-            </p>
-          )}
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              className="rounded-lg border border-rule px-4 py-2 text-sm text-ink-soft"
-              onClick={() => setPhase({ kind: "idle" })}
-            >
-              {text.pf_cancel}
-            </button>
-            <button
-              type="button"
-              className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white"
-              onClick={confirm}
-            >
-              {text.pf_confirm}
-            </button>
-          </div>
-        </GlassCard>
-      )}
     </div>
   );
 }
