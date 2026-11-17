@@ -549,9 +549,16 @@ ui:
   home_alloc_rule_rest: "{from} 以上 現金 {cash}"
   home_alloc_empty: 大盤估值資料暫時無法取得，目前無法產生參考比例。
   pf_alloc_title: 參考持股比例
-  home_track_title: 持股追蹤
+  home_track_photo_title: 持股追蹤・拍照上傳
+  home_track_manual_title: 持股追蹤・手動輸入
   track_value: 持股市值
-  track_cost: 總成本 {cost}
+  track_cost: 總成本 {cost}（含買入手續費 {fee}）
+  track_fees: 累積損益已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
+  track_discount: 手續費折扣
+  track_discount_unit: 折
+  track_discount_note: 0.1425% × 折扣，每檔最低 {min} 元；兩張卡片共用
+  track_photo_source: 與「我的持股」共用同一份清單，只存在這台裝置。
+  track_photo_empty: 上傳券商 App 的庫存截圖，辨識後就能計算市值與損益。
   track_cost_none: 總成本：未填平均成本
   track_pnl: 累積損益
   track_day: 今日損益
@@ -561,17 +568,7 @@ ui:
   track_missing_cost: "{count} 檔未填平均成本，未計入總成本與累積損益。"
   track_missing_shares: "{count} 檔未填股數，未計入。"
   track_unpriced: "{count} 檔本站沒有股價，未計入。"
-  track_source_linked: 資料來源：我的持股
-  track_source_manual: 資料來源：手動輸入（只存在這台裝置）
-  track_settings: 資料來源設定
-  track_consent_title: 持股資料使用同意
-  track_consent_body: 本軟體會讀取您在「我的持股」的持股資料（代號、股數、平均成本），以計算市值與損益。計算只在這台裝置的瀏覽器中進行，持股資料不會上傳或傳送到外部。
-  track_consent_check: 我已閱讀並同意上述說明
-  track_consent_agree: 同意並啟用
-  track_consent_decline: 不同意，改用手動輸入
-  track_consent_note: 之後可以在本卡片右上角的「資料來源設定」更改。
-  track_empty_linked: 「我的持股」還沒有可計算的持股，加入持股並填上股數後，這裡會顯示市值與損益。
-  track_empty_link: 前往我的持股 →
+  track_source_manual: 只存在這台裝置，與「我的持股」分開。
   track_empty_manual: 尚未輸入持股。輸入股票、股數和平均成本，就能計算市值與損益。
   track_manual_title: 手動輸入的持股
   track_manual_add: 新增持股
@@ -587,15 +584,7 @@ ui:
   track_manual_bad_shares: 請輸入大於 0 的股數。
   track_manual_none: 未收錄這檔股票。
   track_manual_row: "{shares} 股｜成本 {cost}"
-  track_settings_title: 資料來源設定
-  track_settings_linked: 讀取「我的持股」（同意使用持股資料）
-  track_settings_manual: 手動輸入（不同意，只用卡片內輸入的持股）
-  track_settings_close: 完成
-  track_replace_body: 這台裝置上有 {count} 檔手動輸入的持股。要用「我的持股」資料取代手動輸入的內容嗎？
-  track_replace_yes: 取代並刪除手動資料
-  track_replace_keep: 改用我的持股，手動資料先保留
-  track_replace_cancel: 取消，維持手動輸入
-  track_info: 持股市值＝股數 × 最近收盤價；總成本＝股數 × 平均成本，只計入有填成本的持股。累積損益＝這些持股的市值 − 總成本，未扣除手續費、證交稅，也未計入已領股利。今日損益依最近一個交易日的漲跌計算。股價來自本站每日更新的證交所、櫃買中心收盤資料，持股資料只在這台裝置上計算。
+  track_info: 未計入已領股利、股利所得稅與二代健保補充保費。股價來自本站每日更新的證交所、櫃買中心收盤資料。
   pf_cost: 平均成本
   pf_cost_placeholder: 均價
   pf_cost_unit: 元

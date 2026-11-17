@@ -1,26 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { Pencil, Plus, Settings, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import Change from "@/components/Change";
+import PhotoImport from "@/components/PhotoImport";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
-import {
-  type Consent,
-  loadConsent,
-  loadManual,
-  saveConsent,
-  saveManual,
-} from "@/lib/portfolio/consent";
-import { type Holding, upsertHolding, validCost } from "@/lib/portfolio/holdings";
-import { loadHoldings, onHoldingsChange } from "@/lib/portfolio/store";
+import { type FeeParams, type FeeRules, validDiscount } from "@/lib/portfolio/fees";
+import { type Holding, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
+import { loadDiscount, loadManual, saveDiscount, saveManual } from "@/lib/portfolio/local";
+import { loadHoldings, onHoldingsChange, saveHoldings } from "@/lib/portfolio/store";
 import { type Quote, type Tracking, track } from "@/lib/portfolio/tracking";
 
 export type TrackerQuote = Quote & { name: string; href: string };
 
-// Home "持股追蹤" card. Reads 我的持股 only after consent; otherwise the user keeps a separate
-// manual list here. Everything stays in this browser: prices come from the site's own JSON.
+// Home 持股追蹤 cards: 拍照上傳 (the 我的持股 list, filled from broker screenshots) and 手動輸入
+// (a separate list kept in this card). Both count the commission and sell tax in the profit.
+// Everything stays in this browser: prices come from the site's own JSON.
 const MAX_SLICES = 5;
 const SLICE_COLOURS = [
   "var(--color-brand)",
@@ -150,9 +147,14 @@ function Summary({
           </p>
           <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
             {data.cost > 0
-              ? fill(text.track_cost, { cost: yuan(data.cost) })
+              ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
               : text.track_cost_none}
           </p>
+          {data.cost > 0 && (
+            <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
+              {fill(text.track_fees, { sell_fee: yuan(data.sell_fee), tax: yuan(data.sell_tax) })}
+            </p>
+          )}
         </div>
         <dl className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
           <div className="rounded-xl bg-paper p-3">
@@ -382,243 +384,163 @@ function ManualEditor({
   );
 }
 
-function ConsentPanel({
+/** The commission discount shared by both cards, read from this browser. */
+function useDiscount(fallback: number): number {
+  const [discount, setDiscount] = useState(fallback);
+  useEffect(() => {
+    const sync = () => setDiscount(loadDiscount() ?? fallback);
+    sync();
+    return onHoldingsChange(sync);
+  }, [fallback]);
+  return discount;
+}
+
+/** "手續費折扣 6 折": typed as 折 (1–10), stored as a fraction. */
+function DiscountField({
+  discount,
+  rules,
   text,
-  onChoose,
 }: {
+  discount: number;
+  rules: FeeRules;
   text: Record<string, string>;
-  onChoose: (v: "granted" | "denied") => void;
 }) {
-  const [checked, setChecked] = useState(false);
+  const shown = String(Math.round(discount * 1000) / 100);
+  const [value, setValue] = useState(shown);
   const id = useId();
+  useEffect(() => setValue(shown), [shown]);
+  const commit = () => {
+    const v = validDiscount(Number(value.replace(/[^\d.]/g, "")) / 10);
+    if (v !== undefined && v !== discount) saveDiscount(v);
+    else setValue(shown);
+  };
   return (
-    <div className="space-y-3 rounded-xl bg-paper p-4" role="group" aria-labelledby={`${id}-t`}>
-      <p id={`${id}-t`} className="font-medium text-ink">
-        {text.track_consent_title}
-      </p>
-      <p className="text-sm leading-relaxed text-ink-soft">{text.track_consent_body}</p>
-      <label htmlFor={id} className="flex items-center gap-2 text-sm text-ink">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <label htmlFor={id}>{text.track_discount}</label>
+      <span className="flex items-center gap-1">
         <input
           id={id}
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => setChecked(e.target.checked)}
-          className="h-5 w-5 accent-[var(--color-brand)]"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ""))}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          className="h-8 w-14 rounded-lg border border-rule bg-surface px-2 text-right text-base tabular-nums text-ink"
         />
-        {text.track_consent_check}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={!checked}
-          className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
-          onClick={() => onChoose("granted")}
-        >
-          {text.track_consent_agree}
-        </button>
-        <button
-          type="button"
-          className="rounded-lg border border-rule px-4 py-2 text-sm text-ink-soft"
-          onClick={() => onChoose("denied")}
-        >
-          {text.track_consent_decline}
-        </button>
-      </div>
-      <p className="text-xs text-muted">{text.track_consent_note}</p>
+        {text.track_discount_unit}
+      </span>
+      <span>{fill(text.track_discount_note, { min: rules.min_fee })}</span>
     </div>
   );
 }
 
-function SettingsPanel({
-  consent,
-  manualCount,
-  text,
-  onClose,
-  onGrant,
-  onDeny,
-}: {
-  consent: "granted" | "denied";
-  manualCount: number;
-  text: Record<string, string>;
-  onClose: () => void;
-  onGrant: (replace: boolean) => void;
-  onDeny: () => void;
-}) {
-  const [asking, setAsking] = useState(false);
-  const name = useId();
-  return (
-    <div className="space-y-3 rounded-xl bg-paper p-4">
-      <fieldset className="space-y-2">
-        <legend className="mb-1 font-medium text-ink">{text.track_settings_title}</legend>
-        {(["granted", "denied"] as const).map((v) => (
-          <label key={v} className="flex items-start gap-2 text-sm text-ink">
-            <input
-              type="radio"
-              name={name}
-              checked={consent === v}
-              onChange={() => {
-                if (v === "denied") return onDeny();
-                if (manualCount > 0) setAsking(true);
-                else onGrant(false);
-              }}
-              className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]"
-            />
-            {v === "granted" ? text.track_settings_linked : text.track_settings_manual}
-          </label>
-        ))}
-      </fieldset>
-      {asking && (
-        <div role="alertdialog" aria-label={text.track_settings_linked} className="space-y-2 rounded-lg bg-surface p-3">
-          <p className="text-sm leading-relaxed text-ink">
-            {fill(text.track_replace_body, { count: manualCount })}
-          </p>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              className="rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white"
-              onClick={() => {
-                setAsking(false);
-                onGrant(true);
-              }}
-            >
-              {text.track_replace_yes}
-            </button>
-            <button
-              type="button"
-              className="rounded-lg border border-rule px-3 py-2 text-sm text-ink"
-              onClick={() => {
-                setAsking(false);
-                onGrant(false);
-              }}
-            >
-              {text.track_replace_keep}
-            </button>
-            <button
-              type="button"
-              className="px-3 py-1.5 text-sm text-muted hover:text-ink"
-              onClick={() => setAsking(false)}
-            >
-              {text.track_replace_cancel}
-            </button>
-          </div>
-        </div>
-      )}
-      <p className="text-xs text-muted">{text.track_consent_body}</p>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          className="rounded-lg border border-rule px-4 py-2 text-sm text-ink-soft"
-          onClick={onClose}
-        >
-          {text.track_settings_close}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export default function HoldingsTracker({
+function Result({
+  list,
   quotes,
   asOf,
   text,
+  fees,
+  empty,
 }: {
+  list: Holding[];
   quotes: Record<string, TrackerQuote>;
   asOf: string;
   text: Record<string, string>;
+  fees: FeeParams;
+  empty: string;
 }) {
-  // undefined until read from this browser (avoids a flash of the consent panel)
-  const [consent, setConsent] = useState<Consent | undefined>(undefined);
-  const [linked, setLinked] = useState<Holding[]>([]);
-  const [manual, setManual] = useState<Holding[]>([]);
-  const [settings, setSettings] = useState(false);
+  const data = track(list, quotes, fees);
+  return data ? (
+    <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
+  ) : (
+    <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{empty}</p>
+  );
+}
 
+type CardProps = {
+  quotes: Record<string, TrackerQuote>;
+  asOf: string;
+  text: Record<string, string>;
+  rules: FeeRules;
+};
+
+/** 拍照上傳: the 我的持股 list; a screenshot adds to or updates it. */
+export function PhotoTracker({ quotes, asOf, text, rules }: CardProps) {
+  // null until read from this browser (avoids a flash of the empty state)
+  const [list, setList] = useState<Holding[] | null>(null);
+  const discount = useDiscount(rules.default_discount);
   useEffect(() => {
-    const sync = () => {
-      const c = loadConsent();
-      setConsent(c);
-      // 我的持股 is read only with consent
-      setLinked(c === "granted" ? loadHoldings() : []);
-      setManual(loadManual());
-    };
+    const sync = () => setList(loadHoldings());
+    sync();
+    return onHoldingsChange(sync);
+  }, []);
+  const securities = Object.entries(quotes).map(([code, q]) => ({ code, name: q.name }));
+
+  if (list === null) return <div className="h-24" aria-hidden="true" />;
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-muted">{text.track_photo_source}</p>
+      <Result
+        list={list}
+        quotes={quotes}
+        asOf={asOf}
+        text={text}
+        fees={{ ...rules, discount }}
+        empty={text.track_photo_empty}
+      />
+      <DiscountField discount={discount} rules={rules} text={text} />
+      <PhotoImport
+        securities={securities}
+        text={text}
+        onConfirm={(incoming) => {
+          const next = mergeHoldings(loadHoldings(), incoming);
+          setList(next);
+          saveHoldings(next);
+        }}
+      />
+      {list.length > 0 && (
+        <Link href="/portfolio/" className="inline-block text-xs text-brand hover:underline">
+          {text.home_holdings_manage}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** 手動輸入: a list kept only in this card, separate from 我的持股. */
+export function ManualTracker({ quotes, asOf, text, rules }: CardProps) {
+  const [list, setList] = useState<Holding[] | null>(null);
+  const discount = useDiscount(rules.default_discount);
+  useEffect(() => {
+    const sync = () => setList(loadManual());
     sync();
     return onHoldingsChange(sync);
   }, []);
 
-  if (consent === undefined) return <div className="h-24" aria-hidden="true" />;
-  if (consent === null)
-    return (
-      <ConsentPanel
-        text={text}
-        onChoose={(v) => {
-          saveConsent(v);
-          setConsent(v);
-        }}
-      />
-    );
-
-  const source = consent === "granted" ? linked : manual;
-  const data = track(source, quotes);
-
+  if (list === null) return <div className="h-24" aria-hidden="true" />;
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 text-xs text-muted">
-        <span>{consent === "granted" ? text.track_source_linked : text.track_source_manual}</span>
-        <button
-          type="button"
-          aria-expanded={settings}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 hover:text-ink"
-          onClick={() => setSettings((v) => !v)}
-        >
-          <Settings size={14} aria-hidden="true" />
-          {text.track_settings}
-        </button>
-      </div>
-
-      {settings && (
-        <SettingsPanel
-          consent={consent}
-          manualCount={manual.length}
-          text={text}
-          onClose={() => setSettings(false)}
-          onDeny={() => saveConsent("denied")}
-          onGrant={(replace) => {
-            if (replace) saveManual([]);
-            saveConsent("granted");
-          }}
-        />
-      )}
-
-      {data ? (
-        <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
-      ) : consent === "granted" ? (
-        <Link
-          href="/portfolio/"
-          className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink"
-        >
-          {text.track_empty_linked}
-          <span className="mt-1 block text-brand">{text.track_empty_link}</span>
-        </Link>
-      ) : (
-        <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{text.track_empty_manual}</p>
-      )}
-
-      {consent === "denied" ? (
-        <ManualEditor
-          list={manual}
-          quotes={quotes}
-          text={text}
-          onChange={(next) => {
-            setManual(next);
-            saveManual(next);
-          }}
-        />
-      ) : (
-        data && (
-          <Link href="/portfolio/" className="inline-block text-xs text-brand hover:underline">
-            {text.home_holdings_manage}
-          </Link>
-        )
-      )}
+      <p className="text-xs text-muted">{text.track_source_manual}</p>
+      <Result
+        list={list}
+        quotes={quotes}
+        asOf={asOf}
+        text={text}
+        fees={{ ...rules, discount }}
+        empty={text.track_empty_manual}
+      />
+      <DiscountField discount={discount} rules={rules} text={text} />
+      <ManualEditor
+        list={list}
+        quotes={quotes}
+        text={text}
+        onChange={(next) => {
+          setList(next);
+          saveManual(next);
+        }}
+      />
     </div>
   );
 }

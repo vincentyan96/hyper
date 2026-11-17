@@ -2,7 +2,9 @@ import GlassCard from "@/components/GlassCard";
 
 import HomeAllocation from "@/components/HomeAllocation";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
-import HoldingsTracker, {
+import {
+  ManualTracker,
+  PhotoTracker,
   type TrackerQuote,
 } from "@/components/HoldingsTracker";
 import Info from "@/components/Info";
@@ -12,6 +14,7 @@ import {
   getAllocationTiers,
   getCopy,
   getEtfs,
+  getFeeRules,
   getHomeHoldings,
   getHomeNews,
   getIndex,
@@ -98,29 +101,53 @@ export default function Home() {
       href: `/etf/${e.code}/`,
       close: e.close,
       change_pct: e.change_pct ?? null,
+      is_etf: true,
     };
   const ui = uiStrings(copy);
   const trackText = Object.fromEntries(
     Object.entries(ui).filter(
-      ([k]) => k.startsWith("track_") || k === "home_holdings_manage",
+      ([k]) =>
+        k.startsWith("track_") ||
+        k.startsWith("pf_") ||
+        k === "home_holdings_manage",
     ),
   );
   const asOf = (market.index?.as_of ?? market.generated_at)
     .slice(0, 10)
     .replaceAll("-", "/");
-  const trackingModule = (
-    <GlassCard aria-labelledby="tracking" className="space-y-3">
+  const rules = getFeeRules();
+  const pct = (v: number) => `${Number((v * 100).toFixed(4))}%`;
+  const trackCard = (id: string, title: string, card: React.ReactNode) => (
+    <GlassCard aria-labelledby={id} className="space-y-3">
       <Title
-        id="tracking"
-        title={t(copy, "home_track_title")}
+        id={id}
+        title={t(copy, title)}
         info={
-          <Info k="tracking">
+          <Info
+            k="tracking"
+            values={{
+              rate: pct(rules.commission_rate),
+              min: rules.min_fee,
+              tax_stock: pct(rules.tax_stock),
+              tax_etf: pct(rules.tax_etf),
+            }}
+          >
             <span className="block">{t(copy, "track_info")}</span>
           </Info>
         }
       />
-      <HoldingsTracker quotes={quotes} asOf={asOf} text={trackText} />
+      {card}
     </GlassCard>
+  );
+  const photoModule = trackCard(
+    "track-photo",
+    "home_track_photo_title",
+    <PhotoTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />,
+  );
+  const manualModule = trackCard(
+    "track-manual",
+    "home_track_manual_title",
+    <ManualTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />,
   );
 
   const holdingsModule = (
@@ -212,7 +239,8 @@ export default function Home() {
   );
 
   const nodes: Record<string, React.ReactNode> = {
-    tracking: trackingModule,
+    track_photo: photoModule,
+    track_manual: manualModule,
     holdings: holdingsModule,
     news: newsModule,
   };

@@ -1,31 +1,11 @@
-// Consent for the home tracking card to read 我的持股, and the card's own manual holdings.
+// The home 手動輸入 card's own holdings and the commission discount shared by both tracking cards.
 // Both live only in this browser; every access is wrapped because storage can be blocked.
+import { validDiscount } from "@/lib/portfolio/fees";
 import { type Holding, collapse } from "@/lib/portfolio/holdings";
 import { CHANGE_EVENT } from "@/lib/portfolio/store";
 
-export const CONSENT_KEY = "holdings-consent-v1";
 export const MANUAL_KEY = "holdings-manual-v1";
-
-/** granted: read 我的持股; denied: use the card's manual list; null: not asked yet */
-export type Consent = "granted" | "denied" | null;
-
-export function loadConsent(): Consent {
-  try {
-    const v = localStorage.getItem(CONSENT_KEY);
-    return v === "granted" || v === "denied" ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveConsent(v: Exclude<Consent, null>): void {
-  try {
-    localStorage.setItem(CONSENT_KEY, v);
-  } catch {
-    // storage blocked: the choice still applies for this visit
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
+export const DISCOUNT_KEY = "holdings-discount-v1";
 
 export function loadManual(): Holding[] {
   try {
@@ -41,6 +21,24 @@ export function saveManual(list: Holding[]): void {
     else localStorage.removeItem(MANUAL_KEY);
   } catch {
     // storage blocked
+  }
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+/** The user's discount (0–1), or undefined when not set here. */
+export function loadDiscount(): number | undefined {
+  try {
+    return validDiscount(Number(localStorage.getItem(DISCOUNT_KEY)));
+  } catch {
+    return undefined;
+  }
+}
+
+export function saveDiscount(v: number): void {
+  try {
+    localStorage.setItem(DISCOUNT_KEY, String(v));
+  } catch {
+    // storage blocked: the discount still applies for this visit
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
