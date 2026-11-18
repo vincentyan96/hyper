@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import Change from "@/components/Change";
@@ -144,7 +144,11 @@ function Summary({
         <div className="rounded-xl bg-paper p-4">
           <div className="flex items-center gap-1 text-[13px] text-muted">
             {text.track_value}
-            <StarNote label={text.track_cost_label} align="left">
+            <StarNote
+              label={text.track_cost_label}
+              align="left"
+              icon={<Wallet size={14} aria-hidden="true" />}
+            >
               <span className="block tabular-nums">
                 {data.cost > 0
                   ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
