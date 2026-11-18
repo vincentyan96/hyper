@@ -12,7 +12,8 @@ import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import Tabs from "@/components/Tabs";
 import {
-  getAllocationTiers,
+  getAllocationConfig,
+  getIndexCandles,
   getCopy,
   getEtfs,
   getFeeRules,
@@ -23,7 +24,6 @@ import {
   t,
   uiStrings,
 } from "@/lib/data";
-import { referenceAllocation } from "@/lib/allocation/allocation";
 import { formatPercent } from "@/lib/format";
 import { MODULES } from "@/lib/modules/registry";
 
@@ -60,8 +60,8 @@ export default function Home() {
   const market = getMarket();
   const news = getHomeNews();
   const info = getHomeHoldings();
-  const pe = market.valuation?.pe;
-  const tiers = getAllocationTiers();
+  const allocConfig = getAllocationConfig();
+  const taiex = getIndexCandles("TAIEX");
   const updated = news.updated_at
     ? `${news.updated_at.slice(5, 10).replace("-", "/")} ${news.updated_at.slice(11, 16)}`
     : null;
@@ -165,12 +165,7 @@ export default function Home() {
         labels={[t(copy, "home_alloc_tab"), t(copy, "home_holdings_title")]}
         initial={1}
       >
-        <HomeAllocation
-          allocation={referenceAllocation(pe?.percentile, tiers)}
-          tiers={tiers}
-          zone={pe?.zone ? t(copy, `zone_full_${pe.zone}`) : null}
-          copy={copy}
-        />
+        <HomeAllocation config={allocConfig} candles={taiex} copy={copy} />
         <HomeHoldings
           meta={meta}
           text={{

@@ -538,16 +538,33 @@ ui:
   home_holdings_no_ex: 未來 30 天無已公告的除權息
   home_holdings_manage: 管理持股 →
   home_alloc_tab: 參考持股比例
-  home_alloc_cash_title: 現金比例
-  home_alloc_split_title: 資金部位配置
+  home_alloc_dd_title: 加權指數自近一年高點回落
+  home_alloc_dd_sub: "{date} 收盤 {close}｜近一年最高 {high}（{high_date}）"
+  home_alloc_profile_label: 類型
+  home_alloc_profile_aggressive: 積極型
+  home_alloc_profile_balanced: 穩健型
+  home_alloc_profile_conservative: 保守型
+  home_alloc_split_title: "{profile}目前對應"
   home_alloc_cash: 現金
   home_alloc_tw: 台股
-  home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤歷史估值位置分級，未考慮個人的資金需求與風險承受度。
-  home_alloc_reason: 大盤本益比（本站收錄成分股合計）目前位於近 5 年的 {pct} 位置，屬{zone}。此參考配置依大盤歷史估值位置分級，位置越高、現金比例越高，目前對應現金 {cash}、台股 {tw}。
-  home_alloc_rule: 分級：{rule}
-  home_alloc_rule_below: 低於 {below} 現金 {cash}
-  home_alloc_rule_rest: "{from} 以上 現金 {cash}"
-  home_alloc_empty: 大盤估值資料暫時無法取得，目前無法產生參考比例。
+  home_alloc_table_title: 各回落幅度對應比例
+  home_alloc_table_head_dd: 回落幅度
+  home_alloc_table_unit: 台股 / 現金
+  home_alloc_table_caption: 依加權指數自近一年高點回落幅度分級的參考比例，標示目前所在列
+  home_alloc_current: 目前
+  home_alloc_row_0: 基準
+  home_alloc_row_1: 修正
+  home_alloc_row_2: 空頭
+  home_alloc_row_3: 大幅回落
+  home_alloc_range: "{from}–{to}"
+  home_alloc_range_last: "{from} 以上"
+  home_alloc_fact_0: 回落未達 10%：屬市場一般波動範圍。
+  home_alloc_fact_1: 回落 10% 至 20%：市場慣稱「修正」。
+  home_alloc_fact_2: 回落 20% 至 30%：市場慣稱「空頭市場」。
+  home_alloc_fact_3: 回落 30% 以上：台股歷史上較少見的大幅回落。
+  home_alloc_reason: 加權指數 {date} 收盤 {close}，近一年（{days} 個交易日）最高收盤 {high}（{high_date}），回落 {dd}，落在「{range}」這一列。表中比例依回落幅度分四級，三種類型的起始比例不同。
+  home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤自近一年高點的回落幅度分級，未考慮個人的資金需求、投資期間與風險承受度；類型由使用者自行選擇，選擇只存在這台裝置。
+  home_alloc_empty: 加權指數資料暫時無法取得，目前無法產生參考比例。
   pf_alloc_title: 參考持股比例
   home_track_title: 持股追蹤
   track_tab_photo: 拍照上傳

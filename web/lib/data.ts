@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { parse } from "yaml";
 
-import type { AllocationTier } from "./allocation/allocation";
+import type { AllocationConfig } from "./allocation/allocation";
 import type { FeeRules } from "./portfolio/fees";
 
 import type { Copy, DailyBrief, EtfDoc, EtfEntry, GroupsDoc, IndexEntry, MarketDoc, Stock } from "./types";
@@ -129,9 +129,12 @@ export function getFeeRules(): FeeRules {
   return parse(readFileSync(file, "utf-8")) as FeeRules;
 }
 
-/** Reference allocation tiers from pipeline/config/thresholds.yaml (reference_allocation). */
-export function getAllocationTiers(): AllocationTier[] {
+/** Reference allocation rows from pipeline/config/thresholds.yaml (reference_allocation). */
+export function getAllocationConfig(): AllocationConfig {
   const file = path.join(process.cwd(), "..", "pipeline", "config", "thresholds.yaml");
-  const doc = parse(readFileSync(file, "utf-8")) as { reference_allocation?: { tiers?: AllocationTier[] } };
-  return doc.reference_allocation?.tiers ?? [];
+  const doc = parse(readFileSync(file, "utf-8")) as { reference_allocation?: Partial<AllocationConfig> };
+  return {
+    window_days: doc.reference_allocation?.window_days ?? 250,
+    rows: doc.reference_allocation?.rows ?? [],
+  };
 }
