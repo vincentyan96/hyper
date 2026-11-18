@@ -52,7 +52,8 @@ export default function PhotoImport({
   // bring the results into view on a phone, where they appear below the fold
   const reviewing = phase.kind === "review";
   useEffect(() => {
-    if (reviewing) reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (reviewing)
+      reviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [reviewing]);
 
   const onFile = async (file: File | undefined) => {
@@ -81,7 +82,9 @@ export default function PhotoImport({
       if (rows.length === 0) {
         setPhase({
           kind: "error",
-          message: body.not_holdings ? text.pf_not_holdings : text.pf_none_found,
+          message: body.not_holdings
+            ? text.pf_not_holdings
+            : text.pf_none_found,
         });
         return;
       }
@@ -121,7 +124,7 @@ export default function PhotoImport({
   };
 
   const input =
-    "w-full rounded-lg border border-rule bg-surface px-2 py-1.5 text-sm tabular-nums text-ink";
+    "w-full min-w-0 rounded-lg border border-rule bg-surface px-2 py-1.5 text-base tabular-nums text-ink";
 
   return (
     <div className="space-y-4">
@@ -144,7 +147,10 @@ export default function PhotoImport({
       />
       <p className="text-xs leading-relaxed text-muted">{text.pf_privacy}</p>
       {phase.kind === "error" && (
-        <p role="alert" className="rounded-lg bg-paper px-3 py-2 text-sm text-ink-soft">
+        <p
+          role="alert"
+          className="rounded-lg bg-paper px-3 py-2 text-sm text-ink-soft"
+        >
           {phase.message}
         </p>
       )}
@@ -164,54 +170,77 @@ export default function PhotoImport({
             {phase.rows.map((r, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[4.5rem_1fr_5rem_5rem_auto] items-center gap-2 py-2.5"
+                className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2 py-2.5 sm:grid-cols-[4.5rem_minmax(0,1fr)_6rem_6rem_auto]"
               >
                 <input
                   aria-label={text.pf_code}
                   className={input}
                   value={r.code ?? ""}
                   placeholder={text.pf_code}
-                  onChange={(e) => setRow(i, { code: e.target.value.trim().toUpperCase() || null })}
+                  onChange={(e) =>
+                    setRow(i, {
+                      code: e.target.value.trim().toUpperCase() || null,
+                    })
+                  }
                 />
                 <span className="min-w-0 text-sm text-ink">
                   <span className="block truncate">{r.name}</span>
                   {!r.code ? (
-                    <span className="block text-xs text-muted">{text.pf_need_code}</span>
+                    <span className="block text-xs text-muted">
+                      {text.pf_need_code}
+                    </span>
                   ) : (
                     !r.covered && (
-                      <span className="block text-xs text-muted">{text.pf_not_covered}</span>
+                      <span className="block text-xs text-muted">
+                        {text.pf_not_covered}
+                      </span>
                     )
                   )}
                 </span>
-                <input
-                  aria-label={text.pf_shares}
-                  className={`${input} text-right`}
-                  inputMode="numeric"
-                  value={r.shares}
-                  onChange={(e) =>
-                    setRow(i, {
-                      shares: Math.max(0, Math.round(Number(e.target.value.replace(/\D/g, "")) || 0)),
-                    })
-                  }
-                />
-                <input
-                  aria-label={text.pf_cost}
-                  className={`${input} text-right`}
-                  inputMode="decimal"
-                  placeholder={text.pf_cost_placeholder}
-                  defaultValue={r.cost ?? ""}
-                  onBlur={(e) =>
-                    setRow(i, {
-                      cost: validCost(Number(e.target.value.replace(/[^\d.]/g, ""))) ?? null,
-                    })
-                  }
-                />
+                {/* phones: shares and cost on a second line; wider screens: one row */}
+                <div className="order-last col-span-3 grid grid-cols-2 gap-2 sm:order-none sm:contents">
+                  <input
+                    aria-label={text.pf_shares}
+                    placeholder={text.pf_shares}
+                    className={`${input} text-right`}
+                    inputMode="numeric"
+                    value={r.shares}
+                    onChange={(e) =>
+                      setRow(i, {
+                        shares: Math.max(
+                          0,
+                          Math.round(
+                            Number(e.target.value.replace(/\D/g, "")) || 0,
+                          ),
+                        ),
+                      })
+                    }
+                  />
+                  <input
+                    aria-label={text.pf_cost}
+                    className={`${input} text-right`}
+                    inputMode="decimal"
+                    placeholder={text.pf_cost_placeholder}
+                    defaultValue={r.cost ?? ""}
+                    onBlur={(e) =>
+                      setRow(i, {
+                        cost:
+                          validCost(
+                            Number(e.target.value.replace(/[^\d.]/g, "")),
+                          ) ?? null,
+                      })
+                    }
+                  />
+                </div>
                 <button
                   type="button"
                   aria-label={`${text.pf_remove}：${r.name}`}
                   className="px-1.5 text-muted hover:text-ink"
                   onClick={() =>
-                    setPhase({ kind: "review", rows: phase.rows.filter((_, j) => j !== i) })
+                    setPhase({
+                      kind: "review",
+                      rows: phase.rows.filter((_, j) => j !== i),
+                    })
                   }
                 >
                   <X size={16} aria-hidden="true" />
