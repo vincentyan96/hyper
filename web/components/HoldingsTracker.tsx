@@ -91,7 +91,7 @@ function Weights({
       colour: OTHER_COLOUR,
     });
   return (
-    <figure className="space-y-3">
+    <figure className="min-w-0 space-y-3">
       <figcaption className="text-[13px] text-muted">{text.track_weights}</figcaption>
       <div className="flex items-center gap-4">
         <Donut slices={slices} />
@@ -104,7 +104,7 @@ function Weights({
                 aria-hidden="true"
               />
               <span className="min-w-0 flex-1 truncate text-ink">{s.label}</span>
-              <span className="tabular-nums text-ink">{formatPercent(s.weight)}</span>
+              <span className="shrink-0 tabular-nums text-ink">{formatPercent(s.weight)}</span>
             </li>
           ))}
         </ul>
@@ -139,8 +139,8 @@ function Summary({
     data.unpriced && fill(text.track_unpriced, { count: data.unpriced }),
   ].filter(Boolean) as string[];
   return (
-    <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
-      <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-start">
+      <div className="min-w-0 space-y-3">
         <div className="rounded-xl bg-paper p-4">
           <div className="flex items-center gap-1 text-[13px] text-muted">
             {text.track_value}
@@ -166,13 +166,13 @@ function Summary({
           </p>
         </div>
         <dl className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-          <div className="rounded-xl bg-paper p-3">
+          <div className="min-w-0 rounded-xl bg-paper p-3">
             <dt className="text-[13px] text-muted">{text.track_pnl}</dt>
-            <dd className="mt-1.5">{pill(data.pnl, data.pnl_pct)}</dd>
+            <dd className="mt-1.5 min-w-0">{pill(data.pnl, data.pnl_pct)}</dd>
           </div>
-          <div className="rounded-xl bg-paper p-3">
+          <div className="min-w-0 rounded-xl bg-paper p-3">
             <dt className="text-[13px] text-muted">{text.track_day}</dt>
-            <dd className="mt-1.5">{pill(data.day, data.day_pct)}</dd>
+            <dd className="mt-1.5 min-w-0">{pill(data.day, data.day_pct)}</dd>
           </div>
         </dl>
         <div className="space-y-0.5 text-xs leading-relaxed text-muted">
