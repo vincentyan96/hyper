@@ -1065,6 +1065,7 @@ ui:
   pf_step_3: 檢查辨識結果，有錯可以直接修改，確認後加入清單。持股很多時可以分幾張截圖匯入。
   pf_upload: 選擇截圖
   pf_reading: 辨識中…
+  pf_privacy_label: 截圖隱私說明
   pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYPER 不保存圖片，也只取回代號、名稱、股數和平均成本；上傳前可以先裁掉帳號、姓名等資訊。
   pf_review_title: 確認辨識結果
   pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字；畫面沒有均價時成本欄會空白，可以之後在清單補填。

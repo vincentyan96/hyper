@@ -3,6 +3,8 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import Footnote from "@/components/Footnote";
+
 import {
   type Holding,
   type ImportRow,
@@ -145,7 +147,9 @@ export default function PhotoImport({
           e.target.value = "";
         }}
       />
-      <p className="text-xs leading-relaxed text-muted">{text.pf_privacy}</p>
+      <Footnote label={text.pf_privacy_label}>
+        <p>{text.pf_privacy}</p>
+      </Footnote>
       {phase.kind === "error" && (
         <p
           role="alert"
