@@ -561,6 +561,7 @@ ui:
   track_photo_source: 與「我的持股」共用同一份清單，只存在這台裝置。
   track_photo_empty: 上傳券商 App 的庫存截圖，辨識後就能計算市值與損益。
   track_cost_none: 總成本：未填平均成本
+  track_cost_label: 成本與費用說明
   track_pnl: 累積損益
   track_day: 今日損益
   track_weights: 持股占比

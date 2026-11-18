@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 
 import Change from "@/components/Change";
 import PhotoImport from "@/components/PhotoImport";
+import StarNote from "@/components/StarNote";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { type FeeParams, type FeeRules, validDiscount } from "@/lib/portfolio/fees";
 import { type Holding, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
@@ -141,20 +142,24 @@ function Summary({
     <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
       <div className="space-y-3">
         <div className="rounded-xl bg-paper p-4">
-          <p className="text-[13px] text-muted">{text.track_value}</p>
+          <div className="flex items-center gap-1 text-[13px] text-muted">
+            {text.track_value}
+            <StarNote label={text.track_cost_label} align="left">
+              <span className="block tabular-nums">
+                {data.cost > 0
+                  ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
+                  : text.track_cost_none}
+              </span>
+              {data.sell_fee + data.sell_tax > 0 && (
+                <span className="mt-1 block tabular-nums">
+                  {fill(text.track_fees, { sell_fee: yuan(data.sell_fee), tax: yuan(data.sell_tax) })}
+                </span>
+              )}
+            </StarNote>
+          </div>
           <p className="mt-1 font-display text-[26px] font-semibold tabular-nums tracking-tight text-ink">
             {yuan(data.value)}
           </p>
-          <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
-            {data.cost > 0
-              ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
-              : text.track_cost_none}
-          </p>
-          {data.sell_fee + data.sell_tax > 0 && (
-            <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
-              {fill(text.track_fees, { sell_fee: yuan(data.sell_fee), tax: yuan(data.sell_tax) })}
-            </p>
-          )}
         </div>
         <dl className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
           <div className="rounded-xl bg-paper p-3">
