@@ -39,14 +39,19 @@ export default function HomeAllocation({
       : t(copy, "home_alloc_range_last", { from: pct0(r.from) }),
   );
   const close = formatNumber(dd.close, 2);
+  // change from the one-year high, signed and coloured the Taiwan way (red up, green down)
+  const move = -dd.drawdown;
   const high = formatNumber(dd.high, 2);
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl bg-paper p-4">
         <p className="text-[13px] text-muted">{t(copy, "home_alloc_dd_title")}</p>
-        <p className="mt-1 font-display text-[26px] font-semibold tabular-nums tracking-tight text-ink">
-          {formatPercent(dd.drawdown)}
+        <p
+          className={`mt-1 font-display text-[26px] font-semibold tabular-nums tracking-tight ${move > 0 ? "text-price-up" : move < 0 ? "text-price-down" : "text-price-flat"}`}
+        >
+          {move > 0 ? "+" : move < 0 ? "-" : ""}
+          {formatPercent(Math.abs(move))}
         </p>
         <p className="mt-0.5 text-xs tabular-nums text-ink-soft">
           {t(copy, "home_alloc_dd_sub", {
