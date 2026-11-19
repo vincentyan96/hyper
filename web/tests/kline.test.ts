@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  aggregate, bias, bollinger, cci, dmi, ema, kd, macd, momentum, obv, psy, rsi, sma, williamsR, type Candle,
+  aggregate, bias, bollinger, cci, direction, dmi, ema, kd, macd, momentum, obv, psy, rsi, sma, williamsR, type Candle,
 } from "@/lib/kline/indicators";
 
 const c = (date: string, open: number, high: number, low: number, close: number, volume = 10, foreign: number | null = null): Candle => ({
@@ -131,5 +131,38 @@ describe("momentum and psy", () => {
   });
   it("psy counts up closes in the window", () => {
     expect(psy([10, 11, 10, 12, 13], 4)).toEqual([null, null, null, null, 75]);
+  });
+});
+
+// Hand-computed reference values on short series.
+describe("known values", () => {
+  it("ema(3): seed 2, then halfway to each new close", () => {
+    expect(ema([1, 2, 3, 4, 5, 6], 3)).toEqual([null, null, 2, 3, 4, 5]);
+  });
+  it("rsi(2): 50 after one up and one down, then Wilder-smoothed", () => {
+    // ups 1,0,2 / downs 0,1,0: avg 0.5/0.5 → 50; then (0.5+2)/2=1.25 vs (0.5+0)/2=0.25 → 83.33
+    const r = rsi([10, 11, 10, 12], 2);
+    expect(r[0]).toBeNull();
+    expect(r[1]).toBeNull();
+    expect(r[2]).toBeCloseTo(50);
+    expect(r[3]).toBeCloseTo(83.333, 2);
+  });
+  it("dmi(2): +DI, −DI and ADX", () => {
+    // +DM 2,0,2  −DM 0,2,0  TR 3,4,5
+    const r = dmi([c("d0", 9, 10, 8, 9), c("d1", 9, 12, 9, 11), c("d2", 11, 11, 7, 8), c("d3", 8, 13, 10, 12)], 2);
+    expect(r.plus[1]).toBeNull();
+    expect(r.plus[2]).toBeCloseTo(28.571, 2); // 1 / 3.5
+    expect(r.minus[2]).toBeCloseTo(28.571, 2);
+    expect(r.plus[3]).toBeCloseTo(35.294, 2); // 1.5 / 4.25
+    expect(r.minus[3]).toBeCloseTo(11.765, 2); // 0.5 / 4.25
+    expect(r.adx[2]).toBeNull();
+    expect(r.adx[3]).toBeCloseTo(25); // mean of DX 0 and 50
+  });
+  it("direction compares with the previous value", () => {
+    expect(direction([1, 2, 2, 1], 1)).toBe(1);
+    expect(direction([1, 2, 2, 1], 2)).toBe(0);
+    expect(direction([1, 2, 2, 1], 3)).toBe(-1);
+    expect(direction([null, 2], 1)).toBeNull();
+    expect(direction([2], 0)).toBeNull();
   });
 });

@@ -263,3 +263,11 @@ export function psy(close: number[], n = 12): (number | null)[] {
     return (up / n) * 100;
   });
 }
+
+/** Change against the previous candle: 1 up, −1 down, 0 flat, null when either value is missing. */
+export function direction(values: (number | null)[], i: number): 1 | -1 | 0 | null {
+  const v = values[i];
+  const p = i > 0 ? values[i - 1] : null;
+  if (v === null || v === undefined || p === null || p === undefined) return null;
+  return v > p ? 1 : v < p ? -1 : 0;
+}

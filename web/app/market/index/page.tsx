@@ -4,6 +4,7 @@ import Link from "next/link";
 import Footnote from "@/components/Footnote";
 import GlassCard from "@/components/GlassCard";
 import KChart from "@/components/KChart";
+import StarNote from "@/components/StarNote";
 import { signTone } from "@/components/MarketDigest";
 import { getCopy, getMarket, t, uiStrings } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
@@ -59,6 +60,9 @@ function IndexBlock({
   );
 }
 
+// indicators on the index chart, in the order of the title ★ note
+const HELP = ["ma", "vol", "macd", "dmi", "rsi", "bias", "obv", "foreign"] as const;
+
 export default function IndexPage() {
   const market = getMarket();
   const idx = market.index;
@@ -67,15 +71,18 @@ export default function IndexPage() {
     ...uiStrings(copy),
     kline_ind_vol: t(copy, "index_kline_vol"),
     kline_desc_vol: t(copy, "index_kline_vol_desc"),
+    kline_ind_bias: t(copy, "index_kline_bias"),
+    kline_ind_obv: t(copy, "index_kline_obv"),
     kline_ind_foreign: t(copy, "index_kline_foreign"),
     kline_desc_foreign: t(copy, "index_kline_foreign_desc"),
-    kline_note: t(copy, "index_kline_note"),
+    kline_note: `${t(copy, "index_kline_note")}${t(copy, "index_kline_holding_note")}`,
+    ...Object.fromEntries(HELP.map((id) => [`kline_help_${id}`, t(copy, `index_help_${id}`)])),
   };
   const tpexText = {
     ...text,
     kline_desc_vol: t(copy, "tpex_kline_vol_desc"),
     kline_desc_foreign: t(copy, "tpex_kline_foreign_desc"),
-    kline_note: t(copy, "tpex_kline_note"),
+    kline_note: `${t(copy, "tpex_kline_note")}${t(copy, "index_kline_holding_note")}`,
   };
   return (
     <article className="space-y-5 sm:space-y-6">
@@ -89,8 +96,15 @@ export default function IndexPage() {
           </span>
           <span className="text-ink">{t(copy, "index_page_title")}</span>
         </nav>
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+        <h1 className="flex items-center gap-1.5 text-[28px] font-semibold tracking-tight text-ink">
           {t(copy, "index_page_title")}
+          <StarNote label={t(copy, "index_help_title")} align="left">
+            {HELP.map((id) => (
+              <span key={id} className="mb-2 block text-sm font-normal leading-relaxed last:mb-0">
+                {t(copy, `index_help_${id}`)}
+              </span>
+            ))}
+          </StarNote>
         </h1>
       </header>
 
@@ -102,7 +116,7 @@ export default function IndexPage() {
           changePct={idx.change_pct}
           asOf={idx.as_of}
         >
-          <KChart code="TAIEX" text={text} foreignDays={0} />
+          <KChart code="TAIEX" text={text} foreignDays={0} variant="index" />
         </IndexBlock>
       )}
 
@@ -114,7 +128,7 @@ export default function IndexPage() {
           changePct={tp.change_pct}
           asOf={tp.as_of}
         >
-          <KChart code="TPEx" text={tpexText} foreignDays={0} />
+          <KChart code="TPEx" text={tpexText} foreignDays={0} variant="index" />
         </IndexBlock>
       )}
 

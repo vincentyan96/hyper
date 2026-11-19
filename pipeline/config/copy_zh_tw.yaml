@@ -660,14 +660,33 @@ ui:
   index_one_year: 近 1 年
   index_periods_title: 期間漲跌
   index_stats_title: 一年位置
-  index_kline_vol: 成交金額
-  index_kline_vol_desc: 每根 K 棒期間的上市成交金額（億元），線為 5 期平均。
-  index_kline_foreign: 外資買賣超
+  index_kline_vol: VOL
+  index_kline_bias: BIAS
+  index_kline_obv: OBV
+  index_kline_vol_desc: 每根 K 棒期間的上市成交金額（億元），線為 5 期與 10 期平均。
+  index_kline_foreign: 外資
   index_kline_foreign_desc: 外資及陸資在每根 K 棒期間的上市股票淨買賣金額（億元），正值為買超、負值為賣超。
   index_kline_note: 加權指數為證交所發布的發行量加權股價指數（FinMind 整理）；成交金額與外資買賣超單位為億元。指標只是用歷史數字計算的結果，不是買賣訊號。
-  tpex_kline_vol_desc: 每根 K 棒期間的上櫃成交金額（億元），線為 5 期平均。
-  tpex_kline_foreign_desc: 外資買賣超只有上市市場的全體合計，沒有上櫃單獨的數字，此軌道不顯示。
+  tpex_kline_vol_desc: 每根 K 棒期間的上櫃成交金額（億元），線為 5 期與 10 期平均。
+  tpex_kline_foreign_desc: 外資買賣超只有上市市場的全體合計，沒有上櫃單獨的數字，顯示「資料暫缺」。
   tpex_kline_note: 櫃買指數為櫃買中心發布的上櫃股價指數（FinMind 整理），自 2025 年起；成交金額單位為億元。指標只是用歷史數字計算的結果，不是買賣訊號。
+  index_kline_holding_note: 外資持股市值目前沒有資料來源，副圖標籤顯示「資料暫缺」。
+  index_help_title: 指標說明
+  index_help_ma: MA 移動平均線：最近 N 天收盤價的平均，用來看趨勢方向。股價在均線上方偏多，在下方偏空；短天期均線向上穿過長天期叫「黃金交叉」，向下穿過叫「死亡交叉」。
+  index_help_vol: VOL 成交量：每天的成交金額。價漲量增代表買盤積極；價漲量縮要留意追價力道不足；放量下跌通常代表賣壓沉重。
+  index_help_macd: MACD 指數平滑異同移動平均：用快、慢兩條均線的差距來判斷趨勢和動能。DIF 向上穿過 MACD9 偏多，向下穿過偏空；OSC 柱狀體由綠轉紅代表動能轉強，柱子縮短代表趨勢力道減弱。
+  index_help_dmi: DMI 趨向指標：+DI 代表上漲力道，−DI 代表下跌力道，ADX 代表趨勢強度（不分多空）。+DI 在 −DI 上方偏多，反之偏空；ADX 超過 25 而且還在上升，表示趨勢明確，低於 20 多半是盤整。
+  index_help_rsi: RSI 相對強弱指標：用一段時間內漲幅和跌幅的比例，衡量買賣力道，範圍 0–100。高於 80 屬於高檔區，低於 20 偏超賣；短天期 RSI 向上穿過長天期可以視為轉強。
+  index_help_bias: BIAS 乖離率：收盤價偏離均線的百分比。正乖離太大代表短線漲多，可能拉回；負乖離太大代表跌深，可能反彈。可搭配其他指標一起看。
+  index_help_obv: OBV 能量潮：上漲日加上成交量、下跌日減掉成交量，累加出來的線，用來看資金流向。OBV 跟指數同步創新高，代表量價配合；指數創新高但 OBV 沒有跟上，要留意背離。
+  index_help_foreign: 外資買賣超：外資每天在台股的淨買賣金額。台股權值股外資持股比例高，外資連續買超通常有利大盤，連續大額賣超則會帶來壓力。
+  kline_help: 指標說明
+  kline_na: 資料暫缺
+  kline_holding: 持股
+  kline_net: 買賣超
+  kline_pick_one: 選擇副圖指標
+  kline_up: 較前一日上升
+  kline_down: 較前一日下降
   market_index_title: 大盤漲幅
   market_change: 今日
   market_ytd: 今年以來
