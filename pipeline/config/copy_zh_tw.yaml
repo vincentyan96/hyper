@@ -574,9 +574,7 @@ ui:
   track_fees: 市值已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
   track_discount: 手續費折扣
   track_discount_unit: 折
-  track_discount_note: 0.1425% × 折扣，每檔最低 {min} 元；兩張卡片共用
-  track_photo_source: 與「我的持股」共用同一份清單，只存在這台裝置。
-  track_photo_empty: 上傳券商 App 的庫存截圖，辨識後就能計算市值與損益。
+  track_discount_note: 0.1425% × 折扣，每檔最低 {min} 元
   track_cost_none: 總成本：未填平均成本
   track_cost_label: 成本與費用說明
   track_pnl: 累積損益
@@ -587,8 +585,6 @@ ui:
   track_missing_cost: "{count} 檔未填平均成本，未計入總成本與累積損益。"
   track_missing_shares: "{count} 檔未填股數，未計入。"
   track_unpriced: "{count} 檔本站沒有股價，未計入。"
-  track_source_manual: 只存在這台裝置，與「我的持股」分開。
-  track_empty_manual: 尚未輸入持股。輸入股票、股數和平均成本，就能計算市值與損益。
   track_manual_title: 手動輸入的持股
   track_manual_add: 新增持股
   track_manual_stock: 股票（代號或名稱）

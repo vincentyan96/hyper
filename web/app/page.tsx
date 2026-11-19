@@ -3,11 +3,7 @@ import GlassCard from "@/components/GlassCard";
 
 import HomeAllocation from "@/components/HomeAllocation";
 import HomeHoldings, { type HoldingMeta } from "@/components/HomeHoldings";
-import {
-  ManualTracker,
-  PhotoTracker,
-  type TrackerQuote,
-} from "@/components/HoldingsTracker";
+import HoldingsTracker, { type TrackerQuote } from "@/components/HoldingsTracker";
 import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import Tabs from "@/components/Tabs";
@@ -108,9 +104,7 @@ export default function Home() {
   const trackText = Object.fromEntries(
     Object.entries(ui).filter(
       ([k]) =>
-        k.startsWith("track_") ||
-        k.startsWith("pf_") ||
-        k === "home_holdings_manage",
+        k.startsWith("track_") || k.startsWith("pf_"),
     ),
   );
   const asOf = (market.index?.as_of ?? market.generated_at)
@@ -137,10 +131,13 @@ export default function Home() {
           </Info>
         }
       />
-      <Tabs labels={[t(copy, "track_tab_photo"), t(copy, "track_tab_manual")]}>
-        <PhotoTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />
-        <ManualTracker quotes={quotes} asOf={asOf} text={trackText} rules={rules} />
-      </Tabs>
+      <HoldingsTracker
+        quotes={quotes}
+        asOf={asOf}
+        text={trackText}
+        rules={rules}
+        tabs={[t(copy, "track_tab_photo"), t(copy, "track_tab_manual")]}
+      />
     </GlassCard>
   );
 

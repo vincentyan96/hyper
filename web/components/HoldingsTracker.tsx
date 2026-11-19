@@ -1,23 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import Change from "@/components/Change";
 import PhotoImport from "@/components/PhotoImport";
 import StarNote from "@/components/StarNote";
+import Tabs from "@/components/Tabs";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
-import { type FeeParams, type FeeRules, validDiscount } from "@/lib/portfolio/fees";
-import { type Holding, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
+import { type FeeRules, validDiscount } from "@/lib/portfolio/fees";
+import { type Holding, collapse, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
 import { loadDiscount, loadManual, saveDiscount, saveManual } from "@/lib/portfolio/local";
 import { loadHoldings, onHoldingsChange, saveHoldings } from "@/lib/portfolio/store";
 import { type Quote, type Tracking, track } from "@/lib/portfolio/tracking";
 
 export type TrackerQuote = Quote & { name: string; href: string };
 
-// Home 持股追蹤 cards: 拍照上傳 (the 我的持股 list, filled from broker screenshots) and 手動輸入
-// (a separate list kept in this card). Both count the commission and sell tax in the profit.
+// Home 持股追蹤 card: one summary over the 我的持股 list (filled from broker screenshots) and the
+// 手動輸入 list kept in this card. The profit counts the commission and sell tax.
 // Everything stays in this browser: prices come from the site's own JSON.
 const MAX_SLICES = 5;
 const SLICE_COLOURS = [
@@ -228,61 +228,6 @@ function ManualEditor({
 
   return (
     <div className="space-y-3">
-      {list.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-[13px] text-muted">{text.track_manual_title}</p>
-          <ul className="divide-y divide-rule">
-            {list.map((h) => {
-              const name = quotes[h.code]?.name ?? h.code;
-              return (
-                <li key={h.code} className="flex items-center gap-2 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-ink">
-                      <span className="mr-1.5 tabular-nums text-muted">{h.code}</span>
-                      {name}
-                    </span>
-                    <span className="block text-xs tabular-nums text-muted">
-                      {fill(text.track_manual_row, {
-                        shares: formatNumber(h.shares ?? 0, 0),
-                        cost: h.cost !== undefined ? `${formatPrice(h.cost)} 元` : "—",
-                      })}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`${text.track_manual_edit}：${name}`}
-                    className="rounded-lg p-2 text-muted hover:text-ink"
-                    onClick={() => {
-                      setError(null);
-                      setDraft({
-                        code: h.code,
-                        query: name,
-                        shares: h.shares ? String(h.shares) : "",
-                        cost: h.cost !== undefined ? String(h.cost) : "",
-                        editing: true,
-                      });
-                    }}
-                  >
-                    <Pencil size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${text.track_manual_delete}：${name}`}
-                    className="rounded-lg p-2 text-muted hover:text-ink"
-                    onClick={() => {
-                      if (window.confirm(fill(text.track_manual_delete_confirm, { name })))
-                        onChange(list.filter((x) => x.code !== h.code));
-                    }}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
       {draft ? (
         <div className="space-y-3 rounded-xl bg-paper p-3">
           <div className="space-y-1">
@@ -382,18 +327,73 @@ function ManualEditor({
       ) : (
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-full bg-navy px-4 py-2 text-sm text-white"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-base font-medium text-white hover:bg-navy/90"
           onClick={() => setDraft({ code: null, query: "", shares: "", cost: "", editing: false })}
         >
-          <Plus size={14} aria-hidden="true" />
+          <Plus size={16} aria-hidden="true" />
           {text.track_manual_add}
         </button>
+      )}
+
+      {list.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-[13px] text-muted">{text.track_manual_title}</p>
+          <ul className="divide-y divide-rule">
+            {list.map((h) => {
+              const name = quotes[h.code]?.name ?? h.code;
+              return (
+                <li key={h.code} className="flex items-center gap-2 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-ink">
+                      <span className="mr-1.5 tabular-nums text-muted">{h.code}</span>
+                      {name}
+                    </span>
+                    <span className="block text-xs tabular-nums text-muted">
+                      {fill(text.track_manual_row, {
+                        shares: formatNumber(h.shares ?? 0, 0),
+                        cost: h.cost !== undefined ? `${formatPrice(h.cost)} 元` : "—",
+                      })}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`${text.track_manual_edit}：${name}`}
+                    className="rounded-lg p-2 text-muted hover:text-ink"
+                    onClick={() => {
+                      setError(null);
+                      setDraft({
+                        code: h.code,
+                        query: name,
+                        shares: h.shares ? String(h.shares) : "",
+                        cost: h.cost !== undefined ? String(h.cost) : "",
+                        editing: true,
+                      });
+                    }}
+                  >
+                    <Pencil size={16} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`${text.track_manual_delete}：${name}`}
+                    className="rounded-lg p-2 text-muted hover:text-ink"
+                    onClick={() => {
+                      if (window.confirm(fill(text.track_manual_delete_confirm, { name })))
+                        onChange(list.filter((x) => x.code !== h.code));
+                    }}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );
 }
 
-/** The commission discount shared by both cards, read from this browser. */
+/** The commission discount, read from this browser. */
 function useDiscount(fallback: number): number {
   const [discount, setDiscount] = useState(fallback);
   useEffect(() => {
@@ -445,111 +445,63 @@ function DiscountField({
   );
 }
 
-function Result({
-  list,
-  quotes,
-  asOf,
-  text,
-  fees,
-  empty,
-}: {
-  list: Holding[];
-  quotes: Record<string, TrackerQuote>;
-  asOf: string;
-  text: Record<string, string>;
-  fees: FeeParams;
-  empty: string;
-}) {
-  const data = track(list, quotes, fees);
-  return data ? (
-    <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
-  ) : (
-    <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{empty}</p>
-  );
-}
-
-type CardProps = {
+type TrackerProps = {
   quotes: Record<string, TrackerQuote>;
   asOf: string;
   text: Record<string, string>;
   rules: FeeRules;
+  /** the two tab labels: 拍照上傳, 手動輸入 */
+  tabs: [string, string];
 };
 
-/** 拍照上傳: the 我的持股 list; a screenshot adds to or updates it. */
-export function PhotoTracker({ quotes, asOf, text, rules }: CardProps) {
+/**
+ * 持股追蹤: one summary on top over both lists (the 我的持股 list filled from screenshots, and
+ * the list typed in this card), the shared commission discount, then a tab with one action each.
+ */
+export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: TrackerProps) {
   // null until read from this browser (avoids a flash of the empty state)
-  const [list, setList] = useState<Holding[] | null>(null);
+  const [photo, setPhoto] = useState<Holding[] | null>(null);
+  const [manual, setManual] = useState<Holding[] | null>(null);
   const discount = useDiscount(rules.default_discount);
   useEffect(() => {
-    const sync = () => setList(loadHoldings());
+    const sync = () => {
+      setPhoto(loadHoldings());
+      setManual(loadManual());
+    };
     sync();
     return onHoldingsChange(sync);
   }, []);
   const securities = Object.entries(quotes).map(([code, q]) => ({ code, name: q.name }));
 
-  if (list === null) return <div className="h-24" aria-hidden="true" />;
+  if (photo === null || manual === null) return <div className="h-24" aria-hidden="true" />;
+  // a code in both lists counts once: shares added, average cost weighted by shares
+  const data = track(collapse([...photo, ...manual]), quotes, { ...rules, discount });
   return (
-    <div className="space-y-4">
-      <p className="text-xs text-muted">{text.track_photo_source}</p>
-      <Result
-        list={list}
-        quotes={quotes}
-        asOf={asOf}
-        text={text}
-        fees={{ ...rules, discount }}
-        empty={text.track_photo_empty}
-      />
-      <DiscountField discount={discount} rules={rules} text={text} />
-      <PhotoImport
-        securities={securities}
-        text={text}
-        onConfirm={(incoming) => {
-          const next = mergeHoldings(loadHoldings(), incoming);
-          setList(next);
-          saveHoldings(next);
-        }}
-      />
-      {list.length > 0 && (
-        <Link href="/portfolio/" className="inline-block text-xs text-brand hover:underline">
-          {text.home_holdings_manage}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-/** 手動輸入: a list kept only in this card, separate from 我的持股. */
-export function ManualTracker({ quotes, asOf, text, rules }: CardProps) {
-  const [list, setList] = useState<Holding[] | null>(null);
-  const discount = useDiscount(rules.default_discount);
-  useEffect(() => {
-    const sync = () => setList(loadManual());
-    sync();
-    return onHoldingsChange(sync);
-  }, []);
-
-  if (list === null) return <div className="h-24" aria-hidden="true" />;
-  return (
-    <div className="space-y-4">
-      <p className="text-xs text-muted">{text.track_source_manual}</p>
-      <Result
-        list={list}
-        quotes={quotes}
-        asOf={asOf}
-        text={text}
-        fees={{ ...rules, discount }}
-        empty={text.track_empty_manual}
-      />
-      <DiscountField discount={discount} rules={rules} text={text} />
-      <ManualEditor
-        list={list}
-        quotes={quotes}
-        text={text}
-        onChange={(next) => {
-          setList(next);
-          saveManual(next);
-        }}
-      />
+    <div className="space-y-5">
+      <div className="space-y-4">
+        {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
+        <DiscountField discount={discount} rules={rules} text={text} />
+      </div>
+      <Tabs labels={tabs}>
+        <PhotoImport
+          securities={securities}
+          text={text}
+          onConfirm={(incoming) => {
+            const next = mergeHoldings(loadHoldings(), incoming);
+            setPhoto(next);
+            saveHoldings(next);
+          }}
+        />
+        <ManualEditor
+          list={manual}
+          quotes={quotes}
+          text={text}
+          onChange={(next) => {
+            setManual(next);
+            saveManual(next);
+          }}
+        />
+      </Tabs>
     </div>
   );
 }
