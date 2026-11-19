@@ -57,7 +57,9 @@ const LINE_VARS = ["--color-portfolio", "--color-market", "--color-etf"] as cons
 const VISIBLE: Record<Period, number> = { day: 120, week: 104, month: 72 };
 const PRICE_H = 260;
 const PANE_H = 96;
-const INDEX_PANE_H = 140;
+const INDEX_PANE_H = 160;
+// room above each indicator pane's data for the label row, as a share of the pane height
+const PANE_TOP_MARGIN = 0.24;
 
 interface Colors {
   up: string;
@@ -477,6 +479,8 @@ export default function KChart({
           refHost = s;
         }
       }
+      // keep bars, lines and axis ticks below the label row
+      refHost?.priceScale().applyOptions({ scaleMargins: { top: PANE_TOP_MARGIN, bottom: 0.06 } });
       for (const price of pane.refs ?? []) {
         refHost?.createPriceLine({ price, color: col.muted, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "" });
       }
