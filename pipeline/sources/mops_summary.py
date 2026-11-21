@@ -130,6 +130,15 @@ def periods_needed(today: date) -> list[tuple[int, int]]:
     return out
 
 
+HISTORY_YEARS = 5  # full years of revenue behind the 產業生命週期 growth
+
+
+def history_years(today: date) -> list[int]:
+    """The last HISTORY_YEARS full years whose annual reports are due (Q4 deadline passed)."""
+    last = today.year - 1 if today >= deadline((today.year - 1, 4)) else today.year - 2
+    return list(range(last - HISTORY_YEARS + 1, last + 1))
+
+
 def balance_periods_needed(today: date) -> list[tuple[int, int]]:
     """Balance sheets: the quarter being filed and the one before."""
     latest = last_ended_quarter(today)
@@ -162,7 +171,8 @@ def fetch(today: date | None = None, timeout_s: float = 420.0, attempts: int = 3
     today = today or date.today()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     done = 0
-    jobs = [("income", p) for p in periods_needed(today)] + [("balance", p) for p in balance_periods_needed(today)]
+    income = periods_needed(today) + [(y, 4) for y in history_years(today) if (y, 4) not in periods_needed(today)]
+    jobs = [("income", p) for p in income] + [("balance", p) for p in balance_periods_needed(today)]
     with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
         for kind, period in jobs:
             for market, typek in MARKETS.items():
