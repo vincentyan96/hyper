@@ -142,11 +142,10 @@ ui:
   alert_title: 歷史位置提醒
   alert_count: "{on} / {total} 項符合"
   alert_off: 目前未符合
-  alert_legend_label: 模塊顏色說明
-  alert_legend_red: 紅色：糟糕
-  alert_legend_yellow: 黃色：還行
-  alert_legend_green: 綠色：可以
-  alert_tone_note: 模塊顏色：綠色為未達提醒條件，黃色為剛超過提醒條件，紅色為符合或明顯超過提醒條件。顏色只描述數字的歷史位置，不是買賣訊號。
+  alert_legend_label: 燈泡顏色說明
+  alert_legend_yellow: 黃色：需注意（符合提醒條件）
+  alert_legend_green: 綠色：安全（未達提醒條件）
+  alert_tone_note: 燈泡顏色：黃色為符合提醒條件，綠色為未達提醒條件。顏色只描述數字的歷史位置，不是買賣訊號，僅供參考。
   view_summary: 看重點
   view_analysis: 看分析
   analysis_tab_trend: 盤勢

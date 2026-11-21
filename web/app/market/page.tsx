@@ -747,27 +747,26 @@ function AlertInfo({ k, text }: { k: string; text?: string }) {
   );
 }
 
-// module colour per alert: green not met, yellow just past the threshold, red met or clearly past
+// 💡 per alert (Vincent, 2026-11-21): yellow when the alert condition is met (需注意), green otherwise (安全)
 const ALERT_TONE = {
-  green: "bg-good/10 ring-good/40",
-  yellow: "bg-fair/10 ring-fair/45",
-  red: "bg-poor/10 ring-poor/40",
+  green: { box: "bg-good/10 ring-good/40", bulb: "text-good" },
+  yellow: { box: "bg-fair/10 ring-fair/45", bulb: "text-fair" },
 } as const;
 
 function alertTone(a: MarketDoc["alerts"][number]): keyof typeof ALERT_TONE {
-  return a.tone ?? (!a.on ? "green" : a.level === "high" ? "red" : "yellow");
+  return a.on ? "yellow" : "green";
 }
 
-// 💡 beside the 歷史位置提醒 title: what each module colour means
-const LEGEND_DOT = { red: "bg-poor", yellow: "bg-fair", green: "bg-good" } as const;
-
+// 💡 beside the 歷史位置提醒 title: what each bulb colour means
 function AlertLegend() {
   return (
     <StarNote label={t(copy, "alert_legend_label")} icon={<BulbIcon />} align="left">
       <span className="block font-medium text-ink">{t(copy, "alert_legend_label")}</span>
-      {(["red", "yellow", "green"] as const).map((c) => (
+      {(["yellow", "green"] as const).map((c) => (
         <span key={c} className="flex items-center gap-2">
-          <span aria-hidden="true" className={`size-2.5 rounded-full ${LEGEND_DOT[c]}`} />
+          <span aria-hidden="true" className={ALERT_TONE[c].bulb}>
+            <BulbIcon />
+          </span>
           {t(copy, `alert_legend_${c}`)}
         </span>
       ))}
@@ -807,10 +806,13 @@ function AlertsSection({ market }: { market: MarketDoc }) {
         {ordered.map((a) => (
           <li
             key={a.key}
-            className={`rounded-xl p-3 ring-1 ring-inset ${ALERT_TONE[alertTone(a)]}`}
+            className={`rounded-xl p-3 ring-1 ring-inset ${ALERT_TONE[alertTone(a)].box}`}
           >
             <p className="flex items-start justify-between gap-2 text-sm text-ink-soft">
-              <span className={a.on ? "text-xs font-medium" : ""}>
+              <span aria-hidden="true" className={`mt-0.5 shrink-0 ${ALERT_TONE[alertTone(a)].bulb}`}>
+                <BulbIcon />
+              </span>
+              <span className={`min-w-0 flex-1 ${a.on ? "text-xs font-medium" : ""}`}>
                 {a.rule}
                 {/* the colour's meaning for screen readers */}
                 <span className="sr-only">（{a.badge}）</span>
