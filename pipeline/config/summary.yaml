@@ -23,3 +23,9 @@ product_mix:
   prompt_version: product_mix_v1
   effort: low
   max_tokens: 1000
+
+# 產業面 statements from the annual report (產業生命週期, 競爭護城河); summarize/industry_outlook.py
+industry_outlook:
+  prompt_version: industry_outlook_v1
+  effort: low
+  max_tokens: 4000
