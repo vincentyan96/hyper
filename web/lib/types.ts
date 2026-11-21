@@ -110,6 +110,7 @@ export interface Stock {
   holders?: Holders | null;
   credit?: Credit | null;
   company_report?: CompanyReport | null;
+  industry_view?: IndustryView | null;
   stress?: Stress | null;
   group_risk?: GroupRisk | null;
   /** inputs of the watchlist's valuation scenarios; null without a positive P/E history */
@@ -230,7 +231,58 @@ export interface CompanyReport {
   product_mix?: { year: string; items: { name: string; share: number }[] } | null;
 }
 
+export type OutlookTopic =
+  | "supply_chain" | "pricing" | "customers" | "market_share" | "demand" | "technology" | "substitutes" | "competitors";
+
+/** 產業面 tab (pipeline compute/moat.py, summarize/industry_outlook.py); group revenue is in groups.json. */
+export interface IndustryView {
+  margin: {
+    from: string; to: string; quarters: number; latest: number; mean: number; low: number; high: number; stdev: number;
+    series: { period: string; value: number }[];
+  } | null;
+  cost_shock: { base: [string, string]; shock: [string, string]; base_margin: number; shock_margin: number; change: number } | null;
+  working_days: {
+    now: WorkingDays | null;
+    year_ago: WorkingDays | null;
+  } | null;
+  report: {
+    lifecycle: { topic: OutlookTopic; text: string; quote: string }[];
+    moat: { topic: OutlookTopic; text: string; quote: string }[];
+    stage: { value: string; quote: string };
+    report_year: number;
+    source_url: string;
+    model: string;
+    created_at: string;
+  } | null;
+}
+
+export interface WorkingDays {
+  period: string;
+  receivable: number | null;
+  payable: number | null;
+  inventory: number | null;
+  cycle: number | null;
+}
+
+/** A group's revenue on a constant set of companies (pipeline compute/moat.py group_revenue). */
+export interface GroupLifecycle {
+  companies: number;
+  members: number;
+  years: { year: number; revenue: number }[];
+  cagr: number | null;
+  cagr_from: number;
+  cagr_to: number;
+  ttm_yoy: number;
+  stage: "growth" | "mature" | "decline" | null;
+}
+
 export interface Risk {
+  /** one-year range on the current share basis */
+  high?: number;
+  high_date?: string;
+  low?: number;
+  low_date?: string;
+  last?: number;
   days: number;
   volatility: number;
   max_drawdown: number;
@@ -681,6 +733,12 @@ export interface GroupStock {
   profit_qoq?: number | null;
   forward_pe?: number | null;
   fcf?: number | null;
+  /** TTM FCF ÷ TTM revenue of the same quarters; fcf_period is the quarter the FCF ends */
+  fcf_margin?: number | null;
+  fcf_period?: string | null;
+  eps_ttm_yoy?: number | null;
+  /** trailing P/E ÷ (TTM EPS growth × 100); null unless both are positive */
+  peg?: number | null;
   roe?: number | null;
   /** group keys, primary first */
   groups: string[];
@@ -698,6 +756,7 @@ export interface GroupTile {
   count: number;
   /** member codes by market value, high to low */
   members: string[];
+  lifecycle?: GroupLifecycle | null;
 }
 
 export interface GroupsDoc {

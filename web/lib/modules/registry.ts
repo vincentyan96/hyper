@@ -53,6 +53,10 @@ export const MODULES = {
     { id: "chips", title: "chips_view_inst", source: "src_flows" },
     { id: "margin", title: "chips_view_margin", source: "src_flows" },
   ],
+  "stock-industry": [
+    { id: "lifecycle", title: "industry_lifecycle_title", source: "src_filings" },
+    { id: "moat", title: "industry_moat_title", source: "src_finmind" },
+  ],
   "stock-news": [{ id: "news", title: "news_title", source: "src_filings" }],
   "stock-risk": [
     { id: "finance", title: "risk_finance_title", source: "src_finmind" },

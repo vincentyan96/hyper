@@ -870,6 +870,7 @@ ui:
   tab_fundamental: 基本面
   tab_technical: 技術面
   tab_chips: 籌碼面
+  tab_industry: 產業面
   tab_news: 新聞事件
   tab_risk: 風險評估
   tab_outlook: 研發擴產
@@ -916,6 +917,48 @@ ui:
   kline_overlay_ma: 均線
   kline_overlay_boll: 布林通道
   tab_dca: 存股回測
+  # 產業面 tab (components/IndustryView.tsx)
+  industry_lifecycle_title: 產業生命週期
+  industry_moat_title: 競爭護城河
+  iv_group: 所屬族群：{name}
+  iv_stage_growth: 成長期
+  iv_stage_mature: 成熟期
+  iv_stage_decline: 衰退期
+  iv_stage_rule: 依族群營收成長推算，僅供參考
+  iv_stage_none: 族群公司數不足，不推算階段
+  iv_cagr: '{from}–{to} 年營收年複合成長'
+  iv_ttm_yoy: 近四季營收年增
+  iv_companies: 同一批 {count} 家公司比較（族群共 {members} 家）
+  iv_report_stage: 年報自述階段
+  iv_report_title: 年報怎麼說（{year} 年報）
+  iv_report_note: AI 摘錄公司年報的自述，每點附原文；公司自述不等於事實，也可能是一年前的資料。
+  iv_report_none: 年報內容無法辨識或尚未整理，只顯示財報數字。
+  iv_quote: 原文
+  iv_topic_supply_chain: 上下游位置
+  iv_topic_pricing: 定價與成本轉嫁
+  iv_topic_customers: 主要客戶
+  iv_topic_market_share: 市場占有率
+  iv_topic_demand: 市場需求與滲透
+  iv_topic_technology: 技術發展階段
+  iv_topic_substitutes: 替代與新技術
+  iv_topic_competitors: 競爭者
+  iv_margin_title: 毛利率（{from}–{to}）
+  iv_margin_latest: 最新一季
+  iv_margin_mean: 平均
+  iv_margin_range: 最低–最高
+  iv_margin_stdev: 波動（標準差）
+  iv_shock_title: 原物料上漲期間的毛利率
+  iv_shock_body: '{shock_from}–{shock_to} 平均毛利率 {shock}，前四季 {base}，變化 {change} 個百分點。'
+  iv_days_title: 收款、付款與存貨天數
+  iv_days_receivable: 應收帳款天數
+  iv_days_payable: 應付帳款天數
+  iv_days_inventory: 存貨天數
+  iv_days_cycle: 現金循環天數
+  iv_days_now: '{period}'
+  iv_days_ago: 一年前（{period}）
+  iv_days_unit: '{days} 天'
+  iv_none: 資料不足
+  iv_note: 以上只列過去的財報數字與年報原文，不評分、不預測，僅供參考。
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫
   cr_pending: 公司年報整理中，完成後會顯示在這裡。

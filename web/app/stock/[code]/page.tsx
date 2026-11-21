@@ -16,6 +16,7 @@ import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import ModuleList from "@/components/ModuleList";
 import KChart from "@/components/KChart";
+import { LifecyclePanel, MoatPanel } from "@/components/IndustryView";
 import {
   ChipsPanel,
   CompanyReportPanel,
@@ -50,7 +51,7 @@ import { MODULES, type ModulePage } from "@/lib/modules/registry";
 import type { Copy, Stock } from "@/lib/types";
 
 const content = getContent();
-const TABS = ["fundamental", "technical", "chips", "news", "risk", "outlook", "dca"] as const;
+const TABS = ["fundamental", "technical", "chips", "industry", "news", "risk", "outlook", "dca"] as const;
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 // trading days kept in the per-stock chips store (pipeline/config/thresholds.yaml chips.store_days)
 const CHIPS_STORE_DAYS = 120;
@@ -266,6 +267,27 @@ export default async function StockPage({ params }: Params) {
             ),
           }}
         />
+        <Modules
+          page="stock-industry"
+          copy={copy}
+          nodes={{
+            lifecycle: (
+              <LifecyclePanel
+                view={stock.industry_view}
+                group={stockGroups(getGroups(), stock.code)[0]}
+                copy={copy}
+                fold={{ summary: lifecycleSummary(stock, copy), labels: foldLabels, info: <Info k="industry_lifecycle" date={stock.financials_period} />, defaultOpen: true }}
+              />
+            ),
+            moat: (
+              <MoatPanel
+                view={stock.industry_view}
+                copy={copy}
+                fold={{ summary: moatSummary(stock, copy), labels: foldLabels, info: <Info k="industry_moat" date={stock.industry_view?.margin?.to} />, defaultOpen: true }}
+              />
+            ),
+          }}
+        />
         <Modules page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
         <Modules
           page="stock-risk"
@@ -342,6 +364,21 @@ export default async function StockPage({ params }: Params) {
       <Footer stock={stock} copy={copy} />
     </article>
   );
+}
+
+/** Folded line of 產業生命週期: the primary group and its stage. */
+function lifecycleSummary(stock: Stock, copy: Copy): string {
+  const g = stockGroups(getGroups(), stock.code)[0];
+  const stage = g?.lifecycle?.stage;
+  if (!g) return t(copy, "overview_none");
+  return stage ? `${g.name}・${t(copy, `iv_stage_${stage}`)}` : g.name;
+}
+
+/** Folded line of 競爭護城河: the latest gross margin and its 12-quarter average. */
+function moatSummary(stock: Stock, copy: Copy): string {
+  const m = stock.industry_view?.margin;
+  if (!m) return t(copy, "overview_none");
+  return `${t(copy, "iv_margin_latest")} ${formatPercent(m.latest)}，${t(copy, "iv_margin_mean")} ${formatPercent(m.mean)}`;
 }
 
 /** Folded line of the financial-risk module: debt ratio and current ratio. */
