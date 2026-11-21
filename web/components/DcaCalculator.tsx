@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   backtest,
   DEFAULT_FEE,
-  startSpread,
   type DcaParams,
   type DcaResult,
   type DcaSeries,
@@ -21,6 +20,7 @@ import {
   trailingYield,
 } from "@/lib/dca/projection";
 import Footnote from "@/components/Footnote";
+import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
 
@@ -32,10 +32,9 @@ const DcaChart = dynamic(() => import("@/components/DcaChart"), {
 
 const YEAR_OPTIONS = [1, 3, 5];
 const DAY_OPTIONS = [1, 6, 16, 26];
-const SPREAD_HORIZONS = [1, 3];
-// projection sliders (Vincent's spec: 1–20 years, 1%–30% a year)
-const PROJ_YEARS = { min: 1, max: 20, initial: 10 };
-const PROJ_RATE = { min: 1, max: 30, step: 0.5, initial: 5 };
+// projection sliders (Vincent's spec 2026-11-21: 1–100 years, 1%–200% a year)
+const PROJ_YEARS = { min: 1, max: 100, initial: 10 };
+const PROJ_RATE = { min: 1, max: 200, step: 0.5, initial: 5 };
 const COLORS = {
   invested: THEME.neutral,
   stock: THEME.brand,
@@ -127,8 +126,6 @@ async function loadJson<T>(path: string): Promise<T> {
   return res.json();
 }
 
-const signed = (v: number) => `${v > 0 ? "+" : ""}${formatPercent(v)}`;
-
 interface Props {
   code: string;
   name: string;
@@ -172,10 +169,7 @@ export default function DcaCalculator({
     if (!stock || !(params.monthlyAmount > 0)) return null;
     const reinvest = backtest(stock, { ...params, reinvest: true });
     const cash = backtest(stock, { ...params, reinvest: false });
-    const spreads = SPREAD_HORIZONS.map((h) =>
-      startSpread(stock, { ...params, reinvest: true }, h),
-    );
-    return { reinvest, cash, spreads };
+    return { reinvest, cash };
   }, [stock, params]);
 
   if (failed) return <p className="text-ink-soft">{text.dca_error}</p>;
@@ -242,7 +236,6 @@ interface BacktestProps {
   results: {
     reinvest: DcaResult | null;
     cash: DcaResult | null;
-    spreads: ReturnType<typeof startSpread>[];
   } | null;
 }
 
@@ -395,35 +388,6 @@ function BacktestView(p: BacktestProps) {
         </table>
       </div>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-ink">
-          {text.dca_spread_title}
-        </h3>
-        {(results?.spreads ?? []).map((s, i) =>
-          s ? (
-            <p
-              key={s.horizon}
-              className="text-sm leading-relaxed text-ink-soft"
-            >
-              {fill(text.dca_spread_line, {
-                horizon: s.horizon,
-                count: s.count,
-                worst: signed(s.worst.returnRate),
-                worst_start: s.worst.start.slice(0, 7),
-                median: signed(s.median),
-                best: signed(s.best.returnRate),
-                best_start: s.best.start.slice(0, 7),
-                positive: s.positive,
-              })}
-            </p>
-          ) : (
-            <p key={i} className="text-sm text-muted">
-              {fill(text.dca_spread_none, { horizon: SPREAD_HORIZONS[i] })}
-            </p>
-          ),
-        )}
-      </section>
-
       {r && r.yearly.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-ink">
@@ -514,8 +478,19 @@ function ProjectionView({
 
   return (
     <div className="space-y-6">
-      <p className="border-l-2 border-accent pl-3 text-sm font-medium text-ink">
-        {text.dca_proj_disclaimer}
+      <p className="flex items-start justify-between gap-2 border-l-2 border-accent pl-3 text-sm font-medium text-ink">
+        {text.dca_proj_disclaimer_short}
+        <StarNote label={text.dca_proj_tip_label} icon={<BulbIcon />}>
+          <p>{text.dca_proj_disclaimer}</p>
+          <p>
+            {past
+              ? fill(text.dca_proj_ref, { name, years: formatOneDecimal(past.years), rate: formatPercent(past.rate) })
+              : text.dca_proj_ref_none}
+            {past && <span className="block text-muted">{text.dca_proj_ref_note}</span>}
+          </p>
+          {!projReinvest && <p>{fill(text.dca_proj_yield_note, { yield: formatPercent(dividendYield) })}</p>}
+          <p className="text-muted">{text.dca_proj_note}</p>
+        </StarNote>
       </p>
       <div className="space-y-5">
         <SliderField
@@ -527,23 +502,15 @@ function ProjectionView({
           unit="年"
           onChange={(v) => setProjYears(Math.round(v))}
         />
-        <div className="space-y-2">
-          <SliderField
-            label={text.dca_proj_rate}
-            value={projRate}
-            min={PROJ_RATE.min}
-            max={PROJ_RATE.max}
-            step={PROJ_RATE.step}
-            unit="%"
-            onChange={setProjRate}
-          />
-          <p className="rounded-xl bg-paper px-3 py-2 text-xs leading-relaxed text-ink-soft">
-            {past
-              ? fill(text.dca_proj_ref, { name, years: formatOneDecimal(past.years), rate: formatPercent(past.rate) })
-              : text.dca_proj_ref_none}
-            <span className="block text-muted">{text.dca_proj_ref_note}</span>
-          </p>
-        </div>
+        <SliderField
+          label={text.dca_proj_rate}
+          value={projRate}
+          min={PROJ_RATE.min}
+          max={PROJ_RATE.max}
+          step={PROJ_RATE.step}
+          unit="%"
+          onChange={setProjRate}
+        />
         <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
@@ -553,11 +520,6 @@ function ProjectionView({
           />
           {text.dca_proj_reinvest}
         </label>
-        {!projReinvest && (
-          <p className="text-xs leading-relaxed text-muted">
-            {fill(text.dca_proj_yield_note, { yield: formatPercent(dividendYield) })}
-          </p>
-        )}
       </div>
 
       {end && (
@@ -590,7 +552,6 @@ function ProjectionView({
           />
         </figure>
       )}
-      <p className="text-xs leading-relaxed text-muted">{text.dca_proj_note}</p>
     </div>
   );
 }

@@ -836,6 +836,8 @@ ui:
   dca_year_invested: 投入
   dca_year_dividends: 股利
   dca_year_value: 年底市值
+  dca_proj_disclaimer_short: 假設情境，非預測
+  dca_proj_tip_label: 試算說明
   dca_proj_disclaimer: 假設情境，非預測，實際報酬可能為負。報酬率由你自行設定，不是本股或任何標的的歷史報酬。
   dca_proj_rates: 年報酬率假設
   dca_proj_series: 年報酬 {rate}
