@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import GroupRanking from "@/components/GroupRanking";
+import { rankingText } from "@/lib/industry/text";
 import { getCopy, getGroups, t } from "@/lib/data";
 import { formatOneDecimal } from "@/lib/format";
 import { GLASS } from "@/lib/glass";
@@ -70,22 +71,7 @@ export default async function IndustryPage({ params }: Params) {
         <GroupRanking
           rows={rankGroup(metricRows(doc, g))}
           limit={FIRST_ROWS}
-          text={{
-            podium: t(copy, "rank_podium"),
-            total: t(copy, "rank_total"),
-            om: t(copy, "rank_col_om"),
-            revenue: t(copy, "rank_col_revenue"),
-            profit: t(copy, "rank_col_profit"),
-            yoy: t(copy, "rank_yoy"),
-            qoq: t(copy, "rank_qoq"),
-            fpe: t(copy, "rank_col_fpe"),
-            fcf: t(copy, "rank_col_fcf"),
-            roe: t(copy, "rank_col_roe"),
-            times,
-            yi: t(copy, "rank_unit_yi"),
-            show_all: t(copy, "group_show_all_rows"),
-            show_less: t(copy, "group_show_less"),
-          }}
+          text={rankingText(copy)}
         />
       </div>
       <details className={`${GLASS} group px-4 py-3`}>

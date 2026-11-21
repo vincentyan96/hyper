@@ -35,6 +35,7 @@ import Footnote from "@/components/Footnote";
 import GroupPeers from "@/components/GroupPeers";
 import GroupTable from "@/components/GroupTable";
 import { metricRows, rankGroup, stockGroups } from "@/lib/industry/groups";
+import { rankingText } from "@/lib/industry/text";
 import {
   getCopy,
   getDcaSeries,
@@ -899,22 +900,9 @@ function peerText(copy: Copy) {
   };
 }
 
-function rankingText(copy: Copy) {
+function peerRankingText(copy: Copy) {
   return {
-    podium: t(copy, "rank_podium"),
-    total: t(copy, "rank_total"),
-    om: t(copy, "rank_col_om"),
-    revenue: t(copy, "rank_col_revenue"),
-    profit: t(copy, "rank_col_profit"),
-    yoy: t(copy, "rank_yoy"),
-    qoq: t(copy, "rank_qoq"),
-    fpe: t(copy, "rank_col_fpe"),
-    fcf: t(copy, "rank_col_fcf"),
-    roe: t(copy, "rank_col_roe"),
-    times: t(copy, "group_unit_times"),
-    yi: t(copy, "rank_unit_yi"),
-    show_all: t(copy, "group_show_all_rows"),
-    show_less: t(copy, "group_show_less"),
+    ...rankingText(copy),
     switch_label: t(copy, "peer_switch_label"),
     primary: t(copy, "peer_primary"),
     open_group: t(copy, "peer_open_group"),
@@ -939,7 +927,7 @@ function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {
       labels={foldLabels}
       info={<Info k="peers" date={doc.as_of ?? stock.as_of} />}
     >
-      <GroupPeers options={options} self={stock.code} limit={PEER_ROWS} text={rankingText(copy)} />
+      <GroupPeers options={options} self={stock.code} limit={PEER_ROWS} text={peerRankingText(copy)} />
     </Collapsible>
   );
 }
@@ -976,7 +964,7 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
       {groups.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">{t(copy, "peer_table_title")}</h2>
-          <GroupPeers options={peerOptions(code)} self={code} limit={PEER_ROWS} text={rankingText(copy)} />
+          <GroupPeers options={peerOptions(code)} self={code} limit={PEER_ROWS} text={peerRankingText(copy)} />
             </section>
       )}
       <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">

@@ -50,12 +50,12 @@ describe("sortRows", () => {
 
 const m = (code: string, v: Partial<MetricRow>): MetricRow => ({
   code, name: code, operating_margin: null, revenue_yoy: null, revenue_qoq: null, profit_yoy: null,
-  profit_qoq: null, forward_pe: null, fcf: null, roe: null, ...v,
+  profit_qoq: null, forward_pe: null, fcf_margin: null, roe: null, ...v,
 });
 
 describe("rankGroup", () => {
   const full = (om: number, yoy: number, pe: number, fcf: number, roe: number) => ({
-    operating_margin: om, revenue_yoy: yoy, profit_yoy: yoy, forward_pe: pe, fcf, roe,
+    operating_margin: om, revenue_yoy: yoy, profit_yoy: yoy, forward_pe: pe, fcf_margin: fcf, roe,
   });
   it("adds equal-weight ranks; forward P/E low first", () => {
     const r = rankGroup([
@@ -69,11 +69,11 @@ describe("rankGroup", () => {
   it("counts a missing metric as last and drops stocks missing two from the top three", () => {
     const r = rankGroup([
       m("A", full(0.3, 0.3, 10, 3, 0.3)),
-      m("B", { ...full(0.2, 0.2, 20, 2, 0.2), fcf: null }),
+      m("B", { ...full(0.2, 0.2, 20, 2, 0.2), fcf_margin: null }),
       m("C", { operating_margin: 0.9, roe: 0.9, revenue_yoy: 0.9 }),
       m("D", full(0.1, 0.1, 30, 1, 0.1)),
     ]);
-    expect(r.find((x) => x.code === "B")!.ranks.fcf).toBe(4);
+    expect(r.find((x) => x.code === "B")!.ranks.fcf_margin).toBe(4);
     expect(r.find((x) => x.code === "C")!.place).toBeNull();
     expect(r.at(-1)!.code).toBe("C");
     expect(r.filter((x) => x.place).map((x) => x.code)).toEqual(["A", "B", "D"]);

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatOneDecimal, formatPercent } from "@/lib/format";
-import type { RankedRow } from "@/lib/industry/groups";
+import { RANK_METRICS, type RankedRow } from "@/lib/industry/groups";
 
 export interface GroupRankingText {
   podium: string;
@@ -15,10 +16,24 @@ export interface GroupRankingText {
   yoy: string;
   qoq: string;
   fpe: string;
-  fcf: string;
+  fcfm: string;
   roe: string;
+  peg: string;
+  eps_yoy: string;
+  /** "{period}" -> 財報 2026Q3 */
+  period: string;
+  /** suffixes of the time basis: trailing four quarters, single quarter */
+  ttm: string;
+  single: string;
   times: string;
-  yi: string;
+  why_label: string;
+  /** "{name}：{ranks}" with ranks joined by 、 */
+  why_line: string;
+  /** "{metric} 第 {n} 名" */
+  why_rank: string;
+  why_growth: string;
+  why_method: string;
+  why_footer: string;
   show_all: string;
   show_less: string;
 }
@@ -47,10 +62,19 @@ const signedPct = (v: number | null) =>
 const tone = (v: number | null) =>
   v === null ? "text-muted" : v > 0 ? "text-price-up" : v < 0 ? "text-price-down" : "text-ink";
 
-function Cell({ label, children }: { label: string; children: React.ReactNode }) {
+const formatNumber2 = (v: number) => v.toFixed(2);
+
+function metricName(k: (typeof RANK_METRICS)[number], text: GroupRankingText): string {
+  return { operating_margin: text.om, growth: text.why_growth, forward_pe: text.fpe, fcf_margin: text.fcfm, roe: text.roe }[k];
+}
+
+function Cell({ label, basis, children }: { label: string; basis?: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl bg-paper px-2.5 py-2">
-      <dt className="truncate text-[11px] text-muted">{label}</dt>
+      <dt className="truncate text-[11px] text-muted">
+        {label}
+        {basis && <span className="ml-1 text-[10px]">{basis}</span>}
+      </dt>
       <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-ink">{children}</dd>
     </div>
   );
@@ -58,7 +82,7 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
 
 function Growth({ label, yoy, qoq, text }: { label: string; yoy: number | null; qoq: number | null; text: GroupRankingText }) {
   return (
-    <Cell label={label}>
+    <Cell label={label} basis={text.single}>
       <span className="flex flex-wrap gap-x-2 text-[13px]">
         <span className={tone(yoy)}>
           <span className="mr-0.5 text-[10px] font-normal text-muted">{text.yoy}</span>
@@ -101,7 +125,28 @@ export default function GroupRanking({
     <div className="space-y-5">
       {top.length > 0 && (
         <section aria-label={text.podium} className="space-y-2">
-          <h2 className="text-sm font-semibold text-ink">{text.podium}</h2>
+          <h2 className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
+            {text.podium}
+            <StarNote label={text.why_label} icon={<BulbIcon />}>
+              <span className="block font-medium text-ink">{text.why_label}</span>
+              {top.map((r) => (
+                <span key={r.code} className="block">
+                  {text.why_line
+                    .replace("{name}", r.name)
+                    .replace(
+                      "{ranks}",
+                      RANK_METRICS.map((k) =>
+                        text.why_rank
+                          .replace("{metric}", k === "growth" ? text.why_growth : metricName(k, text))
+                          .replace("{n}", formatOneDecimal(r.ranks[k]).replace(/\.0$/, "")),
+                      ).join("、"),
+                    )}
+                </span>
+              ))}
+              <span className="block">{text.why_method}</span>
+              <span className="block font-medium text-ink">{text.why_footer}</span>
+            </StarNote>
+          </h2>
           <ol className="grid grid-cols-3 gap-2">
             {top.map((r) => (
               <li
@@ -134,6 +179,9 @@ export default function GroupRanking({
               <span className="min-w-0 flex-1 truncate">
                 {name(r)}
                 <span className="ml-1.5 text-xs tabular-nums text-muted">{r.code}</span>
+                {r.period && (
+                  <span className="ml-1.5 text-[11px] tabular-nums text-muted">{text.period.replace("{period}", r.period)}</span>
+                )}
               </span>
               {r.missing < 2 && (
                 <span className="shrink-0 text-[11px] tabular-nums text-muted">
@@ -141,18 +189,23 @@ export default function GroupRanking({
                 </span>
               )}
             </div>
-            <dl className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-              <Cell label={text.om}>{pct(r.operating_margin)}</Cell>
-              <Cell label={text.roe}>{pct(r.roe)}</Cell>
+            <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <Cell label={text.om} basis={text.ttm}>{pct(r.operating_margin)}</Cell>
+              <Cell label={text.roe} basis={text.ttm}>{pct(r.roe)}</Cell>
               <Cell label={text.fpe}>
                 {r.forward_pe === null ? "—" : `${formatOneDecimal(r.forward_pe)}`}
                 {r.forward_pe !== null && <span className="ml-0.5 text-[11px] font-normal text-muted">{text.times}</span>}
               </Cell>
-              <Cell label={text.fcf}>
-                <span className={r.fcf === null ? "text-muted" : r.fcf < 0 ? "text-price-down" : ""}>
-                  {r.fcf === null ? "—" : formatOneDecimal(r.fcf / 1e8)}
+              <Cell label={text.peg} basis={text.ttm}>
+                {r.peg == null ? "—" : formatNumber2(r.peg)}
+              </Cell>
+              <Cell label={text.fcfm} basis={r.fcf_period ?? undefined}>
+                <span className={r.fcf_margin === null ? "text-muted" : r.fcf_margin < 0 ? "text-price-down" : ""}>
+                  {pct(r.fcf_margin)}
                 </span>
-                {r.fcf !== null && <span className="ml-0.5 text-[11px] font-normal text-muted">{text.yi}</span>}
+              </Cell>
+              <Cell label={text.eps_yoy} basis={text.ttm}>
+                <span className={tone(r.eps_ttm_yoy ?? null)}>{signedPct(r.eps_ttm_yoy ?? null)}</span>
               </Cell>
               <Growth label={text.revenue} yoy={r.revenue_yoy} qoq={r.revenue_qoq} text={text} />
               <Growth label={text.profit} yoy={r.profit_yoy} qoq={r.profit_qoq} text={text} />

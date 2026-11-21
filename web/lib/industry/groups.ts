@@ -55,12 +55,19 @@ export interface MetricRow {
   profit_yoy: number | null;
   profit_qoq: number | null;
   forward_pe: number | null;
-  fcf: number | null;
+  /** TTM free cash flow ÷ TTM revenue (covered stocks only) */
+  fcf_margin: number | null;
   roe: number | null;
+  /** shown, not ranked: trailing P/E ÷ TTM EPS growth in percent, and that growth */
+  peg?: number | null;
+  eps_ttm_yoy?: number | null;
+  /** quarter of the income figures, and the quarter the free cash flow ends */
+  period?: string | null;
+  fcf_period?: string | null;
 }
 
-export type RankMetric = "operating_margin" | "growth" | "forward_pe" | "fcf" | "roe";
-export const RANK_METRICS: RankMetric[] = ["operating_margin", "growth", "forward_pe", "fcf", "roe"];
+export type RankMetric = "operating_margin" | "growth" | "forward_pe" | "fcf_margin" | "roe";
+export const RANK_METRICS: RankMetric[] = ["operating_margin", "growth", "forward_pe", "fcf_margin", "roe"];
 
 export interface RankedRow extends MetricRow {
   /** rank within the group per metric (1 = first); a missing value counts as last */
@@ -86,8 +93,12 @@ export function metricRows(doc: GroupsDoc, group: GroupTile): MetricRow[] {
       profit_yoy: s.profit_yoy ?? null,
       profit_qoq: s.profit_qoq ?? null,
       forward_pe: s.forward_pe ?? null,
-      fcf: s.fcf ?? null,
+      fcf_margin: s.fcf_margin ?? null,
       roe: s.roe ?? null,
+      peg: s.peg ?? null,
+      eps_ttm_yoy: s.eps_ttm_yoy ?? null,
+      period: s.period ?? null,
+      fcf_period: s.fcf_period ?? null,
     };
   });
 }
@@ -103,7 +114,7 @@ function ranksOf(values: (number | null)[], higherFirst: boolean): number[] {
 
 /**
  * Combined order (equal weights): each metric is ranked within the group (operating margin, growth,
- * free cash flow and ROE high first; forward P/E low first), the five ranks are added, and the lowest
+ * free-cash-flow margin and ROE high first; forward P/E low first), the five ranks are added, and the lowest
  * sum comes first. Growth is the mean of the revenue-YoY and net-income-YoY ranks. A missing metric
  * counts as last; a stock missing two or more metrics is listed but cannot take a top-three place.
  * Ties keep market-value order. Returns rows in combined order, eligible stocks first.
@@ -114,7 +125,7 @@ export function rankGroup(rows: MetricRow[]): RankedRow[] {
   const ry = ranksOf(rows.map((r) => r.revenue_yoy), true);
   const py = ranksOf(rows.map((r) => r.profit_yoy), true);
   const pe = ranksOf(rows.map((r) => r.forward_pe), false);
-  const fcf = ranksOf(rows.map((r) => r.fcf), true);
+  const fcf = ranksOf(rows.map((r) => r.fcf_margin), true);
   const roe = ranksOf(rows.map((r) => r.roe), true);
   const ranked = rows.map((r, i) => {
     const growthMissing = r.revenue_yoy === null && r.profit_yoy === null;
@@ -122,11 +133,11 @@ export function rankGroup(rows: MetricRow[]): RankedRow[] {
       operating_margin: om[i],
       growth: growthMissing ? n : (ry[i] + py[i]) / 2,
       forward_pe: pe[i],
-      fcf: fcf[i],
+      fcf_margin: fcf[i],
       roe: roe[i],
     };
     const missing =
-      [r.operating_margin, r.forward_pe, r.fcf, r.roe].filter((v) => v === null).length + (growthMissing ? 1 : 0);
+      [r.operating_margin, r.forward_pe, r.fcf_margin, r.roe].filter((v) => v === null).length + (growthMissing ? 1 : 0);
     const total = RANK_METRICS.reduce((sum, k) => sum + ranks[k], 0);
     const row: RankedRow = { ...r, ranks, missing, total, place: null };
     return row;
