@@ -71,7 +71,15 @@ def risk_summary(close: pd.Series, days: int) -> dict[str, Any] | None:
     trough = dd.idxmin()
     peak_date = close.loc[:trough].idxmax()
     worst = rets.idxmin()
+    window = close.iloc[1:]  # the same `days` closes the returns cover
+    hi, lo = window.idxmax(), window.idxmin()
     return {
+        # one-year range on the current share basis, for the high / low / now bar
+        "high": float(window.loc[hi]),
+        "high_date": hi.strftime("%Y-%m-%d"),
+        "low": float(window.loc[lo]),
+        "low_date": lo.strftime("%Y-%m-%d"),
+        "last": float(window.iloc[-1]),
         "days": len(rets),
         "volatility": float(rets.std() * math.sqrt(TRADING_DAYS)),
         "max_drawdown": float(dd.min()),

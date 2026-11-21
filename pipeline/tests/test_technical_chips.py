@@ -47,6 +47,16 @@ def test_risk_drawdown_dates():
     assert r["drawdown_from"] == days(26)[10].strftime("%Y-%m-%d")
     assert r["worst_day"] == pytest.approx(-0.25)
     assert r["current_drawdown"] == pytest.approx(110 / 120 - 1)
+    assert (r["high"], r["low"], r["last"]) == (120.0, 90.0, 110.0)
+    assert r["high_date"] == days(26)[10].strftime("%Y-%m-%d")
+    assert r["low_date"] == days(26)[11].strftime("%Y-%m-%d")
+
+
+def test_risk_range_is_the_last_year_only():
+    # the 500 from long ago is outside the 20-close window
+    values = [500.0] + [100.0] * 30 + [130.0, 80.0, 100.0]
+    r = risk_summary(pd.Series(values, index=days(len(values))), 20)
+    assert (r["high"], r["low"]) == (130.0, 80.0)
 
 
 def test_risk_needs_a_month_of_data():
