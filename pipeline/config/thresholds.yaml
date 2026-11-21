@@ -124,7 +124,8 @@ industry_outlook:
   # raw-material prices rose from 2021H2 to 2022H1: average gross margin then against the four quarters before
   cost_shock: {base: [2020Q3, 2021Q2], shock: [2021Q3, 2022Q2]}
   # group revenue growth over the last full years (constant set of companies)
-  lifecycle: {min_companies: 3, growth_at_least: 0.10, decline_below: 0.0}
+  # growth: multi-year CAGR >= growth_at_least, or the latest trailing year >= recent_growth_at_least (Vincent, 2026-11-21)
+  lifecycle: {min_companies: 3, growth_at_least: 0.10, recent_growth_at_least: 0.20, decline_below: 0.0}
   # which annual-report topics go to which block
   sections:
     lifecycle: [demand, technology, substitutes]

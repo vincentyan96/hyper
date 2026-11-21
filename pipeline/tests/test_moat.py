@@ -3,7 +3,7 @@ import pytest
 
 from compute.moat import cost_shock, group_revenue, lifecycle_stage, margin_stability, working_days
 
-RULES = {"min_companies": 3, "growth_at_least": 0.10, "decline_below": 0.0}
+RULES = {"min_companies": 3, "growth_at_least": 0.10, "recent_growth_at_least": 0.20, "decline_below": 0.0}
 
 
 def quarters(n: int, start: str = "2020-03-31") -> pd.DatetimeIndex:
@@ -72,6 +72,8 @@ def test_lifecycle_stage_rules():
     # shrinking over years but growing again lately: not called a decline
     assert lifecycle_stage({**base, "cagr": -0.02, "ttm_yoy": 0.05}, RULES) == "mature"
     assert lifecycle_stage({**base, "companies": 2}, RULES) is None
+    # a flat multi-year line after a peak base year, but strong lately
+    assert lifecycle_stage({**base, "cagr": 0.006, "ttm_yoy": 0.51}, RULES) == "growth"
 
 
 def test_no_statements_give_nothing():

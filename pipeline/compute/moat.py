@@ -142,12 +142,13 @@ def group_revenue(members: Iterable[str], annual: Mapping[int, Mapping[str, floa
 
 
 def lifecycle_stage(rev: Mapping[str, Any] | None, rules: Mapping[str, Any]) -> str | None:
-    """growth / mature / decline from revenue growth (thresholds.yaml industry_outlook.lifecycle);
+    """growth / mature / decline from revenue growth (multi-year or trailing-year) (thresholds.yaml industry_outlook.lifecycle);
     None with too few companies. An introduction stage cannot be told from revenue alone."""
     if not rev or rev["cagr"] is None or rev["companies"] < rules["min_companies"]:
         return None
     if rev["cagr"] < rules["decline_below"] and rev["ttm_yoy"] < rules["decline_below"]:
         return "decline"
-    if rev["cagr"] >= rules["growth_at_least"]:
+    # the base year may be a peak (2021): strong recent growth counts as well
+    if rev["cagr"] >= rules["growth_at_least"] or rev["ttm_yoy"] >= rules["recent_growth_at_least"]:
         return "growth"
     return "mature"
