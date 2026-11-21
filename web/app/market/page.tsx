@@ -1257,6 +1257,14 @@ function MarketValuationSection({
           </p>
         )}
       </PanelHead>
+      {mv.pe && (
+        <p className="flex items-baseline gap-3">
+          <span className="text-lg font-semibold text-ink">{t(copy, "mv_headline")}</span>
+          <span className="font-display text-[44px] font-semibold leading-none tabular-nums tracking-tight text-ink">
+            {formatOneDecimal(mv.pe.current)}
+          </span>
+        </p>
+      )}
       {mv.pe && mv.pe.windows.length > 0 && (
         <Tabs
           labels={mv.pe.windows.map((w) => t(copy, `win_${w.key}`))}
@@ -1264,32 +1272,12 @@ function MarketValuationSection({
           initial={mv.pe.windows.length - 1}
         >
           {mv.pe.windows.map((w) => (
-            <div key={w.key} className="space-y-3">
-              <p className="text-lg font-semibold leading-relaxed text-ink">
-                {t(copy, "mv_window_lead", {
-                  window: t(copy, `win_${w.key}`),
-                  pe: formatOneDecimal(mv.pe!.current),
-                  pct: formatPercent(w.percentile),
-                })}
-              </p>
-              <RangeBar
-                low={w.low}
-                high={w.high}
-                current={mv.pe!.current}
-                text={{
-                  low: `${formatOneDecimal(w.low)} 倍`,
-                  high: `${formatOneDecimal(w.high)} 倍`,
-                  current: `${formatOneDecimal(mv.pe!.current)} 倍`,
-                }}
-                labels={rangeLabels}
-              />
-              <p className="text-xs text-muted">
-                {t(copy, "mv_window_basis", {
-                  since: w.since,
-                  count: formatNumber(w.count, 0),
-                })}
-              </p>
-            </div>
+            <p key={w.key} className="text-lg font-semibold leading-relaxed text-ink">
+              {t(copy, "mv_window_lead", {
+                window: t(copy, `win_${w.key}`),
+                pct: formatPercent(w.percentile),
+              })}
+            </p>
           ))}
         </Tabs>
       )}

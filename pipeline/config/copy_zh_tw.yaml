@@ -187,7 +187,8 @@ ui:
   win_one_year: 1 年
   win_three_years: 3 年
   win_five_years: 5 年
-  mv_window_lead: 目前大盤本益比 {pe} 倍，比過去{window}中 {pct} 的交易日都高。
+  mv_headline: 大盤本益比
+  mv_window_lead: 比過去{window}中 {pct} 的交易日都高。
   mv_window_basis: 比較期間：{since} 起共 {count} 個交易日。
   short_balance: 融券餘額
   short_change_1d: 融券較前一日
