@@ -42,12 +42,10 @@ export const INDICATORS = [
   "vol", "obv", "kd", "macd", "rsi", "dmi", "foreign", "bias", "wr", "cci", "atr", "mtm", "psy",
 ] as const;
 type Indicator = (typeof INDICATORS)[number];
-// the index page: one indicator pane, picked from these
-const INDEX_INDICATORS: Indicator[] = ["vol", "macd", "dmi", "rsi", "bias", "obv", "foreign"];
 type Variant = "stock" | "index";
-const DEFAULT_PANES: [Indicator, Indicator] = ["vol", "obv"];
-const PANES_KEY = "hyper:kline-panes";
-const INDEX_PANE_KEY = "hyper:index-kline-pane";
+// one indicator pane on both the stock and index pages, picked from every indicator
+const PANE_KEY: Record<Variant, string> = { stock: "hyper:kline-pane", index: "hyper:index-kline-pane" };
+const DEFAULT_PANE: Record<Variant, Indicator> = { stock: "vol", index: "macd" };
 const OVERLAY_KEY = "hyper:kline-overlay";
 const MA_DAYS = [5, 10, 20] as const;
 const OVERLAYS = ["ma", "boll"] as const;
@@ -56,8 +54,7 @@ const LINE_VARS = ["--color-portfolio", "--color-market", "--color-etf"] as cons
 // candles in view when the chart opens; the reader can pan and pinch for more
 const VISIBLE: Record<Period, number> = { day: 120, week: 104, month: 72 };
 const PRICE_H = 260;
-const PANE_H = 96;
-const INDEX_PANE_H = 160;
+const PANE_H = 160;
 // room above each indicator pane's data for the label row, as a share of the pane height
 const PANE_TOP_MARGIN = 0.24;
 
@@ -261,17 +258,13 @@ function overlayLines(o: Overlay, close: number[], variant: Variant): { name: st
 
 function loadPanes(variant: Variant): Indicator[] {
   try {
-    if (variant === "index") {
-      const v = localStorage.getItem(INDEX_PANE_KEY);
-      return [INDEX_INDICATORS.find((x) => x === v) ?? "macd"];
-    }
-    const v: unknown = JSON.parse(localStorage.getItem(PANES_KEY) ?? "null");
-    if (Array.isArray(v) && v.length === 2 && v.every((x) => (INDICATORS as readonly string[]).includes(x)))
-      return v as Indicator[];
+    const v = localStorage.getItem(PANE_KEY[variant]);
+    const hit = INDICATORS.find((x) => x === v);
+    if (hit) return [hit];
   } catch {
-    // storage blocked or malformed: defaults
+    // storage blocked: default
   }
-  return variant === "index" ? ["macd"] : DEFAULT_PANES;
+  return [DEFAULT_PANE[variant]];
 }
 
 function tickFormat(price: number): { precision: number; minMove: number } {
@@ -320,10 +313,11 @@ function Sheet({ title, onClose, closeText, children }: { title: string; onClose
   );
 }
 
-// Daily, weekly or monthly candles with 5/10/20 moving averages (or Bollinger bands) and indicator
-// panes below, each changeable from a picker and explained behind ⓘ. The stock page has two panes;
-// the index page (variant "index") one, with its own indicator set and parameters. All panes share
-// the price chart's time axis, so dragging and zooming move them together.
+// Daily, weekly or monthly candles with 5/10/20 moving averages (or Bollinger bands) and one indicator
+// pane below, changeable from a picker of every indicator and explained behind ⓘ. The stock and index
+// pages share the component; the index variant labels amounts in 億元. The pane shares the price
+// chart's time axis, so dragging and zooming move both. Touches on the chart pan and zoom the chart
+// only: the page does not scroll under a finger on the chart (touch-action: none).
 // Data: web/public/data/kline/{code}.json, fetched on mount (the index files have turnover and
 // foreign net buy in 億元 instead of lots).
 export default function KChart({
@@ -341,17 +335,22 @@ export default function KChart({
   const [file, setFile] = useState<KlineFile | null>(null);
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState<Period>("day");
-  const [panes, setPanes] = useState<Indicator[]>(variant === "index" ? ["macd"] : DEFAULT_PANES);
+  const [panes, setPanes] = useState<Indicator[]>([DEFAULT_PANE[variant]]);
   const [overlay, setOverlay] = useState<Overlay>("ma");
   const [picking, setPicking] = useState<number | null>(null);
   const [helpFor, setHelpFor] = useState<Indicator | null>(null);
   // candle index under the crosshair (null: the last one)
   const [hover, setHover] = useState<number | null>(null);
   const [theme, setTheme] = useState(0);
-  const [tops, setTops] = useState<number[]>([PRICE_H, PRICE_H + PANE_H]);
+  const [tops, setTops] = useState<number[]>([PRICE_H]);
   const [scaleW, setScaleW] = useState(56);
-  const choices = variant === "index" ? INDEX_INDICATORS : [...INDICATORS];
-  const paneH = variant === "index" ? INDEX_PANE_H : PANE_H;
+  // files without foreign net buy (TPEx) leave that indicator out
+  const hasForeign = !file || (file.foreign ?? []).some((v) => v !== null);
+  const choices = INDICATORS.filter((id) => id !== "foreign" || hasForeign);
+  const paneH = PANE_H;
+  useEffect(() => {
+    if (!hasForeign && panes[0] === "foreign") setPanes([DEFAULT_PANE[variant]]);
+  }, [hasForeign, panes, variant]);
 
   useEffect(() => {
     setPanes(loadPanes(variant));
@@ -530,8 +529,7 @@ export default function KChart({
     setPanes(next);
     setPicking(null);
     try {
-      if (variant === "index") localStorage.setItem(INDEX_PANE_KEY, id);
-      else localStorage.setItem(PANES_KEY, JSON.stringify(next));
+      localStorage.setItem(PANE_KEY[variant], id);
     } catch {
       // the choice still applies for this visit
     }
@@ -612,7 +610,7 @@ export default function KChart({
       )}
       <div className="relative">
         {!file && <p className="flex h-40 items-center justify-center text-sm text-muted">{text.kline_loading}</p>}
-        <div ref={box} className="w-full" />
+        <div ref={box} className="w-full touch-none overscroll-contain" />
         {file &&
           panes.map((id, p) => (
             <div
@@ -654,7 +652,7 @@ export default function KChart({
 
       {picking !== null && (
         <Sheet
-          title={variant === "index" ? text.kline_pick_one : text.kline_pick_title.replace("{n}", String(picking + 1))}
+          title={text.kline_pick_one}
           onClose={() => setPicking(null)}
           closeText={text.kline_close}
         >
