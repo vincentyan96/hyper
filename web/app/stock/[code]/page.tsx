@@ -390,12 +390,10 @@ function financeSummary(stock: Stock, copy: Copy): string {
 
 /** Folded line of the stress test: one-year drawdown and the market's worst stretch. */
 function stressSummary(stock: Stock, copy: Copy): string {
-  const e = stock.stress?.episodes[0];
-  if (!stock.risk || !e) return t(copy, "overview_none");
+  if (!stock.risk) return t(copy, "overview_none");
   return t(copy, "risk_stress_summary", {
-    drawdown: formatPercent(Math.abs(stock.risk.max_drawdown)),
-    days: stock.stress!.window,
-    stock: formatSignedPercent(e.stock),
+    current: formatSignedPercent(stock.risk.current_drawdown),
+    beta: stock.stress?.beta != null ? formatNumber(stock.stress.beta, 2) : "—",
   });
 }
 

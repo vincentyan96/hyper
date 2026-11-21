@@ -1101,8 +1101,13 @@ ui:
   health_overall_text: 四項中 {green} 項偏正面、{yellow} 項中性、{red} 項偏負面
   risk_credit_note: "{period} 合併資產負債表。財報摘要沒有利息費用，所以不計算利息保障倍數。"
   risk_stress_title: 壓力測試（股價波動走勢）
-  risk_stress_summary: 近一年最大跌幅 {drawdown}，大盤跌最深的 {days} 日本股 {stock}
-  risk_beta: 和大盤的連動（β 值）
+  risk_stress_summary: 距一年高點 {current}，β 值 {beta}
+  risk_beta: 大盤聯動（β值）
+  risk_beta_tip_label: β 值說明
+  risk_range_title: 近一年股價區間
+  risk_range_low: 一年最低
+  risk_range_high: 一年最高
+  risk_range_now: 目前
   risk_beta_note: 近一年每日漲跌和加權指數比較：1 代表和大盤同幅度，大於 1 代表起伏比大盤大。
   risk_episodes_title: 大盤急跌期間的表現
   risk_episodes_body: 2021 年以來加權指數 {days} 個交易日跌幅最大的幾段，以及同期間這檔股票的漲跌。
