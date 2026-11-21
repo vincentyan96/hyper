@@ -472,7 +472,7 @@ export default function MarketPage() {
   );
 }
 
-// 看分析: three cards across the top switch between the module groups below
+// 看分析: three cards across the top jump to the module groups below
 function AnalysisView({ market }: { market: MarketDoc }) {
   const day = market.index?.change_pct ?? null;
   const pe = market.valuation?.pe?.status;
