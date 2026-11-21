@@ -113,3 +113,29 @@ def test_industry_metrics_losses_and_missing():
     assert m["profit_yoy"] is None  # a change from a loss is not shown
     assert m["revenue_yoy"] == pytest.approx(0.25)
     assert m["revenue_qoq"] is None and m["operating_margin"] is None  # 2025Q4 missing
+
+
+def test_industry_metrics_peg_and_fcf_margin():
+    from compute.groups import industry_metrics
+    row = lambda rev, eps: {"revenue": rev, "operating_income": None, "net_income": None, "eps": eps}  # noqa: E731
+    ytd = {
+        (2026, 1): row(100, 1.0), (2025, 4): row(400, 4.0), (2025, 1): row(90, 0.8),
+        (2024, 4): row(300, 3.0), (2024, 1): row(70, 0.6),
+    }
+    m = industry_metrics(ytd, (2026, 1), equity=None, close=84, fcf=41, fcf_period=(2026, 1))
+    # TTM EPS 1 + 4 - 0.8 = 4.2 against 0.8 + 3 - 0.6 = 3.2: growth 31.25%, P/E 20
+    assert m["eps_ttm_yoy"] == pytest.approx(4.2 / 3.2 - 1)
+    assert m["peg"] == pytest.approx(20 / 31.25)
+    assert m["fcf_margin"] == pytest.approx(41 / 410)
+    # FCF of an earlier quarter is set against that quarter's trailing revenue
+    earlier = industry_metrics(ytd, (2026, 1), equity=None, close=84, fcf=40, fcf_period=(2025, 4))
+    assert earlier["fcf_margin"] == pytest.approx(40 / 400)
+
+
+def test_industry_metrics_peg_needs_growth():
+    from compute.groups import industry_metrics
+    row = lambda eps: {"revenue": 10, "operating_income": None, "net_income": None, "eps": eps}  # noqa: E731
+    ytd = {(2026, 1): row(0.5), (2025, 4): row(2.0), (2025, 1): row(1.0), (2024, 4): row(3.0), (2024, 1): row(0.5)}
+    m = industry_metrics(ytd, (2026, 1), equity=None, close=30)
+    assert m["eps_ttm_yoy"] == pytest.approx(1.5 / 3.5 - 1) and m["peg"] is None
+    assert m["fcf_margin"] is None

@@ -120,10 +120,11 @@ def deadline(period: tuple[int, int]) -> date:
 def periods_needed(today: date) -> list[tuple[int, int]]:
     """Income statements: the quarter being filed and the one before (companies that have not filed
     yet), each with the quarters before it this year and the same quarters, plus the full year, of the
-    year before: what trailing-four-quarter figures and single-quarter growth need."""
+    year before: what trailing-four-quarter figures and single-quarter growth need; plus the same
+    quarter and full year two years back, for the year-earlier trailing EPS behind PEG."""
     out: list[tuple[int, int]] = []
     for y, q in (last_ended_quarter(today), previous(last_ended_quarter(today))):
-        for p in ((y, q), (y, q - 1), (y, q - 2), (y - 1, 4), (y - 1, q), (y - 1, q - 1)):
+        for p in ((y, q), (y, q - 1), (y, q - 2), (y - 1, 4), (y - 1, q), (y - 1, q - 1), (y - 2, 4), (y - 2, q)):
             if p[1] >= 1 and p not in out:
                 out.append(p)
     return out

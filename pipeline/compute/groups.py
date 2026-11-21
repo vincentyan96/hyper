@@ -131,6 +131,7 @@ def industry_metrics(
     equity: float | None,
     close: float | None,
     fcf: float | None = None,
+    fcf_period: tuple[int, int] | None = None,
 ) -> dict[str, float | None]:
     """The five industry-page metrics of one company from its year-to-date summaries.
 
@@ -139,19 +140,28 @@ def industry_metrics(
     ROE are trailing four quarters; growth is the latest single quarter against the same quarter a year
     earlier (YoY) and the quarter before (QoQ), for revenue and net income; the forward P/E is the close
     over the latest single-quarter EPS x 4 (an annualised figure, not a forecast) and None when that EPS
-    is not positive; `fcf` (operating cash flow + capex, trailing four quarters) is passed through."""
+    is not positive; `fcf` (operating cash flow + capex, trailing four quarters ending `fcf_period`,
+    default `period`) is passed through, and the FCF margin is it over the trailing revenue of the same
+    four quarters. PEG is the trailing P/E (close / TTM EPS) over the TTM EPS growth in percent, against
+    the TTM EPS a year earlier; None unless both TTM EPS and the growth are positive."""
     y, q = period
     prev = (y - 1, 4) if q == 1 else (y, q - 1)
 
-    def ttm(field: str) -> float | None:
-        return ttm_from_ytd((ytd.get(period) or {}).get(field), (ytd.get((y - 1, 4)) or {}).get(field),
-                            (ytd.get((y - 1, q)) or {}).get(field), q)
+    def ttm(field: str, at: tuple[int, int] = period) -> float | None:
+        ay, aq = at
+        return ttm_from_ytd((ytd.get(at) or {}).get(field), (ytd.get((ay - 1, 4)) or {}).get(field),
+                            (ytd.get((ay - 1, aq)) or {}).get(field), aq)
 
     def one(field: str, p: tuple[int, int]) -> float | None:
         return single_quarter(ytd, field, p)
 
     revenue, op, net = ttm("revenue"), ttm("operating_income"), ttm("net_income")
     eps_q = one("eps", period)
+    eps_ttm, eps_ttm_ago = ttm("eps"), ttm("eps", (y - 1, q))
+    eps_growth = _growth(eps_ttm, eps_ttm_ago)
+    peg = (close / eps_ttm / (eps_growth * 100)
+           if close and eps_ttm is not None and eps_ttm > 0 and eps_growth is not None and eps_growth > 0 else None)
+    fcf_revenue = ttm("revenue", fcf_period or period) if fcf is not None else None
     return {
         "operating_margin": op / revenue if op is not None and revenue and revenue > 0 else None,
         "revenue_yoy": _growth(one("revenue", period), one("revenue", (y - 1, q))),
@@ -160,5 +170,8 @@ def industry_metrics(
         "profit_qoq": _growth(one("net_income", period), one("net_income", prev)),
         "forward_pe": close / (eps_q * 4) if close and eps_q is not None and eps_q > 0 else None,
         "fcf": fcf,
+        "fcf_margin": fcf / fcf_revenue if fcf is not None and fcf_revenue and fcf_revenue > 0 else None,
+        "eps_ttm_yoy": eps_growth,
+        "peg": peg,
         "roe": net / equity if net is not None and equity and equity > 0 else None,
     }

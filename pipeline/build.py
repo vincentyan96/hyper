@@ -382,6 +382,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     # inputs for the aggregate market P/E and P/B (write_market); not written to the stock file
     doc["_agg"] = {"code": code, "prices": prices, "eps_ttm": eps_ttm_daily, "pbr": pbr}
     doc["fcf_ttm"] = fcf_ttm(cash)
+    doc["fcf_period"] = "{0.year}Q{0.quarter}".format(pd.Timestamp(cash.index[-1])) if doc["fcf_ttm"] is not None else None
 
     doc["share_events"] = [
         {"date": e.date.strftime("%Y-%m-%d"), "kind": e.kind, "ratio": e.ratio, "source": e.source} for e in events
@@ -1044,7 +1045,8 @@ def to_json(obj: Any) -> Any:
 EXTRA_INDUSTRIES = {"32": "文化創意", "33": "農業科技", "34": "電子商務", "91": "存託憑證"}
 
 
-INDUSTRY_METRICS = ("operating_margin", "revenue_yoy", "revenue_qoq", "profit_yoy", "profit_qoq", "forward_pe", "fcf", "roe")
+INDUSTRY_METRICS = ("operating_margin", "revenue_yoy", "revenue_qoq", "profit_yoy", "profit_qoq", "forward_pe", "fcf",
+                    "fcf_margin", "eps_ttm_yoy", "peg", "roe")
 
 
 def write_groups(population: dict) -> None:
@@ -1075,18 +1077,21 @@ def write_groups(population: dict) -> None:
         m = {"eps": None, "gross_margin": None}
         last = (DAILY.get(code) or [{}])[-1]
         fcf = (population.get(code) or {}).get("fcf_ttm")
+        fcf_label = (population.get(code) or {}).get("fcf_period")
+        fcf_period = (int(fcf_label[:4]), int(fcf_label[-1])) if fcf_label else None
         im = {k: None for k in INDUSTRY_METRICS}
         if period:
             y, q = period
             m = ttm_metrics(table(period)[code], table((y - 1, 4)).get(code), table((y - 1, q)).get(code), q)
             ytd = {p: table(p).get(code) for p in mops_summary.periods_needed(date.today())}
             equity = (balance(period).get(code) or {}).get("equity")
-            im = industry_metrics(ytd, period, equity, last.get("close"), fcf)
+            im = industry_metrics(ytd, period, equity, last.get("close"), fcf, fcf_period)
         else:
             missing.append(code)
         stocks[code] = {"name": c["name"], "market": c["market"], "pe": last.get("per") or None,
                         "eps": round(m["eps"], 2) if m["eps"] is not None else None,
                         "gross_margin": round(m["gross_margin"], 4) if m["gross_margin"] is not None else None, "period": f"{period[0]}Q{period[1]}" if period else None,
+                        "fcf_period": fcf_label if fcf is not None else None,
                         **{k: (round(v) if k == "fcf" else round(v, 4)) if v is not None else None for k, v in im.items()},
                         "groups": stock_groups(code, rows), "covered": code in population}
         values[code] = (last.get("close") or 0) * shares.get(code, 0)
