@@ -1,8 +1,9 @@
 // Server-rendered daily candles for a short period (the market page period tabs): red body when the
-// day closed above its open, green below (Taiwan colours), with the period's high and low below.
+// day closed above its open, green below (Taiwan colours), with dashed lines at the period's high and
+// low (labelled at the left edge) and both values below.
 const W = 320;
 const H = 132;
-const PAD = 6;
+const PAD = 14;
 
 export interface MiniCandle {
   date: string;
@@ -34,6 +35,19 @@ export default function MiniCandles({
   return (
     <figure className="space-y-1.5">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block h-36 w-full">
+        {(
+          [
+            [hi, labels.high, -3],
+            [lo, labels.low, 10],
+          ] as const
+        ).map(([v, name, dy]) => (
+          <g key={name} className="text-muted">
+            <line x1={0} x2={W} y1={y(v)} y2={y(v)} stroke="currentColor" strokeWidth="0.75" strokeDasharray="3 3" />
+            <text x={2} y={y(v) + dy} fontSize="9" fill="currentColor" className="tabular-nums">
+              {name} {format(v)}
+            </text>
+          </g>
+        ))}
         {candles.map((c, i) => {
           const cx = step * (i + 0.5);
           const tone = c.close > c.open ? "text-price-up" : c.close < c.open ? "text-price-down" : "text-price-flat";
