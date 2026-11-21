@@ -29,16 +29,17 @@ from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
 from compute.groups import (KY_KEY, TRANSFORM_KEY, group_tiles, industry_metrics, memberships, official_key, stock_groups,
-                            ttm_metrics)
+                            ttm_from_ytd, ttm_metrics)
 from sources import mops_summary
 from compute.market import index_summary, industry_overview, thermometer
 from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
 from sources.directors import load_directors
 from compute.kline import index_kline_payload, kline_payload
+from compute.moat import cost_shock, group_revenue, lifecycle_stage, margin_stability, working_days
 from compute.risk import credit_moods, credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
-from summarize import company_report, product_mix
+from summarize import company_report, industry_outlook, product_mix
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -210,6 +211,30 @@ def company_report_doc(code: str) -> dict[str, Any] | None:
     }
 
 
+def industry_view(code: str, income: pd.DataFrame, balance: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
+    """產業面 facts: pricing power and bargaining figures from the statements, and the annual-report
+    statements sorted into 產業生命週期 and 競爭護城河 (group revenue growth is in groups.json)."""
+    view: dict[str, Any] = {
+        "margin": margin_stability(income, cfg["margin_quarters"]),
+        "cost_shock": cost_shock(income, tuple(cfg["cost_shock"]["base"]), tuple(cfg["cost_shock"]["shock"])),
+        "working_days": working_days(income, balance),
+        "report": None,
+    }
+    r = industry_outlook.load(code)
+    if r and r.get("status") == "ok":
+        western = int(r["source_file"][:4])
+        items = r["result"]["items"]
+        view["report"] = {
+            **{sec: [i for i in items if i["topic"] in topics] for sec, topics in cfg["sections"].items()},
+            "stage": r["result"]["stage"],
+            "report_year": western,
+            "source_url": f"https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={code}&year={western - 1911 + 1}&mtype=F",
+            "model": r["model"],
+            "created_at": r["created_at"][:10],
+        }
+    return view
+
+
 _MARKET_CLOSE: list[pd.Series] = []
 
 
@@ -286,6 +311,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "holders": holders,
         "credit": (credit := credit_risk(balance)) and {**credit, "moods": credit_moods(credit, th["risk"]["credit"])},
         "company_report": company_report_doc(code),
+        "industry_view": industry_view(code, income, balance, th["industry_outlook"]),
         "stress": stress_test(prices, market_close(client)),
     }
 
@@ -1070,6 +1096,10 @@ def write_groups(population: dict) -> None:
         return balances.setdefault(p, mops_summary.load(p, "balance"))
     shares = shares_by_code(load_companies(), load_tpex_companies())
     stocks, values, missing = {}, {}, []
+    years = mops_summary.history_years(date.today())
+    rules = load_config()[0]["industry_outlook"]["lifecycle"]
+    annual = {y: {code: r.get("revenue") for code, r in table((y, 4)).items()} for y in years}
+    ttm_now, ttm_ago = {}, {}
     for c in companies:
         code = c["code"]
         period = next((p for p in (latest, mops_summary.previous(latest))
@@ -1086,6 +1116,10 @@ def write_groups(population: dict) -> None:
             ytd = {p: table(p).get(code) for p in mops_summary.periods_needed(date.today())}
             equity = (balance(period).get(code) or {}).get("equity")
             im = industry_metrics(ytd, period, equity, last.get("close"), fcf, fcf_period)
+            for out, (ty, tq) in ((ttm_now, period), (ttm_ago, (y - 1, q))):
+                out[code] = ttm_from_ytd((table((ty, tq)).get(code) or {}).get("revenue"),
+                                         (table((ty - 1, 4)).get(code) or {}).get("revenue"),
+                                         (table((ty - 1, tq)).get(code) or {}).get("revenue"), tq)
         else:
             missing.append(code)
         stocks[code] = {"name": c["name"], "market": c["market"], "pe": last.get("per") or None,
@@ -1101,6 +1135,8 @@ def write_groups(population: dict) -> None:
     tiles = group_tiles(groups, rows, stocks)
     for t in tiles:
         t["members"] = sorted((r["code"] for r in rows if r["group"] == t["key"]), key=lambda c: -values.get(c, 0))
+        rev = group_revenue(t["members"], annual, ttm_now, ttm_ago, years)
+        t["lifecycle"] = rev and {**rev, "stage": lifecycle_stage(rev, rules)}
     basis = {(r["code"], r["group"]): {k: r[k] for k in ("basis", "source") if k in r} for r in rows if "basis" in r}
     dates = [d[-1]["date"] for d in DAILY.values() if d]
     doc = {"as_of": max(dates) if dates else None, "groups": tiles, "stocks": stocks,

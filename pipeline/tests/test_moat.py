@@ -72,3 +72,9 @@ def test_lifecycle_stage_rules():
     # shrinking over years but growing again lately: not called a decline
     assert lifecycle_stage({**base, "cagr": -0.02, "ttm_yoy": 0.05}, RULES) == "mature"
     assert lifecycle_stage({**base, "companies": 2}, RULES) is None
+
+
+def test_no_statements_give_nothing():
+    empty = pd.DataFrame()
+    assert cost_shock(empty, ("2020Q3", "2021Q2"), ("2021Q3", "2022Q2")) is None
+    assert margin_stability(empty) is None and working_days(empty, empty) is None

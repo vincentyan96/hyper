@@ -118,6 +118,18 @@ risk:
     cash_to_short: {good_at_least: 1.5, bad_below: 0.5}   # no short-term loans counts as 偏正面
     net_debt_to_assets_bad_above: 0.20                      # net cash >= 0 is 偏正面
 
+# 產業面 tab (compute/moat.py, summarize/industry_outlook.py); facts only, no rating
+industry_outlook:
+  margin_quarters: 12                 # gross margin level and spread over the last N quarters
+  # raw-material prices rose from 2021H2 to 2022H1: average gross margin then against the four quarters before
+  cost_shock: {base: [2020Q3, 2021Q2], shock: [2021Q3, 2022Q2]}
+  # group revenue growth over the last full years (constant set of companies)
+  lifecycle: {min_companies: 3, growth_at_least: 0.10, decline_below: 0.0}
+  # which annual-report topics go to which block
+  sections:
+    lifecycle: [demand, technology, substitutes]
+    moat: [supply_chain, pricing, customers, market_share, competitors]
+
 # daily holdings brief on the AI assistant page (compute/brief.py)
 brief:
   # ex-dividend dates within the next N days

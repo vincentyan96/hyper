@@ -28,4 +28,4 @@ product_mix:
 industry_outlook:
   prompt_version: industry_outlook_v1
   effort: low
-  max_tokens: 4000
+  max_tokens: 8000

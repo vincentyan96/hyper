@@ -64,6 +64,8 @@ def margin_stability(income: pd.DataFrame, quarters: int = 12) -> dict[str, Any]
 
 def _quarters(gm: pd.Series, start: str, end: str) -> pd.Series:
     """Margins of the quarters from `start` to `end` inclusive ('2021Q3')."""
+    if gm.empty:
+        return gm
     keys = gm.index.map(_label)
     return gm[(keys >= start) & (keys <= end)]
 
