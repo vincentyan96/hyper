@@ -1,6 +1,8 @@
 // 產業面 tab: 產業生命週期 and 競爭護城河 (server components). Past figures and the annual report's
 // own words only; no score and no forecast.
 import Collapsible from "@/components/Collapsible";
+import SimpleBars from "@/components/SimpleBars";
+import StarNote from "@/components/StarNote";
 import type { Fold } from "@/components/StockAnalysis";
 import { t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
@@ -47,15 +49,6 @@ function ReportHead({ report, copy }: { report: NonNullable<IndustryView["report
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="text-sm text-ink-soft">{label}</dt>
-      <dd className="shrink-0 text-right text-sm font-medium tabular-nums text-ink">{value}</dd>
-    </div>
-  );
-}
-
 export function LifecyclePanel({
   view,
   group,
@@ -77,20 +70,27 @@ export function LifecyclePanel({
             <p className="text-sm text-muted">{t(copy, "iv_group", { name: group.name })}</p>
             {life ? (
               <>
-                <p className="mt-1 font-display text-2xl font-semibold text-ink">
-                  {life.stage ? t(copy, `iv_stage_${life.stage}`) : "—"}
+                <p className="mt-1 flex items-center gap-2">
+                  <span className="rounded-full bg-brand/10 px-3 py-1 font-display text-xl font-semibold text-brand">
+                    {life.stage ? t(copy, `iv_stage_${life.stage}`) : "—"}
+                  </span>
+                  <span className="text-xs text-muted">{t(copy, life.stage ? "iv_stage_rule" : "iv_stage_none")}</span>
                 </p>
-                <p className="text-xs text-muted">{t(copy, life.stage ? "iv_stage_rule" : "iv_stage_none")}</p>
-                <dl className="mt-2 divide-y divide-rule">
-                  <Row
-                    label={t(copy, "iv_cagr", { from: life.cagr_from, to: life.cagr_to })}
-                    value={life.cagr === null ? "—" : formatPercent(life.cagr)}
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Stat label={t(copy, "iv_cagr", { from: life.cagr_from, to: life.cagr_to })} value={life.cagr === null ? "—" : signed(life.cagr)} />
+                  <Stat label={t(copy, "iv_ttm_yoy")} value={signed(life.ttm_yoy)} />
+                </div>
+                <div className="mt-3">
+                  <SimpleBars
+                    categories={life.years.map((y) => String(y.year))}
+                    series={[{ name: t(copy, "iv_group_revenue"), color: "var(--color-market)", values: life.years.map((y) => y.revenue) }]}
+                    format={(v) => formatNumber(v / 1e8, 0)}
+                    label={t(copy, "iv_group_revenue_aria", { name: group.name })}
                   />
-                  <Row label={t(copy, "iv_ttm_yoy")} value={formatPercent(life.ttm_yoy)} />
-                </dl>
-                <p className="mt-1 text-xs text-muted">
-                  {t(copy, "iv_companies", { count: life.companies, members: life.members })}
-                </p>
+                  <p className="text-xs text-muted">
+                    {t(copy, "iv_group_revenue_note")}　{t(copy, "iv_companies", { count: life.companies, members: life.members })}
+                  </p>
+                </div>
               </>
             ) : (
               <p className="mt-1 text-sm text-ink-soft">{t(copy, "iv_none")}</p>
@@ -109,42 +109,52 @@ export function LifecyclePanel({
               </div>
             )}
             <ReportItems items={report.lifecycle} copy={copy} />
-            <p className="text-xs leading-relaxed text-muted">{t(copy, "iv_report_note")}</p>
           </div>
         ) : (
           <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
         )}
-        <p className="text-xs text-muted">{t(copy, "iv_note")}</p>
+        <Notes copy={copy} />
       </div>
     </Collapsible>
   );
 }
 
-function days(v: number | null, copy: Copy): string {
-  return v === null ? "—" : t(copy, "iv_days_unit", { days: formatNumber(v, 0) });
+function Notes({ copy }: { copy: Copy }) {
+  return (
+    <StarNote label={t(copy, "cr_note_label")}>
+      <span className="block">{t(copy, "iv_report_note")}</span>
+      <span className="block">{t(copy, "iv_note")}</span>
+    </StarNote>
+  );
 }
 
-function DaysTable({ now, ago, copy }: { now: WorkingDays; ago: WorkingDays | null; copy: Copy }) {
-  const rows = ["receivable", "payable", "inventory", "cycle"] as const;
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <table className="mt-2 w-full text-sm tabular-nums">
-      <thead>
-        <tr className="text-xs text-muted">
-          <th className="py-1 text-left font-normal" />
-          <th className="py-1 text-right font-normal">{now.period}</th>
-          {ago && <th className="py-1 text-right font-normal">{t(copy, "iv_days_ago", { period: ago.period })}</th>}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-rule">
-        {rows.map((k) => (
-          <tr key={k}>
-            <td className="py-1.5 text-ink-soft">{t(copy, `iv_days_${k}`)}</td>
-            <td className="py-1.5 text-right text-ink">{days(now[k], copy)}</td>
-            {ago && <td className="py-1.5 text-right text-ink-soft">{days(ago[k], copy)}</td>}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="rounded-xl bg-paper px-3 py-2.5">
+      <p className="text-[11px] text-muted">{label}</p>
+      <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink">{value}</p>
+    </div>
+  );
+}
+
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatPercent(Math.abs(v))}`;
+
+function DaysChart({ now, ago, copy }: { now: WorkingDays; ago: WorkingDays | null; copy: Copy }) {
+  const keys = ["receivable", "payable", "inventory", "cycle"] as const;
+  const series = [
+    ...(ago ? [{ name: t(copy, "iv_days_ago", { period: ago.period }), color: "var(--color-rule)", values: keys.map((k) => ago[k]) }] : []),
+    { name: now.period, color: "var(--color-market)", values: keys.map((k) => now[k]) },
+  ];
+  return (
+    <div className="mt-2">
+      <SimpleBars
+        categories={keys.map((k) => t(copy, `iv_days_short_${k}`))}
+        series={series}
+        format={(v) => formatNumber(v, 0)}
+        label={t(copy, "iv_days_aria")}
+      />
+      <p className="text-xs text-muted">{t(copy, "iv_days_unit_note")}</p>
+    </div>
   );
 }
 
@@ -161,12 +171,21 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
             {m ? t(copy, "iv_margin_title", { from: m.from, to: m.to }) : t(copy, "iv_margin_title", { from: "—", to: "—" })}
           </h3>
           {m ? (
-            <dl className="mt-1 divide-y divide-rule">
-              <Row label={t(copy, "iv_margin_latest")} value={formatPercent(m.latest)} />
-              <Row label={t(copy, "iv_margin_mean")} value={formatPercent(m.mean)} />
-              <Row label={t(copy, "iv_margin_range")} value={`${formatPercent(m.low)}–${formatPercent(m.high)}`} />
-              <Row label={t(copy, "iv_margin_stdev")} value={`${formatOneDecimal(m.stdev * 100)} 個百分點`} />
-            </dl>
+            <div className="mt-2 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label={t(copy, "iv_margin_latest")} value={formatPercent(m.latest)} />
+                <Stat label={t(copy, "iv_margin_mean")} value={formatPercent(m.mean)} />
+                <Stat label={t(copy, "iv_margin_range")} value={`${formatPercent(m.low)}–${formatPercent(m.high)}`} />
+                <Stat label={t(copy, "iv_margin_stdev")} value={`${formatOneDecimal(m.stdev * 100)} ${t(copy, "iv_pp")}`} />
+              </div>
+              <SimpleBars
+                categories={m.series.map((q) => q.period.slice(2))}
+                series={[{ name: t(copy, "iv_margin_latest"), color: "var(--color-portfolio)", values: m.series.map((q) => q.value) }]}
+                format={(v) => formatOneDecimal(v * 100)}
+                label={t(copy, "iv_margin_aria")}
+                reference={{ value: m.mean, text: `${t(copy, "iv_margin_mean")} ${formatPercent(m.mean)}` }}
+              />
+            </div>
           ) : (
             <p className="mt-1 text-sm text-ink-soft">{t(copy, "iv_none")}</p>
           )}
@@ -188,19 +207,18 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
         {w?.now && (
           <section>
             <h3 className="text-sm font-semibold text-ink">{t(copy, "iv_days_title")}</h3>
-            <DaysTable now={w.now} ago={w.year_ago} copy={copy} />
+            <DaysChart now={w.now} ago={w.year_ago} copy={copy} />
           </section>
         )}
         {report ? (
           <section className="space-y-3">
             <ReportHead report={report} copy={copy} />
             <ReportItems items={report.moat} copy={copy} />
-            <p className="text-xs leading-relaxed text-muted">{t(copy, "iv_report_note")}</p>
           </section>
         ) : (
           <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
         )}
-        <p className="text-xs text-muted">{t(copy, "iv_note")}</p>
+        <Notes copy={copy} />
       </div>
     </Collapsible>
   );

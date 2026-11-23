@@ -6,6 +6,7 @@ import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
 import { AmountBars, DivergingBars, ShareBar } from "@/components/MiniBars";
 import { MoodTitle } from "@/components/Mood";
 import RangeBar from "@/components/RangeBar";
+import SimpleBars from "@/components/SimpleBars";
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import { t } from "@/lib/data";
 import {
@@ -16,7 +17,7 @@ import {
   formatSigned,
   formatSignedPercent,
 } from "@/lib/format";
-import type { ChipKind, Chips, CompanyReport, Copy, Credit, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
+import type { CapexYear, ChipKind, Chips, CompanyReport, Copy, Credit, HolderKey, Holders, Risk, Stock, Stress, Technical } from "@/lib/types";
 
 const KINDS: ChipKind[] = ["foreign", "trust", "dealer"];
 
@@ -589,11 +590,14 @@ export function CompanyReportPanel({
   report,
   kind,
   group,
+  capex,
   copy,
   fold,
 }: {
   report: CompanyReport | null | undefined;
   kind: "position" | "outlook";
+  /** 研發擴產: capital spending by year, drawn above the report's statements */
+  capex?: CapexYear[] | null;
   /** the site's supply-chain group, shown with the market position */
   group?: string | null;
   copy: Copy;
@@ -601,10 +605,14 @@ export function CompanyReportPanel({
 }) {
   const id = kind === "position" ? "position" : "outlook";
   const title = t(copy, kind === "position" ? "position_title" : "outlook_title");
+  const chart = kind === "outlook" && capex && capex.length > 0 ? <CapexChart rows={capex} copy={copy} /> : null;
   if (!report)
     return (
       <Collapsible id={id} title={title} {...fold}>
-        <p className="text-sm text-ink-soft">{t(copy, "cr_pending")}</p>
+        <div className="space-y-4">
+          {chart}
+          <p className="text-sm text-ink-soft">{t(copy, "cr_pending")}</p>
+        </div>
       </Collapsible>
     );
   const fields = REPORT_FIELDS[kind];
@@ -612,6 +620,7 @@ export function CompanyReportPanel({
   return (
     <Collapsible id={id} title={title} {...fold}>
       <div className="space-y-4">
+        {chart}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted">
           <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{t(copy, "cr_badge")}</span>
           {t(copy, "cr_source", { year: report.report_year })}
@@ -631,17 +640,75 @@ export function CompanyReportPanel({
           ) : data[f]?.length ? (
             <div key={f}>
               <h3 className="text-sm font-semibold text-ink">{t(copy, `cr_${f}`)}</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
-                {data[f].map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
+              {kind === "outlook" ? (
+                // 研發擴產 keeps one statement in view; the rest fold under 更多
+                <>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">{plain(data[f][0])}</p>
+                  {data[f].length > 1 && (
+                    <details className="mt-1 text-sm">
+                      <summary className="cursor-pointer select-none text-xs text-muted">
+                        {t(copy, "cr_more", { count: data[f].length - 1 })}
+                      </summary>
+                      <ul className="mt-1 list-disc space-y-1 pl-5 leading-relaxed text-ink-soft">
+                        {data[f].slice(1).map((line) => (
+                          <li key={line}>{plain(line)}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
+                  {data[f].map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           ) : null,
         )}
-        <p className="text-xs leading-relaxed text-muted">{t(copy, "cr_note")}</p>
+        {kind === "outlook" ? (
+          <StarNote label={t(copy, "cr_note_label")}>
+            <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
+            <span className="block">{t(copy, "cr_note")}</span>
+          </StarNote>
+        ) : (
+          <p className="text-xs leading-relaxed text-muted">{t(copy, "cr_note")}</p>
+        )}
       </div>
     </Collapsible>
+  );
+}
+
+/** Statements all start 「公司表示，」: shown once in the ★ note instead of on every line. */
+function plain(line: string): string {
+  return line.replace(/^公司表示[，,：:]\s*/, "");
+}
+
+const yiShort = (v: number) => (Math.abs(v) >= 1e8 ? formatNumber(v / 1e8, 0) : formatOneDecimal(v / 1e8));
+
+/** 研發擴產: capex against depreciation by year (億元), and capex as a share of revenue. */
+function CapexChart({ rows, copy }: { rows: CapexYear[]; copy: Copy }) {
+  const cats = rows.map((r) => (r.quarters < 4 ? t(copy, "cr_capex_partial", { year: r.year, q: r.quarters }) : String(r.year)));
+  const last = rows[rows.length - 1];
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-ink">{t(copy, "cr_capex_title")}</h3>
+      <SimpleBars
+        categories={cats}
+        series={[
+          { name: t(copy, "cr_capex"), color: "var(--color-portfolio)", values: rows.map((r) => r.capex) },
+          { name: t(copy, "cr_depreciation"), color: "var(--color-market)", values: rows.map((r) => r.depreciation) },
+        ]}
+        format={yiShort}
+        label={t(copy, "cr_capex_aria")}
+      />
+      {last.capex_to_revenue !== null && (
+        <p className="text-xs tabular-nums text-muted">
+          {t(copy, "cr_capex_ratio", { year: cats[cats.length - 1], ratio: formatPercent(last.capex_to_revenue) })}
+        </p>
+      )}
+    </section>
   );
 }
 

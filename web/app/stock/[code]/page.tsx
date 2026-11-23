@@ -332,6 +332,7 @@ export default async function StockPage({ params }: Params) {
               <CompanyReportPanel
                 report={stock.company_report}
                 kind="outlook"
+                capex={stock.capex_history}
                 copy={copy}
                 fold={{ summary: reportSummary(stock, "outlook", copy), labels: foldLabels, info: <Info k="outlook" date={stock.company_report?.created_at} />, defaultOpen: true }}
               />

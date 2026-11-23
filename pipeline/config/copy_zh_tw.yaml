@@ -929,6 +929,15 @@ ui:
   kline_overlay_ma: 均線
   kline_overlay_boll: 布林通道
   tab_dca: 存股回測
+  cr_more: 更多 {count} 點
+  cr_note_label: 資料說明
+  cr_outlook_prefix_note: 以下各點都是公司在年報中的說法（公司表示），由 AI 摘要。
+  cr_capex_title: 資本支出與折舊（億元）
+  cr_capex: 資本支出
+  cr_depreciation: 折舊
+  cr_capex_partial: '{year} 前 {q} 季'
+  cr_capex_aria: 每年資本支出與折舊的長條圖
+  cr_capex_ratio: '{year} 資本支出占營收 {ratio}；資本支出高於折舊，代表投入的設備多於當年攤提的。資料：FinMind 現金流量表。'
   # 產業面 tab (components/IndustryView.tsx)
   industry_lifecycle_title: 產業生命週期
   industry_moat_title: 競爭護城河
@@ -970,6 +979,17 @@ ui:
   iv_days_ago: 一年前（{period}）
   iv_days_unit: '{days} 天'
   iv_none: 資料不足
+  iv_pp: 個百分點
+  iv_group_revenue: 族群營收
+  iv_group_revenue_aria: '{name}族群每年營收長條圖'
+  iv_group_revenue_note: 族群每年營收（億元）
+  iv_margin_aria: 近 12 季單季毛利率長條圖
+  iv_days_short_receivable: 應收
+  iv_days_short_payable: 應付
+  iv_days_short_inventory: 存貨
+  iv_days_short_cycle: 現金循環
+  iv_days_aria: 應收、應付、存貨與現金循環天數，今年和一年前比較
+  iv_days_unit_note: 單位：天。應收天數短、應付天數長，代表收款快、付款慢。
   iv_note: 以上只列過去的財報數字與年報原文，不評分、不預測，僅供參考。
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫

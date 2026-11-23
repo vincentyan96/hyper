@@ -111,6 +111,7 @@ export interface Stock {
   credit?: Credit | null;
   company_report?: CompanyReport | null;
   industry_view?: IndustryView | null;
+  capex_history?: CapexYear[];
   stress?: Stress | null;
   group_risk?: GroupRisk | null;
   /** inputs of the watchlist's valuation scenarios; null without a positive P/E history */
@@ -229,6 +230,16 @@ export interface CompanyReport {
   created_at: string;
   /** 營業比重 as written in the report, checked against the source (summarize/product_mix.py) */
   product_mix?: { year: string; items: { name: string; share: number }[] } | null;
+}
+
+/** Capital spending by year (pipeline compute/capex.py): NTD, capex shown positive. */
+export interface CapexYear {
+  year: number;
+  /** quarters in the year: 4, or fewer for the latest year to date */
+  quarters: number;
+  capex: number;
+  depreciation: number | null;
+  capex_to_revenue: number | null;
 }
 
 export type OutlookTopic =
