@@ -703,11 +703,14 @@ function CapexChart({ rows, copy }: { rows: CapexYear[]; copy: Copy }) {
         format={yiShort}
         label={t(copy, "cr_capex_aria")}
       />
-      {last.capex_to_revenue !== null && (
-        <p className="text-xs tabular-nums text-muted">
-          {t(copy, "cr_capex_ratio", { year: cats[cats.length - 1], ratio: formatPercent(last.capex_to_revenue) })}
-        </p>
-      )}
+      <p className="text-xs tabular-nums text-muted">
+        {last.capex_to_revenue !== null &&
+          t(copy, "cr_capex_ratio", { year: cats[cats.length - 1], ratio: formatPercent(last.capex_to_revenue) })}
+        {last.quarters < 4 && <span className="ml-1">{t(copy, "cr_capex_partial_note", { year: last.year, q: last.quarters })}</span>}
+      </p>
+      <StarNote label={t(copy, "cr_note_label")}>
+        <span className="block">{t(copy, "cr_capex_source")}</span>
+      </StarNote>
     </section>
   );
 }

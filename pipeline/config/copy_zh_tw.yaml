@@ -935,9 +935,11 @@ ui:
   cr_capex_title: 資本支出與折舊（億元）
   cr_capex: 資本支出
   cr_depreciation: 折舊
-  cr_capex_partial: '{year} 前 {q} 季'
+  cr_capex_partial: '{year}*'
+  cr_capex_partial_note: '* {year} 為前 {q} 季合計。'
   cr_capex_aria: 每年資本支出與折舊的長條圖
-  cr_capex_ratio: '{year} 資本支出占營收 {ratio}；資本支出高於折舊，代表投入的設備多於當年攤提的。資料：FinMind 現金流量表。'
+  cr_capex_ratio: '{year} 資本支出占營收 {ratio}。'
+  cr_capex_source: '資本支出高於折舊，代表投入的設備多於當年攤提的。資料：FinMind 現金流量表。'
   # 產業面 tab (components/IndustryView.tsx)
   industry_lifecycle_title: 產業生命週期
   industry_moat_title: 競爭護城河
@@ -980,6 +982,7 @@ ui:
   iv_days_unit: '{days} 天'
   iv_none: 資料不足
   iv_pp: 個百分點
+  iv_axis_note: 單位：%。縱軸不從 0 開始，以便看出各季差異。
   iv_group_revenue: 族群營收
   iv_group_revenue_aria: '{name}族群每年營收長條圖'
   iv_group_revenue_note: 族群每年營收（億元）

@@ -19,6 +19,8 @@ export default function SimpleBars({
   format,
   label,
   reference,
+  valueLabels = "all",
+  baseline = "zero",
 }: {
   categories: string[];
   series: BarSeries[];
@@ -27,11 +29,20 @@ export default function SimpleBars({
   /** accessible description */
   label: string;
   reference?: { value: number; text: string };
+  /** value labels: on every bar (default), or only the first and last category */
+  valueLabels?: "all" | "ends";
+  /** "zero": bars start at 0 (default); "fit": the axis starts just below the lowest value, so small
+   * differences (a margin moving between 53% and 68%) show; the axis is then not at zero */
+  baseline?: "zero" | "fit";
 }) {
   const all = series.flatMap((s) => s.values).filter((v): v is number => v !== null);
   if (all.length === 0 || categories.length === 0) return null;
-  const max = Math.max(...all, reference?.value ?? 0, 0);
-  const min = Math.min(...all, 0);
+  const lowest = Math.min(...all);
+  const highest = Math.max(...all);
+  const fit = baseline === "fit" && lowest > 0;
+  const max = fit ? highest : Math.max(...all, reference?.value ?? 0, 0);
+  const min = fit ? Math.max(0, lowest - (highest - lowest) * 0.25 - highest * 0.02) : Math.min(...all, 0);
+  const base = fit ? min : 0;
   const span = max - min || 1;
   const plot = H - TOP - BOTTOM;
   const y = (v: number) => TOP + ((max - v) / span) * plot;
@@ -39,15 +50,18 @@ export default function SimpleBars({
   const gap = series.length > 1 ? 2 : 0;
   const barW = Math.min(28, (slot * 0.7 - gap * (series.length - 1)) / series.length);
   const groupW = barW * series.length + gap * (series.length - 1);
-  const showLabels = categories.length * series.length <= 16;
+  // with two series in a narrow slot only the first series is labelled (the other in its tooltip)
+  const crowded = series.length > 1 && slot < 56;
+  const labelled = (i: number, k: number) =>
+    (valueLabels === "all" || i === 0 || i === categories.length - 1) && (!crowded || k === 0);
   return (
     <figure className="space-y-1.5">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block h-32 w-full">
-        <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="var(--color-rule)" strokeWidth="1" />
+        <line x1={0} x2={W} y1={y(base)} y2={y(base)} stroke="var(--color-rule)" strokeWidth="1" />
         {reference && (
           <g className="text-muted">
             <line x1={0} x2={W} y1={y(reference.value)} y2={y(reference.value)} stroke="currentColor" strokeWidth="0.75" strokeDasharray="3 3" />
-            <text x={W - 2} y={y(reference.value) - 3} fontSize="9" textAnchor="end" fill="currentColor">
+            <text x={W / 2} y={y(reference.value) - 3} fontSize="9" textAnchor="middle" fill="currentColor">
               {reference.text}
             </text>
           </g>
@@ -60,13 +74,13 @@ export default function SimpleBars({
                 const v = s.values[i];
                 if (v === null || v === undefined) return null;
                 const x = x0 + k * (barW + gap);
-                const top = Math.min(y(v), y(0));
-                const h = Math.max(1, Math.abs(y(v) - y(0)));
+                const top = Math.min(y(v), y(base));
+                const h = Math.max(1, Math.abs(y(v) - y(base)));
                 return (
                   <g key={s.name}>
                     <title>{`${c} ${s.name} ${format(v)}`}</title>
                     <rect x={x} y={top} width={barW} height={h} rx={barW > 6 ? 2 : 0} fill={s.color} />
-                    {showLabels && (
+                    {labelled(i, k) && (
                       <text
                         x={x + barW / 2}
                         y={v >= 0 ? top - 3 : top + h + 9}

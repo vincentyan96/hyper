@@ -184,7 +184,10 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
                 format={(v) => formatOneDecimal(v * 100)}
                 label={t(copy, "iv_margin_aria")}
                 reference={{ value: m.mean, text: `${t(copy, "iv_margin_mean")} ${formatPercent(m.mean)}` }}
+                valueLabels="ends"
+                baseline="fit"
               />
+              <p className="text-xs text-muted">{t(copy, "iv_axis_note")}</p>
             </div>
           ) : (
             <p className="mt-1 text-sm text-ink-soft">{t(copy, "iv_none")}</p>
