@@ -36,6 +36,7 @@ from compute.volume_profile import volume_profile
 from compute.holders import holder_distribution
 from sources.directors import load_directors
 from compute.kline import index_kline_payload, kline_payload
+from compute.capex import capex_by_year
 from compute.moat import cost_shock, group_revenue, lifecycle_stage, margin_stability, working_days
 from compute.risk import credit_moods, credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
@@ -271,7 +272,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     income = pivot_statements(client.income_statements(code, STATEMENTS_START))
     balance = pivot_statements(client.balance_sheets(code, STATEMENTS_START))
     cash = ytd_to_quarterly(pivot_statements(client.cash_flows(code, STATEMENTS_START),
-                                             ["CashFlowsFromOperatingActivities", CAPEX]))
+                                             ["CashFlowsFromOperatingActivities", CAPEX, "Depreciation"]))
     price_rows = price_rows_for(client, code)
     val_rows = valuation_rows_for(client, code)
     if income.empty or "EPS" not in income.columns:
@@ -311,6 +312,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         "holders": holders,
         "credit": (credit := credit_risk(balance)) and {**credit, "moods": credit_moods(credit, th["risk"]["credit"])},
         "company_report": company_report_doc(code),
+        "capex_history": capex_by_year(cash, income),
         "industry_view": industry_view(code, income, balance, th["industry_outlook"]),
         "stress": stress_test(prices, market_close(client)),
     }
