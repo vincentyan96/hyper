@@ -340,7 +340,6 @@ function VixPanel({ market }: { market: MarketDoc }) {
 function IndustryMapSection({ market }: { market: MarketDoc }) {
   const map = market.industry_map!;
   const im = content.industry_map;
-  const pct = (v: number) => formatPercent(v);
   const zones = map.industries.filter((i) => i.valuation_zone);
   return (
     <Fold
@@ -373,31 +372,6 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
           },
         }}
       />
-      <div className="space-y-3 border-t border-rule pt-4">
-        <h3 className="text-sm font-semibold text-ink">
-          {t(copy, "group_covered_title")}
-        </h3>
-        <IndustryMap
-          map={map}
-          text={{
-            ...im,
-            legend: Object.fromEntries(
-              Object.entries(im.legend).map(([mode, items]) => [
-                mode,
-                items.map((it) => ({
-                  ...it,
-                  text: it.text
-                    .replace("{low}", pct(market.low_below))
-                    .replace("{high}", pct(market.high_above)),
-                })),
-              ]),
-            ),
-            about: t(copy, "group_about"),
-            tile_note: t(copy, "industry_tile_note"),
-            disclaimer: copy.disclaimer,
-          }}
-        />
-      </div>
     </Fold>
   );
 }
@@ -517,14 +491,48 @@ function AnalysisView({ market }: { market: MarketDoc }) {
       })}
       {list("market-industry", {
         industry_map: market.industry_map && <IndustryMapSection market={market} />,
-        industry_track: <IndustryTrackSection />,
+        industry_track: <IndustryTrackSection market={market} />,
       })}
     </CardTabs>
   );
 }
 
+// The official-industry map of covered stocks, shown at the top of 產業追蹤.
+function CoveredIndustryMap({ market }: { market: MarketDoc }) {
+  const map = market.industry_map!;
+  const im = content.industry_map;
+  const pct = (v: number) => formatPercent(v);
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold text-ink">
+        {t(copy, "group_covered_title")}
+      </h3>
+      <IndustryMap
+        map={map}
+        text={{
+          ...im,
+          legend: Object.fromEntries(
+            Object.entries(im.legend).map(([mode, items]) => [
+              mode,
+              items.map((it) => ({
+                ...it,
+                text: it.text
+                  .replace("{low}", pct(market.low_below))
+                  .replace("{high}", pct(market.high_above)),
+              })),
+            ]),
+          ),
+          about: t(copy, "group_about"),
+          tile_note: t(copy, "industry_tile_note"),
+          disclaimer: copy.disclaimer,
+        }}
+      />
+    </div>
+  );
+}
+
 // 產業追蹤: covered stocks by official industry, in official code order, by market value within one
-function IndustryTrackSection() {
+function IndustryTrackSection({ market }: { market: MarketDoc }) {
   const stocks = getIndex();
   const groups = getGroups();
   const codeOf = (code: string) => {
@@ -552,6 +560,7 @@ function IndustryTrackSection() {
       title={content.indicators.industry_track.term ?? content.indicators.industry_track.label}
       summary={summary("industry_track", { industries: industries.length, count: stocks.length })}
     >
+      {market.industry_map && <CoveredIndustryMap market={market} />}
       <IndustryTrack industries={industries} unit={t(copy, "track_unit")} />
     </Fold>
   );
