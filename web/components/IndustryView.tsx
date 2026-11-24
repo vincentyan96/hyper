@@ -14,26 +14,30 @@ function ReportItems({ items, copy }: { items: Item[]; copy: Copy }) {
   if (items.length === 0) return null;
   const topics = [...new Set(items.map((i) => i.topic))];
   return (
-    <div className="space-y-3">
-      {topics.map((topic) => (
-        <div key={topic}>
-          <h4 className="text-sm font-semibold text-ink">{t(copy, `iv_topic_${topic}`)}</h4>
-          <ul className="mt-1 space-y-2">
-            {items
-              .filter((i) => i.topic === topic)
-              .map((i) => (
-                <li key={i.text} className="text-sm leading-relaxed text-ink-soft">
-                  {i.text}
-                  <details className="mt-0.5 text-xs text-muted">
-                    <summary className="cursor-pointer select-none">{t(copy, "iv_quote")}</summary>
-                    <p className="mt-1 border-l-2 border-rule pl-2">{i.quote}</p>
-                  </details>
-                </li>
-              ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <ul className="space-y-2.5">
+      {topics.map((topic) => {
+        const list = items.filter((i) => i.topic === topic);
+        return (
+          <li key={topic} className="text-sm leading-relaxed text-ink-soft">
+            <span className="font-semibold text-ink">{t(copy, `iv_topic_${topic}`)}｜</span>
+            {list[0].text}
+            <details className="mt-0.5 text-xs text-muted">
+              <summary className="cursor-pointer select-none">
+                {list.length > 1 ? t(copy, "iv_more", { count: list.length - 1 }) : t(copy, "iv_quote")}
+              </summary>
+              <div className="mt-1 space-y-1.5 border-l-2 border-rule pl-2">
+                {list.map((i, n) => (
+                  <p key={i.text}>
+                    {n > 0 && <span className="block text-sm text-ink-soft">{i.text}</span>}
+                    {t(copy, "iv_quote")}：「{i.quote}」
+                  </p>
+                ))}
+              </div>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -67,15 +71,14 @@ export function LifecyclePanel({
       <div className="space-y-4">
         {group && (
           <div>
-            <p className="text-sm text-muted">{t(copy, "iv_group", { name: group.name })}</p>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
+              {t(copy, "iv_group", { name: group.name })}
+              {life?.stage && (
+                <span className="rounded-full bg-brand/10 px-3 py-0.5 font-semibold text-brand">{t(copy, `iv_stage_${life.stage}`)}</span>
+              )}
+            </p>
             {life ? (
               <>
-                <p className="mt-1 flex items-center gap-2">
-                  <span className="rounded-full bg-brand/10 px-3 py-1 font-display text-xl font-semibold text-brand">
-                    {life.stage ? t(copy, `iv_stage_${life.stage}`) : "—"}
-                  </span>
-                  <span className="text-xs text-muted">{t(copy, life.stage ? "iv_stage_rule" : "iv_stage_none")}</span>
-                </p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Stat label={t(copy, "iv_cagr", { from: life.cagr_from, to: life.cagr_to })} value={life.cagr === null ? "—" : signed(life.cagr)} />
                   <Stat label={t(copy, "iv_ttm_yoy")} value={signed(life.ttm_yoy)} />
@@ -87,9 +90,7 @@ export function LifecyclePanel({
                     format={(v) => formatNumber(v / 1e8, 0)}
                     label={t(copy, "iv_group_revenue_aria", { name: group.name })}
                   />
-                  <p className="text-xs text-muted">
-                    {t(copy, "iv_group_revenue_note")}　{t(copy, "iv_companies", { count: life.companies, members: life.members })}
-                  </p>
+                  <p className="text-xs text-muted">{t(copy, "iv_group_revenue_note")}</p>
                 </div>
               </>
             ) : (
@@ -104,7 +105,7 @@ export function LifecyclePanel({
               <div>
                 <h4 className="text-sm font-semibold text-ink">{t(copy, "iv_report_stage")}</h4>
                 <p className="mt-1 text-sm text-ink-soft">
-                  {report.stage.value}：「{report.stage.quote}」
+                  {report.stage.value}
                 </p>
               </div>
             )}
@@ -113,15 +114,23 @@ export function LifecyclePanel({
         ) : (
           <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
         )}
-        <Notes copy={copy} />
+        <Notes copy={copy}>
+          {life && (
+            <span className="block">
+              {t(copy, life.stage ? "iv_stage_rule" : "iv_stage_none")}
+              {t(copy, "iv_companies", { count: life.companies, members: life.members })}
+            </span>
+          )}
+        </Notes>
       </div>
     </Collapsible>
   );
 }
 
-function Notes({ copy }: { copy: Copy }) {
+function Notes({ copy, children }: { copy: Copy; children?: React.ReactNode }) {
   return (
     <StarNote label={t(copy, "cr_note_label")}>
+      {children}
       <span className="block">{t(copy, "iv_report_note")}</span>
       <span className="block">{t(copy, "iv_note")}</span>
     </StarNote>
@@ -175,8 +184,6 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
               <div className="grid grid-cols-2 gap-2">
                 <Stat label={t(copy, "iv_margin_latest")} value={formatPercent(m.latest)} />
                 <Stat label={t(copy, "iv_margin_mean")} value={formatPercent(m.mean)} />
-                <Stat label={t(copy, "iv_margin_range")} value={`${formatPercent(m.low)}–${formatPercent(m.high)}`} />
-                <Stat label={t(copy, "iv_margin_stdev")} value={`${formatOneDecimal(m.stdev * 100)} ${t(copy, "iv_pp")}`} />
               </div>
               <SimpleBars
                 categories={m.series.map((q) => q.period.slice(2))}
@@ -187,7 +194,6 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
                 valueLabels="ends"
                 baseline="fit"
               />
-              <p className="text-xs text-muted">{t(copy, "iv_axis_note")}</p>
             </div>
           ) : (
             <p className="mt-1 text-sm text-ink-soft">{t(copy, "iv_none")}</p>
@@ -195,7 +201,7 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
         </section>
         {s && (
           <section>
-            <h3 className="text-sm font-semibold text-ink">{t(copy, "iv_shock_title")}</h3>
+            <h3 className="text-sm font-semibold text-ink">{t(copy, "iv_shock_title", { shock_from: s.shock[0], shock_to: s.shock[1] })}</h3>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">
               {t(copy, "iv_shock_body", {
                 shock_from: s.shock[0],
@@ -203,6 +209,7 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
                 shock: formatPercent(s.shock_margin),
                 base: formatPercent(s.base_margin),
                 change: `${s.change >= 0 ? "+" : "−"}${formatOneDecimal(Math.abs(s.change) * 100)}`,
+                verdict: t(copy, s.change >= 0 ? "iv_shock_held" : "iv_shock_fell"),
               })}
             </p>
           </section>
@@ -221,7 +228,10 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
         ) : (
           <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
         )}
-        <Notes copy={copy} />
+        <Notes copy={copy}>
+          {m && <span className="block">{t(copy, "iv_axis_note")}</span>}
+          {w?.now && <span className="block">{t(copy, "iv_days_note")}</span>}
+        </Notes>
       </div>
     </Collapsible>
   );

@@ -943,20 +943,21 @@ ui:
   # 產業面 tab (components/IndustryView.tsx)
   industry_lifecycle_title: 產業生命週期
   industry_moat_title: 競爭護城河
-  iv_group: 所屬族群：{name}
+  iv_group: 族群：{name}
   iv_stage_growth: 成長期
   iv_stage_mature: 成熟期
   iv_stage_decline: 衰退期
-  iv_stage_rule: 依族群營收成長推算，僅供參考
-  iv_stage_none: 族群公司數不足，不推算階段
-  iv_cagr: '{from}–{to} 年營收年複合成長'
-  iv_ttm_yoy: 近四季營收年增
-  iv_companies: 同一批 {count} 家公司比較（族群共 {members} 家）
-  iv_report_stage: 年報自述階段
-  iv_report_title: 年報怎麼說（{year} 年報）
+  iv_stage_rule: 階段依族群營收成長推算：每年平均成長 ≥ 10% 或近一年成長 ≥ 20% 為成長期，兩者都小於 0 為衰退期，其餘為成熟期。
+  iv_stage_none: 族群公司數不足，不推算階段。
+  iv_cagr: '{from}–{to} 每年平均成長'
+  iv_ttm_yoy: 近一年營收成長
+  iv_companies: 族群營收用同一批 {count} 家公司加總（族群共 {members} 家）。
+  iv_report_stage: 公司說自己在哪個階段
+  iv_report_title: 公司年報怎麼說（{year}）
   iv_report_note: AI 摘錄公司年報的自述，每點附原文；公司自述不等於事實，也可能是一年前的資料。
   iv_report_none: 年報內容無法辨識或尚未整理，只顯示財報數字。
   iv_quote: 原文
+  iv_more: 原文與更多 {count} 點
   iv_topic_supply_chain: 上下游位置
   iv_topic_pricing: 定價與成本轉嫁
   iv_topic_customers: 主要客戶
@@ -965,34 +966,28 @@ ui:
   iv_topic_technology: 技術發展階段
   iv_topic_substitutes: 替代與新技術
   iv_topic_competitors: 競爭者
-  iv_margin_title: 毛利率（{from}–{to}）
+  iv_margin_title: 毛利率：每賣 100 元賺多少毛利（{from}–{to}）
   iv_margin_latest: 最新一季
-  iv_margin_mean: 平均
-  iv_margin_range: 最低–最高
-  iv_margin_stdev: 波動（標準差）
-  iv_shock_title: 原物料上漲期間的毛利率
-  iv_shock_body: '{shock_from}–{shock_to} 平均毛利率 {shock}，前四季 {base}，變化 {change} 個百分點。'
-  iv_days_title: 收款、付款與存貨天數
-  iv_days_receivable: 應收帳款天數
-  iv_days_payable: 應付帳款天數
-  iv_days_inventory: 存貨天數
-  iv_days_cycle: 現金循環天數
-  iv_days_now: '{period}'
+  iv_margin_mean: 3 年平均
+  iv_shock_title: 原物料大漲時（{shock_from}–{shock_to}）
+  iv_shock_body: '毛利率從 {base} 變成 {shock}（{change} 個百分點），{verdict}。'
+  iv_shock_held: 沒有下降
+  iv_shock_fell: 下降了
+  iv_days_title: 收錢、付錢要幾天
   iv_days_ago: 一年前（{period}）
-  iv_days_unit: '{days} 天'
   iv_none: 資料不足
-  iv_pp: 個百分點
-  iv_axis_note: 單位：%。縱軸不從 0 開始，以便看出各季差異。
+  iv_axis_note: 毛利率圖的縱軸不從 0 開始，以便看出各季差異。
   iv_group_revenue: 族群營收
   iv_group_revenue_aria: '{name}族群每年營收長條圖'
   iv_group_revenue_note: 族群每年營收（億元）
   iv_margin_aria: 近 12 季單季毛利率長條圖
-  iv_days_short_receivable: 應收
-  iv_days_short_payable: 應付
+  iv_days_short_receivable: 收款
+  iv_days_short_payable: 付款
   iv_days_short_inventory: 存貨
-  iv_days_short_cycle: 現金循環
+  iv_days_short_cycle: 資金卡住
   iv_days_aria: 應收、應付、存貨與現金循環天數，今年和一年前比較
-  iv_days_unit_note: 單位：天。應收天數短、應付天數長，代表收款快、付款慢。
+  iv_days_unit_note: 單位：天。收款越快、付款越慢，手上的現金越寬裕。
+  iv_days_note: 收款天數＝應收帳款 ÷ 近四季營收 × 365；付款、存貨天數以近四季營業成本計算；資金卡住天數（現金循環）＝收款＋存貨－付款，是從付錢買料到收回貨款中間的天數。
   iv_note: 以上只列過去的財報數字與年報原文，不評分、不預測，僅供參考。
   position_title: 市場定位
   outlook_title: 未來技術研發與擴產計畫
