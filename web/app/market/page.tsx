@@ -8,7 +8,7 @@ import Info from "@/components/Info";
 import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";
 import CardTabs from "@/components/CardTabs";
-import MarketCards, { type CardOption } from "@/components/MarketCards";
+import MarketCards from "@/components/MarketCards";
 import StarNote, { BangIcon, BulbIcon } from "@/components/StarNote";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
@@ -37,6 +37,7 @@ import {
 } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import Mood from "@/components/Mood";
+import { DEFAULT_CARDS, marketMetrics, metricCard } from "@/lib/metrics/registry";
 import { MODULES } from "@/lib/modules/registry";
 import { mood } from "@/lib/status/moodRules";
 import type {
@@ -548,162 +549,15 @@ function IndustryTrackSection({ market }: { market: MarketDoc }) {
   );
 }
 
-const DEFAULT_CARDS = ["valuation", "foreign", "alerts"];
-
-// The indicators a top card can show; one without data is left out of the list.
-function cardOptions(market: MarketDoc): CardOption[] {
-  const unit = t(copy, "margin_unit");
-  const vsPrev = (now: number, prev: number | null | undefined, fmt: (v: number) => string) =>
-    prev === null || prev === undefined
-      ? {}
-      : { sub: t(copy, "card_vs_prev", { change: fmt(now - prev) }), subSign: now - prev };
-  const pe = market.valuation?.pe;
-  const on = market.alerts.filter((a) => a.on).length;
-  const p5 = market.periods?.items.find((p) => p.days === 5);
-  const cy = market.cycle;
-  const fo = market.futures?.investors.find((i) => i.key === "foreign");
-  const lots = (v: number) => `${v > 0 ? "+" : ""}${formatNumber(v, 0)}`;
-  const opts: (CardOption | null)[] = [
-    pe?.status
-      ? {
-          id: "valuation",
-          label: t(copy, "home_stat_valuation"),
-          value: pe.status.badge,
-          sub: `${formatNumber(pe.current)} 倍`,
-          mood: mood("market_pe", pe.percentile),
-        }
-      : null,
-    market.foreign
-      ? {
-          id: "foreign",
-          label: t(copy, "mkt_stat_foreign"),
-          value: signedHundredMillion(market.foreign.net),
-          unit,
-          sign: market.foreign.net,
-          mood: null,
-        }
-      : null,
-    market.alerts.length
-      ? {
-          id: "alerts",
-          label: t(copy, "alert_title"),
-          value: t(copy, "card_alerts_value", { on, total: market.alerts.length }),
-          mood: null,
-        }
-      : null,
-    p5
-      ? {
-          id: "index5",
-          label: t(copy, "card_index5"),
-          value: signed(p5.change),
-          sign: p5.change,
-          mood: null,
-        }
-      : null,
-    market.tpex
-      ? {
-          id: "tpex",
-          label: t(copy, "card_tpex"),
-          value: formatNumber(market.tpex.close),
-          sub: t(copy, "card_day", { pct: signed(market.tpex.change_pct) }),
-          subSign: market.tpex.change_pct,
-          mood: null,
-        }
-      : null,
-    market.margin
-      ? {
-          id: "margin",
-          label: t(copy, "card_margin"),
-          value: hundredMillion(market.margin.balance),
-          unit,
-          ...vsPrev(market.margin.balance, market.margin.prev, (v) => signedHundredMillion(v)),
-          mood: mood("margin", market.margin.percentile),
-        }
-      : null,
-    market.short
-      ? {
-          id: "short",
-          label: t(copy, "card_short"),
-          value: formatNumber(market.short.balance, 0),
-          unit: t(copy, "lots_unit"),
-          ...vsPrev(market.short.balance, market.short.prev, lots),
-          mood: mood("short", market.short.percentile),
-        }
-      : null,
-    market.trust
-      ? {
-          id: "trust",
-          label: t(copy, "card_trust"),
-          value: signedHundredMillion(market.trust.net),
-          unit,
-          sign: market.trust.net,
-          mood: null,
-        }
-      : null,
-    market.dealer
-      ? {
-          id: "dealer",
-          label: t(copy, "card_dealer"),
-          value: signedHundredMillion(market.dealer.net),
-          unit,
-          sign: market.dealer.net,
-          mood: null,
-        }
-      : null,
-    fo
-      ? {
-          id: "futures",
-          label: t(copy, "card_futures"),
-          value: lots(fo.net),
-          unit: t(copy, "futures_unit"),
-          sign: fo.net,
-          ...(fo.change_1d === null
-            ? {}
-            : { sub: t(copy, "card_vs_prev", { change: lots(fo.change_1d) }), subSign: fo.change_1d }),
-          mood: mood("futures_oi", fo.net),
-        }
-      : null,
-    market.vix
-      ? {
-          id: "vix",
-          label: t(copy, "card_vix"),
-          value: formatNumber(market.vix.close),
-          // VIX is not a price: the day's change is shown without up / down colours
-          ...(market.vix.change_1d === undefined
-            ? {}
-            : { sub: t(copy, "card_day", { pct: signed(market.vix.change_1d) }) }),
-          mood: mood("us_vix", market.vix.close),
-        }
-      : null,
-    ...market.us.map((u) => ({
-      id: u.symbol,
-      label: u.name,
-      value: formatNumber(u.close),
-      ...(u.change_1d === undefined
-        ? {}
-        : { sub: t(copy, "card_day", { pct: signed(u.change_1d) }), subSign: u.change_1d }),
-      mood: null,
-    })),
-    cy
-      ? {
-          id: "cycle",
-          label: t(copy, "card_cycle"),
-          value: t(copy, "card_cycle_value", { signal: cy.signal, score: cy.score }),
-          sub: cy.month,
-          mood: null,
-        }
-      : null,
-  ];
-  return opts.filter((o): o is CardOption => o !== null);
-}
-
 // Summary tab header: three cards the reader can swap for other indicators
 function SummaryCards({ market }: { market: MarketDoc }) {
   const words = content.mood;
   return (
     <MarketCards
-      options={cardOptions(market)}
-      defaults={DEFAULT_CARDS}
+      options={marketMetrics(market, (k, v) => t(copy, k, v))
+        .map((d) => metricCard(d, market))
+        .filter((c) => c !== null)}
+      defaults={[...DEFAULT_CARDS]}
       moods={{ green: words.green.word, yellow: words.yellow.word, red: words.red.word }}
       text={{
         change: t(copy, "cards_change"),
@@ -711,6 +565,12 @@ function SummaryCards({ market }: { market: MarketDoc }) {
         close: t(copy, "cards_close"),
         reset: t(copy, "cards_reset"),
         current: t(copy, "cards_current"),
+      }}
+      groups={{
+        summary: t(copy, "view_summary"),
+        trend: t(copy, "analysis_tab_trend"),
+        position: t(copy, "analysis_tab_position"),
+        industry: t(copy, "analysis_tab_industry"),
       }}
     />
   );

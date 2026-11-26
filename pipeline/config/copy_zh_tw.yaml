@@ -181,6 +181,11 @@ ui:
   card_vs_prev: 較前一日 {change}
   card_day: 當日 {pct}
   card_cycle_value: "{signal}燈 {score} 分"
+  card_attr_top: 今日貢獻最多點數
+  card_attr_bottom: 今日拖累最多點數
+  card_points_unit: 點
+  card_industry: "族群：{name}"
+  card_industry_day: 當日漲跌
   win_half_month: 半個月
   win_one_month: 1 個月
   win_one_year: 1 年

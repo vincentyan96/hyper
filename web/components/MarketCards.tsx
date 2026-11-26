@@ -5,21 +5,11 @@ import { createPortal } from "react-dom";
 
 import GlassCard from "@/components/GlassCard";
 import MoodIcon from "@/components/MoodIcon";
+import { METRIC_GROUPS, type MetricCard, type MetricGroup } from "@/lib/metrics/registry";
 import type { Mood } from "@/lib/status/moodRules";
 
-/** One indicator a top card can show; built on the server from market.json. */
-export interface CardOption {
-  id: string;
-  label: string;
-  value: string;
-  /** unit shown smaller after the value, e.g. 億元 */
-  unit?: string;
-  /** sign of the value, for the red-up / green-down colour; omitted for levels */
-  sign?: number;
-  sub?: string;
-  subSign?: number;
-  mood: Mood | null;
-}
+/** One indicator a top card can show: a metric from lib/metrics/registry with today's value. */
+export type CardOption = MetricCard;
 
 const KEY = "hyper:market-cards";
 
@@ -56,12 +46,15 @@ export default function MarketCards({
   defaults,
   moods,
   text,
+  groups,
 }: {
   options: CardOption[];
   defaults: string[];
   /** 偏正面 / 中性 / 偏負面 */
   moods: Record<Mood, string>;
   text: Record<"change" | "pick_title" | "close" | "reset" | "current", string>;
+  /** picker section headings: 看重點 and the three 看分析 tabs */
+  groups: Record<MetricGroup, string>;
 }) {
   const byId = new Map(options.map((o) => [o.id, o]));
   const usable = defaults.filter((d) => byId.has(d));
@@ -162,48 +155,59 @@ export default function MarketCards({
                   {text.close}
                 </button>
               </div>
-              <ul className="divide-y divide-rule">
-                {options.map((o) => {
-                  const here = cards[picking] === o.id;
-                  const elsewhere = !here && cards.includes(o.id);
-                  return (
-                    <li key={o.id}>
-                      <button
-                        type="button"
-                        aria-pressed={here}
-                        disabled={elsewhere}
-                        autoFocus={here}
-                        onClick={() =>
-                          save(cards.map((c, k) => (k === picking ? o.id : c)))
-                        }
-                        className="flex w-full items-center justify-between gap-3 py-3 text-left disabled:opacity-40"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-ink">
-                            {o.label}
-                          </span>
-                          <span
-                            className={`block text-xs tabular-nums ${tone(o.sign)}`}
-                          >
-                            {o.value}
-                            {o.unit && ` ${o.unit}`}
-                          </span>
-                        </span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
-                          {o.mood && <MoodIcon level={o.mood} size={19} />}
-                          {(here || elsewhere) && (
-                            <span
-                              className={here ? "font-medium text-brand" : ""}
+              {METRIC_GROUPS.map((g) => {
+                const list = options.filter((o) => o.group === g);
+                if (!list.length) return null;
+                return (
+                  <section key={g} className="mb-3">
+                    <h4 className="sticky -top-5 bg-surface py-1.5 text-xs font-semibold text-muted">
+                      {groups[g]}
+                    </h4>
+                    <ul className="divide-y divide-rule">
+                      {list.map((o) => {
+                        const here = cards[picking] === o.id;
+                        const elsewhere = !here && cards.includes(o.id);
+                        return (
+                          <li key={o.id}>
+                            <button
+                              type="button"
+                              aria-pressed={here}
+                              disabled={elsewhere}
+                              autoFocus={here}
+                              onClick={() =>
+                                save(cards.map((c, k) => (k === picking ? o.id : c)))
+                              }
+                              className="flex w-full items-center justify-between gap-3 py-3 text-left disabled:opacity-40"
                             >
-                              {text.current}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                              <span className="min-w-0">
+                                <span className="block text-sm font-medium text-ink">
+                                  {o.label}
+                                </span>
+                                <span
+                                  className={`block text-xs tabular-nums ${tone(o.sign)}`}
+                                >
+                                  {o.value}
+                                  {o.unit && ` ${o.unit}`}
+                                </span>
+                              </span>
+                              <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                                {o.mood && <MoodIcon level={o.mood} size={19} />}
+                                {(here || elsewhere) && (
+                                  <span
+                                    className={here ? "font-medium text-brand" : ""}
+                                  >
+                                    {text.current}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
               <button
                 type="button"
                 onClick={() => save(usable)}
