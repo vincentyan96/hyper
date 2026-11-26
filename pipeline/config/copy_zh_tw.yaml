@@ -154,7 +154,6 @@ ui:
   analysis_tab_position_value: 大盤估值{badge}
   analysis_tab_industry: 產業
   analysis_tab_industry_value: "{count} 個族群"
-  track_unit: "{n} 檔"
   dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
   move_title: 大盤漲跌與市場數據
   move_events: 相關事件與數據變化

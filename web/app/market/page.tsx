@@ -7,7 +7,6 @@ import Footnote from "@/components/Footnote";
 import Info from "@/components/Info";
 import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";
-import IndustryTrack from "@/components/IndustryTrack";
 import CardTabs from "@/components/CardTabs";
 import MarketCards, { type CardOption } from "@/components/MarketCards";
 import StarNote, { BangIcon, BulbIcon } from "@/components/StarNote";
@@ -491,7 +490,7 @@ function AnalysisView({ market }: { market: MarketDoc }) {
       })}
       {list("market-industry", {
         industry_map: market.industry_map && <IndustryMapSection market={market} />,
-        industry_track: <IndustryTrackSection market={market} />,
+        industry_track: market.industry_map && <IndustryTrackSection market={market} />,
       })}
     </CardTabs>
   );
@@ -531,37 +530,20 @@ function CoveredIndustryMap({ market }: { market: MarketDoc }) {
   );
 }
 
-// 產業追蹤: covered stocks by official industry, in official code order, by market value within one
+// 產業追蹤: the official-industry tiles of covered stocks (day change, valuation, revenue)
 function IndustryTrackSection({ market }: { market: MarketDoc }) {
-  const stocks = getIndex();
-  const groups = getGroups();
-  const codeOf = (code: string) => {
-    const g = groups.stocks[code]?.groups.find((k) => k.startsWith("ind_"));
-    return g ? g.slice(4) : "99";
-  };
-  const by = new Map<string, { order: string; stocks: typeof stocks }>();
-  for (const s of stocks) {
-    const row = by.get(s.industry) ?? { order: codeOf(s.code), stocks: [] };
-    row.stocks.push(s);
-    by.set(s.industry, row);
-  }
-  const industries = [...by.entries()]
-    .sort(([a, x], [b, y]) => x.order.localeCompare(y.order) || a.localeCompare(b))
-    .map(([name, row]) => ({
-      name,
-      stocks: [...row.stocks]
-        .sort((a, b) => (b.market_value ?? 0) - (a.market_value ?? 0))
-        .map((s) => ({ code: s.code, name: s.name, close: s.close ?? null, change_pct: s.change_pct ?? null })),
-    }));
+  const map = market.industry_map!;
   return (
     <Fold
       id="industry-track"
       k="industry_track"
       title={content.indicators.industry_track.term ?? content.indicators.industry_track.label}
-      summary={summary("industry_track", { industries: industries.length, count: stocks.length })}
+      summary={summary("industry_track", {
+        industries: map.industries.length,
+        count: map.industries.reduce((n, i) => n + i.count, 0),
+      })}
     >
-      {market.industry_map && <CoveredIndustryMap market={market} />}
-      <IndustryTrack industries={industries} unit={t(copy, "track_unit")} />
+      <CoveredIndustryMap market={market} />
     </Fold>
   );
 }
