@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import Change from "@/components/Change";
+import HoldingsManager from "@/components/HoldingsManager";
 import PhotoImport from "@/components/PhotoImport";
 import StarNote from "@/components/StarNote";
 import Tabs from "@/components/Tabs";
@@ -480,6 +481,17 @@ export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: Tra
     <div className="space-y-5">
       <div className="space-y-4">
         {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
+        <HoldingsManager
+          lists={{ photo, manual }}
+          quotes={quotes}
+          text={text}
+          onChange={(next) => {
+            setPhoto(next.photo);
+            setManual(next.manual);
+            saveHoldings(next.photo);
+            saveManual(next.manual);
+          }}
+        />
         <DiscountField discount={discount} rules={rules} text={text} />
       </div>
       <Tabs labels={tabs}>

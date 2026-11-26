@@ -192,3 +192,36 @@ export function upsertHolding(
     ? current.map((x, j) => (j === i ? next : x))
     : [...current, next];
 }
+
+/** The two stored lists the home tracker sums: 我的持股 (screenshots, one-tap adds) and 手動輸入. */
+export interface HoldingLists {
+  photo: Holding[];
+  manual: Holding[];
+}
+
+/** Drop a code from both lists. */
+export function removeHeld(lists: HoldingLists, code: string): HoldingLists {
+  return { photo: removeCode(lists.photo, code), manual: removeCode(lists.manual, code) };
+}
+
+/**
+ * Set the total share count of a held code (管理持股). The tracker shows a code held in both lists
+ * once, so the edit sets that total: a code in one list is changed there; a code in both is kept in
+ * 我的持股 with the new count and the share-weighted average cost, and dropped from 手動輸入.
+ * A count that is not a positive whole number removes the code (the caller confirms first).
+ */
+export function setHeldShares(lists: HoldingLists, code: string, shares: number): HoldingLists {
+  if (!(Number.isInteger(shares) && shares > 0)) return removeHeld(lists, code);
+  const inPhoto = lists.photo.some((h) => h.code === code);
+  const inManual = lists.manual.some((h) => h.code === code);
+  if (inPhoto && inManual) {
+    const cost = collapse([...lists.photo, ...lists.manual]).find((h) => h.code === code)?.cost;
+    return {
+      photo: upsertHolding(lists.photo, { code, shares, ...(cost !== undefined && { cost }) }),
+      manual: removeCode(lists.manual, code),
+    };
+  }
+  if (inManual) return { ...lists, manual: setShares(lists.manual, code, shares) };
+  if (inPhoto) return { ...lists, photo: setShares(lists.photo, code, shares) };
+  return { ...lists, manual: [...lists.manual, { code, shares }] };
+}

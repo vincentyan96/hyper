@@ -11,8 +11,10 @@ import {
   matchCode,
   mergeHoldings,
   removeCode,
+  removeHeld,
   setCost,
   setShares,
+  setHeldShares,
   toRows,
   upsertHolding,
   toShares,
@@ -262,5 +264,53 @@ describe("average cost", () => {
       { code: "2330", name: "台積電", quantity: 1, unit: "張", avg_cost: 812.5 },
       { code: "2317", name: "鴻海", quantity: 1, unit: "張" },
     ]);
+  });
+});
+
+describe("管理持股 across both lists", () => {
+  const lists = {
+    photo: [
+      { code: "2330", shares: 1000, cost: 500 },
+      { code: "2317", shares: null },
+      { code: "0050", shares: 2000, cost: 100 },
+    ],
+    manual: [
+      { code: "0050", shares: 2000, cost: 130 },
+      { code: "2881", shares: 3000 },
+    ],
+  };
+
+  it("changes a code held in one list in that list only", () => {
+    const a = setHeldShares(lists, "2330", 1500);
+    expect(a.photo[0]).toEqual({ code: "2330", shares: 1500, cost: 500 });
+    expect(a.manual).toEqual(lists.manual);
+    const b = setHeldShares(lists, "2881", 1000);
+    expect(b.manual[1]).toEqual({ code: "2881", shares: 1000 });
+    expect(b.photo).toEqual(lists.photo);
+  });
+
+  it("fills in a missing share count", () => {
+    expect(setHeldShares(lists, "2317", 500).photo[1]).toEqual({ code: "2317", shares: 500 });
+  });
+
+  it("sets the total of a code in both lists, keeping the weighted cost", () => {
+    const r = setHeldShares(lists, "0050", 3000);
+    expect(r.photo.find((h) => h.code === "0050")).toEqual({ code: "0050", shares: 3000, cost: 115 });
+    expect(r.manual.some((h) => h.code === "0050")).toBe(false);
+    expect(collapse([...r.photo, ...r.manual]).find((h) => h.code === "0050")?.shares).toBe(3000);
+  });
+
+  it("adds a new code to the manual list", () => {
+    expect(setHeldShares(lists, "2882", 1000).manual.at(-1)).toEqual({ code: "2882", shares: 1000 });
+  });
+
+  it("removes a code on zero or a non-integer count, and on delete", () => {
+    for (const n of [0, -5, 1.5]) {
+      const r = setHeldShares(lists, "0050", n);
+      expect([...r.photo, ...r.manual].some((h) => h.code === "0050")).toBe(false);
+    }
+    const d = removeHeld(lists, "0050");
+    expect(d.photo).toHaveLength(2);
+    expect(d.manual).toHaveLength(1);
   });
 });

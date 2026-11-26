@@ -615,6 +615,19 @@ ui:
   track_manual_bad_shares: 請輸入大於 0 的股數。
   track_manual_none: 未收錄這檔股票。
   track_manual_row: "{shares} 股｜成本 {cost}"
+  track_manage_open: 管理持股
+  track_manage_title: 管理持股
+  track_manage_done: 完成
+  track_manage_note: 「拍照上傳」和「手動輸入」的持股都列在這裡，同一檔只列一次。修改後持股市值、損益和占比會立即重算。
+  track_manage_empty: 還沒有持股，可以在下方新增。
+  track_manage_unfilled: 未填股數
+  track_manage_unfilled_count: "（{count} 檔未填股數）"
+  track_manage_unit: 股
+  track_manage_minus: 減少 1 張
+  track_manage_plus: 增加 1 張
+  track_manage_shares_of: "{name} 的股數"
+  track_manage_add: 新增
+  track_manage_zero_confirm: 股數改為 0 會刪除 {name}，確定嗎？
   track_info: 未計入已領股利、股利所得稅與二代健保補充保費。股價來自本站每日更新的證交所、櫃買中心收盤資料。
   pf_cost: 平均成本
   pf_cost_placeholder: 均價
