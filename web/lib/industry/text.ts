@@ -1,9 +1,11 @@
 // Copy for the industry ranking cards (GroupRanking), shared by the industry page and the stock
 // page's peer comparison.
+import { getContent } from "@/lib/content";
 import { t } from "@/lib/data";
 import type { Copy } from "@/lib/types";
 
 import type { GroupRankingText } from "@/components/GroupRanking";
+import { CELL_METRICS } from "@/lib/industry/groups";
 
 export function rankingText(copy: Copy): GroupRankingText {
   return {
@@ -31,5 +33,14 @@ export function rankingText(copy: Copy): GroupRankingText {
     why_footer: t(copy, "rank_why_footer"),
     show_all: t(copy, "group_show_all_rows"),
     show_less: t(copy, "group_show_less"),
+    // one glossary for the whole site: content/indicators.yaml
+    defs: Object.fromEntries(
+      CELL_METRICS.map((k) => {
+        const ind = getContent().indicators[k];
+        if (!ind) throw new Error(`content/indicators.yaml has no indicator "${k}"`);
+        return [k, { term: ind.term ?? ind.label, what: ind.what, calc: ind.calc, why: ind.why }];
+      }),
+    ) as GroupRankingText["defs"],
+    tip: { calc: t(copy, "metric_tip_calc"), why: t(copy, "metric_tip_why") },
   };
 }

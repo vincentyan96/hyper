@@ -471,6 +471,8 @@ ui:
   rank_col_fcfm: 自由現金流率
   rank_col_peg: PEG
   rank_col_eps_yoy: EPS 年增
+  metric_tip_calc: 怎麼算
+  metric_tip_why: 怎麼看
   rank_period: 財報 {period}
   rank_basis_ttm: 近四季
   rank_basis_single: 單季

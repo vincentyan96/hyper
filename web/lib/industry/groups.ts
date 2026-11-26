@@ -148,3 +148,16 @@ export function rankGroup(rows: MetricRow[]): RankedRow[] {
   eligible.slice(0, 3).forEach((r, i) => (r.place = (i + 1) as 1 | 2 | 3));
   return [...eligible, ...rest];
 }
+
+/** The metric cells of a ranking row, keyed as in content/indicators.yaml. */
+export const CELL_METRICS = [
+  "operating_margin",
+  "roe",
+  "forward_pe",
+  "peg",
+  "fcf_margin",
+  "eps_ttm_yoy",
+  "revenue_growth",
+  "profit_growth",
+] as const;
+export type CellMetric = (typeof CELL_METRICS)[number];

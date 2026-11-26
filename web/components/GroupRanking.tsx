@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import MetricTip, { type MetricDefinition, type MetricTipLabels } from "@/components/MetricTip";
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatOneDecimal, formatPercent } from "@/lib/format";
-import { RANK_METRICS, type RankedRow } from "@/lib/industry/groups";
+import { type CellMetric, RANK_METRICS, type RankedRow } from "@/lib/industry/groups";
 
 export interface GroupRankingText {
   podium: string;
@@ -36,7 +37,12 @@ export interface GroupRankingText {
   why_footer: string;
   show_all: string;
   show_less: string;
+  /** what a tap on each metric cell shows, from content/indicators.yaml */
+  defs: Record<CellMetric, MetricDefinition>;
+  tip: MetricTipLabels;
 }
+
+
 
 // gold, silver and bronze for the top three of the combined order
 const MEDAL = {
@@ -68,21 +74,47 @@ function metricName(k: (typeof RANK_METRICS)[number], text: GroupRankingText): s
   return { operating_margin: text.om, growth: text.why_growth, forward_pe: text.fpe, fcf_margin: text.fcfm, roe: text.roe }[k];
 }
 
-function Cell({ label, basis, children }: { label: string; basis?: string; children: React.ReactNode }) {
+function Cell({
+  label,
+  basis,
+  def,
+  tip,
+  children,
+}: {
+  label: string;
+  basis?: string;
+  def: MetricDefinition;
+  tip: MetricTipLabels;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="min-w-0 rounded-xl bg-paper px-2.5 py-2">
-      <dt className="truncate text-[11px] text-muted">
-        {label}
-        {basis && <span className="ml-1 text-[10px]">{basis}</span>}
-      </dt>
-      <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-ink">{children}</dd>
+    <div className="min-w-0">
+      <MetricTip def={def} labels={tip} className="rounded-xl bg-paper px-2.5 py-2 hover:bg-rule/40">
+        <span className="block truncate text-[11px] text-muted">
+          {label}
+          {basis && <span className="ml-1 text-[10px]">{basis}</span>}
+        </span>
+        <span className="mt-0.5 block text-[15px] font-semibold tabular-nums text-ink">{children}</span>
+      </MetricTip>
     </div>
   );
 }
 
-function Growth({ label, yoy, qoq, text }: { label: string; yoy: number | null; qoq: number | null; text: GroupRankingText }) {
+function Growth({
+  label,
+  yoy,
+  qoq,
+  def,
+  text,
+}: {
+  label: string;
+  yoy: number | null;
+  qoq: number | null;
+  def: MetricDefinition;
+  text: GroupRankingText;
+}) {
   return (
-    <Cell label={label} basis={text.single}>
+    <Cell label={label} basis={text.single} def={def} tip={text.tip}>
       <span className="flex flex-wrap gap-x-2 text-[13px]">
         <span className={tone(yoy)}>
           <span className="mr-0.5 text-[10px] font-normal text-muted">{text.yoy}</span>
@@ -112,6 +144,7 @@ export default function GroupRanking({
   self?: string;
 }) {
   const [all, setAll] = useState(false);
+  const d = text.defs;
   const top = rows.filter((r) => r.place !== null);
   const first = rows.slice(0, limit);
   const own = self && !first.some((r) => r.code === self) ? rows.find((r) => r.code === self) : undefined;
@@ -189,27 +222,31 @@ export default function GroupRanking({
                 </span>
               )}
             </div>
-            <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              <Cell label={text.om} basis={text.ttm}>{pct(r.operating_margin)}</Cell>
-              <Cell label={text.roe} basis={text.ttm}>{pct(r.roe)}</Cell>
-              <Cell label={text.fpe}>
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <Cell label={text.om} basis={text.ttm} def={d.operating_margin} tip={text.tip}>
+                {pct(r.operating_margin)}
+              </Cell>
+              <Cell label={text.roe} basis={text.ttm} def={d.roe} tip={text.tip}>
+                {pct(r.roe)}
+              </Cell>
+              <Cell label={text.fpe} def={d.forward_pe} tip={text.tip}>
                 {r.forward_pe === null ? "—" : `${formatOneDecimal(r.forward_pe)}`}
                 {r.forward_pe !== null && <span className="ml-0.5 text-[11px] font-normal text-muted">{text.times}</span>}
               </Cell>
-              <Cell label={text.peg} basis={text.ttm}>
+              <Cell label={text.peg} basis={text.ttm} def={d.peg} tip={text.tip}>
                 {r.peg == null ? "—" : formatNumber2(r.peg)}
               </Cell>
-              <Cell label={text.fcfm} basis={r.fcf_period ?? undefined}>
+              <Cell label={text.fcfm} basis={r.fcf_period ?? undefined} def={d.fcf_margin} tip={text.tip}>
                 <span className={r.fcf_margin === null ? "text-muted" : r.fcf_margin < 0 ? "text-price-down" : ""}>
                   {pct(r.fcf_margin)}
                 </span>
               </Cell>
-              <Cell label={text.eps_yoy} basis={text.ttm}>
+              <Cell label={text.eps_yoy} basis={text.ttm} def={d.eps_ttm_yoy} tip={text.tip}>
                 <span className={tone(r.eps_ttm_yoy ?? null)}>{signedPct(r.eps_ttm_yoy ?? null)}</span>
               </Cell>
-              <Growth label={text.revenue} yoy={r.revenue_yoy} qoq={r.revenue_qoq} text={text} />
-              <Growth label={text.profit} yoy={r.profit_yoy} qoq={r.profit_qoq} text={text} />
-            </dl>
+              <Growth label={text.revenue} yoy={r.revenue_yoy} qoq={r.revenue_qoq} def={d.revenue_growth} text={text} />
+              <Growth label={text.profit} yoy={r.profit_yoy} qoq={r.profit_qoq} def={d.profit_growth} text={text} />
+            </div>
           </li>
         ))}
       </ol>
