@@ -546,8 +546,8 @@ ui:
   home_news_none: 最近 48 小時沒有符合條件的 AI 相關報導。
   home_news_note: 與 AI 相關的產業與市場報導，各取最新 6 篇。只列標題、媒體與時間，點標題到原媒體閱讀；只收錄主要新聞媒體，同一事件只留最新一篇，含操作建議或報明牌字眼的標題不收錄。標題為各媒體原文，不代表本站觀點，也不構成投資建議。
   home_holdings_title: 我的持股
-  home_holdings_empty: 新增持股，看與你相關的資訊
-  home_holdings_empty_link: 前往我的持股 →
+  home_holdings_empty: 先到上方持股追蹤新增股票
+  home_holdings_empty_link: 前往持股追蹤 ↑
   home_holdings_news: 近 30 天重訊 {count} 則
   home_holdings_ex: 除息 {date}｜現金 {cash} 元
   home_holdings_ex_stock: 除權息 {date}
@@ -580,6 +580,17 @@ ui:
   home_alloc_fact_3: 回落 30% 以上：台股歷史上較少見的大幅回落。
   home_alloc_reason: 加權指數 {date} 收盤 {close}，近一年（{days} 個交易日）最高收盤 {high}（{high_date}），回落 {dd}，落在「{range}」這一列。表中比例依回落幅度分四級，三種類型的起始比例不同。
   home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤自近一年高點的回落幅度分級，未考慮個人的資金需求、投資期間與風險承受度；類型由使用者自行選擇，選擇只存在這台裝置。
+  home_alloc_cash_label: 目前現金
+  home_alloc_cash_unit: 元
+  home_alloc_bar_ref: 參考
+  home_alloc_bar_you: 你目前
+  home_alloc_value: 持股市值
+  home_alloc_target: 參考比例對應現金
+  home_alloc_gap_short: 現金比參考比例少 {gap}
+  home_alloc_gap_over: 現金比參考比例多 {gap}
+  home_alloc_gap_even: 現金與參考比例相同
+  home_alloc_basis: "以 {date} 收盤價計算：持股市值 {value} × 現金 {cash} ÷ 台股 {tw}。現金金額只存在這台裝置。"
+  home_alloc_no_holdings: 持股追蹤裡還沒有可計算市值的股票，新增股票與股數後，這裡會算出參考比例對應的現金。
   home_alloc_empty: 加權指數資料暫時無法取得，目前無法產生參考比例。
   pf_alloc_title: 參考持股比例
   home_track_title: 持股追蹤
@@ -632,7 +643,7 @@ ui:
   pf_cost: 平均成本
   pf_cost_placeholder: 均價
   pf_cost_unit: 元
-  home_holdings_info: 和「我的持股」頁共用這個瀏覽器裡的資料，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
+  home_holdings_info: 和上方「持股追蹤」共用這個瀏覽器裡的持股（拍照上傳與手動輸入），不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
   home_holdings_rule: 估值徽章：每檔股票的本益比（虧損時用股價淨值比）和自己近 5 年比較，位置低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   home_index_info: 估值徽章：收錄股票合計本益比在近 5 年交易日中的位置，低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   src_twse: 臺灣證券交易所、證券櫃檯買賣中心

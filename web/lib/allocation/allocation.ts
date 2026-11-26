@@ -66,3 +66,35 @@ export function split(row: AllocationRow, profile: Profile): { tw: number; cash:
   const tw = Math.min(1, Math.max(0, row.stock[profile]));
   return { tw, cash: 1 - tw };
 }
+
+export interface CashPlan {
+  /** cash the reference split pairs with this holdings value; null when the split holds no stock */
+  target: number | null;
+  /** cash − target: below 0 the cash is short of the split, above 0 it is over; null with no target */
+  gap: number | null;
+  /** the user's own split of holdings value + cash; null when both are 0 */
+  actual: { tw: number; cash: number } | null;
+}
+
+/**
+ * Cash the reference split pairs with the holdings value (value × cash share ÷ stock share,
+ * rounded to whole yuan), how far the user's cash is from it, and the user's own split.
+ * `value` is the holdings market value as shown in 持股追蹤; `cash` is what the user typed.
+ */
+export function cashPlan(value: number, cash: number, ref: { tw: number; cash: number }): CashPlan {
+  const v = Number.isFinite(value) && value > 0 ? value : 0;
+  const c = Number.isFinite(cash) && cash > 0 ? cash : 0;
+  const target = ref.tw > 0 ? Math.round((v * ref.cash) / ref.tw) : null;
+  const total = v + c;
+  return {
+    target,
+    gap: target === null ? null : Math.round(c - target),
+    actual: total > 0 ? { tw: v / total, cash: c / total } : null,
+  };
+}
+
+/** A typed cash amount (yuan): a finite number ≥ 0, else undefined. */
+export function validCash(v: unknown): number | undefined {
+  const n = typeof v === "string" ? Number(v.replaceAll(",", "").trim()) : v;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 && n < 1e13 ? Math.round(n) : undefined;
+}

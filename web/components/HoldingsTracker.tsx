@@ -11,7 +11,8 @@ import Tabs from "@/components/Tabs";
 import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { type FeeRules, validDiscount } from "@/lib/portfolio/fees";
 import { type Holding, collapse, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
-import { loadDiscount, loadManual, saveDiscount, saveManual } from "@/lib/portfolio/local";
+import { loadManual, saveDiscount, saveManual } from "@/lib/portfolio/local";
+import { useDiscount } from "@/lib/portfolio/useHoldings";
 import { loadHoldings, onHoldingsChange, saveHoldings } from "@/lib/portfolio/store";
 import { type Quote, type Tracking, track } from "@/lib/portfolio/tracking";
 
@@ -395,16 +396,6 @@ function ManualEditor({
 }
 
 /** The commission discount, read from this browser. */
-function useDiscount(fallback: number): number {
-  const [discount, setDiscount] = useState(fallback);
-  useEffect(() => {
-    const sync = () => setDiscount(loadDiscount() ?? fallback);
-    sync();
-    return onHoldingsChange(sync);
-  }, [fallback]);
-  return discount;
-}
-
 /** "手續費折扣 6 折": typed as 折 (1–10), stored as a fraction. */
 function DiscountField({
   discount,

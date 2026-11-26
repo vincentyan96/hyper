@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import StatusBadge, { type StatusLevel } from "@/components/StatusBadge";
-import { loadHoldings, onHoldingsChange } from "@/lib/portfolio/store";
+import { useAllHoldings } from "@/lib/portfolio/useHoldings";
 
 export interface HoldingMeta {
   name: string;
@@ -16,6 +15,8 @@ export interface HoldingMeta {
 }
 
 // Home "my holdings" (spec 6.3): code and name only, never amounts or share counts.
+// Reads the same lists as 持股追蹤 (拍照上傳 + 手動輸入), so adding, deleting or changing shares
+// there shows here at once.
 export default function HomeHoldings({
   meta,
   text,
@@ -26,25 +27,19 @@ export default function HomeHoldings({
     string
   >;
 }) {
-  const [codes, setCodes] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    const sync = () => setCodes(loadHoldings().map((h) => h.code));
-    sync();
-    return onHoldingsChange(sync);
-  }, []);
+  const codes = useAllHoldings()?.map((h) => h.code) ?? null;
 
   if (codes === null) return <div className="h-16" aria-hidden="true" />;
   const rows = codes.filter((c) => meta[c]);
   if (rows.length === 0)
     return (
-      <Link
-        href="/portfolio/"
+      <a
+        href="#tracking"
         className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink"
       >
         {text.empty}
         <span className="mt-1 block text-brand">{text.empty_link}</span>
-      </Link>
+      </a>
     );
   return (
     <div className="space-y-3">

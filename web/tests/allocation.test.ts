@@ -4,9 +4,11 @@ import { getAllocationConfig } from "@/lib/data";
 import {
   type AllocationRow,
   PROFILES,
+  cashPlan,
   drawdownFromHigh,
   pickRow,
   split,
+  validCash,
 } from "@/lib/allocation/allocation";
 
 const ROWS: AllocationRow[] = [
@@ -76,5 +78,51 @@ describe("thresholds.yaml reference_allocation", () => {
         expect(r.stock[p]).toBeLessThanOrEqual(1);
       }
     });
+  });
+});
+
+describe("cashPlan", () => {
+  it("pairs the holdings value with the split's cash share", () => {
+    // 582,995 at 95 / 5 → 582,995 × 5 ÷ 95 ≈ 30,684
+    const p = cashPlan(582995, 10000, { tw: 0.95, cash: 0.05 });
+    expect(p.target).toBe(30684);
+    expect(p.gap).toBe(10000 - 30684);
+    expect(p.actual!.tw).toBeCloseTo(582995 / 592995);
+    expect(p.actual!.cash).toBeCloseTo(10000 / 592995);
+  });
+
+  it("is over the split when cash exceeds the target", () => {
+    const p = cashPlan(600000, 500000, { tw: 0.6, cash: 0.4 });
+    expect(p.target).toBe(400000);
+    expect(p.gap).toBe(100000);
+  });
+
+  it("targets no cash at 100 / 0", () => {
+    const p = cashPlan(500000, 20000, split(ROWS[3], "aggressive"));
+    expect(p.target).toBe(0);
+    expect(p.gap).toBe(20000);
+  });
+
+  it("has no target when the split holds no stock", () => {
+    expect(cashPlan(500000, 0, { tw: 0, cash: 1 }).target).toBeNull();
+    expect(cashPlan(500000, 0, { tw: 0, cash: 1 }).gap).toBeNull();
+  });
+
+  it("handles empty holdings and cash", () => {
+    expect(cashPlan(0, 0, { tw: 0.6, cash: 0.4 })).toEqual({ target: 0, gap: 0, actual: null });
+    expect(cashPlan(0, 1000, { tw: 0.6, cash: 0.4 }).actual).toEqual({ tw: 0, cash: 1 });
+  });
+});
+
+describe("validCash", () => {
+  it("accepts numbers ≥ 0 and comma-grouped text", () => {
+    expect(validCash("30,684")).toBe(30684);
+    expect(validCash(0)).toBe(0);
+    expect(validCash("12.6")).toBe(13);
+  });
+  it("rejects negatives and junk", () => {
+    expect(validCash(-1)).toBeUndefined();
+    expect(validCash("abc")).toBeUndefined();
+    expect(validCash(Number.NaN)).toBeUndefined();
   });
 });

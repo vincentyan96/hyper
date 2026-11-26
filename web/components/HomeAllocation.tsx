@@ -1,4 +1,4 @@
-import AllocationView from "@/components/AllocationView";
+import AllocationView, { type HoldingsBasis } from "@/components/AllocationView";
 import Footnote from "@/components/Footnote";
 import { type AllocationConfig, drawdownFromHigh, pickRow } from "@/lib/allocation/allocation";
 import { t, uiStrings } from "@/lib/data";
@@ -15,10 +15,13 @@ export default function HomeAllocation({
   config,
   candles,
   copy,
+  basis,
 }: {
   config: AllocationConfig;
   candles: { date: string; close: number }[] | null;
   copy: Copy;
+  /** home page only: value the 持股追蹤 holdings and pair them with the typed cash */
+  basis?: HoldingsBasis;
 }) {
   const dd = drawdownFromHigh(candles, config.window_days);
   const row = pickRow(dd?.drawdown, config.rows);
@@ -63,7 +66,7 @@ export default function HomeAllocation({
         </p>
       </div>
 
-      <AllocationView rows={rows} current={row} rangeLabels={ranges} text={uiStrings(copy)} />
+      <AllocationView rows={rows} current={row} rangeLabels={ranges} text={uiStrings(copy)} basis={basis} />
 
       <Footnote label={t(copy, "calc_note_label")}>
         <p>

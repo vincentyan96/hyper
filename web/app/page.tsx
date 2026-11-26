@@ -162,7 +162,12 @@ export default function Home() {
         labels={[t(copy, "home_alloc_tab"), t(copy, "home_holdings_title")]}
         initial={1}
       >
-        <HomeAllocation config={allocConfig} candles={taiex} copy={copy} />
+        <HomeAllocation
+          config={allocConfig}
+          candles={taiex}
+          copy={copy}
+          basis={{ quotes, rules, asOf }}
+        />
         <HomeHoldings
           meta={meta}
           text={{
