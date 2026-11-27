@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- HYPER after-close poll: every 15 minutes; update.sh --poll does nothing outside Mon-Fri 14:00-18:15
-     and only rebuilds and deploys once the TWSE/TPEx OpenAPI has the whole new trading day.
+<!-- HYPER after-close poll: every 15 minutes; update.sh --poll acts Mon-Fri from 14:00, Tue-Sat before 09:00,
+     and any time a failed run left a marker in logs/pending/; it rebuilds and deploys once the exchanges have
+     the whole new trading day, or to retry a failed deploy or evening run.
      The 18:30 daily job stays as the fallback and also refreshes TAIEX. -->
 <plist version="1.0">
 <dict>

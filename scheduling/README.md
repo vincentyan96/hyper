@@ -3,7 +3,7 @@
 | Job | When | Command |
 |---|---|---|
 | `com.hyper.update.news` | every day 07:30 | `update.sh --news` |
-| `com.hyper.update.poll` | every 15 min, acts Mon–Fri 14:00–18:15 | `update.sh --poll` |
+| `com.hyper.update.poll` | every 15 min, acts Mon–Fri from 14:00, Tue–Sat before 09:00, and any time a failed run left a marker | `update.sh --poll` |
 | `com.hyper.update.daily` | Mon–Fri 18:30 | `update.sh` |
 | `com.hyper.update.evening` | Mon–Fri 17:00, 21:30 | `update.sh --evening` (institutional totals and per-stock, futures; margin at 21:30) |
 | `com.hyper.update.weekly` | Sat 09:00 | `update.sh --weekly` |
@@ -14,6 +14,16 @@ OpenAPI, which publishes a day only the next afternoon. Then it stays quiet unti
 The 18:30 job runs regardless as a fallback. Institutional data comes from the exchange websites
 at 17:00 (FinMind has it only late in the evening); margin is published around 21:00.
 Scheduled runs wait up to 20 minutes for a running poll instead of skipping.
+
+Catch-up: every run first checks the network and stops at once when offline (a dark wake with
+the lid closed has none). A run that fails leaves a marker in `logs/pending/` (`deploy`: data
+fetched but not live; `flows`: the evening run missed), and the next poll the Mac is online for
+retries it. A lock left by a run that was killed is removed when its pid is gone. Each run holds
+`caffeinate -i -s` so the Mac does not idle-sleep halfway.
+
+The jobs only run on time while the Mac is awake with a network: on battery with the lid closed
+it sleeps and only dark-wakes for seconds, so updates wait until it is opened. Keep it on power
+with the lid open (the display may sleep).
 
 Keep the Mac awake on power so the jobs run on time (once, in Terminal):
 `sudo pmset -c sleep 0` and `sudo pmset repeat wakeorpoweron MTWRF 14:25:00`.

@@ -25,10 +25,17 @@ ROOT="$(pwd)"
 export PATH="/Users/yanzhenglun/.pyenv/versions/3.14.4/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 set -a; [ -f .env ] && . ./.env; set +a
 
+# a run that failed (asleep, offline, deploy error) leaves a marker here; the poll retries it
+PENDING="$ROOT/logs/pending"
 if [ "${1:-}" = "--poll" ]; then
-  # launchd fires every 15 min; stay silent outside the after-close window
-  NOW="$(date +%H%M)"
-  [ "$(date +%u)" -le 5 ] && [ "$NOW" -ge 1400 ] && [ "$NOW" -le 1815 ] || exit 0
+  # launchd fires every 15 min. Act after the close (Mon-Fri from 14:00), overnight until 09:00
+  # (Tue-Sat, for a day the Mac slept through), or any time a failed run left a marker.
+  NOW="$(date +%H%M)"; DOW="$(date +%u)"
+  if ! { [ "$DOW" -le 5 ] && [ "$NOW" -ge 1400 ]; } &&
+     ! { [ "$DOW" -ge 2 ] && [ "$DOW" -le 6 ] && [ "$NOW" -lt 900 ]; } &&
+     [ -z "$(ls -A "$PENDING" 2>/dev/null)" ]; then
+    exit 0
+  fi
 fi
 
 mkdir -p logs
@@ -44,18 +51,33 @@ LOCK="$ROOT/logs/update.lock"
 WAIT=0
 case "${1:-}" in --poll|--news|--weekly) ;; *) WAIT=1200 ;; esac
 until mkdir "$LOCK" 2>/dev/null; do
+  # a run killed while the Mac slept leaves the lock behind: drop it when its owner is gone
+  OWNER="$(cat "$LOCK/pid" 2>/dev/null || true)"
+  if [ -n "$OWNER" ] && ! kill -0 "$OWNER" 2>/dev/null; then
+    echo "removing stale lock of pid $OWNER"; rm -rf "$LOCK"; continue
+  fi
   if [ "$WAIT" -le 0 ]; then
     echo "another update is running; skipping"
     exit 0
   fi
   sleep 30; WAIT=$((WAIT - 30))
 done
+echo $$ >"$LOCK/pid"
 TASK="${1:-daily}"; TASK="${TASK#--}"
 START="$(date '+%FT%T')"
 STEP="start"
+mkdir -p "$PENDING"
 record() {
   local rc=$1
-  rmdir "$LOCK" 2>/dev/null || true
+  # remember what to retry: data that was fetched but never went live, or evening flows
+  if [ "$rc" = 0 ]; then
+    case "$TASK" in weekly|news|evening|daily|poll) rm -f "$PENDING/deploy" ;; esac
+    [ "$TASK" = evening ] && rm -f "$PENDING/flows"
+  elif [ "$rc" != 3 ]; then
+    case "$STEP" in "build data"|"build site"|deploy) touch "$PENDING/deploy" ;; esac
+    [ "$TASK" = evening ] && case "$STEP" in network|fetch) touch "$PENDING/flows" ;; esac
+  fi
+  rm -rf "$LOCK" 2>/dev/null || true
   python3 - "$ROOT" "$TASK" "$START" "$(date '+%FT%T')" "$rc" "$STEP" <<'PY'
 import json, sys
 from pathlib import Path
@@ -87,6 +109,19 @@ limit() {
            alarm shift; my $rc = system @ARGV; exit($rc == -1 ? 127 : $rc >> 8)' "$s" "$@"
 }
 
+# keep the Mac from idle-sleeping while this run is going (it can still sleep on battery with the
+# lid closed, which is why failed runs leave a marker for the poll)
+caffeinate -i -s -w $$ &
+
+# no network (e.g. a dark wake while the lid is closed): stop right away instead of retrying for
+# hours with the lock held; the poll picks the work up once the Mac is online again
+STEP="network"
+online() { curl -s -o /dev/null -m 15 https://www.twse.com.tw/ || curl -s -o /dev/null -m 15 https://api.vercel.com/; }
+if ! online; then
+  sleep 60
+  online || { echo "offline; will retry on the next poll"; exit 4; }
+fi
+
 cd "$ROOT/pipeline"
 if [ "${1:-}" = "--weekly" ]; then
   JOBS="prices,valuation,dividends,reductions"
@@ -114,9 +149,21 @@ elif [ "${1:-}" = "--evening" ]; then
   limit 1200 uv run python daily.py --flows
 elif [ "${1:-}" = "--poll" ]; then
   status=0
-  limit 1200 uv run python daily.py --if-new || status=$?
+  if [ "$(date +%u)" -le 5 ] && [ "$(date +%H%M)" -ge 1400 ] || [ "$(date +%H%M)" -lt 900 ]; then
+    limit 1200 uv run python daily.py --if-new || status=$?
+  else
+    status=3
+  fi
+  [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
+  # catch up an evening run that failed (institutional, futures, margin)
+  if [ -e "$PENDING/flows" ]; then
+    echo "retrying the evening flows"
+    limit 1200 uv run python daily.py --flows
+    rm -f "$PENDING/flows"; status=0
+  fi
+  # rebuild and deploy when a previous run fetched data but failed before going live
+  [ -e "$PENDING/deploy" ] && { echo "retrying the failed deploy"; status=0; }
   [ "$status" -eq 3 ] && exit 3   # nothing new yet (recorded as ok)
-  [ "$status" -eq 0 ] || exit "$status"
 else
   limit 1200 uv run python daily.py
 fi
