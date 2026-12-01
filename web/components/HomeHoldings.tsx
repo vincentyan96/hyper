@@ -7,7 +7,7 @@ import { useAllHoldings } from "@/lib/portfolio/useHoldings";
 
 export interface HoldingMeta {
   name: string;
-  href: string;
+  href: string | null;
   level: StatusLevel | null;
   badge: string | null;
   news: number;
@@ -50,15 +50,24 @@ export default function HomeHoldings({
           return (
             <li key={code} className="space-y-1.5 py-3">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Link
-                  href={m.href}
-                  className="font-medium text-ink hover:text-brand"
-                >
-                  <span className="mr-1.5 text-sm tabular-nums text-muted">
-                    {code}
+                {m.href ? (
+                  <Link
+                    href={m.href}
+                    className="font-medium text-ink hover:text-brand"
+                  >
+                    <span className="mr-1.5 text-sm tabular-nums text-muted">
+                      {code}
+                    </span>
+                    {m.name}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-ink">
+                    <span className="mr-1.5 text-sm tabular-nums text-muted">
+                      {code}
+                    </span>
+                    {m.name}
                   </span>
-                  {m.name}
-                </Link>
+                )}
                 {m.level && m.badge && (
                   <StatusBadge level={m.level} text={m.badge} />
                 )}

@@ -106,7 +106,7 @@ def etf_brief(doc: dict[str, Any], ex: dict[str, Any] | None, today: date, th: d
     """Brief for one ETF document: close and ex-dividend only (no announcements or chips for ETFs)."""
     return {
         "name": doc["name"],
-        "href": f"/etf/{doc['code']}/",
+        "href": None,  # ETF detail pages were removed
         "date": doc.get("as_of"),
         "price": price_text(doc.get("close"), None, copy),
         "events": [e for e in [ex_event(ex, today, th, copy)] if e],

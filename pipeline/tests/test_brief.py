@@ -85,6 +85,6 @@ def test_etf_has_close_and_ex_dividend_only():
     e = {"code": "0056", "name": "元大高股息", "as_of": "2026-10-22", "close": 36.12}
     b = etf_brief(e, {"date": "2026-10-24", "cash": 0.866}, TODAY, TH, COPY)
     assert b == {
-        "name": "元大高股息", "href": "/etf/0056/", "date": "2026-10-22", "price": "收盤 36.12 元",
+        "name": "元大高股息", "href": None, "date": "2026-10-22", "price": "收盤 36.12 元",
         "events": [{"kind": "ex", "text": "10/24 除息，現金 0.866 元"}],
     }

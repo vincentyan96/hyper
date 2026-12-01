@@ -19,7 +19,7 @@ export default function PortfolioPage() {
     ...getEtfs().map((e) => ({
       code: e.code,
       name: e.name,
-      href: `/etf/${e.code}/`,
+      href: null,
     })),
   ];
   const allocConfig = getAllocationConfig();

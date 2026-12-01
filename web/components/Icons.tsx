@@ -61,16 +61,6 @@ export function WatchIcon(props: IconProps) {
   );
 }
 
-export function EtfIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M12 3.5 20.5 8 12 12.5 3.5 8Z" />
-      <path d="M3.5 12 12 16.5 20.5 12" />
-      <path d="M3.5 16 12 20.5 20.5 16" />
-    </Svg>
-  );
-}
-
 export function PortfolioIcon(props: IconProps) {
   return (
     <Svg {...props}>

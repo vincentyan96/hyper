@@ -78,7 +78,7 @@ export default function Home() {
   for (const e of etfs)
     meta[e.code] = {
       name: e.name,
-      href: `/etf/${e.code}/`,
+      href: null,
       level: null,
       badge: null,
       news: info[e.code]?.news_30d ?? 0,
@@ -95,7 +95,7 @@ export default function Home() {
   for (const e of etfs)
     quotes[e.code] = {
       name: e.name,
-      href: `/etf/${e.code}/`,
+      href: null,
       close: e.close,
       change_pct: e.change_pct ?? null,
       is_etf: true,

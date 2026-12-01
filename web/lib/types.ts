@@ -715,7 +715,7 @@ export interface BriefEvent {
 
 export interface StockBrief {
   name: string;
-  href: string;
+  href: string | null;
   date: string | null;
   price: string | null;
   events: BriefEvent[];

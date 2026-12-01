@@ -23,7 +23,7 @@ import {
 
 const MAX_HITS = 6;
 
-export type Security = KnownSecurity & { href: string };
+export type Security = KnownSecurity & { href: string | null };
 
 /** Share count or average cost in the list: type to fill in or change; saved when leaving the field or on Enter. */
 function SharesInput({
@@ -188,7 +188,7 @@ export default function HoldingsImport({
               return (
                 <li key={h.code} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
                   <span className="min-w-0 flex-1 basis-40">
-                    {s ? (
+                    {s?.href ? (
                       <Link
                         href={s.href}
                         className="font-medium text-ink hover:text-brand"
@@ -198,6 +198,13 @@ export default function HoldingsImport({
                         </span>
                         {s.name}
                       </Link>
+                    ) : s ? (
+                      <span className="font-medium text-ink">
+                        <span className="mr-1.5 text-sm tabular-nums text-muted">
+                          {h.code}
+                        </span>
+                        {s.name}
+                      </span>
                     ) : (
                       <span className="text-ink">
                         <span className="mr-1.5 text-sm tabular-nums text-muted">

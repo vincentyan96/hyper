@@ -93,10 +93,17 @@ export default function DailyBrief({
 function Header({ code, s }: { code: string; s: StockBrief }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <Link href={s.href} className="font-medium text-ink hover:text-brand">
-        <span className="mr-1.5 text-sm tabular-nums text-muted">{code}</span>
-        {s.name}
-      </Link>
+      {s.href ? (
+        <Link href={s.href} className="font-medium text-ink hover:text-brand">
+          <span className="mr-1.5 text-sm tabular-nums text-muted">{code}</span>
+          {s.name}
+        </Link>
+      ) : (
+        <span className="font-medium text-ink">
+          <span className="mr-1.5 text-sm tabular-nums text-muted">{code}</span>
+          {s.name}
+        </span>
+      )}
       {s.price && (
         <span className="text-xs tabular-nums text-ink-soft">{s.price}</span>
       )}

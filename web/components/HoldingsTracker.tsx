@@ -16,7 +16,7 @@ import { useDiscount } from "@/lib/portfolio/useHoldings";
 import { loadHoldings, onHoldingsChange, saveHoldings } from "@/lib/portfolio/store";
 import { type Quote, type Tracking, track } from "@/lib/portfolio/tracking";
 
-export type TrackerQuote = Quote & { name: string; href: string };
+export type TrackerQuote = Quote & { name: string; href: string | null };
 
 // Home 持股追蹤 card: one summary over the 我的持股 list (filled from broker screenshots) and the
 // 手動輸入 list kept in this card. The profit counts the commission and sell tax.

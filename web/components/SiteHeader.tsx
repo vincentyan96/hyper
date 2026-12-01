@@ -8,7 +8,6 @@ import HyMark from "@/components/HyMark";
 import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
-  EtfIcon,
   HomeIcon,
   MarketIcon,
   PortfolioIcon,
@@ -19,7 +18,6 @@ export interface NavLabels {
   home: string;
   market: string;
   stocks: string;
-  etfs: string;
   portfolio: string;
   about: string;
   /** the bubble raised by a long press on the stock tab */
@@ -45,12 +43,6 @@ const SECTIONS = [
     // the watchlist is a view of the stock list
     match: (p: string) => p.startsWith("/stock") || p.startsWith("/watchlist"),
     Icon: StockIcon,
-  },
-  {
-    key: "etfs",
-    href: "/etfs/",
-    match: (p: string) => p.startsWith("/etf"),
-    Icon: EtfIcon,
   },
   {
     key: "portfolio",
