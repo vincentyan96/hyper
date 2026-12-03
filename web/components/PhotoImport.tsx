@@ -17,16 +17,46 @@ import {
 // Claude reads images up to about this long side; larger ones only cost upload time.
 const MAX_SIDE = 1568;
 
-/** Downscale on the phone before upload; returns base64 JPEG without the data: prefix. */
+class DecodeError extends Error {}
+
+/** Decode with createImageBitmap, falling back to an <img> (Safari decodes HEIC there). */
+async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; done: () => void }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    return { source: bitmap, width: bitmap.width, height: bitmap.height, done: () => bitmap.close() };
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return { source: img, width: img.naturalWidth, height: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+    } catch {
+      URL.revokeObjectURL(url);
+      throw new DecodeError();
+    }
+  }
+}
+
+/** Downscale on the phone before upload; returns base64 JPEG without the data: prefix. Any
+ * format the browser can open (including iPhone HEIC in Safari) leaves here as JPEG. */
 async function prepare(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+  const img = await decode(file);
+  try {
+    if (!img.width || !img.height) throw new DecodeError();
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new DecodeError();
+    ctx.drawImage(img.source, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+    if (!data) throw new DecodeError();
+    return data;
+  } finally {
+    img.done();
+  }
 }
 
 type Phase =
@@ -61,8 +91,14 @@ export default function PhotoImport({
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     setPhase({ kind: "reading" });
+    let image: string;
     try {
-      const image = await prepare(file);
+      image = await prepare(file);
+    } catch {
+      setPhase({ kind: "error", message: text.pf_error_decode });
+      return;
+    }
+    try {
       const res = await fetch("/api/recognize", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -74,9 +110,13 @@ export default function PhotoImport({
         error?: string;
       };
       if (!res.ok) {
+        // a code from /api/recognize, else the platform's own failure (e.g. a 504 page)
+        const code = body.error ?? (res.status === 504 ? "timeout" : res.status === 413 ? "bad_size" : "");
+        const known = text[`pf_error_${code}`];
         setPhase({
           kind: "error",
-          message: text[`pf_error_${body.error}`] ?? text.pf_error_upstream,
+          message:
+            known ?? text.pf_error_unknown.replace("{status}", String(res.status)),
         });
         return;
       }

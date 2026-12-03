@@ -36,7 +36,8 @@ export async function POST(request: Request): Promise<Response> {
   const req = checkRequest(body);
   if (typeof req === "string") return json(400, { error: req });
 
-  const client = new Anthropic();
+  // stay inside the function's 30 s limit so the page gets our JSON, not a platform timeout page
+  const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
   try {
     const response = await client.messages.create({
       model: MODEL,
@@ -53,15 +54,27 @@ export async function POST(request: Request): Promise<Response> {
         },
       ],
     });
+    // max_tokens: more rows than fit in one answer; refusal or anything else: nothing usable
+    if (response.stop_reason === "max_tokens") return json(502, { error: "too_long" });
     if (response.stop_reason !== "end_turn") return json(502, { error: "unreadable" });
     const text = response.content.find((b) => b.type === "text");
     const parsed = text && text.type === "text" ? (JSON.parse(text.text) as { is_holdings_screen?: boolean }) : null;
     if (!parsed?.is_holdings_screen) return json(200, { holdings: [], not_holdings: true });
     return json(200, { holdings: cleanItems(parsed) });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return json(429, { error: "busy" });
-    if (error instanceof Anthropic.APIError) return json(502, { error: "upstream" });
+    // one specific code per failure so the page can say what went wrong; details go to the Vercel log
+    console.error("recognize failed", error instanceof Anthropic.APIError ? { status: error.status, message: error.message } : error);
     if (error instanceof SyntaxError) return json(502, { error: "unreadable" });
-    throw error;
+    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError)
+      return json(503, { error: "auth" });
+    if (error instanceof Anthropic.RateLimitError) return json(429, { error: "busy" });
+    if (error instanceof Anthropic.APIConnectionTimeoutError) return json(504, { error: "timeout" });
+    if (error instanceof Anthropic.APIConnectionError) return json(502, { error: "connection" });
+    if (error instanceof Anthropic.BadRequestError) return json(400, { error: "bad_image" });
+    if (error instanceof Anthropic.APIError) {
+      if (error.status === 529 || error.status === 503) return json(503, { error: "busy" });
+      return json(502, { error: "upstream", status: error.status ?? null });
+    }
+    return json(500, { error: "server" });
   }
 }
