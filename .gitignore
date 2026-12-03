@@ -1,5 +1,6 @@
 # Environment
 .env
+secrets/
 .env.*
 !.env.example
 

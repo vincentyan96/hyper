@@ -893,6 +893,37 @@ ui:
   add_to_portfolio: 加入持股
   custom_title: 客製化
   custom_placeholder: 這個頁面正在規劃中，內容確定後會在這裡開放。
+  # sign-in / sign-up (web/components/AuthGate.tsx, AuthFinish.tsx, AccountCard.tsx)
+  auth_title: 登入／註冊
+  auth_lead: 第一次登入會自動建立帳號。持股與自選股目前仍只存在這台裝置。
+  auth_google: 用 Google 繼續
+  auth_line: 用 LINE 繼續
+  auth_or: 或用 Email
+  auth_email_label: Email
+  auth_email_placeholder: name@example.com
+  auth_email_send: 寄送登入連結
+  auth_email_sent: 登入連結已寄到 {email}，請到信箱點連結完成登入。沒收到的話，看看垃圾郵件匣。
+  auth_skip: 先逛逛
+  auth_skip_hint: 之後可以在「客製化」頁登入。
+  auth_finishing: 正在完成登入…
+  auth_done: 登入完成，正在回到首頁。
+  auth_nothing: 這個網址沒有待完成的登入。
+  auth_confirm_email: 請輸入收到登入連結的 Email，完成登入。
+  auth_confirm: 完成登入
+  auth_back_home: 回首頁
+  auth_account: 帳號
+  auth_signed_in_as: 已登入：{name}
+  auth_signed_out: 尚未登入
+  auth_sign_in: 登入／註冊
+  auth_sign_out: 登出
+  auth_err_cancelled: 登入已取消。
+  auth_err_popup: 瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。
+  auth_err_email: Email 格式不正確。
+  auth_err_link: 登入連結已失效或已經用過，請重新寄送。
+  auth_err_network: 網路連線失敗，請稍後再試。
+  auth_err_busy: 嘗試次數太多，請稍後再試。
+  auth_err_line: LINE 登入沒有完成，請再試一次。
+  auth_err_generic: 登入沒有完成，請再試一次。
   added_to_portfolio: 已在持股（再按移除）
   add_to_watchlist: 加入自選
   # stock page analysis tabs

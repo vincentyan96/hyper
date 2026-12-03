@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 
+import AuthGate from "@/components/AuthGate";
+import AuthProvider from "@/components/AuthProvider";
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
+import { authErrors } from "@/lib/auth/copy";
 import { getContent } from "@/lib/content";
 import { getCopy, t } from "@/lib/data";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
@@ -70,11 +73,29 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-dvh antialiased">
+        <AuthProvider>
         <ServiceWorker />
         <Splash
           alt={t(copy, "splash_alt")}
           brand={t(copy, "splash_brand")}
           tagline={t(copy, "splash_tagline")}
+        />
+        {/* sign-in / sign-up on a first visit, revealed when the splash fades */}
+        <AuthGate
+          text={{
+            title: t(copy, "auth_title"),
+            lead: t(copy, "auth_lead"),
+            google: t(copy, "auth_google"),
+            line: t(copy, "auth_line"),
+            or: t(copy, "auth_or"),
+            email_label: t(copy, "auth_email_label"),
+            email_placeholder: t(copy, "auth_email_placeholder"),
+            email_send: t(copy, "auth_email_send"),
+            email_sent: t(copy, "auth_email_sent"),
+            skip: t(copy, "auth_skip"),
+            skip_hint: t(copy, "auth_skip_hint"),
+            errors: authErrors(copy),
+          }}
         />
         <SiteHeader
           siteName={t(copy, "site_name")}
@@ -98,6 +119,7 @@ export default function RootLayout({
         <main className="mx-auto max-w-3xl px-4 pb-28 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
           {children}
         </main>
+        </AuthProvider>
       </body>
     </html>
   );
