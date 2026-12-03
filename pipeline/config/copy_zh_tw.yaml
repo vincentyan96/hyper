@@ -431,15 +431,14 @@ ui:
   splash_alt: HUGO & YCL 標誌動畫
   splash_brand: HUGO & YCL
   splash_tagline: CREATE VALUE
-  nav_portfolio: 我的持股
   nav_market: 大盤分析
   nav_stocks: 個股分析
   nav_about: 計算方式
   nav_short_home: 首頁
   nav_short_market: 大盤
   nav_short_stocks: 個股
+  nav_short_custom: 客製化
   nav_short_etfs: ETF
-  nav_short_portfolio: 持股
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股回測
   tile_etfs_stat: 定期定額人數前 {count} 名
@@ -552,15 +551,13 @@ ui:
   home_holdings_ex: 除息 {date}｜現金 {cash} 元
   home_holdings_ex_stock: 除權息 {date}
   home_holdings_no_ex: 未來 30 天無已公告的除權息
-  home_holdings_manage: 管理持股 →
+  home_holdings_manage: 到持股追蹤管理持股 ↑
   home_alloc_tab: 參考持股比例
   home_alloc_dd_title: 加權指數自近一年高點回落
   home_alloc_dd_sub: "{date} 收盤 {close}｜近一年最高 {high}（{high_date}）"
-  home_alloc_profile_label: 類型
   home_alloc_profile_aggressive: 積極型
   home_alloc_profile_balanced: 穩健型
   home_alloc_profile_conservative: 保守型
-  home_alloc_split_title: "{profile}目前對應"
   home_alloc_cash: 現金
   home_alloc_tw: 台股
   home_alloc_table_title: 各回落幅度對應比例
@@ -578,21 +575,15 @@ ui:
   home_alloc_fact_1: 回落 10% 至 20%：市場慣稱「修正」。
   home_alloc_fact_2: 回落 20% 至 30%：市場慣稱「空頭市場」。
   home_alloc_fact_3: 回落 30% 以上：台股歷史上較少見的大幅回落。
-  home_alloc_reason: 加權指數 {date} 收盤 {close}，近一年（{days} 個交易日）最高收盤 {high}（{high_date}），回落 {dd}，落在「{range}」這一列。表中比例依回落幅度分四級，三種類型的起始比例不同。
-  home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤自近一年高點的回落幅度分級，未考慮個人的資金需求、投資期間與風險承受度；類型由使用者自行選擇，選擇只存在這台裝置。
-  home_alloc_cash_label: 目前現金
-  home_alloc_cash_unit: 元
-  home_alloc_bar_ref: 參考
-  home_alloc_bar_you: 你目前
+  home_alloc_reason: 加權指數 {date} 收盤 {close}，近一年（{days} 個交易日）最高收盤 {high}（{high_date}），回落 {dd}，落在「{range}」這一列。表中比例依回落幅度分四級，三種類型的起始比例不同，下方依持股市值換算各類型對應的現金。
+  home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤自近一年高點的回落幅度分級，未考慮個人的資金需求、投資期間與風險承受度。
   home_alloc_value: 持股市值
-  home_alloc_target: 參考比例對應現金
-  home_alloc_gap_short: 現金比參考比例少 {gap}
-  home_alloc_gap_over: 現金比參考比例多 {gap}
-  home_alloc_gap_even: 現金與參考比例相同
-  home_alloc_basis: "以 {date} 收盤價計算：持股市值 {value} × 現金 {cash} ÷ 台股 {tw}。現金金額只存在這台裝置。"
-  home_alloc_no_holdings: 持股追蹤裡還沒有可計算市值的股票，新增股票與股數後，這裡會算出參考比例對應的現金。
+  home_alloc_cash_title: 依目前回落幅度，持股市值對應的現金
+  home_alloc_profile_split: "台股 {tw} / 現金 {cash}"
+  home_alloc_basis: "持股市值與持股追蹤相同，以 {date} 收盤價計算。對應現金 = 持股市值 × 現金比例 ÷ 台股比例。"
+  home_alloc_no_holdings: 先到上方持股追蹤新增股票
+  home_alloc_no_holdings_link: 前往持股追蹤 ↑
   home_alloc_empty: 加權指數資料暫時無法取得，目前無法產生參考比例。
-  pf_alloc_title: 參考持股比例
   home_track_title: 持股追蹤
   track_tab_photo: 拍照上傳
   track_tab_manual: 手動輸入
@@ -677,7 +668,7 @@ ui:
   assistant_brief_title: 持股每日重點
   assistant_brief_date: 資料日期 {date}
   assistant_brief_empty: 新增持股後，這裡會列出每日重點
-  assistant_brief_empty_link: 前往我的持股 →
+  assistant_brief_empty_link: 前往持股追蹤 →
   assistant_brief_quiet: 今日無新事件（{n} 檔）
   assistant_brief_ai: AI 摘要
   assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。重大訊息摘要由 AI 產生，數字已和原文比對。
@@ -894,8 +885,6 @@ ui:
   dca_proj_final: 假設期末資金
   dca_proj_dividends: 累計領取股息
   dca_proj_yield_note: 未勾選時，年化報酬中有 {yield}（這檔股票近一年的殖利率）以現金股利領出，不再投入。
-  portfolio_title: 我的持股
-  portfolio_intro: 搜尋代號或名稱加入持股，或在個股頁按「＋ 加入持股」。清單只存在這個瀏覽器。
   pf_add_title: 加入持股
   pf_add_placeholder: 輸入代號或名稱
   pf_add_none: 未收錄。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
@@ -904,6 +893,8 @@ ui:
   pf_no_shares: 填股數
   pf_shares_unit: 股
   add_to_portfolio: 加入持股
+  custom_title: 客製化
+  custom_placeholder: 這個頁面正在規劃中，內容確定後會在這裡開放。
   added_to_portfolio: 已在持股（再按移除）
   add_to_watchlist: 加入自選
   # stock page analysis tabs
@@ -1214,7 +1205,15 @@ ui:
   pf_error_bad_request: 圖片無法讀取，請重新選擇。
   pf_error_forbidden: 請從 HYPER 網站使用這個功能。
   pf_error_unreadable: 這張截圖無法辨識，請換一張再試。
-  pf_error_upstream: 辨識失敗，請稍後再試。
+  pf_error_upstream: AI 辨識服務回傳錯誤，請稍後再試。
+  pf_error_auth: 截圖辨識服務的金鑰失效，目前無法辨識，已記錄待管理者更新。
+  pf_error_timeout: 辨識超過時間，請稍後再試，或把截圖裁小一點。
+  pf_error_connection: 伺服器連不到 AI 辨識服務，請稍後再試。
+  pf_error_bad_image: AI 服務無法讀取這張圖片，請改用一般的螢幕截圖。
+  pf_error_too_long: 這張截圖的持股太多，請分成幾張截圖匯入。
+  pf_error_server: 辨識伺服器發生錯誤，請稍後再試。
+  pf_error_decode: 這張圖片無法在瀏覽器開啟（例如部分 HEIC 照片），請改用螢幕截圖，或轉成 JPG、PNG 再上傳。
+  pf_error_unknown: 辨識失敗（錯誤代碼 {status}），請稍後再試。
   pf_error_network: 網路連線失敗，請確認網路後再試。
   portfolio_etf_group: ETF
 

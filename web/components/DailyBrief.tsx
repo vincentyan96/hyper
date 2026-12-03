@@ -28,7 +28,7 @@ export default function DailyBrief({
   if (rows.length === 0)
     return (
       <Link
-        href="/portfolio/"
+        href="/#tracking"
         className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink"
       >
         {text.empty}

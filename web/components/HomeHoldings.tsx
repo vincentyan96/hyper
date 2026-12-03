@@ -91,12 +91,12 @@ export default function HomeHoldings({
           );
         })}
       </ul>
-      <Link
-        href="/portfolio/"
+      <a
+        href="#tracking"
         className="inline-block text-xs text-brand hover:underline"
       >
         {text.manage}
-      </Link>
+      </a>
     </div>
   );
 }

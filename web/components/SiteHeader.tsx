@@ -10,7 +10,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import {
   HomeIcon,
   MarketIcon,
-  PortfolioIcon,
+  CustomIcon,
   StockIcon,
 } from "@/components/Icons";
 
@@ -18,7 +18,7 @@ export interface NavLabels {
   home: string;
   market: string;
   stocks: string;
-  portfolio: string;
+  custom: string;
   about: string;
   /** the bubble raised by a long press on the stock tab */
   watch: string;
@@ -45,10 +45,10 @@ const SECTIONS = [
     Icon: StockIcon,
   },
   {
-    key: "portfolio",
-    href: "/portfolio/",
-    match: (p: string) => p.startsWith("/portfolio"),
-    Icon: PortfolioIcon,
+    key: "custom",
+    href: "/custom/",
+    match: (p: string) => p.startsWith("/custom"),
+    Icon: CustomIcon,
   },
 ] as const;
 

@@ -82,7 +82,7 @@ export default function RootLayout({
             home: t(copy, "nav_short_home"),
             market: t(copy, "nav_short_market"),
             stocks: t(copy, "nav_short_stocks"),
-            portfolio: t(copy, "nav_short_portfolio"),
+            custom: t(copy, "nav_short_custom"),
             about: t(copy, "nav_about"),
             watch: t(copy, "watch_title"),
           }}
