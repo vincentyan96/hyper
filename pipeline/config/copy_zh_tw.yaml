@@ -553,8 +553,6 @@ ui:
   home_holdings_no_ex: 未來 30 天無已公告的除權息
   home_holdings_manage: 到持股追蹤管理持股 ↑
   home_alloc_tab: 參考持股比例
-  home_alloc_dd_title: 加權指數自近一年高點回落
-  home_alloc_dd_sub: "{date} 收盤 {close}｜近一年最高 {high}（{high_date}）"
   home_alloc_profile_aggressive: 積極型
   home_alloc_profile_balanced: 穩健型
   home_alloc_profile_conservative: 保守型
