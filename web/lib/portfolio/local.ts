@@ -1,6 +1,5 @@
 // The home 手動輸入 card's own holdings and the commission discount shared by both tracking cards.
 // Both live only in this browser; every access is wrapped because storage can be blocked.
-import { validCash } from "@/lib/allocation/allocation";
 import { validDiscount } from "@/lib/portfolio/fees";
 import { type Holding, collapse } from "@/lib/portfolio/holdings";
 import { CHANGE_EVENT } from "@/lib/portfolio/store";
@@ -42,25 +41,4 @@ export function saveDiscount(v: number): void {
     // storage blocked: the discount still applies for this visit
   }
   window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-export const CASH_KEY = "alloc-cash-v1";
-
-/** The cash amount typed under 參考持股比例 (yuan), or undefined when not set. */
-export function loadCash(): number | undefined {
-  try {
-    const raw = localStorage.getItem(CASH_KEY);
-    return raw === null ? undefined : validCash(raw);
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveCash(v: number | undefined): void {
-  try {
-    if (v === undefined) localStorage.removeItem(CASH_KEY);
-    else localStorage.setItem(CASH_KEY, String(v));
-  } catch {
-    // storage blocked: the amount still applies for this visit
-  }
 }

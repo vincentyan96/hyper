@@ -5,8 +5,8 @@ import { t, uiStrings } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import type { Copy } from "@/lib/types";
 
-// "參考持股比例" on the home page and 我的持股: how far the TAIEX is below its one-year high,
-// the split for the chosen profile, the row × profile table, and the facts and disclaimer behind ★.
+// "參考持股比例" on the home page: how far the TAIEX is below its one-year high,
+// the cash each profile pairs with the 持股追蹤 value, the row × profile table, and the facts and disclaimer behind ★.
 
 const pct0 = (v: number) => `${Math.round(v * 100)}%`;
 const slash = (d: string) => d.replaceAll("-", "/");
@@ -20,8 +20,8 @@ export default function HomeAllocation({
   config: AllocationConfig;
   candles: { date: string; close: number }[] | null;
   copy: Copy;
-  /** home page only: value the 持股追蹤 holdings and pair them with the typed cash */
-  basis?: HoldingsBasis;
+  /** values the 持股追蹤 holdings the same way the tracker does */
+  basis: HoldingsBasis;
 }) {
   const dd = drawdownFromHigh(candles, config.window_days);
   const row = pickRow(dd?.drawdown, config.rows);
