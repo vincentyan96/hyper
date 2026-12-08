@@ -2,9 +2,6 @@
 // The page sends LINE's authorization code; we exchange it with LINE, verify the ID token, make sure
 // a Firebase user "line:<LINE user id>" exists, and return a Firebase custom token for the page to
 // sign in with. Nothing else about the LINE account is stored (no email, no access token).
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-
 import { checkLineRequest, lineProfile, lineUid } from "./_lib/line-core.js";
 import { ALLOWED_ORIGINS, makeLimiter } from "./_lib/recognize-core.js";
 
@@ -13,7 +10,10 @@ const allow = makeLimiter(30);
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
-function adminAuth() {
+// loaded on first use: firebase-admin is large and pulls in ES-module-only dependencies
+async function adminAuth() {
+  const { cert, getApps, initializeApp } = await import("firebase-admin/app");
+  const { getAuth } = await import("firebase-admin/auth");
   if (!getApps().length) initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT ?? "")) });
   return getAuth();
 }
@@ -64,7 +64,7 @@ export async function POST(request: Request): Promise<Response> {
     const claims = await linePost("verify", { id_token: tokens.id_token, client_id: channelId });
     if (typeof claims.sub !== "string" || !claims.sub) return json(502, { error: "line_rejected" });
 
-    const auth = adminAuth();
+    const auth = await adminAuth();
     const uid = lineUid(claims.sub);
     const profile = lineProfile(claims);
     const existing = await auth.getUser(uid).catch((e: { code?: string }) => {
