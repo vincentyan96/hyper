@@ -22,6 +22,21 @@ def revenue_yoy(doc: Mapping[str, Any]) -> float | None:
     return None
 
 
+def member_change(stock_docs: Iterable[Mapping[str, Any]]) -> dict[str, float]:
+    """Median daily change per industry from its covered stocks, counting only stocks priced on the
+    latest date. Used when the sector index return (attribution) was not published that day."""
+    priced = [(d["industry"], d["price"]) for d in stock_docs
+              if (d.get("price") or {}).get("change_pct") is not None and d["price"].get("date")]
+    if not priced:
+        return {}
+    latest = max(p["date"] for _, p in priced)
+    by: dict[str, list[float]] = {}
+    for ind, p in priced:
+        if p["date"] == latest:
+            by.setdefault(ind, []).append(p["change_pct"])
+    return {k: statistics.median(v) for k, v in by.items()}
+
+
 def industry_map(
     overview: Iterable[Mapping[str, Any]],
     stock_docs: Iterable[Mapping[str, Any]],
@@ -31,12 +46,14 @@ def industry_map(
 ) -> dict[str, Any]:
     """`overview`: industry_overview() rows; `stock_docs`: built stock documents (industry, health);
     `sectors`: attribution industries ({name, return}) or None when the attribution was not published."""
+    stock_docs = list(stock_docs)
     growth: dict[str, list[float]] = {}
     for d in stock_docs:
         v = revenue_yoy(d)
         if v is not None:
             growth.setdefault(d["industry"], []).append(v)
     change = {s["name"]: s["return"] for s in sectors or []}
+    fallback = member_change(stock_docs)
     tiles = []
     for row in overview:
         if row["count"] < min_count:
@@ -49,7 +66,7 @@ def industry_map(
             "valuation_zone": row["zone"],
             "revenue_yoy_median": statistics.median(g) if g else None,
             "revenue_count": len(g),
-            "change": change.get(sector_name(row["industry"])),
+            "change": change.get(sector_name(row["industry"]), fallback.get(row["industry"])),
         })
     return {"as_of": as_of, "min_count": min_count, "industries": tiles}
 

@@ -50,6 +50,18 @@ def test_industry_map():
     assert industry_map(overview, [], None, 3, "x")["industries"][0]["change"] is None
 
 
+def test_industry_map_falls_back_to_member_median_on_latest_date():
+    overview = [{"industry": "半導體業", "count": 3, "median": 0.8, "zone": "high"}]
+    def doc(chg, date):
+        return {"industry": "半導體業", "price": {"change_pct": chg, "date": date}}
+    docs = [doc(0.01, "2026-12-15"), doc(0.03, "2026-12-15"), doc(-0.5, "2026-12-12"), {"industry": "半導體業"}]
+    m = industry_map(overview, docs, None, min_count=3, as_of="x")
+    assert m["industries"][0]["change"] == 0.02
+    # the published sector index return wins over the fallback
+    m = industry_map(overview, docs, [{"name": "半導體", "return": 0.012}], 3, "x")
+    assert m["industries"][0]["change"] == 0.012
+
+
 def test_theme_tiles_use_covered_members_only():
     from compute.industry_map import theme_tiles
     themes = [{"key": "ccl", "name": "CCL 銅箔基板", "members": [
