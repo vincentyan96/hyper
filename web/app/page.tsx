@@ -167,6 +167,7 @@ export default function Home() {
           candles={taiex}
           copy={copy}
           basis={{ quotes, rules, asOf }}
+          changePct={market.index?.change_pct ?? null}
         />
         <HomeHoldings
           meta={meta}

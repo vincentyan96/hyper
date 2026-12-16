@@ -628,6 +628,10 @@ ui:
   home_alloc_disclaimer: 僅供參考，非投資建議。比例只依大盤自近一年高點的回落幅度分級，未考慮個人的資金需求、投資期間與風險承受度。
   home_alloc_value: 持股市值
   home_alloc_cash_title: 依目前回落幅度，持股市值對應的現金
+  home_alloc_index: 加權指數
+  home_alloc_index_dd: "距近一年最高收盤 {dd}"
+  home_alloc_profile_pick: 選擇類型
+  home_alloc_cash_for: "{profile}：持股市值對應的現金"
   home_alloc_profile_split: "台股 {tw} / 現金 {cash}"
   home_alloc_basis: "持股市值與持股追蹤相同，以 {date} 收盤價計算。對應現金 = 持股市值 × 現金比例 ÷ 台股比例。"
   home_alloc_no_holdings: 先到上方持股追蹤新增股票

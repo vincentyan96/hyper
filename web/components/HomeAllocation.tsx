@@ -15,7 +15,10 @@ export default function HomeAllocation({
   candles,
   copy,
   basis,
+  changePct,
 }: {
+  /** the TAIEX's latest daily change (market.json), shown with the drawdown */
+  changePct: number | null;
   config: AllocationConfig;
   candles: { date: string; close: number }[] | null;
   copy: Copy;
@@ -45,7 +48,14 @@ export default function HomeAllocation({
 
   return (
     <div className="space-y-4">
-      <AllocationView rows={rows} current={row} rangeLabels={ranges} text={uiStrings(copy)} basis={basis} />
+      <AllocationView
+        rows={rows}
+        current={row}
+        rangeLabels={ranges}
+        text={uiStrings(copy)}
+        basis={basis}
+        index={{ close: dd.close, change_pct: changePct, drawdown: dd.drawdown }}
+      />
 
       <Footnote label={t(copy, "calc_note_label")}>
         <p>
@@ -62,6 +72,7 @@ export default function HomeAllocation({
         {rows.map((r, i) => (
           <p key={r.from}>{t(copy, `home_alloc_fact_${i}`)}</p>
         ))}
+        <p>{t(copy, "home_alloc_basis", { date: basis.asOf })}</p>
         <p>{t(copy, "home_alloc_disclaimer")}</p>
       </Footnote>
     </div>
