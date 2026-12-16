@@ -461,11 +461,17 @@ export function ChipsPanel({
 
   if (view === "margin" && !marginView) return null;
   return (
-    <Collapsible id={id} title={title} {...fold}>
-      <div className="space-y-5">
+    <Collapsible
+      id={id}
+      title={title}
+      {...fold}
+      addon={
+        <StarNote label={t(copy, "source_note_label")}>
+          <span className="block">{t(copy, "chips_note", { date: chips.date })}</span>
+        </StarNote>
+      }
+    >
       {view === "inst" ? instView : marginView}
-      <p className="text-xs leading-relaxed text-muted">{t(copy, "chips_note", { date: chips.date })}</p>
-      </div>
     </Collapsible>
   );
 }
@@ -503,7 +509,18 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
   const directors = holders.slices.find((s) => s.key === "directors");
   const chipsDate = holders.slices.find((s) => s.key === "margin")?.date ?? chips?.date ?? "—";
   return (
-    <Collapsible id="holders" title={t(copy, "holders_title")} {...fold}>
+    <Collapsible
+      id="holders"
+      title={t(copy, "holders_title")}
+      {...fold}
+      addon={
+        <StarNote label={t(copy, "source_note_label")}>
+          <span className="block">
+            {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
+          </span>
+        </StarNote>
+      }
+    >
       <div className="space-y-5">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
           <svg viewBox="0 0 42 42" className="size-40 shrink-0" role="img" aria-label={t(copy, "holders_aria")}>
@@ -570,9 +587,6 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
             ))}
           </dl>
         </div>
-        <p className="text-xs leading-relaxed text-muted">
-          {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
-        </p>
       </div>
     </Collapsible>
   );
