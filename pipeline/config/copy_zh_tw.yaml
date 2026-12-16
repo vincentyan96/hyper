@@ -349,7 +349,7 @@ ui:
   scn_custom_invalid: 請輸入 EPS 和大於 0 的本益比。
   long_press_add: 加入自選
   long_press_open: 已在自選，前往查看
-  long_press_hint: 長按一檔股票可加入自選
+  long_press_hint: 長按一檔股票可加入自選；左右滑動可切換個股與自選股
   price_col: 收盤
   yield_col: 殖利率
   count: 共 {count} 檔
@@ -870,6 +870,7 @@ ui:
   attr_breadth: 計算涵蓋的 {count} 檔上市普通股中，上漲 {up} 檔、下跌 {down} 檔。
   attr_reconcile: 各股影響點數加總 {sum} 點，與證交所公布的漲跌相差 {gap} 點。
   attr_note: 加權指數依市值計算，一檔股票的影響點數 = 前一日指數 × 該股占總市值比重 × 該股漲跌幅。股數由證交所公司基本資料的實收資本額、面額與特別股換算，為最新公告數字，不是當日數字；未納入存託憑證與無面額股（{excluded} 檔）。產業漲跌幅取自證交所類股指數，只列出與計算結果一致的產業。
+  source_note_label: 資料來源說明
   dividends_title: 配息紀錄
   dividends_year: 年度
   dividends_ex_date: 除息日

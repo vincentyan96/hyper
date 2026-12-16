@@ -19,6 +19,9 @@ type Mode = "all" | "watch";
 // The stock list and the watchlist as one screen with a switch, like a browser's private mode:
 // the current view fades out, a banner fades in and the list rises into place. The URL follows
 // (pushState), so the bottom tab, reload and the back button all agree with the view.
+// horizontal distance (px) a finger must travel to switch views
+const SWIPE_MIN = 60;
+
 export default function StocksView({
   stocks,
   text,
@@ -75,11 +78,29 @@ export default function StocksView({
     );
   };
 
+  // swipe left for the watchlist, right for the stock list (Vincent 2026-12-15, S6); a mostly
+  // vertical move is a scroll and is ignored
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = e.touches[0];
+    swipe.current = e.touches.length === 1 && p ? { x: p.clientX, y: p.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    swipe.current = null;
+    const p = e.changedTouches[0];
+    if (!start || !p) return;
+    const dx = p.clientX - start.x;
+    const dy = p.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    switchTo(dx < 0 ? "watch" : "all");
+  };
+
   const on = (target ?? mode) === "watch";
   const enter = animate ? "view-enter" : "";
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-[60vh] space-y-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex min-h-8 items-center justify-between">
         <WatchSwitch on={on} label={text.watch_toggle} onToggle={() => switchTo(on ? "all" : "watch")} />
         {mode === "watch" && (
