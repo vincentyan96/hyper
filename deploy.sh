@@ -36,4 +36,6 @@ if [ -n "${FIREBASE_SERVICE_ACCOUNT_FILE:-}" ]; then
   sync_env FIREBASE_SERVICE_ACCOUNT "$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))))' "$FIREBASE_SERVICE_ACCOUNT_FILE")"
 fi
 # one tgz upload instead of hundreds of files: the free plan allows 5,000 file uploads a day
+# feature switches (server/api/flags.ts): the Edge Config read connection string
+[ -f secrets/edge-config.txt ] && sync_env EDGE_CONFIG "$(cat secrets/edge-config.txt)"
 npx -y vercel@62.2.0 deploy deploy/hyper --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
