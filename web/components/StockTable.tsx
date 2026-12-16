@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import StockLogo from "@/components/StockLogo";
+import StarNote, { BulbIcon } from "@/components/StarNote";
 import WatchAnalysis from "@/components/WatchAnalysis";
 import { GLASS } from "@/lib/glass";
 import { formatPercent, formatPrice } from "@/lib/format";
@@ -351,7 +352,11 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
       )}
       {mode === "watch" && current && (
         <section id="watch-analysis" className={`${GLASS} scroll-mt-28 space-y-2 p-4`}>
-          <p className="text-xs text-muted">{text.watch_pick_hint}</p>
+          <p className="flex justify-end">
+            <StarNote label={text.wc_note_label} icon={<BulbIcon />}>
+              {text.watch_pick_hint}
+            </StarNote>
+          </p>
           <WatchAnalysis code={current} text={text} />
         </section>
       )}

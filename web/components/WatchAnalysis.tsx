@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatNumber, formatOneDecimal, formatPercent, formatPrice, formatSignedPercent } from "@/lib/format";
 import { toCandles, type KlineFile } from "@/lib/kline/indicators";
 import type { Stock } from "@/lib/types";
@@ -14,6 +15,22 @@ const LEVELS: Level[] = ["low", "base", "high"];
 function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => String(values[k] ?? m));
 }
+
+/** 💡 beside a heading: the explanations of a block, folded (Vincent 2026-12-15, S8/S10). */
+function Bulb({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <StarNote label={label} icon={<BulbIcon />} align="left">
+      {children}
+    </StarNote>
+  );
+}
+
+// 當沖 / 短線 / 中長線 each in its own colour (S7)
+const HORIZON_TONE = {
+  day: { box: "bg-portfolio/10 ring-portfolio/30", title: "text-portfolio" },
+  short: { box: "bg-market/10 ring-market/30", title: "text-market" },
+  long: { box: "bg-etf/10 ring-etf/30", title: "text-etf" },
+} as const;
 
 const price = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatPrice(v));
 
@@ -51,14 +68,39 @@ export default function WatchAnalysis({ code, text }: { code: string; text: Reco
     <div className="space-y-3">
       <NameCard stock={stock} text={text} />
       <section className={box} aria-labelledby="wc-cycle">
-        <h3 id="wc-cycle" className="text-sm font-semibold text-ink">
+        <h3 id="wc-cycle" className="flex items-center gap-1 text-base font-semibold text-ink">
           {text.wc_cycle_title}
+          <Bulb label={text.wc_note_label}>
+            <span className="block">{text.wc_levels_note}</span>
+            <span className="mt-2 block">
+              {text.horizon_day}：{text.wc_day_method}
+            </span>
+            <span className="block">
+              {text.horizon_short}：{text.wc_short_method}
+            </span>
+            <span className="block">
+              {text.horizon_long}：{text.wc_long_method}
+            </span>
+            <span className="mt-2 block">{text.wc_note}</span>
+          </Bulb>
         </h3>
         <Horizons kline={kline} text={text} />
       </section>
       <section className={box} aria-labelledby="wc-scn">
-        <h3 id="wc-scn" className="mb-3 text-sm font-semibold text-ink">
+        <h3 id="wc-scn" className="mb-3 flex items-center gap-1 text-base font-semibold text-ink">
           {text.watch_tab_scenario}
+          <Bulb label={text.wc_note_label}>
+            <span className="block">{text.scn_intro}</span>
+            <span className="mt-2 block">
+              {text.scn_eps_title}：{text.scn_low} {text.scn_eps_low_note}；{text.scn_base} {text.scn_eps_base_note}；{text.scn_high}{" "}
+              {text.scn_eps_high_note}
+            </span>
+            <span className="block">
+              {text.scn_pe_title}：{text.scn_low} {text.scn_pe_low_note}；{text.scn_base} {text.scn_pe_base_note}；{text.scn_high}{" "}
+              {text.scn_pe_high_note}
+            </span>
+            <span className="mt-2 block">{text.scn_note}</span>
+          </Bulb>
         </h3>
         <Scenario stock={stock} text={text} />
       </section>
@@ -119,17 +161,16 @@ function Horizons({ kline, text }: { kline: KlineFile; text: Record<string, stri
   if (!last) return null;
   return (
     <div className="mt-2 space-y-2">
-      <p className="text-xs tabular-nums text-muted">{fill(text.wc_basis, { date: last.date, close: formatPrice(last.close) })}</p>
+      <p className="text-xs tabular-nums text-muted">{fill(text.wc_basis_short, { date: last.date, close: formatPrice(last.close) })}</p>
       <div className="grid grid-cols-3 gap-2">
         {columns.map((c) => (
-          <div key={c.key} className="min-w-0 rounded-xl bg-surface p-2.5">
-            <p className="text-sm font-semibold text-ink">{text[`horizon_${c.key}`]}</p>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted">{c.method}</p>
-            <dl className="mt-2 space-y-1.5">
+          <div key={c.key} className={`min-w-0 rounded-xl p-2.5 ring-1 ring-inset ${HORIZON_TONE[c.key].box}`}>
+            <p className={`text-base font-bold ${HORIZON_TONE[c.key].title}`}>{text[`horizon_${c.key}`]}</p>
+            <dl className="mt-2 space-y-2">
               {c.levels.map(([label, v]) => (
                 <div key={label}>
-                  <dt className="text-[11px] text-muted">{label}</dt>
-                  <dd className={`text-sm font-semibold tabular-nums ${v === null ? "text-muted" : "text-ink"}`}>
+                  <dt className="text-xs text-ink-soft">{label}</dt>
+                  <dd className={`text-lg font-semibold leading-tight tabular-nums ${v === null ? "text-muted" : "text-ink"}`}>
                     {price(v)}
                   </dd>
                 </div>
@@ -138,7 +179,6 @@ function Horizons({ kline, text }: { kline: KlineFile; text: Record<string, stri
           </div>
         ))}
       </div>
-      <p className="text-[11px] leading-relaxed text-muted">{text.wc_note}</p>
     </div>
   );
 }
@@ -149,7 +189,6 @@ function Scenario({ stock, text }: { stock: Stock; text: Record<string, string> 
   const s = stock.scenarios;
   if (!s) return <p className="text-sm text-ink-soft">{text.scn_none}</p>;
   const close = stock.latest_close ?? stock.price?.close ?? null;
-  const value = s.eps[eps] * s.pe[pe];
   const chip = (on: boolean) =>
     `rounded-xl border px-2 py-2 text-center transition-colors ${on ? "border-brand bg-brand/10" : "border-rule bg-surface hover:border-brand"}`;
   const picker = (title: string, kind: "eps" | "pe", sel: Level, set: (l: Level) => void) => (
@@ -160,7 +199,6 @@ function Scenario({ stock, text }: { stock: Stock; text: Record<string, string> 
           <button key={l} type="button" aria-pressed={sel === l} onClick={() => set(l)} className={chip(sel === l)}>
             <span className="block text-xs text-ink-soft">{text[`scn_${l}`]}</span>
             <span className="block text-base font-semibold tabular-nums text-ink">{formatOneDecimal(s[kind][l])}</span>
-            <span className="block text-[12px] leading-snug text-muted">{text[`scn_${kind}_${l}_note`]}</span>
           </button>
         ))}
       </div>
@@ -168,19 +206,8 @@ function Scenario({ stock, text }: { stock: Stock; text: Record<string, string> 
   );
   return (
     <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-ink-soft">{text.scn_intro}</p>
       {picker(text.scn_eps_title, "eps", eps, setEps)}
       {picker(text.scn_pe_title, "pe", pe, setPe)}
-      <div className="rounded-xl bg-paper px-4 py-3" aria-live="polite">
-        <p className="text-sm tabular-nums text-ink">
-          {fill(text.scn_result, { eps: formatOneDecimal(s.eps[eps]), pe: formatOneDecimal(s.pe[pe]), price: formatNumber(value, 0) })}
-        </p>
-        {close !== null && (
-          <p className="mt-1 text-xs tabular-nums text-muted">
-            {fill(text.scn_vs_close, { close: formatPrice(close), diff: formatSignedPercent(value / close - 1) })}
-          </p>
-        )}
-      </div>
       <div>
         <h3 className="text-xs text-muted">{text.scn_matrix_title}</h3>
         <table className="mt-1 w-full text-sm tabular-nums">
@@ -211,7 +238,7 @@ function Scenario({ stock, text }: { stock: Stock; text: Record<string, string> 
         </table>
       </div>
       <Custom base={s} close={close} text={text} />
-      <p className="text-xs leading-relaxed text-muted">{text.scn_note}</p>
+      <Result eps={s.eps[eps]} pe={s.pe[pe]} close={close} text={text} />
     </div>
   );
 }
@@ -242,19 +269,27 @@ function Custom({ base, close, text }: { base: NonNullable<Stock["scenarios"]>; 
         {value === null ? (
           <p className="text-xs text-muted">{text.scn_custom_invalid}</p>
         ) : (
-          <>
-            <p className="text-sm tabular-nums text-ink">
-              {fill(text.scn_result, { eps: formatNumber(e, 2), pe: formatOneDecimal(m), price: formatNumber(value, 0) })}
-            </p>
-            {close !== null && (
-              <p className="mt-1 text-xs tabular-nums text-muted">
-                {fill(text.scn_vs_close, { close: formatPrice(close), diff: formatSignedPercent(value / close - 1) })}
-              </p>
-            )}
-          </>
+          <Result eps={e} pe={m} close={close} text={text} small />
         )}
       </div>
     </fieldset>
   );
 }
 
+
+/** The scenario price sentence in large type (S9), e.g. 8.9 元 × 20.5 倍 = 情境股價 182 元. */
+function Result({ eps, pe, close, text, small = false }: { eps: number; pe: number; close: number | null; text: Record<string, string>; small?: boolean }) {
+  const value = eps * pe;
+  return (
+    <div className={small ? "" : "rounded-xl bg-brand/10 px-4 py-4"} aria-live="polite">
+      <p className={`font-semibold tabular-nums text-ink ${small ? "text-lg" : "text-2xl leading-snug"}`}>
+        {fill(text.scn_result, { eps: small ? formatNumber(eps, 2) : formatOneDecimal(eps), pe: formatOneDecimal(pe), price: formatNumber(value, 0) })}
+      </p>
+      {close !== null && (
+        <p className="mt-1 text-sm tabular-nums text-ink-soft">
+          {fill(text.scn_vs_close, { close: formatPrice(close), diff: formatSignedPercent(value / close - 1) })}
+        </p>
+      )}
+    </div>
+  );
+}

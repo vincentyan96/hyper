@@ -322,6 +322,9 @@ ui:
   wc_high250: 一年高
   wc_week52: 52 週線
   wc_low250: 一年低
+  wc_basis_short: "{date} 收盤 {close} 元"
+  wc_levels_note: 以下為歷史價位，不是買賣點。
+  wc_note_label: 說明
   wc_note: 只整理公開的歷史價格，不構成投資建議；當沖價格波動大，可能在一天內產生大額虧損。
   watch_tab_scenario: 估值情境
   watch_loading: 資料載入中…

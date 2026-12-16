@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import Footnote from "@/components/Footnote";
 import StocksView from "@/components/StocksView";
 import { getCopy, getIndex, t, uiStrings } from "@/lib/data";
 
@@ -28,7 +29,9 @@ export default function StocksPage() {
         titles={{ all: t(copy, "stocks_title"), watch: t(copy, "watch_title") }}
         hint={t(copy, "search_hint", { count: stocks.length })}
       />
-      <p className="text-xs leading-relaxed text-muted">{copy.disclaimer}</p>
+      <Footnote label={t(copy, "disclaimer_label")}>
+        <p>{copy.disclaimer}</p>
+      </Footnote>
     </div>
   );
 }
