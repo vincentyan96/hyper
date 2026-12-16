@@ -14,6 +14,7 @@ import {
   removeHeld,
   setCost,
   setShares,
+  setHeldCost,
   setHeldShares,
   toRows,
   upsertHolding,
@@ -312,5 +313,27 @@ describe("管理持股 across both lists", () => {
     const d = removeHeld(lists, "0050");
     expect(d.photo).toHaveLength(2);
     expect(d.manual).toHaveLength(1);
+  });
+});
+
+describe("setHeldCost", () => {
+  const lists = {
+    photo: [{ code: "2330", shares: 1000, cost: 500 }, { code: "0050", shares: 2000 }],
+    manual: [{ code: "0050", shares: 1000, cost: 150 }, { code: "2882", shares: 1000 }],
+  };
+  it("sets the cost in the list that holds the code", () => {
+    expect(setHeldCost(lists, "2330", 612.5).photo[0]).toEqual({ code: "2330", shares: 1000, cost: 612.5 });
+    expect(setHeldCost(lists, "2882", 45).manual[1]).toEqual({ code: "2882", shares: 1000, cost: 45 });
+  });
+  it("clears the cost with null", () => {
+    expect(setHeldCost(lists, "2330", null).photo[0]).toEqual({ code: "2330", shares: 1000 });
+  });
+  it("merges a code held in both lists into 我的持股", () => {
+    const r = setHeldCost(lists, "0050", 160);
+    expect(r.photo[1]).toEqual({ code: "0050", shares: 3000, cost: 160 });
+    expect(r.manual.some((h) => h.code === "0050")).toBe(false);
+  });
+  it("leaves the lists alone for a code not held", () => {
+    expect(setHeldCost(lists, "9999", 10)).toBe(lists);
   });
 });

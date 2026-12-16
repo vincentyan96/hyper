@@ -666,6 +666,10 @@ ui:
   track_manual_bad_shares: 請輸入大於 0 的股數。
   track_manual_none: 未收錄這檔股票。
   track_manual_row: "{shares} 股｜成本 {cost}"
+  track_manage_cost: 均價
+  track_manage_cost_unit: 元
+  track_manage_cost_none: 未填
+  track_manage_cost_optional: 選填
   track_manage_open: 管理持股
   track_manage_title: 管理持股
   track_manage_done: 完成

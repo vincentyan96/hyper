@@ -225,3 +225,22 @@ export function setHeldShares(lists: HoldingLists, code: string, shares: number)
   if (inPhoto) return { ...lists, photo: setShares(lists.photo, code, shares) };
   return { ...lists, manual: [...lists.manual, { code, shares }] };
 }
+
+/**
+ * Set or clear (null) the average cost per share of a held code (管理持股). Like setHeldShares, a
+ * code in both lists is merged into 我的持股 with the total shares and the new cost.
+ */
+export function setHeldCost(lists: HoldingLists, code: string, cost: number | null): HoldingLists {
+  const inPhoto = lists.photo.some((h) => h.code === code);
+  const inManual = lists.manual.some((h) => h.code === code);
+  if (inPhoto && inManual) {
+    const shares = collapse([...lists.photo, ...lists.manual]).find((h) => h.code === code)?.shares ?? null;
+    return {
+      photo: setCost(upsertHolding(lists.photo, { code, shares }), code, cost),
+      manual: removeCode(lists.manual, code),
+    };
+  }
+  if (inManual) return { ...lists, manual: setCost(lists.manual, code, cost) };
+  if (inPhoto) return { ...lists, photo: setCost(lists.photo, code, cost) };
+  return lists;
+}

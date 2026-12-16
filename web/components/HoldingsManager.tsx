@@ -4,7 +4,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { type Holding, type HoldingLists, collapse, removeHeld, setHeldShares } from "@/lib/portfolio/holdings";
+import { type Holding, type HoldingLists, collapse, removeHeld, setHeldCost, setHeldShares, validCost } from "@/lib/portfolio/holdings";
 
 type Named = { name: string };
 
@@ -20,6 +20,10 @@ const parseShares = (s: string): number | null => {
   return d ? Number(d) : null;
 };
 
+/** A typed average cost -> a usable cost, null when empty or not a positive number. */
+const parseCost = (s: string): number | null => validCost(Number(s.replace(/[^\d.]/g, ""))) ?? null;
+const costText = (c: number | undefined) => (c === undefined ? "" : String(c));
+
 /** Codes and names matching what was typed (code prefix or part of the name). */
 export function searchQuotes<T extends Named>(quotes: Record<string, T>, query: string, skip: Set<string> = new Set()) {
   const q = query.trim().toLowerCase();
@@ -34,19 +38,29 @@ function ShareRow({
   name,
   text,
   onSet,
+  onCost,
   onDelete,
 }: {
   h: Holding;
   name: string;
   text: Record<string, string>;
   onSet: (shares: number) => void;
+  onCost: (cost: number | null) => void;
   /** zero: the count was set to 0 (asks with the zero wording) */
   onDelete: (zero: boolean) => void;
 }) {
   const shown = h.shares ? String(h.shares) : "";
   const [value, setValue] = useState(shown);
+  const [cost, setCostValue] = useState(costText(h.cost));
   const id = useId();
+  const costId = useId();
   useEffect(() => setValue(shown), [shown]);
+  useEffect(() => setCostValue(costText(h.cost)), [h.cost]);
+  const commitCost = () => {
+    const c = parseCost(cost);
+    if (c === (h.cost ?? null)) return setCostValue(costText(h.cost));
+    onCost(c);
+  };
 
   const commit = () => {
     const n = parseShares(value);
@@ -109,6 +123,24 @@ function ShareRow({
           <Plus size={16} aria-hidden="true" />
         </button>
       </div>
+      <div className="flex items-center gap-2 pl-11 pr-11">
+        <label htmlFor={costId} className="shrink-0 text-xs text-muted">
+          {text.track_manage_cost}
+        </label>
+        <input
+          id={costId}
+          inputMode="decimal"
+          placeholder={text.track_manage_cost_none}
+          value={cost}
+          onChange={(e) => setCostValue(e.target.value.replace(/[^\d.]/g, ""))}
+          onBlur={commitCost}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          className="h-9 min-w-0 flex-1 rounded-lg border border-rule bg-surface px-3 text-right text-base tabular-nums text-ink placeholder:text-muted"
+        />
+        <span className="shrink-0 text-xs text-muted">{text.track_manage_cost_unit}</span>
+      </div>
     </li>
   );
 }
@@ -122,23 +154,25 @@ function AddRow<T extends Named>({
   quotes: Record<string, T>;
   held: Set<string>;
   text: Record<string, string>;
-  onAdd: (code: string, shares: number) => void;
+  onAdd: (code: string, shares: number, cost: number | null) => void;
 }) {
   const [query, setQuery] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const [shares, setShares] = useState("");
+  const [cost, setCost] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const ids = { stock: useId(), shares: useId() };
+  const ids = { stock: useId(), shares: useId(), cost: useId() };
   const hits = code ? [] : searchQuotes(quotes, query, held);
 
   const add = () => {
     if (!code) return setError(text.track_manual_pick);
     const n = parseShares(shares);
     if (!n) return setError(text.track_manual_bad_shares);
-    onAdd(code, n);
+    onAdd(code, n, parseCost(cost));
     setQuery("");
     setCode(null);
     setShares("");
+    setCost("");
     setError(null);
   };
 
@@ -195,6 +229,19 @@ function AddRow<T extends Named>({
             inputMode="numeric"
             value={shares}
             onChange={(e) => setShares(e.target.value.replace(/[^\d]/g, ""))}
+            className={`${input} text-right`}
+          />
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <label htmlFor={ids.cost} className="text-[13px] text-muted">
+            {text.track_manage_cost}
+          </label>
+          <input
+            id={ids.cost}
+            inputMode="decimal"
+            placeholder={text.track_manage_cost_optional}
+            value={cost}
+            onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))}
             className={`${input} text-right`}
           />
         </div>
@@ -294,13 +341,14 @@ export default function HoldingsManager<T extends Named>({
                       name={nameOf(h.code)}
                       text={text}
                       onSet={(n) => onChange(setHeldShares(lists, h.code, n))}
+                      onCost={(c) => onChange(setHeldCost(lists, h.code, c))}
                       onDelete={(zero) => remove(h.code, zero)}
                     />
                   ))}
                 </ul>
               )}
               <div className="mt-3">
-                <AddRow quotes={quotes} held={held} text={text} onAdd={(code, n) => onChange(setHeldShares(lists, code, n))} />
+                <AddRow quotes={quotes} held={held} text={text} onAdd={(code, n, c) => onChange(c === null ? setHeldShares(lists, code, n) : setHeldCost(setHeldShares(lists, code, n), code, c))} />
               </div>
             </div>
           </div>,
