@@ -1053,6 +1053,10 @@ ui:
   cr_note_label: 資料說明
   cr_outlook_prefix_note: 以下各點都是公司在年報中的說法（公司表示），由 AI 摘要。
   cr_capex_title: 資本支出與折舊（億元）
+  cr_fig_rnd_ratio: 研發費用占營收
+  cr_fig_patents: 專利
+  cr_fig_from_report: 年報數字
+  cr_fig_capex_ratio: 資本支出占營收
   cr_capex: 資本支出
   cr_depreciation: 折舊
   cr_capex_partial: '{year}*'

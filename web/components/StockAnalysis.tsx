@@ -1,6 +1,8 @@
 // Technical, chips and risk modules of the stock page's analysis tabs (server components), and
 // the one-line summaries shown while they are folded.
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
+import { Factory, FlaskConical, Map as MapIcon, PackagePlus } from "lucide-react";
+
 import Collapsible from "@/components/Collapsible";
 import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
 import { AmountBars, DivergingBars, ShareBar } from "@/components/MiniBars";
@@ -9,6 +11,7 @@ import RangeBar from "@/components/RangeBar";
 import SimpleBars from "@/components/SimpleBars";
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import { t } from "@/lib/data";
+import { keyFigures } from "@/lib/report/keyFigures";
 import {
   formatNumber,
   formatOneDecimal,
@@ -634,7 +637,6 @@ export function CompanyReportPanel({
   return (
     <Collapsible id={id} title={title} {...fold}>
       <div className="space-y-4">
-        {chart}
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted">
           <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{t(copy, "cr_badge")}</span>
           {t(copy, "cr_source", { year: report.report_year })}
@@ -648,36 +650,24 @@ export function CompanyReportPanel({
             <p className="mt-1 text-sm text-ink-soft">{group}</p>
           </div>
         )}
-        {fields.map((f) =>
+        {kind === "outlook" && <KeyFigureTiles data={data} capex={capex ?? null} copy={copy} />}
+        {kind === "outlook" && chart}
+        {kind === "outlook" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {REPORT_FIELDS.outlook.map((f) => (data[f]?.length ? <OutlookCard key={f} field={f} lines={data[f]} copy={copy} /> : null))}
+          </div>
+        )}
+        {kind === "position" && fields.map((f) =>
           f === "products" && report.product_mix ? (
             <ProductMix key={f} mix={report.product_mix} copy={copy} />
           ) : data[f]?.length ? (
             <div key={f}>
               <h3 className="text-sm font-semibold text-ink">{t(copy, `cr_${f}`)}</h3>
-              {kind === "outlook" ? (
-                // 研發擴產 keeps one statement in view; the rest fold under 更多
-                <>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-soft">{plain(data[f][0])}</p>
-                  {data[f].length > 1 && (
-                    <details className="mt-1 text-sm">
-                      <summary className="cursor-pointer select-none text-xs text-muted">
-                        {t(copy, "cr_more", { count: data[f].length - 1 })}
-                      </summary>
-                      <ul className="mt-1 list-disc space-y-1 pl-5 leading-relaxed text-ink-soft">
-                        {data[f].slice(1).map((line) => (
-                          <li key={line}>{plain(line)}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </>
-              ) : (
                 <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
                   {data[f].map((line) => (
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-              )}
             </div>
           ) : null,
         )}
@@ -691,6 +681,66 @@ export function CompanyReportPanel({
         )}
       </div>
     </Collapsible>
+  );
+}
+
+const OUTLOOK_ICON = { rnd: FlaskConical, new_products: PackagePlus, capacity: Factory, plans: MapIcon } as const;
+const OUTLOOK_TONE = {
+  rnd: "text-etf bg-etf/10",
+  new_products: "text-market bg-market/10",
+  capacity: "text-portfolio bg-portfolio/10",
+  plans: "text-stock bg-stock/10",
+} as const;
+
+/** 研發擴產: tiles on top: the report's R&D share of revenue and patent total (quoted as written),
+ * and the latest full year's capex share of revenue. */
+function KeyFigureTiles({ data, capex, copy }: { data: Record<string, string[]>; capex: CapexYear[] | null; copy: Copy }) {
+  const figs = keyFigures(data);
+  const full = (capex ?? []).filter((r) => r.quarters === 4 && r.capex_to_revenue !== null);
+  const cr = full[full.length - 1];
+  const tiles = [
+    ...figs.map((f) => ({ key: f.key, label: t(copy, `cr_fig_${f.key}`), value: f.value, sub: t(copy, "cr_fig_from_report"), title: f.source })),
+    ...(cr ? [{ key: "capex_ratio", label: t(copy, "cr_fig_capex_ratio"), value: formatPercent(cr.capex_to_revenue), sub: String(cr.year), title: undefined }] : []),
+  ];
+  if (!tiles.length) return null;
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {tiles.map((x) => (
+        <div key={x.key} className="min-w-0 rounded-xl bg-paper p-3" title={x.title}>
+          <p className="line-clamp-2 text-xs leading-snug text-muted">{x.label}</p>
+          <p className="mt-1 font-display text-xl font-semibold tabular-nums text-ink">{x.value}</p>
+          <p className="text-[11px] text-muted">{x.sub}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One 研發擴產 topic as a card: icon, title, the first statement; the rest under 更多. */
+function OutlookCard({ field, lines, copy }: { field: keyof typeof OUTLOOK_ICON; lines: string[]; copy: Copy }) {
+  const Icon = OUTLOOK_ICON[field];
+  return (
+    <div className="rounded-xl bg-paper p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <span className={`flex size-7 items-center justify-center rounded-lg ${OUTLOOK_TONE[field]}`} aria-hidden="true">
+          <Icon size={16} />
+        </span>
+        {t(copy, `cr_${field}`)}
+      </h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink">{plain(lines[0])}</p>
+      {lines.length > 1 && (
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer select-none text-xs text-brand">{t(copy, "cr_more", { count: lines.length - 1 })}</summary>
+          <ul className="mt-1 space-y-1.5 leading-relaxed text-ink-soft">
+            {lines.slice(1).map((line) => (
+              <li key={line} className="border-l-2 border-rule pl-2.5">
+                {plain(line)}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
