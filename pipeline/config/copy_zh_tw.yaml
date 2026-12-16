@@ -168,7 +168,58 @@ ui:
   cards_close: 關閉
   cards_reset: 恢復預設三張
   cards_current: 顯示中
-  card_alerts_value: "{on} / {total} 項"
+  group_events: 重大事件
+  picks_edit: 修改產業資訊
+  picks_add: 新增一組
+  picks_delete: 刪除
+  picks_empty: 還沒有選擇的資訊，按「修改產業資訊」新增一組。
+  picks_back: 上一步
+  picks_close: 關閉
+  picks_done: 完成
+  picks_loading: 載入中…
+  picks_failed: 族群資料載入失敗，請稍後再試。
+  picks_na: 資料暫缺
+  picks_count: "{count} 家"
+  picks_source_map: 產業地圖
+  picks_source_map_desc: 選族群、股票，再選三項指標
+  picks_source_track: 產業追蹤
+  picks_source_track_desc: 選產業的今日漲跌、估值位置、營收年增率，或今日影響點數、資金流向
+  picks_step_group: 選族群
+  picks_step_stock: 選股票
+  picks_step_metrics: "選三項指標（已選 {n}／3）"
+  picks_step_track: "選三項資訊（已選 {n}／3）"
+  pm_operating_margin: 營業利益率
+  pm_roe: ROE
+  pm_peg: PEG
+  pm_gross_margin: 毛利率
+  pm_revenue_yoy: 營收年增率
+  pm_profit_yoy: 獲利年增率
+  pm_eps_ttm_yoy: EPS 年增率
+  pm_fcf_margin: 自由現金流量率
+  pm_pe: 本益比
+  pm_forward_pe: 預估本益比
+  pm_eps: 近四季 EPS
+  pt_change: 今日漲跌
+  pt_valuation: 估值位置
+  pt_revenue: 營收年增率
+  pt_median: 成分股中位數
+  pt_attr_top: 今日貢獻最多點數
+  pt_attr_bottom: 今日減少最多點數
+  pt_foreign: 外資買賣超
+  pt_trust: 投信買賣超
+  pt_dealer: 自營商買賣超
+  pt_heading_leaders: 漲跌影響點數
+  pt_heading_flows: 資金流向
+  pt_heading_change: 產業今日漲跌
+  pt_heading_valuation: 產業估值位置
+  pt_heading_revenue: 產業營收年增率
+  card_ev_index: 加權指數漲跌
+  card_ev_index_sub: "{date} 收盤"
+  card_ev_next: 下一個重大行程
+  card_ev_exdiv: 7 日內除權息
+  card_ev_exdiv_value: "{count} 檔"
+  card_ev_facts: 最近交易日事件
+  card_ev_facts_value: "{count} 則"
   card_margin: 融資餘額
   card_short: 融券餘額
   card_trust: 投信買賣超（當日）

@@ -8,9 +8,10 @@ import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import { type Mood, mood } from "@/lib/status/moodRules";
 import type { MarketDoc } from "@/lib/types";
 
-/** Where the metric lives on the market page: 看重點, or one of the three 看分析 tabs. */
-export type MetricGroup = "summary" | "trend" | "position" | "industry";
-export const METRIC_GROUPS: readonly MetricGroup[] = ["summary", "trend", "position", "industry"];
+/** The picker groups of the 看重點 cards (Vincent 2026-12-15): 重大事件, 盤勢, 位階與資金.
+ * Industry tiles are not offered here; they are picked in 看分析 (lib/metrics/industry.ts). */
+export type MetricGroup = "events" | "trend" | "position";
+export const METRIC_GROUPS: readonly MetricGroup[] = ["events", "trend", "position"];
 
 export type MetricFormat =
   | "text" // already worded (a badge, "3 / 7 項")
@@ -88,7 +89,7 @@ export function formatMetric(format: MetricFormat, v: number | string): string {
 /** Copy lookup: a key in copy_zh_tw.yaml (ui section) with optional {placeholders}. */
 export type Tr = (key: string, values?: Record<string, string | number>) => string;
 
-/** Every metric the market data can offer, fixed ones first, then one per US index and industry. */
+/** Every metric the 看重點 cards can offer, fixed ones first, then one per US index. */
 export function marketMetrics(m: MarketDoc, tr: Tr): MetricDef[] {
   const yi = tr("margin_unit");
   const pct = (v: number) => formatMetric("signed_pct", v);
@@ -125,16 +126,50 @@ export function marketMetrics(m: MarketDoc, tr: Tr): MetricDef[] {
       read: (d) => (d.foreign ? { value: d.foreign.net } : null),
     },
     {
-      id: "alerts",
-      group: "summary",
-      title: tr("alert_title"),
-      indicator: "alerts",
+      id: "ev_index",
+      group: "events",
+      title: tr("card_ev_index"),
+      indicator: "index_move",
+      format: "signed_pct",
+      colour: "updown",
+      read: (d) =>
+        d.index?.change_pct === null || d.index?.change_pct === undefined
+          ? null
+          : { value: d.index.change_pct, sub: tr("card_ev_index_sub", { date: d.index.as_of.slice(5).replace("-", "/") }) },
+    },
+    {
+      id: "ev_next",
+      group: "events",
+      title: tr("card_ev_next"),
+      format: "text",
+      colour: "none",
+      read: (d) => {
+        const today = d.dates?.quotes ?? d.generated_at.slice(0, 10);
+        const e = (d.events_3m ?? []).find((x) => x.date >= today);
+        return e ? { value: e.date.slice(5).replace("-", "/"), sub: e.name } : null;
+      },
+    },
+    {
+      id: "ev_exdiv",
+      group: "events",
+      title: tr("card_ev_exdiv"),
+      format: "text",
+      colour: "none",
+      read: (d) => {
+        const today = d.dates?.quotes ?? d.generated_at.slice(0, 10);
+        const end = new Date(Date.parse(today) + 7 * 86400000).toISOString().slice(0, 10);
+        const list = (d.events_3m ?? []).filter((x) => x.kind === "dividend" && x.date >= today && x.date <= end);
+        return { value: tr("card_ev_exdiv_value", { count: list.length }), ...(list[0] && { sub: list[0].name }) };
+      },
+    },
+    {
+      id: "ev_facts",
+      group: "events",
+      title: tr("card_ev_facts"),
       format: "text",
       colour: "none",
       read: (d) =>
-        d.alerts.length
-          ? { value: tr("card_alerts_value", { on: d.alerts.filter((a) => a.on).length, total: d.alerts.length }) }
-          : null,
+        d.events.length ? { value: tr("card_ev_facts_value", { count: d.events.length }), sub: d.events[0] } : null,
     },
     {
       id: "attr_top",
@@ -275,18 +310,6 @@ export function marketMetrics(m: MarketDoc, tr: Tr): MetricDef[] {
             }
           : null,
     },
-    {
-      id: "cycle",
-      group: "position",
-      title: tr("card_cycle"),
-      indicator: "cycle_signal",
-      format: "text",
-      colour: "none",
-      read: (d) =>
-        d.cycle
-          ? { value: tr("card_cycle_value", { signal: d.cycle.signal, score: d.cycle.score }), sub: d.cycle.month }
-          : null,
-    },
   ];
 
   const us: MetricDef[] = m.us.map((u) => ({
@@ -301,20 +324,7 @@ export function marketMetrics(m: MarketDoc, tr: Tr): MetricDef[] {
     }),
   }));
 
-  // the 產業追蹤 tiles (official industries, then AI themes): the day's average change
-  const tiles = [...(m.industry_map?.industries ?? []).map((i) => ({ name: i.industry, key: i.industry, change: i.change, count: i.count })),
-    ...(m.industry_map?.themes ?? []).map((i) => ({ name: i.industry, key: i.key, change: i.change, count: i.count }))];
-  const industries: MetricDef[] = tiles.map((i) => ({
-    id: `industry:${i.key}`,
-    group: "industry",
-    title: tr("card_industry", { name: i.name }),
-    indicator: "industry_track",
-    format: "signed_pct",
-    colour: "updown",
-    read: () => (i.change === null ? null : { value: i.change, sub: tr("card_industry_day") }),
-  }));
-
-  return [...fixed, ...us, ...industries];
+  return [...fixed, ...us];
 }
 
 /** Today's card for a metric, or null when there is no value. */
@@ -334,5 +344,5 @@ export function metricCard(def: MetricDef, m: MarketDoc): MetricCard | null {
   };
 }
 
-/** The default three cards (unchanged from before the registry). */
-export const DEFAULT_CARDS = ["valuation", "foreign", "alerts"] as const;
+/** The default three cards: one per picker group. */
+export const DEFAULT_CARDS = ["ev_index", "valuation", "foreign"] as const;

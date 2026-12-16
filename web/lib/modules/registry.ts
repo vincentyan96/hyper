@@ -17,19 +17,14 @@ export const MODULES = {
   market: [
     { id: "report", title: "report_title", source: "src_report" },
     { id: "ahead", title: "ahead_title", source: "src_calendar" },
-    { id: "alerts", title: "alert_title", source: "src_market" },
     { id: "week", title: "events_title", source: "src_calendar" },
   ],
-  // 看分析: three groups, one per top card tab
-  "market-trend": [
+  // 看分析: one list under the reader's card sets (Vincent 2026-12-15)
+  "market-analysis": [
     { id: "move", title: "move_title", source: "src_market" },
     { id: "attribution", title: "attr_title", source: "src_twse" },
-  ],
-  "market-position": [
     { id: "position", title: "mkt_position_title", source: "src_market" },
     { id: "flows", title: "flows_title", source: "src_flows" },
-  ],
-  "market-industry": [
     // titles from content/indicators.yaml (the indicator with the same id)
     { id: "industry_map", title: "industry_map", source: "src_market" },
     { id: "industry_track", title: "industry_track", source: "src_market" },
