@@ -7,7 +7,9 @@ import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HyMark from "@/components/HyMark";
 import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
+import { useFlags } from "@/lib/flags";
 import {
+  EtfIcon,
   HomeIcon,
   MarketIcon,
   CustomIcon,
@@ -18,6 +20,7 @@ export interface NavLabels {
   home: string;
   market: string;
   stocks: string;
+  etfs: string;
   custom: string;
   about: string;
   /** the bubble raised by a long press on the stock tab */
@@ -45,6 +48,14 @@ const SECTIONS = [
     Icon: StockIcon,
   },
   {
+    key: "etfs",
+    href: "/etfs/",
+    match: (p: string) => p.startsWith("/etf"),
+    Icon: EtfIcon,
+    // shown only while the etf switch is on (closed for the free trial)
+    flag: "etf",
+  },
+  {
     key: "custom",
     href: "/custom/",
     match: (p: string) => p.startsWith("/custom"),
@@ -66,6 +77,8 @@ export default function SiteHeader({
   themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
+  const flags = useFlags();
+  const sections = SECTIONS.filter((s) => !("flag" in s) || flags[s.flag]);
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-rule bg-paper text-ink">
@@ -81,7 +94,7 @@ export default function SiteHeader({
             </span>
           </Link>
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
-            {SECTIONS.slice(1).map((s) => {
+            {sections.slice(1).map((s) => {
               const active = s.match(path);
               return (
                 <li key={s.key}>
@@ -110,7 +123,7 @@ export default function SiteHeader({
         className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid grid-cols-5">
-          {SECTIONS.map((s) => {
+          {sections.map((s) => {
             const active = s.match(path);
             const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`;
             const content = (

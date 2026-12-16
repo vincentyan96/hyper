@@ -493,6 +493,7 @@ ui:
   nav_short_stocks: 個股
   nav_short_custom: 客製化
   nav_short_etfs: ETF
+  etf_closed: ETF 分析尚未開放，敬請期待。
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股回測
   tile_etfs_stat: 定期定額人數前 {count} 名
