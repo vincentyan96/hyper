@@ -84,8 +84,22 @@ export interface DividendYear {
   ex_dates: string[];
 }
 
+export interface DividendEvent {
+  ex_date: string;
+  cash: number;
+  stock: number;
+  pay_date: string | null;
+  prev_close: number | null;
+  reference_price: number | null;
+  /** trading days until the close got back to the pre-ex-date close; null if not yet */
+  fill_days: number | null;
+  upcoming: boolean;
+}
+
 export interface Dividends {
   history: DividendYear[];
+  /** one row per ex-date, most recent first (older data files may not have it) */
+  events?: DividendEvent[];
   yield: { current: number; percentile: number; zone: Zone; label: string } | null;
   next: { ex_date: string; cash: number | null; kind: string } | null;
 }

@@ -813,15 +813,22 @@ ui:
   attr_note: 加權指數依市值計算，一檔股票的影響點數 = 前一日指數 × 該股占總市值比重 × 該股漲跌幅。股數由證交所公司基本資料的實收資本額、面額與特別股換算，為最新公告數字，不是當日數字；未納入存託憑證與無面額股（{excluded} 檔）。產業漲跌幅取自證交所類股指數，只列出與計算結果一致的產業。
   dividends_title: 配息紀錄
   dividends_year: 年度
+  dividends_ex_date: 除息日
   dividends_cash: 現金股利
   dividends_stock: 股票股利
-  dividends_times: 次數
+  dividends_stock_inline: 配股 {stock} 元
+  dividends_ref: 除息參考價
+  dividends_fill: 填息天數
+  dividends_fill_days: '{days} 天'
+  dividends_fill_none: 尚未填息
+  dividends_pay: 發放日
+  dividends_upcoming: 即將除息
   dividends_none: 近年沒有配息紀錄。
   dividends_yield: 殖利率 {yield}，高於近 {years} 年 {percentile} 的交易日；換算成股價位置為{label}（殖利率越高，股價相對配息越低）。
   dividends_next: 下次除息 {date}{cash}
   dividends_next_cash: ，現金 {cash} 元
   dividends_next_none: 下次除息日尚未公告。
-  dividends_note: 金額為當年公告的每股股利，未依之後的分割調整。
+  dividends_note: 金額為公告的每股股利，未依之後的分割調整。除息參考價依證交所公式計算：（除息前一日收盤價 − 現金股利）÷（1 + 股票股利 ÷ 10）。填息天數是除息日起，收盤價回到除息前一日收盤價所需的交易日數。
   dca_title: 存股回測
   dca_amount: 每月投入
   dca_years: 期間

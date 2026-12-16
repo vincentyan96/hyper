@@ -69,3 +69,50 @@ def next_ex_dividend(preview: Iterable[dict[str, Any]], code: str, as_of: pd.Tim
         return None
     r = min(upcoming, key=lambda x: x["ex_date"])
     return {"ex_date": r["ex_date"], "cash": r["cash"] or None, "kind": r["kind"]}
+
+
+def dividend_events(rows: Iterable[dict[str, Any]], close: pd.Series, years: int, as_of: pd.Timestamp,
+                    max_fill_days: int = 250) -> list[dict[str, Any]]:
+    """One row per ex-date, most recent first: amounts, cash payment date, the ex-date reference
+    price and how many trading days the close took to get back to the pre-ex-date close.
+
+    `close`: raw (unadjusted) daily closes indexed by date. The reference price uses the exchange
+    formula (previous close - cash) / (1 + stock / 10), stock dividend in NTD per share of par 10.
+    `fill_days` is None while the close has not reached the previous close yet (or after
+    `max_fill_days` trading days), and also when there is no close before the ex-date.
+    """
+    s = close.dropna().sort_index()
+    first = as_of.year - years + 1
+    by_date: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        cash, stock = cash_per_share(r), stock_per_share(r)
+        ex = r.get("CashExDividendTradingDate") or r.get("StockExDividendTradingDate")
+        if not ex or (cash <= 0 and stock <= 0) or pd.Timestamp(ex).year < first:
+            continue
+        e = by_date.setdefault(ex, {"ex_date": ex, "cash": 0.0, "stock": 0.0, "pay_date": None})
+        e["cash"] += cash
+        e["stock"] += stock
+        e["pay_date"] = e["pay_date"] or (r.get("CashDividendPaymentDate") or None)
+    out = []
+    for ex, e in by_date.items():
+        t = pd.Timestamp(ex)
+        before = s[s.index < t]
+        after = s[s.index >= t]
+        prev = float(before.iloc[-1]) if len(before) else None
+        ref = (prev - e["cash"]) / (1 + e["stock"] / 10) if prev is not None else None
+        fill_days = None
+        if prev is not None and len(after):
+            reached = after.iloc[:max_fill_days] >= prev
+            if reached.any():
+                fill_days = int(reached.to_numpy().argmax()) + 1
+        out.append({
+            "ex_date": ex,
+            "cash": round(e["cash"], 4),
+            "stock": round(e["stock"], 4),
+            "pay_date": e["pay_date"],
+            "prev_close": prev,
+            "reference_price": round(ref, 2) if ref is not None else None,
+            "fill_days": fill_days,
+            "upcoming": t > as_of,
+        })
+    return sorted(out, key=lambda x: x["ex_date"], reverse=True)

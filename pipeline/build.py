@@ -22,7 +22,7 @@ from typing import Any
 import pandas as pd
 import yaml
 
-from compute.dividends import cash_per_share, history_by_year, next_ex_dividend, yield_position
+from compute.dividends import cash_per_share, dividend_events, history_by_year, next_ex_dividend, yield_position
 from compute.indicator_status import load_rules
 from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_groups, peer_key, peer_values
 from compute.business_cycle import cycle_summary
@@ -382,12 +382,13 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     dividend_rows = dividend_rows_for(client, code)
     as_of = prices.index[-1]
     position = yield_position(yields, th["valuation"])
+    raw_close = series(price_rows, "close", positive_only=True)
     doc["dividends"] = {
         "history": history_by_year(dividend_rows, DIVIDEND_HISTORY_YEARS, as_of),
+        "events": dividend_events(dividend_rows, raw_close, DIVIDEND_HISTORY_YEARS, as_of),
         "yield": {**position, "label": copy["valuation"]["labels"][position["price_zone"]]} if position else None,
         "next": next_ex_dividend(preview, code, as_of),
     }
-    raw_close = series(price_rows, "close", positive_only=True)
     doc["latest_close"] = float(raw_close.iloc[-1])
     if len(raw_close) > 1:
         prev = float(raw_close.iloc[-2])
