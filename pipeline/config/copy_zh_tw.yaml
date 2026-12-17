@@ -172,6 +172,10 @@ ui:
   picks_edit: 修改產業資訊
   picks_add: 新增一組
   picks_delete: 刪除
+  picks_modify: 修改
+  picks_modify_set: "修改這組：{labels}"
+  picks_change_stock: 換股票
+  picks_hint: 點一組卡片就能直接修改指標或換股票。
   picks_empty: 還沒有選擇的資訊，按「修改產業資訊」新增一組。
   picks_back: 上一步
   picks_close: 關閉

@@ -31,13 +31,17 @@ function loadGroups(): Promise<GroupsDoc> {
   return groupsPromise;
 }
 
+// `edit` is the index of the set being changed (absent when adding a new one); `keep` carries the
+// chosen metric names to the next stock, so switching stocks keeps the three metrics
 type Step =
   | { step: "sets" }
   | { step: "source" }
-  | { step: "group" }
-  | { step: "stock"; group: string }
-  | { step: "metrics"; group: string; code: string; chosen: string[] }
-  | { step: "track"; chosen: string[] };
+  | { step: "group"; edit?: number; keep?: string[] }
+  | { step: "stock"; group: string; edit?: number; keep?: string[] }
+  | { step: "metrics"; group: string; code: string; chosen: string[]; edit?: number }
+  | { step: "track"; chosen: string[]; edit?: number };
+
+const metricOf = (id: string) => id.split(":")[2];
 
 function Card({ c, index }: { c: PickCard; index: number }) {
   return (
@@ -105,9 +109,20 @@ export default function IndustryPicks({
 
   const full: PickData = { ...data, stocks: groups?.stocks ?? null };
   const read = (id: string) => readPick(id, full, tr);
-  const add = (ids: string[]) => {
-    save([...sets, ids]);
-    setSheet({ step: "sets" });
+  const commit = (ids: string[], edit?: number) => {
+    save(edit === undefined ? [...sets, ids] : sets.map((s, k) => (k === edit ? ids : s)));
+    setSheet(edit === undefined ? { step: "sets" } : null);
+  };
+  // open an existing set at the step where it was built, with its three choices selected
+  const startEdit = (i: number) => {
+    const s = sets[i];
+    if (s.every((id) => id.startsWith("s:"))) {
+      const code = s[0].split(":")[1];
+      const group = groups?.groups.find((g) => g.kind !== "tag" && g.members.includes(code))?.key ?? "";
+      setSheet({ step: "metrics", group, code, chosen: s, edit: i });
+    } else {
+      setSheet({ step: "track", chosen: s, edit: i });
+    }
   };
 
   const row = "flex w-full items-center justify-between gap-3 py-3 text-left";
@@ -155,11 +170,11 @@ export default function IndustryPicks({
         ‹ {tr("picks_back")}
       </button>
     );
-    const done = (chosen: string[]) => (
+    const done = (chosen: string[], edit?: number) => (
       <button
         type="button"
         disabled={chosen.length !== 3}
-        onClick={() => add(chosen)}
+        onClick={() => commit(chosen, edit)}
         className="sticky bottom-0 mt-4 w-full rounded-xl bg-brand py-2.5 text-sm font-medium text-white disabled:opacity-40"
       >
         {tr("picks_done")}
@@ -176,13 +191,22 @@ export default function IndustryPicks({
                   <span className="min-w-0 text-sm text-ink">
                     {s.map((id) => read(id)?.label ?? id).join("、")}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => save(sets.filter((_, k) => k !== i))}
-                    className="shrink-0 rounded-full bg-paper px-3 py-1 text-xs text-ink-soft hover:text-ink"
-                  >
-                    {tr("picks_delete")}
-                  </button>
+                  <span className="flex shrink-0 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(i)}
+                      className="rounded-full bg-paper px-3 py-1 text-xs text-brand"
+                    >
+                      {tr("picks_modify")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => save(sets.filter((_, k) => k !== i))}
+                      className="rounded-full bg-paper px-3 py-1 text-xs text-ink-soft hover:text-ink"
+                    >
+                      {tr("picks_delete")}
+                    </button>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -218,10 +242,11 @@ export default function IndustryPicks({
             </ul>
           </>
         );
-      case "group":
+      case "group": {
+        const { edit, keep } = sheet;
         return (
           <>
-            {back({ step: "source" })}
+            {back(edit === undefined ? { step: "source" } : { step: "sets" })}
             <h4 className="text-xs font-semibold text-muted">{tr("picks_step_group")}</h4>
             {!groups ? (
               <p className="py-3 text-sm text-ink-soft">{tr(failed ? "picks_failed" : "picks_loading")}</p>
@@ -231,7 +256,7 @@ export default function IndustryPicks({
                   .filter((g) => g.kind !== "tag")
                   .map((g) => (
                     <li key={g.key}>
-                      <button type="button" onClick={() => setSheet({ step: "stock", group: g.key })} className={row}>
+                      <button type="button" onClick={() => setSheet({ step: "stock", group: g.key, edit, keep })} className={row}>
                         <span className="text-sm text-ink">{g.name}</span>
                         <span className="text-xs text-muted">
                           {tr("picks_count", { count: g.count })} ›
@@ -243,18 +268,26 @@ export default function IndustryPicks({
             )}
           </>
         );
+      }
       case "stock": {
+        const { edit, keep } = sheet;
         const g = groups?.groups.find((x) => x.key === sheet.group);
         return (
           <>
-            {back({ step: "group" })}
+            {back({ step: "group", edit, keep })}
             <h4 className="text-xs font-semibold text-muted">
               {g?.name} · {tr("picks_step_stock")}
             </h4>
             <ul className="divide-y divide-rule">
               {(g?.members ?? []).map((code) => (
                 <li key={code}>
-                  <button type="button" onClick={() => setSheet({ step: "metrics", group: sheet.group, code, chosen: [] })} className={row}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSheet({ step: "metrics", group: sheet.group, code, chosen: (keep ?? []).map((m) => `s:${code}:${m}`), edit })
+                    }
+                    className={row}
+                  >
                     <span className="text-sm text-ink">
                       {groups?.stocks[code]?.name ?? code}
                       <span className="ml-1.5 text-xs tabular-nums text-muted">{code}</span>
@@ -268,29 +301,37 @@ export default function IndustryPicks({
         );
       }
       case "metrics": {
-        const { group, code, chosen } = sheet;
+        const { group, code, chosen, edit } = sheet;
         const g = groups?.stocks[code];
+        const keep = chosen.map(metricOf);
+        // back from a set opened for editing goes to the list; "換股票" keeps the chosen metrics
+        const otherStock: Step = group ? { step: "stock", group, edit, keep } : { step: "group", edit, keep };
         return (
           <>
-            {back({ step: "stock", group })}
-            <h4 className="text-xs font-semibold text-muted">
-              {g?.name ?? code} · {tr("picks_step_metrics", { n: chosen.length })}
-            </h4>
+            {back(edit === undefined ? otherStock : { step: "sets" })}
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="text-xs font-semibold text-muted">
+                {g?.name ?? code} · {tr("picks_step_metrics", { n: chosen.length })}
+              </h4>
+              <button type="button" onClick={() => setSheet(otherStock)} className="shrink-0 text-xs text-brand">
+                {tr("picks_change_stock")} ›
+              </button>
+            </div>
             <ul className="divide-y divide-rule">
               {STOCK_METRICS.map((m) =>
-                choice(`s:${code}:${m}`, chosen, tr(`pm_${m}`), (c) => setSheet({ step: "metrics", group, code, chosen: c })),
+                choice(`s:${code}:${m}`, chosen, tr(`pm_${m}`), (c) => setSheet({ step: "metrics", group, code, chosen: c, edit })),
               )}
             </ul>
-            {done(chosen)}
+            {done(chosen, edit)}
           </>
         );
       }
       case "track": {
-        const { chosen } = sheet;
-        const pick = (c: string[]) => setSheet({ step: "track", chosen: c });
+        const { chosen, edit } = sheet;
+        const pick = (c: string[]) => setSheet({ step: "track", chosen: c, edit });
         return (
           <>
-            {back({ step: "source" })}
+            {back(edit === undefined ? { step: "source" } : { step: "sets" })}
             <h4 className="text-xs font-semibold text-muted">{tr("picks_step_track", { n: chosen.length })}</h4>
             <section className="mt-2">
               <h5 className="sticky -top-5 bg-surface py-1.5 text-xs font-semibold text-muted">{tr("pt_heading_leaders")}</h5>
@@ -318,7 +359,7 @@ export default function IndustryPicks({
                 </ul>
               </section>
             ))}
-            {done(chosen)}
+            {done(chosen, edit)}
           </>
         );
       }
@@ -327,11 +368,12 @@ export default function IndustryPicks({
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-xs text-muted">{sets.length > 0 && tr("picks_hint")}</p>
         <button
           type="button"
           onClick={() => setSheet({ step: "sets" })}
-          className="rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white"
+          className="shrink-0 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white"
         >
           {tr("picks_edit")}
         </button>
@@ -340,7 +382,20 @@ export default function IndustryPicks({
         <p className="text-sm text-ink-soft">{tr("picks_empty")}</p>
       ) : (
         sets.map((s, i) => (
-          <div key={i} className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div
+            key={i}
+            role="button"
+            tabIndex={0}
+            onClick={() => startEdit(i)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                startEdit(i);
+              }
+            }}
+            aria-label={tr("picks_modify_set", { labels: s.map((id) => read(id)?.label ?? id).join("、") })}
+            className="grid w-full cursor-pointer grid-cols-3 gap-2.5 rounded-2xl text-left sm:gap-3"
+          >
             {s.map((id, k) => {
               const c = read(id);
               return c ? <Card key={`${k}-${id}`} c={c} index={k} /> : <div key={`${k}-${id}`} />;
