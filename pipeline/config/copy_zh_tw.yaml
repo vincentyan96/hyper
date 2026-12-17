@@ -1258,6 +1258,7 @@ ui:
   credit_mood_net_cash_red: 借款多於現金，差額超過總資產兩成
   health_overall_title: 財報健康
   health_overall_text: 四項中 {green} 項偏正面、{yellow} 項中性、{red} 項偏負面
+  health_tile_hint: 點一下卡片，看近 8 季走勢與各項數值
   risk_credit_note: "{period} 合併資產負債表。財報摘要沒有利息費用，所以不計算利息保障倍數。"
   risk_stress_title: 壓力測試（股價波動走勢）
   risk_stress_summary: 距一年高點 {current}，β 值 {beta}

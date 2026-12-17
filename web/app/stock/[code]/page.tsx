@@ -6,7 +6,8 @@ import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import StockWatchSwitch from "@/components/StockWatchSwitch";
 import DividendSection from "@/components/DividendSection";
-import HealthRow from "@/components/HealthRow";
+import { HealthDetail, HealthTile } from "@/components/HealthTiles";
+import TilePicker from "@/components/TilePicker";
 import Collapsible from "@/components/Collapsible";
 import { MoodTitle } from "@/components/Mood";
 import Info from "@/components/Info";
@@ -573,16 +574,22 @@ function NewsSection({ stock, copy }: { stock: Stock; copy: Copy }) {
   );
 }
 
-/** 財報健康: the four items together, with the same face as each item. */
+/** 財報健康: the four items together, with the same face as each item, and one bar per item. */
 function HealthOverall({ stock, copy }: { stock: Stock; copy: Copy }) {
   if (!stock.health_mood) return null;
   const n = (m: string) => stock.health.filter((h) => h.mood === m).length;
+  const fill = { green: "bg-good", yellow: "bg-fair", red: "bg-poor" } as const;
   return (
-    <div className="border-b border-rule py-4">
+    <div className="pb-3 pt-1">
       <h3>
         <MoodTitle title={t(copy, "health_overall_title")} level={stock.health_mood} className="font-semibold text-ink" />
       </h3>
-      <p className="mt-1 text-sm text-ink-soft">{t(copy, "health_overall_text", { green: n("green"), yellow: n("yellow"), red: n("red") })}</p>
+      <div className="mt-2 flex gap-1" aria-hidden="true">
+        {stock.health.map((h) => (
+          <span key={h.dimension} className={`h-2 flex-1 rounded-full ${h.mood ? fill[h.mood] : "bg-rule"}`} />
+        ))}
+      </div>
+      <p className="mt-1.5 text-sm text-ink-soft">{t(copy, "health_overall_text", { green: n("green"), yellow: n("yellow"), red: n("red") })}</p>
     </div>
   );
 }
@@ -608,15 +615,24 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
       {stock.supported ? (
         <div>
           <HealthOverall stock={stock} copy={copy} />
-          {stock.health.map((item) => (
-            <HealthRow
-              key={item.dimension}
-              item={item}
-              labels={copy.ui.value_labels}
-              detailsLabel={t(copy, "show_details")}
-              peerMedianLabel={t(copy, "peer_median")}
-            />
-          ))}
+          <TilePicker
+            hint={t(copy, "health_tile_hint")}
+            tiles={stock.health.map((item) => ({
+              key: item.dimension,
+              label: item.text,
+              node: <HealthTile item={item} labels={copy.ui.value_labels} peerMedianLabel={t(copy, "peer_median")} />,
+            }))}
+          >
+            {stock.health.map((item) => (
+              <HealthDetail
+                key={item.dimension}
+                item={item}
+                labels={copy.ui.value_labels}
+                detailsLabel={t(copy, "show_details")}
+                peerMedianLabel={t(copy, "peer_median")}
+              />
+            ))}
+          </TilePicker>
         </div>
       ) : (
         <div className="space-y-3 py-2">

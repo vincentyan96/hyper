@@ -1,7 +1,19 @@
 // Technical, chips and risk modules of the stock page's analysis tabs (server components), and
 // the one-line summaries shown while they are folded.
 // They state positions and past changes only; copy lives in copy_zh_tw.yaml (ui section).
-import { Factory, FlaskConical, Map as MapIcon, PackagePlus } from "lucide-react";
+import {
+  BadgeCheck,
+  Building2,
+  Cpu,
+  Factory,
+  FlaskConical,
+  Globe,
+  Map as MapIcon,
+  Network,
+  PackagePlus,
+  RefreshCw,
+  TriangleAlert,
+} from "lucide-react";
 
 import Collapsible from "@/components/Collapsible";
 import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
@@ -632,7 +644,6 @@ export function CompanyReportPanel({
         </div>
       </Collapsible>
     );
-  const fields = REPORT_FIELDS[kind];
   const data = report[kind] as Record<string, string[]>;
   return (
     <Collapsible id={id} title={title} {...fold}>
@@ -645,52 +656,66 @@ export function CompanyReportPanel({
           </a>
         </p>
         {kind === "position" && group && (
-          <div>
-            <h3 className="text-sm font-semibold text-ink">{t(copy, "cr_group")}</h3>
-            <p className="mt-1 text-sm text-ink-soft">{group}</p>
+          <p className="flex items-center gap-2 rounded-xl bg-paper px-3 py-2.5 text-sm">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden="true">
+              <Network size={16} />
+            </span>
+            <span className="text-muted">{t(copy, "cr_group")}</span>
+            <span className="font-semibold text-ink">{group}</span>
+          </p>
+        )}
+        {kind === "position" && report.product_mix && <ProductMix mix={report.product_mix} copy={copy} />}
+        {kind === "position" && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {REPORT_FIELDS.position.map((f) =>
+              (f === "products" && report.product_mix) || !data[f]?.length ? null : (
+                <ReportCard key={f} field={f} lines={data[f]} copy={copy} />
+              ),
+            )}
           </div>
         )}
         {kind === "outlook" && <KeyFigureTiles data={data} capex={capex ?? null} copy={copy} />}
         {kind === "outlook" && chart}
         {kind === "outlook" && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {REPORT_FIELDS.outlook.map((f) => (data[f]?.length ? <OutlookCard key={f} field={f} lines={data[f]} copy={copy} /> : null))}
+            {REPORT_FIELDS.outlook.map((f) => (data[f]?.length ? <ReportCard key={f} field={f} lines={data[f]} copy={copy} /> : null))}
           </div>
         )}
-        {kind === "position" && fields.map((f) =>
-          f === "products" && report.product_mix ? (
-            <ProductMix key={f} mix={report.product_mix} copy={copy} />
-          ) : data[f]?.length ? (
-            <div key={f}>
-              <h3 className="text-sm font-semibold text-ink">{t(copy, `cr_${f}`)}</h3>
-                <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-soft">
-                  {data[f].map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-            </div>
-          ) : null,
-        )}
-        {kind === "outlook" ? (
-          <StarNote label={t(copy, "cr_note_label")}>
-            <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
-            <span className="block">{t(copy, "cr_note")}</span>
-          </StarNote>
-        ) : (
-          <p className="text-xs leading-relaxed text-muted">{t(copy, "cr_note")}</p>
-        )}
+        <StarNote label={t(copy, "cr_note_label")}>
+          <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
+          <span className="block">{t(copy, "cr_note")}</span>
+        </StarNote>
       </div>
     </Collapsible>
   );
 }
 
-const OUTLOOK_ICON = { rnd: FlaskConical, new_products: PackagePlus, capacity: Factory, plans: MapIcon } as const;
-const OUTLOOK_TONE = {
+const REPORT_ICON = {
+  rnd: FlaskConical,
+  new_products: PackagePlus,
+  capacity: Factory,
+  plans: MapIcon,
+  business: Building2,
+  products: PackagePlus,
+  market: Globe,
+  ai_role: Cpu,
+  advantages: BadgeCheck,
+  disadvantages: TriangleAlert,
+  transformation: RefreshCw,
+} as const;
+const REPORT_TONE: Record<keyof typeof REPORT_ICON, string> = {
   rnd: "text-etf bg-etf/10",
   new_products: "text-market bg-market/10",
   capacity: "text-portfolio bg-portfolio/10",
   plans: "text-stock bg-stock/10",
-} as const;
+  business: "text-brand bg-brand/10",
+  products: "text-market bg-market/10",
+  market: "text-etf bg-etf/10",
+  ai_role: "text-portfolio bg-portfolio/10",
+  advantages: "text-good bg-good/10",
+  disadvantages: "text-fair bg-fair/10",
+  transformation: "text-stock bg-stock/10",
+};
 
 /** 研發擴產: tiles on top: the report's R&D share of revenue and patent total (quoted as written),
  * and the latest full year's capex share of revenue. */
@@ -716,13 +741,13 @@ function KeyFigureTiles({ data, capex, copy }: { data: Record<string, string[]>;
   );
 }
 
-/** One 研發擴產 topic as a card: icon, title, the first statement; the rest under 更多. */
-function OutlookCard({ field, lines, copy }: { field: keyof typeof OUTLOOK_ICON; lines: string[]; copy: Copy }) {
-  const Icon = OUTLOOK_ICON[field];
+/** One 市場定位 or 研發擴產 topic as a card: icon, title, the first statement; the rest under 更多. */
+function ReportCard({ field, lines, copy }: { field: keyof typeof REPORT_ICON; lines: string[]; copy: Copy }) {
+  const Icon = REPORT_ICON[field];
   return (
     <div className="rounded-xl bg-paper p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <span className={`flex size-7 items-center justify-center rounded-lg ${OUTLOOK_TONE[field]}`} aria-hidden="true">
+        <span className={`flex size-7 items-center justify-center rounded-lg ${REPORT_TONE[field]}`} aria-hidden="true">
           <Icon size={16} />
         </span>
         {t(copy, `cr_${field}`)}
