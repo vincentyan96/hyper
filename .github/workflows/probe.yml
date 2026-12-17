@@ -1,0 +1,36 @@
+name: probe data sources
+# One-off check: can a GitHub-hosted runner (outside Taiwan) reach every data source the pipeline uses?
+on: workflow_dispatch
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: probe
+        run: |
+          D=$(TZ=Asia/Taipei date -d '-1 day' +%Y%m%d)
+          probe() { # url [extra curl args]
+            local url=$1; shift
+            out=$(curl -sS -L -m 40 -A 'Mozilla/5.0' -o /tmp/body -w '%{http_code} %{size_download}' "$@" "$url" 2>&1) || true
+            head=$(head -c 120 /tmp/body 2>/dev/null | tr '\n\r' '  ')
+            echo "$out | $url | $head"
+            sleep 3
+          }
+          echo "runner IP: $(curl -s -m 10 https://api.ipify.org)"
+          probe "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=$D&type=ALLBUT0999&response=json"
+          probe "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_d?date=$D&selectType=ALL&response=json"
+          probe "https://www.twse.com.tw/rwd/zh/fund/BFI82U?type=day&dayDate=$D&response=json"
+          probe "https://www.twse.com.tw/rwd/zh/fund/T86?date=$D&selectType=ALLBUT0999&response=json"
+          probe "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
+          probe "https://openapi.twse.com.tw/v1/opendata/t187ap04_L"
+          probe "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
+          probe "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?response=json"
+          probe "https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&response=json"
+          probe "https://mopsov.twse.com.tw/mops/web/ajax_t163sb04" --data 'encodeURIComponent=1&step=1&firstin=1&off=1&isQuery=Y&TYPEK=sii&year=115&season=03'
+          probe "https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2330&year=115&mtype=F"
+          probe "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=2330&start_date=2026-12-01"
+          probe "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1&hl=zh-TW&gl=TW&ceid=TW:zh-Hant"
+          probe "https://data.gov.tw/dataset/6099"
+          probe "https://www.bls.gov/feed/cpi.rss"
+          probe "https://api.vercel.com/"
