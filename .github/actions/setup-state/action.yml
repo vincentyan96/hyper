@@ -42,3 +42,7 @@ runs:
         gh release download state-seed --repo "$GITHUB_REPOSITORY" --pattern 'seed.tar.gz.enc' --dir /tmp
         openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:SEED_KEY -in /tmp/seed.tar.gz.enc | tar -xz
         rm /tmp/seed.tar.gz.enc
+    # macOS tar adds "._name" metadata files next to each file; the pipeline would read them as data
+    - name: drop macOS metadata files
+      shell: bash
+      run: find pipeline/.cache logs -name '._*' -delete 2>/dev/null || true
