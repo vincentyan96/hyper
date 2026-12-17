@@ -5,7 +5,7 @@
 // - /_next/static/*, icons, images: cache first (file names are content-hashed or stable).
 // Bump CACHE_VERSION to drop old caches after a format change.
 
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2"; // v2: HYalpha icons (2026-12-17)
 const PAGES = `hyper-pages-${CACHE_VERSION}`;
 const STATIC = `hyper-static-${CACHE_VERSION}`;
 
