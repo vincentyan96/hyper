@@ -43,9 +43,10 @@ export const INDICATORS = [
 ] as const;
 type Indicator = (typeof INDICATORS)[number];
 type Variant = "stock" | "index";
-// one indicator pane on both the stock and index pages, picked from every indicator
-const PANE_KEY: Record<Variant, string> = { stock: "hyper:kline-pane", index: "hyper:index-kline-pane" };
-const DEFAULT_PANE: Record<Variant, Indicator> = { stock: "vol", index: "macd" };
+// indicator panes, each picked from every indicator: volume and MACD on the stock page (Vincent
+// 2026-12-17), one pane on the index page
+const PANE_KEY: Record<Variant, string> = { stock: "hyper:kline-panes", index: "hyper:index-kline-pane" };
+const DEFAULT_PANES: Record<Variant, Indicator[]> = { stock: ["vol", "macd"], index: ["macd"] };
 const OVERLAY_KEY = "hyper:kline-overlay";
 const MA_DAYS = [5, 10, 20] as const;
 const OVERLAYS = ["ma", "boll"] as const;
@@ -256,15 +257,29 @@ function overlayLines(o: Overlay, close: number[], variant: Variant): { name: st
   ];
 }
 
+const isIndicator = (v: unknown): v is Indicator => INDICATORS.some((x) => x === v);
+
 function loadPanes(variant: Variant): Indicator[] {
+  const def = DEFAULT_PANES[variant];
   try {
-    const v = localStorage.getItem(PANE_KEY[variant]);
-    const hit = INDICATORS.find((x) => x === v);
-    if (hit) return [hit];
+    const raw = localStorage.getItem(PANE_KEY[variant]);
+    if (raw) {
+      // the index page stores one id; the stock page a JSON list
+      const v: unknown = variant === "index" ? [raw] : JSON.parse(raw);
+      if (Array.isArray(v) && v.length === def.length && v.every(isIndicator)) return v;
+    }
   } catch {
-    // storage blocked: default
+    // storage blocked or unreadable: default
   }
-  return [DEFAULT_PANE[variant]];
+  return def;
+}
+
+function savePanes(variant: Variant, panes: Indicator[]) {
+  try {
+    localStorage.setItem(PANE_KEY[variant], variant === "index" ? panes[0] : JSON.stringify(panes));
+  } catch {
+    // the choice still applies for this visit
+  }
 }
 
 function tickFormat(price: number): { precision: number; minMove: number } {
@@ -335,7 +350,7 @@ export default function KChart({
   const [file, setFile] = useState<KlineFile | null>(null);
   const [failed, setFailed] = useState(false);
   const [period, setPeriod] = useState<Period>("day");
-  const [panes, setPanes] = useState<Indicator[]>([DEFAULT_PANE[variant]]);
+  const [panes, setPanes] = useState<Indicator[]>(DEFAULT_PANES[variant]);
   const [overlay, setOverlay] = useState<Overlay>("ma");
   const [picking, setPicking] = useState<number | null>(null);
   const [helpFor, setHelpFor] = useState<Indicator | null>(null);
@@ -347,9 +362,11 @@ export default function KChart({
   // files without foreign net buy (TPEx) leave that indicator out
   const hasForeign = !file || (file.foreign ?? []).some((v) => v !== null);
   const choices = INDICATORS.filter((id) => id !== "foreign" || hasForeign);
-  const paneH = PANE_H;
+  // two panes share the room of one and a half, so the chart stays within a phone screen
+  const paneH = panes.length > 1 ? Math.round(PANE_H * 0.75) : PANE_H;
   useEffect(() => {
-    if (!hasForeign && panes[0] === "foreign") setPanes([DEFAULT_PANE[variant]]);
+    if (!hasForeign && panes.includes("foreign"))
+      setPanes(panes.map((x, k) => (x === "foreign" ? DEFAULT_PANES[variant][k] : x)));
   }, [hasForeign, panes, variant]);
 
   useEffect(() => {
@@ -528,11 +545,7 @@ export default function KChart({
     const next = panes.map((x, k) => (k === p ? id : x));
     setPanes(next);
     setPicking(null);
-    try {
-      localStorage.setItem(PANE_KEY[variant], id);
-    } catch {
-      // the choice still applies for this visit
-    }
+    savePanes(variant, next);
   };
 
   const at = hover ?? candles.length - 1;
