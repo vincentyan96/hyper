@@ -7,14 +7,14 @@ import { useEffect, useState } from "react";
 
 export const FLAG_DEFAULTS = {
   /** ETF tab in the bottom bar and the ETF pages (closed for the free trial) */
-  etf: false,
+  etf: true,
   /** 看分析: 修改產業資訊 card sets */
   analysis_picks: true,
   /** 持股追蹤: screenshot import */
   photo_import: true,
   /** home: 今日消息 */
   home_news: true,
-  /** stock page: 存股回測 */
+  /** stock page: 存股試算 */
   dca: true,
 } as const;
 
