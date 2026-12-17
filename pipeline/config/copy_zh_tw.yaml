@@ -63,7 +63,7 @@ sources:
   - 臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站
 
 ui:
-  site_name: HYPER
+  site_name: HYalpha
   search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票
   search_empty: 查無「{query}」
@@ -486,9 +486,8 @@ ui:
   peer_line_tied: "{group} {count} 檔中位數 {median}，有 {share} 的公司與它相同。"
   peer_insufficient: 同產業樣本不足，不做比較。
   peer_median: 同業中位數
-  splash_alt: HUGO & YCL 標誌動畫
-  splash_brand: HUGO & YCL
-  splash_tagline: CREATE VALUE
+  splash_alt: HY GROUP 標誌動畫
+  splash_tagline: HY GROUP
   nav_market: 大盤分析
   nav_stocks: 個股分析
   nav_about: 計算方式
@@ -1288,7 +1287,7 @@ ui:
   pf_upload: 選擇截圖
   pf_reading: 辨識中…
   pf_privacy_label: 截圖隱私說明
-  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYPER 不保存圖片，也只取回代號、名稱、股數和平均成本；上傳前可以先裁掉帳號、姓名等資訊。
+  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYalpha 不保存圖片，也只取回代號、名稱、股數和平均成本；上傳前可以先裁掉帳號、姓名等資訊。
   pf_review_title: 確認辨識結果
   pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字；畫面沒有均價時成本欄會空白，可以之後在清單補填。
   pf_code: 代號
@@ -1311,7 +1310,7 @@ ui:
   pf_error_bad_size: 圖片太大，請改用一般的手機截圖。
   pf_error_bad_type: 不支援這種圖片格式，請改用 JPG 或 PNG 截圖。
   pf_error_bad_request: 圖片無法讀取，請重新選擇。
-  pf_error_forbidden: 請從 HYPER 網站使用這個功能。
+  pf_error_forbidden: 請從 HYalpha 網站使用這個功能。
   pf_error_unreadable: 這張截圖無法辨識，請換一張再試。
   pf_error_upstream: AI 辨識服務回傳錯誤，請稍後再試。
   pf_error_auth: 截圖辨識服務的金鑰失效，目前無法辨識，已記錄待管理者更新。

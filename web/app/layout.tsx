@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
-  // iPhone "Add to Home Screen": full screen, HYPER as the icon label
+  // iPhone "Add to Home Screen": full screen, the site name (HYalpha) as the icon label
   appleWebApp: {
     capable: true,
     title: t(copy, "site_name"),
@@ -77,7 +77,6 @@ export default function RootLayout({
         <ServiceWorker />
         <Splash
           alt={t(copy, "splash_alt")}
-          brand={t(copy, "splash_brand")}
           tagline={t(copy, "splash_tagline")}
         />
         {/* sign-in / sign-up on a first visit, revealed when the splash fades */}

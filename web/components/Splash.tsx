@@ -33,15 +33,7 @@ function markSeen() {
   }
 }
 
-export default function Splash({
-  alt,
-  brand,
-  tagline,
-}: {
-  alt: string;
-  brand: string;
-  tagline: string;
-}) {
+export default function Splash({ alt, tagline }: { alt: string; tagline: string }) {
   const [phase, setPhase] = useState<Phase>("showing");
   const letters = [...tagline];
 
@@ -84,14 +76,7 @@ export default function Splash({
         className="relative aspect-[450/818] w-[min(100vw,450px,calc(100dvh*450/818))]"
         style={{ containerType: "inline-size", fontFamily: FONT }}
       >
-        <HyMark className="absolute left-1/2 top-[29.7%] aspect-[2472/2107] h-[27.4%] w-auto -translate-x-1/2" />
-        {/* top = cap top in the original minus the gap above the caps (about 0.13em with line-height 1) */}
-        <p
-          className="absolute inset-x-0 text-center leading-none"
-          style={{ top: "calc(57.8% - 0.13em)", fontSize: "6.8cqw" }}
-        >
-          {brand}
-        </p>
+        <HyMark className="absolute left-1/2 top-[29.7%] aspect-[342/402] h-[24%] w-auto -translate-x-1/2" />
         <p
           aria-hidden="true"
           className="splash-tagline absolute inset-x-0 text-center leading-none"

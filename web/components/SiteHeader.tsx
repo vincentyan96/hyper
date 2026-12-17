@@ -89,7 +89,7 @@ export default function SiteHeader({
             aria-label={siteName}
           >
             <HyMark className="h-6 w-auto" />
-            <span className="text-[15px] font-semibold tracking-[0.12em]">
+            <span className="text-[17px] font-semibold tracking-tight">
               {siteName}
             </span>
           </Link>
