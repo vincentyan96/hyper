@@ -479,12 +479,12 @@ indicators:
     source: FinMind、證交所與櫃買中心除權息預告
     update: 每天
   dca:
-    label: 如果過去每月固定買
-    term: 存股回測
-    what: 用真實的歷史股價和股利，算出過去每月固定投入的結果。
-    why: 可以看到同一筆錢分批投入的實際歷程，包含下跌的期間。
-    calc: 每月扣款日以收盤價投入（遇非交易日順延），手續費依設定計算；股利可選擇再投入或領出。未來試算為假設情境，非預測。
-    source: FinMind
+    label: 如果每月固定買
+    term: 存股試算
+    what: 設定每月投入金額、期間和年報酬率，試算長期累積的結果。
+    why: 可以看到同一筆錢分批投入、時間拉長後本金和複利各占多少。
+    calc: 每月投入一次，依使用者設定的年報酬率按月複利；股利可選擇再投入或領出。結果為假設情境，非預測，實際報酬可能為負。
+    source: FinMind（近一年殖利率）
     update: 每個交易日收盤後
   share_events:
     label: 股數曾經怎麼變
@@ -776,7 +776,7 @@ summaries:
   dividends: 殖利率 {yield}
   dividends_next: 殖利率 {yield}；下次除息 {date}
   dividends_none: 近年沒有配息紀錄
-  dca: 用真實歷史股價試算每月固定投入
+  dca: 依自設報酬率試算每月固定投入（假設情境，非預測）
   health: "{text}"
   health_unsupported: 此類股票暫不支援健檢
   share_events: 共 {count} 次股本調整

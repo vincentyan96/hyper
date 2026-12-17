@@ -449,7 +449,7 @@ ui:
   jump_news: 重訊
   jump_peers: 同業
   jump_dividends: 配息
-  jump_dca: 存股回測
+  jump_dca: 存股試算
   news_ai: AI 摘要
   news_subject: 公告主旨
   news_original: 公告原文
@@ -499,7 +499,7 @@ ui:
   nav_short_etfs: ETF
   etf_closed: ETF 分析尚未開放，敬請期待。
   nav_etfs: ETF 分析
-  tile_etfs_desc: 含息報酬、配息紀錄、存股回測
+  tile_etfs_desc: 含息報酬、配息紀錄、存股試算
   tile_etfs_stat: 定期定額人數前 {count} 名
   etfs_title: ETF 分析
   etfs_hint: 證交所定期定額交易戶數排行前 {count} 名的 ETF
@@ -720,7 +720,7 @@ ui:
   module_drag: 可拖曳的模塊
   home_intro: 用公開財報資料，整理成看得懂的事實與歷史位置。
   tile_market_desc: 加權指數、估值溫度計、產業概況
-  tile_stocks_desc: 財報健檢、估值、配息、存股回測、同業比較
+  tile_stocks_desc: 財報健檢、估值、配息、存股試算、同業比較
   tile_stocks_stat: 收錄 {count} 檔
   tile_portfolio_stat: 資料只存在這台裝置
   snapshot_title: 市場概況
@@ -897,7 +897,7 @@ ui:
   dividends_next_cash: ，現金 {cash} 元
   dividends_next_none: 下次除息日尚未公告。
   dividends_note: 金額為公告的每股股利，未依之後的分割調整。除息參考價依證交所公式計算：（除息前一日收盤價 − 現金股利）÷（1 + 股票股利 ÷ 10）。填息天數是除息日起，收盤價回到除息前一日收盤價所需的交易日數。
-  dca_title: 存股回測
+  dca_title: 存股試算
   dca_amount: 每月投入
   dca_years: 期間
   dca_years_option: "{years} 年"
@@ -911,7 +911,7 @@ ui:
   dca_return: 報酬率
   dca_xirr: 年化報酬
   dca_loading: 載入中
-  dca_error: 回測資料載入失敗。
+  dca_error: 試算資料載入失敗。
   dca_short: 本股可用資料只有 {years} 年，以全部資料計算。
   dca_note: 歷史回測，不代表未來報酬。以零股計算，遇休市順延；手續費 0.1425%（最低 1 元）；單次股利 2 萬元以上扣二代健保 2.11%；未計股利所得稅。
   dca_rules: 計算規則（手續費、二代健保等）
@@ -1053,7 +1053,7 @@ ui:
   kline_note_label: 計算說明
   kline_overlay_ma: 均線
   kline_overlay_boll: 布林通道
-  tab_dca: 存股回測
+  tab_dca: 存股試算
   cr_more: 更多 {count} 點
   cr_note_label: 資料說明
   cr_outlook_prefix_note: 以下各點都是公司在年報中的說法（公司表示），由 AI 摘要。

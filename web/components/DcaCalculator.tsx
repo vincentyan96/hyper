@@ -3,13 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  backtest,
-  DEFAULT_FEE,
-  type DcaParams,
-  type DcaResult,
-  type DcaSeries,
-} from "@/lib/dca/backtest";
+import type { DcaSeries } from "@/lib/dca/backtest";
 import {
   AMOUNT_MAX,
   AMOUNT_MIN,
@@ -19,7 +13,6 @@ import {
   scenario,
   trailingYield,
 } from "@/lib/dca/projection";
-import Footnote from "@/components/Footnote";
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
@@ -30,8 +23,6 @@ const DcaChart = dynamic(() => import("@/components/DcaChart"), {
   loading: () => <div className="h-60 w-full bg-rule/40 sm:h-72" />,
 });
 
-const YEAR_OPTIONS = [1, 3, 5];
-const DAY_OPTIONS = [1, 6, 16, 26];
 // projection sliders (Vincent's spec 2026-11-21: 1–100 years, 1%–200% a year)
 const PROJ_YEARS = { min: 1, max: 100, initial: 10 };
 const PROJ_RATE = { min: 1, max: 200, step: 0.5, initial: 5 };
@@ -140,16 +131,9 @@ export default function DcaCalculator({
   text,
   initialSeries,
 }: Props) {
-  const [tab, setTab] = useState<"backtest" | "projection">("backtest");
   const [stock, setStock] = useState<DcaSeries | null>(initialSeries ?? null);
   const [failed, setFailed] = useState(false);
-  const [params, setParams] = useState<DcaParams>({
-    monthlyAmount: 10000,
-    years: 5,
-    day: 6,
-    reinvest: true,
-    fee: DEFAULT_FEE,
-  });
+  const [monthly, setMonthly] = useState(10000);
   const [projYears, setProjYears] = useState(PROJ_YEARS.initial);
   const [projRate, setProjRate] = useState(PROJ_RATE.initial);
   const [projReinvest, setProjReinvest] = useState(true);
@@ -165,55 +149,27 @@ export default function DcaCalculator({
     };
   }, [code, initialSeries]);
 
-  const results = useMemo(() => {
-    if (!stock || !(params.monthlyAmount > 0)) return null;
-    const reinvest = backtest(stock, { ...params, reinvest: true });
-    const cash = backtest(stock, { ...params, reinvest: false });
-    return { reinvest, cash };
-  }, [stock, params]);
-
   if (failed) return <p className="text-ink-soft">{text.dca_error}</p>;
-
-  const set = <K extends keyof DcaParams>(key: K, value: DcaParams[K]) =>
-    setParams((p) => ({ ...p, [key]: value }));
 
   return (
     <div className="space-y-6">
-      <div className="flex border border-rule text-sm" role="tablist">
-        {(["backtest", "projection"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={tab === v}
-            onClick={() => setTab(v)}
-            className={`flex-1 py-2 ${tab === v ? "bg-ink text-paper" : "text-ink-soft hover:bg-surface"}`}
-          >
-            {v === "backtest" ? text.dca_tab_backtest : text.dca_tab_projection}
-          </button>
-        ))}
-      </div>
-
       <SliderField
         label={text.dca_amount}
-        value={params.monthlyAmount}
+        value={monthly}
         min={AMOUNT_MIN}
         max={AMOUNT_MAX}
         step={1000}
         unit="元"
-        onChange={(v) => set("monthlyAmount", v)}
+        onChange={setMonthly}
         position={{ of: positionOf, at: amountAt }}
       />
 
-      {tab === "backtest" ? (
-        <BacktestView {...{ text, name, params, set, results, code }} />
-      ) : (
-        <ProjectionView
+      <ProjectionView
           {...{
             text,
             name,
             stock,
-            monthly: params.monthlyAmount,
+            monthly,
             projYears,
             setProjYears,
             projRate,
@@ -222,227 +178,6 @@ export default function DcaCalculator({
             setProjReinvest,
           }}
         />
-      )}
-    </div>
-  );
-}
-
-interface BacktestProps {
-  text: Record<string, string>;
-  name: string;
-  code: string;
-  params: DcaParams;
-  set: <K extends keyof DcaParams>(key: K, value: DcaParams[K]) => void;
-  results: {
-    reinvest: DcaResult | null;
-    cash: DcaResult | null;
-  } | null;
-}
-
-function BacktestView(p: BacktestProps) {
-  const { text, results } = p;
-  const r = results?.reinvest;
-  const columns: { label: string; r: DcaResult | null | undefined }[] = [
-    { label: fill(text.dca_reinvest_col, { name: p.name }), r },
-    { label: fill(text.dca_cash_col, { name: p.name }), r: results?.cash },
-  ];
-  const rows: {
-    label: string;
-    value: (x: DcaResult) => string;
-    strong?: boolean;
-  }[] = [
-    { label: text.dca_invested, value: (x) => formatNumber(x.invested, 0) },
-    { label: text.dca_value, value: (x) => formatNumber(x.value, 0) },
-    { label: text.dca_dividends, value: (x) => formatNumber(x.dividends, 0) },
-    { label: text.dca_fees, value: (x) => formatNumber(x.fees, 0) },
-    {
-      label: text.dca_return,
-      value: (x) => formatPercent(x.returnRate),
-      strong: true,
-    },
-    {
-      label: text.dca_xirr,
-      value: (x) => (x.xirr === null ? "—" : formatPercent(x.xirr)),
-      strong: true,
-    },
-    {
-      label: text.dca_worst,
-      value: (x) => (x.worst ? formatPercent(x.worst.loss) : "—"),
-    },
-    { label: text.dca_below, value: (x) => formatNumber(x.monthsBelowCost, 0) },
-  ];
-
-  // chart: one row per purchase date
-  const chart = (r?.timeline ?? []).map((t) => ({
-    date: t.date,
-    invested: t.invested,
-    stock: Math.round(t.value),
-  }));
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-        <label className="space-y-1">
-          <span className="block text-xs text-muted">{text.dca_day}</span>
-          <select
-            value={p.params.day}
-            onChange={(e) => p.set("day", Number(e.target.value))}
-            className="w-full border-b border-ink bg-transparent py-1.5 text-ink outline-none"
-          >
-            {DAY_OPTIONS.map((d) => (
-              <option key={d} value={d}>
-                {fill(text.dca_day_option, { day: d })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="space-y-1">
-          <legend className="text-xs text-muted">{text.dca_years}</legend>
-          <div className="flex border border-rule">
-            {YEAR_OPTIONS.map((y) => (
-              <button
-                key={y}
-                type="button"
-                aria-pressed={p.params.years === y}
-                onClick={() => p.set("years", y)}
-                className={`flex-1 py-1.5 ${p.params.years === y ? "bg-ink text-paper" : "text-ink-soft hover:bg-surface"}`}
-              >
-                {fill(text.dca_years_option, { years: y })}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      </div>
-
-      {chart.length > 1 && (
-        <figure aria-label={text.dca_chart_aria}>
-          <DcaChart
-            data={chart}
-            xKey="date"
-            xFormat={(v) => String(v).slice(0, 7)}
-            lines={[
-              {
-                key: "invested",
-                label: text.dca_chart_invested,
-                color: COLORS.invested,
-                dashed: true,
-              },
-              { key: "stock", label: p.name, color: COLORS.stock },
-            ]}
-          />
-        </figure>
-      )}
-
-      {r && (
-        <p className="text-[15px] leading-relaxed text-ink-soft">
-          {r.worst
-            ? fill(text.dca_worst_line, {
-                loss: formatPercent(r.worst.loss),
-                date: r.worst.date,
-                months: r.monthsBelowCost,
-                count: r.purchases,
-              })
-            : text.dca_never_below}
-        </p>
-      )}
-
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[20rem] text-sm" aria-busy={!results}>
-          <thead>
-            <tr className="border-b border-rule text-xs text-muted">
-              <th scope="col" className="py-2 text-left font-normal" />
-              {columns.map((c) => (
-                <th
-                  key={c.label}
-                  scope="col"
-                  className="py-2 pl-2 text-right font-normal"
-                >
-                  {c.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.label}
-                className="border-b border-rule last:border-b-0"
-              >
-                <th
-                  scope="row"
-                  className="py-2 text-left font-normal text-muted"
-                >
-                  {row.label}
-                </th>
-                {columns.map((c) => (
-                  <td
-                    key={c.label}
-                    className={`py-2 pl-2 text-right tabular-nums ${row.strong ? "font-semibold text-ink" : "text-ink-soft"}`}
-                  >
-                    {c.r ? row.value(c.r) : text.dca_loading}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {r && r.yearly.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink">
-            {text.dca_yearly_title}
-          </h3>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-rule text-xs text-muted">
-                {[
-                  text.dca_year,
-                  text.dca_year_invested,
-                  text.dca_year_dividends,
-                  text.dca_year_value,
-                ].map((h, i) => (
-                  <th
-                    key={h}
-                    scope="col"
-                    className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {r.yearly.map((y) => (
-                <tr
-                  key={y.year}
-                  className="border-b border-rule last:border-b-0 tabular-nums"
-                >
-                  <td className="py-1.5 text-ink">{y.year}</td>
-                  <td className="py-1.5 text-right text-ink-soft">
-                    {formatNumber(y.invested, 0)}
-                  </td>
-                  <td className="py-1.5 text-right text-ink-soft">
-                    {formatNumber(y.dividends, 0)}
-                  </td>
-                  <td className="py-1.5 text-right text-ink">
-                    {formatNumber(y.value, 0)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      {r?.shortHistory && (
-        <p className="text-xs text-muted">
-          {fill(text.dca_short, { years: r.years })}
-        </p>
-      )}
-      <Footnote label={text.dca_rules}>
-        <p>{text.dca_note}</p>
-      </Footnote>
     </div>
   );
 }
