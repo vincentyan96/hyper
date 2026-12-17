@@ -1,0 +1,44 @@
+name: setup state
+description: Install uv and Node, and restore the pipeline cache saved by the previous run.
+inputs:
+  seed-key:
+    description: Passphrase of the encrypted seed archive (used only when no cache exists yet)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+        cache-dependency-glob: pipeline/uv.lock
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+    - name: install site dependencies
+      shell: bash
+      run: cd web && npm ci --no-audit --no-fund
+    # the state of the pipeline (downloads, summaries, run history) lives in the Actions cache:
+    # every run restores the newest copy and saves its own under a new key (see update.yml)
+    - id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          pipeline/.cache
+          !pipeline/.cache/annual
+          logs/runs.jsonl
+          logs/pending
+        key: state-${{ github.run_id }}
+        restore-keys: state-
+    # first run only: the Mac's cache, uploaded once as an encrypted release asset
+    - name: seed from the Mac's cache
+      if: steps.restore.outputs.cache-matched-key == ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SEED_KEY: ${{ inputs.seed-key }}
+      run: |
+        gh release download state-seed --repo "$GITHUB_REPOSITORY" --pattern 'seed.tar.gz.enc' --dir /tmp
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:SEED_KEY -in /tmp/seed.tar.gz.enc | tar -xz
+        rm /tmp/seed.tar.gz.enc

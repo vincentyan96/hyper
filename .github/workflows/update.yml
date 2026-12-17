@@ -1,0 +1,132 @@
+name: update
+# Data refresh and deploy, replacing the Mac's launchd jobs (scheduling/). Times are UTC:
+# Taiwan is UTC+8. Minutes are a little off the hour because GitHub delays jobs queued on the hour.
+on:
+  schedule:
+    - cron: "33 23 * * *"       # news     every day 07:33
+    - cron: "*/15 6-10 * * 1-5" # poll     Mon-Fri 14:00-18:45, until the day's close is live
+    - cron: "7 9 * * 1-5"       # evening  Mon-Fri 17:07 institutional
+    - cron: "37 10 * * 1-5"     # daily    Mon-Fri 18:37 fallback
+    - cron: "37 13 * * 1-5"     # evening  Mon-Fri 21:37 margin
+    - cron: "7 1 * * 6"         # weekly   Sat 09:07
+    - cron: "17 3 1 * *"        # keepalive: GitHub disables schedules after 60 days without commits
+  workflow_dispatch:
+    inputs:
+      task:
+        description: which run
+        type: choice
+        options: [poll, daily, evening, news, weekly]
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      task: ${{ steps.t.outputs.task }}
+      run: ${{ steps.t.outputs.run }}
+    steps:
+      - id: t
+        env:
+          SCHED: ${{ github.event.schedule }}
+          INPUT: ${{ inputs.task }}
+        run: |
+          case "$SCHED" in
+            "33 23 * * *") t=news ;;
+            "*/15 6-10 * * 1-5") t=poll ;;
+            "7 9 * * 1-5"|"37 13 * * 1-5") t=evening ;;
+            "37 10 * * 1-5") t=daily ;;
+            "7 1 * * 6") t=weekly ;;
+            "17 3 1 * *") t=keepalive ;;
+            *) t="$INPUT" ;;
+          esac
+          run=true
+          # the poll stops once today's close is on the site; checking here keeps a no-op poll
+          # out of the queue, where it would replace (cancel) a scheduled run waiting there
+          if [ "$t" = poll ]; then
+            today=$(TZ=Asia/Taipei date +%F)
+            live=$(curl -s -m 20 https://hyper-self.vercel.app/data/status.json |
+                   python3 -c 'import json,sys; print(json.load(sys.stdin)["dates"]["quotes"])' 2>/dev/null || true)
+            echo "close on the site: $live, today: $today"
+            [ "$live" = "$today" ] && run=false
+          fi
+          [ "$t" = keepalive ] && run=false
+          echo "task=$t" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  keepalive:
+    needs: pick
+    if: needs.pick.outputs.task == 'keepalive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update.yml/enable"
+
+  # weekly only: the FinMind refresh, about 2-4 hours, as its own job (a job may last 6 hours)
+  weekly-fetch:
+    needs: pick
+    if: needs.pick.outputs.task == 'weekly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: update
+      cancel-in-progress: false
+    env:
+      FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-state
+        with:
+          seed-key: ${{ secrets.SEED_KEY }}
+      - run: ./update.sh --weekly-fetch
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            pipeline/.cache
+            !pipeline/.cache/annual
+            logs/runs.jsonl
+            logs/pending
+          key: state-${{ github.run_id }}-fetch
+
+  update:
+    needs: [pick, weekly-fetch]
+    if: always() && needs.pick.outputs.run == 'true' && needs.weekly-fetch.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    concurrency:
+      group: update
+      cancel-in-progress: false
+    env:
+      TASK: ${{ needs.pick.outputs.task }}
+      SKIP_WEEKLY_FETCH: ${{ needs.pick.outputs.task == 'weekly' && '1' || '' }}
+      FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-state
+        with:
+          seed-key: ${{ secrets.SEED_KEY }}
+      - name: update
+        run: |
+          rc=0
+          if [ "$TASK" = daily ]; then ./update.sh || rc=$?; else ./update.sh "--$TASK" || rc=$?; fi
+          # 3 = nothing new yet
+          [ "$rc" = 0 ] || [ "$rc" = 3 ] || exit "$rc"
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            pipeline/.cache
+            !pipeline/.cache/annual
+            logs/runs.jsonl
+            logs/pending
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
