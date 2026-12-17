@@ -1,4 +1,9 @@
-# Scheduling (macOS launchd)
+# Scheduling (macOS launchd) — retired 2026-12-17
+
+The updates now run on GitHub Actions (`.github/workflows/update.yml`, see docs/operations.md
+section 4). The launchd jobs below are switched off: the plists were moved to
+`~/Library/LaunchAgents/hyper-disabled/`. To bring them back, disable the GitHub workflow first
+(two schedulers would overwrite each other's deploys), then follow "Install / reload" below.
 
 | Job | When | Command |
 |---|---|---|

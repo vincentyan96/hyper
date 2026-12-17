@@ -80,3 +80,25 @@
 
 - Vercel 免費方案（Hobby）限非商業使用。開始收費前，要升級到 Pro 方案（每月 20 美元起）。上線收費前請再到 Vercel 官網確認最新條款與價格。
 - 資料更新目前在本機（launchd），主電腦關機就不會更新。B2 的雲端主機完成後才能解決。
+
+## 4. 資料更新排程（GitHub Actions）
+
+2026-12-17 起，資料更新從 Mac 的 launchd 改到 GitHub Actions（repo `vincentyan96/hyper`，公開）。原因是 Mac 用電池、闔上螢幕時會睡眠，排程無法準時執行，還會卡住後面的工作。
+
+| 工作 | 台灣時間 | 內容 |
+|---|---|---|
+| news | 每天 07:33 | 重訊與 AI 摘要；週二到週五加跑個股籌碼（約 70 分鐘） |
+| poll | 週一到週五 14:00–18:45，每 15 分鐘 | 當天收盤一出來就更新；網站已是當天收盤就不執行 |
+| evening | 週一到週五 17:07、21:37 | 三大法人、期貨；21:37 融資 |
+| daily | 週一到週五 18:37 | 備援的完整每日更新 |
+| weekly | 週六 09:07 | FinMind 全面重抓（獨立一個 job），接著籌碼與部署 |
+
+- GitHub 的排程常延遲 5–30 分鐘，尖峰時偶爾會跳過一次；下一次排程會補上。
+- 資料快取（`pipeline/.cache`，不含年報 PDF）存在 Actions cache，每次執行還原最新一份、結束後另存一份。年報 PDF 與年報 AI 摘錄（company_reports.py）仍在 Mac 手動執行；之後要重新產生時，需要另外上傳到快取。
+- 金鑰放在 repo 的 Secrets：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`、`ANTHROPIC_API_KEY`、`SEED_KEY`（FinMind token 申請後加 `FINMIND_TOKEN`）。Vercel 專案的環境變數不由雲端同步，換金鑰時在 Mac 執行一次 `./deploy.sh`，或到 Vercel 後台修改。
+- 手動執行：GitHub 網站 Actions → update → Run workflow，選擇工作；或在終端機執行 `gh workflow run update.yml -R vincentyan96/hyper -f task=daily`。
+- 失敗時 GitHub 會寄 Email 給 repo 擁有者。網站的「資料更新延遲」提示照常運作。
+- 公開 repo 連續 60 天沒有 commit 時，GitHub 會停用排程；每月 1 日的 keepalive 工作會重新啟用。
+- 美國勞工統計局（bls.gov）會擋 GitHub 主機（403），美國經濟數據發布日只會沿用快取裡的資料。
+- 回到 Mac 排程：見 `scheduling/README.md` 開頭。
+
