@@ -10,6 +10,7 @@
 #                          per-stock institutional and margin data (chips.py, ~1 hour without a token)
 #   ./update.sh --evening  Mon-Fri 17:00 and 21:30: institutional totals and per-stock rows (from the
 #                          exchange websites, around 15:00-16:30), futures, and margin (around 21:00)
+#   ./update.sh --weekly-fetch  only the FinMind refresh of --weekly (GitHub Actions runs the rest separately)
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements; and
 #                          Friday's per-stock institutional and margin data
@@ -21,8 +22,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
 
+# all schedule checks below are in Taiwan time (GitHub runners use UTC)
+export TZ=Asia/Taipei
 # launchd starts with a minimal PATH
-export PATH="/Users/yanzhenglun/.pyenv/versions/3.14.4/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+if [ "$(uname)" = Darwin ]; then
+  export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+fi
 set -a; [ -f .env ] && . ./.env; set +a
 
 # a run that failed (asleep, offline, deploy error) leaves a marker here; the poll retries it
@@ -40,7 +45,12 @@ fi
 
 mkdir -p logs
 LOG="logs/update-$(date +%F).log"
-exec >>"$LOG" 2>&1
+if [ -n "${CI:-}" ]; then
+  # GitHub Actions: keep the output in the run log as well
+  exec > >(tee -a "$LOG") 2>&1
+else
+  exec >>"$LOG" 2>&1
+fi
 echo "=== $(date '+%F %T') start ${1:-daily} ==="
 
 # one run at a time (a weekly refresh can take hours)
@@ -49,7 +59,7 @@ LOCK="$ROOT/logs/update.lock"
 # 18:30, 21:30) wait up to 20 minutes for it instead, so a poll that is still deploying
 # does not make them miss the day
 WAIT=0
-case "${1:-}" in --poll|--news|--weekly) ;; *) WAIT=1200 ;; esac
+case "${1:-}" in --poll|--news|--weekly|--weekly-fetch) ;; *) WAIT=1200 ;; esac
 until mkdir "$LOCK" 2>/dev/null; do
   # a run killed while the Mac slept leaves the lock behind: drop it when its owner is gone
   OWNER="$(cat "$LOCK/pid" 2>/dev/null || true)"
@@ -111,7 +121,7 @@ limit() {
 
 # keep the Mac from idle-sleeping while this run is going (it can still sleep on battery with the
 # lid closed, which is why failed runs leave a marker for the poll)
-caffeinate -i -s -w $$ &
+command -v caffeinate >/dev/null && { caffeinate -i -s -w $$ & }
 
 # no network (e.g. a dark wake while the lid is closed): stop right away instead of retrying for
 # hours with the lock held; the poll picks the work up once the Mac is online again
@@ -123,13 +133,18 @@ if ! online; then
 fi
 
 cd "$ROOT/pipeline"
-if [ "${1:-}" = "--weekly" ]; then
+if [ "${1:-}" = "--weekly" ] || [ "${1:-}" = "--weekly-fetch" ]; then
   JOBS="prices,valuation,dividends,reductions"
   case "$(date +%m)" in
     03|04|05|08|09|11|12) JOBS="$JOBS,income,balance,cash_flow" ;;  # financial report filing months
   esac
-  echo "weekly FinMind refresh: $JOBS"
-  uv run python fetch.py --refresh --only "$JOBS"
+  # on GitHub the refresh runs as its own job before this one (a job may last at most 6 hours)
+  if [ -z "${SKIP_WEEKLY_FETCH:-}" ]; then
+    echo "weekly FinMind refresh: $JOBS"
+    uv run python fetch.py --refresh --only "$JOBS"
+  fi
+  # GitHub Actions: the refresh alone, the rest of the weekly run follows as the next job
+  [ "${1:-}" = "--weekly-fetch" ] && exit 0
   limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data"
 fi
 STEP="fetch"
