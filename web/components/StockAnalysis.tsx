@@ -650,7 +650,7 @@ export function CompanyReportPanel({
       <div className="space-y-4">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted">
           <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{t(copy, "cr_badge")}</span>
-          {t(copy, "cr_source", { year: report.report_year })}
+          {kind === "outlook" && t(copy, "cr_source", { year: report.report_year })}
           <a href={report.source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
             {t(copy, "cr_source_link")} ↗
           </a>
@@ -681,10 +681,12 @@ export function CompanyReportPanel({
             {REPORT_FIELDS.outlook.map((f) => (data[f]?.length ? <ReportCard key={f} field={f} lines={data[f]} copy={copy} /> : null))}
           </div>
         )}
-        <StarNote label={t(copy, "cr_note_label")}>
-          <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
-          <span className="block">{t(copy, "cr_note")}</span>
-        </StarNote>
+        {kind === "outlook" && (
+          <StarNote label={t(copy, "cr_note_label")}>
+            <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
+            <span className="block">{t(copy, "cr_note")}</span>
+          </StarNote>
+        )}
       </div>
     </Collapsible>
   );

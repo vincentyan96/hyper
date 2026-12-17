@@ -5,7 +5,7 @@ import GlassCard from "@/components/GlassCard";
 import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import StockWatchSwitch from "@/components/StockWatchSwitch";
-import DividendSection from "@/components/DividendSection";
+import DividendSection, { dividendLines } from "@/components/DividendSection";
 import { HealthDetail, HealthTile } from "@/components/HealthTiles";
 import TilePicker from "@/components/TilePicker";
 import Collapsible from "@/components/Collapsible";
@@ -168,7 +168,18 @@ export default async function StockPage({ params }: Params) {
                 kind="position"
                 group={stock.peer_table_group}
                 copy={copy}
-                fold={{ summary: reportSummary(stock, "position", copy), labels: foldLabels, info: <Info k="stock_position" date={stock.company_report?.created_at} /> }}
+                fold={{ summary: reportSummary(stock, "position", copy), labels: foldLabels, info: (
+                    <Info k="stock_position" date={stock.company_report?.created_at}>
+                      {stock.company_report && (
+                        <>
+                          <span className="block">{t(copy, "cr_source", { year: stock.company_report.report_year })}</span>
+                          <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
+                          <span className="block">{t(copy, "cr_note")}</span>
+                        </>
+                      )}
+                    </Info>
+                  ),
+                }}
               />
             ),
             health: <HealthSection stock={stock} copy={copy} />,
@@ -180,9 +191,20 @@ export default async function StockPage({ params }: Params) {
                 title={t(copy, "dividends_title")}
                 summary={dividendSummary(stock)}
                 labels={foldLabels}
-                info={<Info k="dividends" date={stock.as_of} />}
+                info={
+                  <Info
+                    k="dividends"
+                    date={stock.as_of}
+                    now={dividendLines(stock.dividends, stock.valuation.years ?? 5, uiStrings(copy)).map((l) => (
+                      <span key={l} className="block">{l}</span>
+                    ))}
+                  >
+                    <span className="block">{uiStrings(copy).dividends_note}</span>
+                  </Info>
+                }
               >
                 <DividendSection
+                  bare
                   dividends={stock.dividends}
                   years={stock.valuation.years ?? 5}
                   text={uiStrings(copy)}
@@ -616,7 +638,6 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
         <div>
           <HealthOverall stock={stock} copy={copy} />
           <TilePicker
-            hint={t(copy, "health_tile_hint")}
             tiles={stock.health.map((item) => ({
               key: item.dimension,
               label: item.text,
@@ -630,6 +651,7 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
                 labels={copy.ui.value_labels}
                 detailsLabel={t(copy, "show_details")}
                 peerMedianLabel={t(copy, "peer_median")}
+                noteLabel={t(copy, "cr_note_label")}
               />
             ))}
           </TilePicker>
@@ -717,15 +739,31 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
         <Info
           k="valuation"
           date={stock.as_of}
-          now={ready && <span className="block">{v.summary}</span>}
-        />
+          now={
+            ready && (
+              <>
+                <span className="block">{v.summary}</span>
+                {v.metric === "pe" && v.pb_position && (
+                  <span className="block">
+                    {t(copy, "pb_line", {
+                      pb: formatOneDecimal(v.pb_position.current),
+                      years: v.years ?? 5,
+                      pct: formatPercent(v.pb_position.percentile),
+                      label: v.pb_position.label,
+                    })}
+                  </span>
+                )}
+                {v.dividend_yield_text && <span className="block">{v.dividend_yield_text}</span>}
+              </>
+            )
+          }
+        >
+          {v.notes.map((n) => (
+            <span key={n} className="block">{n}</span>
+          ))}
+        </Info>
       }
     >
-      {v.dividend_yield_text && (
-        <p className="text-xs tabular-nums text-muted">
-          {v.dividend_yield_text}
-        </p>
-      )}
       {ready && v.current !== null && v.percentile !== null ? (
         <>
           <div className="flex items-end justify-between gap-4">
@@ -755,17 +793,6 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
               high: t(copy, "percentile_high"),
             }}
           />
-          <p className="text-[15px] text-ink-soft">{v.summary}</p>
-          {v.metric === "pe" && v.pb_position && (
-            <p className="text-sm text-ink-soft">
-              {t(copy, "pb_line", {
-                pb: formatOneDecimal(v.pb_position.current),
-                years: v.years ?? 5,
-                pct: formatPercent(v.pb_position.percentile),
-                label: v.pb_position.label,
-              })}
-            </p>
-          )}
           {v.series.length > 0 && (
             <figure
               aria-label={t(copy, "chart_aria", {
@@ -790,13 +817,6 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
             <Term k="dividend_yield" />
             <Term k="valuation" />
           </p>
-          {v.notes.length > 0 && (
-            <ul className="space-y-1 text-xs leading-relaxed text-muted">
-              {v.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          )}
         </>
       ) : (
         <p className="text-ink-soft">{v.summary}</p>
@@ -814,9 +834,14 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
       title={t(copy, "share_events_title")}
       summary={summary("share_events", { count: stock.share_events.length })}
       labels={foldLabels}
-      info={<Info k="share_events" date={stock.as_of} />}
+      info={
+        <Info k="share_events" date={stock.as_of} now={<span className="block">{t(copy, "share_events_body")}</span>}>
+          {stock.warnings.map((w) => (
+            <span key={w} className="block">{w}</span>
+          ))}
+        </Info>
+      }
     >
-      <p className="text-xs text-muted">{t(copy, "share_events_body")}</p>
       <table className="w-full text-sm">
         <tbody>
           {stock.share_events.map((e) => (
@@ -835,11 +860,6 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
           ))}
         </tbody>
       </table>
-      {stock.warnings.map((w) => (
-        <p key={w} className="text-xs text-muted">
-          {w}
-        </p>
-      ))}
     </Collapsible>
   );
 }

@@ -1,8 +1,8 @@
-import { Activity, Banknote, ShieldCheck, TrendingUp } from "lucide-react";
+import { Activity, Banknote, ChevronDown, ShieldCheck, TrendingUp } from "lucide-react";
 
 import HistoryBars from "@/components/HistoryBars";
 import Mood, { MoodTitle } from "@/components/Mood";
-import { Label } from "@/components/Term";
+import StarNote from "@/components/StarNote";
 import { getContent } from "@/lib/content";
 import {
   formatHundredMillion,
@@ -38,7 +38,7 @@ function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
   const ind = c.indicators[k];
   const head = "block text-xs font-medium text-muted";
   return (
-    <div className="space-y-2.5 rounded-xl bg-paper p-3 text-[13px] leading-relaxed text-ink-soft">
+    <div className="space-y-2.5 text-[13px] leading-relaxed text-ink-soft">
       <p>
         <span className={head}>{c.labels.what}</span>
         <span className="block text-[14px] font-medium text-ink">
@@ -155,11 +155,10 @@ export function HealthTile({
       </span>
       {key && labels[key] && <span className="mt-1 block truncate text-[11px] text-muted">{labels[key]}</span>}
       <Spark item={item} />
-      {peer && (
-        <span className="mt-1 block truncate text-[11px] tabular-nums text-muted">
-          {peerMedianLabel} {peer.median_text}
-        </span>
-      )}
+      <span className="mt-1 flex items-center justify-between gap-1 text-[11px] tabular-nums text-muted">
+        <span className="truncate">{peer ? `${peerMedianLabel} ${peer.median_text}` : ""}</span>
+        <ChevronDown size={12} aria-hidden="true" className="shrink-0" />
+      </span>
     </>
   );
 }
@@ -170,11 +169,13 @@ export function HealthDetail({
   labels,
   detailsLabel,
   peerMedianLabel,
+  noteLabel,
 }: {
   item: HealthItem;
   labels: Record<string, string>;
   detailsLabel: string;
   peerMedianLabel: string;
+  noteLabel: string;
 }) {
   const values = Object.entries(item.values).filter(
     ([key]) => key in VALUE_FORMAT && key in labels,
@@ -183,21 +184,39 @@ export function HealthDetail({
   const content = getContent();
   return (
     <div className="space-y-3">
-      <h3>
-        <MoodTitle title={item.title} level={item.mood} className="font-semibold text-ink" />
-      </h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3>
+          <MoodTitle title={item.title} level={item.mood} className="font-semibold text-ink" />
+        </h3>
+        {item.history?.note && (
+          <StarNote label={noteLabel}>
+            <span className="block">{item.history.note}</span>
+          </StarNote>
+        )}
+      </div>
       <p className="text-sm leading-relaxed text-ink-soft">{item.text}</p>
       {item.history && <HistoryBars history={item.history} />}
       {values.length > 0 && (
         <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2" aria-label={detailsLabel}>
           {values.map(([key, value]) => {
             const ex = explain.get(key);
-            const row = (
-              <>
-                <span className="text-muted">
-                  {key in content.indicators ? <Label k={key} /> : labels[key]}
+            return (
+              <li key={key} className="flex items-center justify-between gap-3 border-t border-dashed border-rule py-2 text-sm">
+                <span className="flex min-w-0 items-center gap-1 text-muted">
+                  {labels[key]}
+                  {ex && (
+                    <StarNote label={labels[key]} align="left">
+                      {key in content.indicators ? (
+                        <MetricBody k={key} item={ex} />
+                      ) : (
+                        <span className="block">
+                          {ex.what} {ex.example}
+                        </span>
+                      )}
+                    </StarNote>
+                  )}
                 </span>
-                <span className="text-right">
+                <span className="shrink-0 text-right">
                   <span className="font-medium tabular-nums text-ink">{VALUE_FORMAT[key](value)}</span>
                   {item.peers?.[key] && (
                     <span className="block text-xs tabular-nums text-muted">
@@ -205,34 +224,11 @@ export function HealthDetail({
                     </span>
                   )}
                 </span>
-              </>
-            );
-            return (
-              <li key={key} className="border-t border-dashed border-rule py-2 text-sm">
-                {ex ? (
-                  <details className="group/m">
-                    <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                      {row}
-                    </summary>
-                    <div className="mt-2">
-                      {key in content.indicators ? (
-                        <MetricBody k={key} item={ex} />
-                      ) : (
-                        <p className="rounded-xl bg-paper p-3 text-[13px] text-ink-soft">
-                          {ex.what} {ex.example}
-                        </p>
-                      )}
-                    </div>
-                  </details>
-                ) : (
-                  <div className="flex items-baseline justify-between gap-3">{row}</div>
-                )}
               </li>
             );
           })}
         </ul>
       )}
-      {item.history && <p className="text-xs text-muted">{item.history.note}</p>}
     </div>
   );
 }

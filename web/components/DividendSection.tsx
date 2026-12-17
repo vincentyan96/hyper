@@ -9,37 +9,45 @@ interface Props {
   dividends: Dividends;
   years: number;
   text: Record<string, string>;
+  /** the sentences and note are shown in the module's ★ instead */
+  bare?: boolean;
 }
 
-export default function DividendSection({ dividends, years, text }: Props) {
+/** The yield's position and the next ex-date, as sentences. */
+export function dividendLines(dividends: Dividends, years: number, text: Record<string, string>): string[] {
   const { yield: y, next } = dividends;
+  const lines: string[] = [];
+  if (y)
+    lines.push(
+      fill(text.dividends_yield, {
+        yield: formatPercent(y.current),
+        years,
+        percentile: formatPercent(y.percentile),
+        label: y.label,
+      }),
+    );
+  lines.push(
+    next
+      ? fill(text.dividends_next, {
+          date: next.ex_date,
+          cash: next.cash ? fill(text.dividends_next_cash, { cash: formatNumber(next.cash) }) : "",
+        })
+      : text.dividends_next_none,
+  );
+  return lines;
+}
+
+export default function DividendSection({ dividends, years, text, bare = false }: Props) {
   const events = dividends.events ?? [];
   return (
     <div className="space-y-4">
-      <div className="space-y-1 text-[15px] text-ink-soft">
-        {y && (
-          <p>
-            {fill(text.dividends_yield, {
-              yield: formatPercent(y.current),
-              years,
-              percentile: formatPercent(y.percentile),
-              label: y.label,
-            })}
-          </p>
-        )}
-        <p>
-          {next
-            ? fill(text.dividends_next, {
-                date: next.ex_date,
-                cash: next.cash
-                  ? fill(text.dividends_next_cash, {
-                      cash: formatNumber(next.cash),
-                    })
-                  : "",
-              })
-            : text.dividends_next_none}
-        </p>
-      </div>
+      {!bare && (
+        <div className="space-y-1 text-[15px] text-ink-soft">
+          {dividendLines(dividends, years, text).map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+        </div>
+      )}
       {events.length > 0 ? (
         <div className="-mx-1 overflow-x-auto">
           <table className="w-full min-w-[20rem] text-sm">
@@ -92,7 +100,7 @@ export default function DividendSection({ dividends, years, text }: Props) {
       ) : (
         <p className="text-ink-soft">{text.dividends_none}</p>
       )}
-      <p className="text-xs text-muted">{text.dividends_note}</p>
+      {!bare && <p className="text-xs text-muted">{text.dividends_note}</p>}
     </div>
   );
 }
