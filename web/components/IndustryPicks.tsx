@@ -46,8 +46,8 @@ const metricOf = (id: string) => id.split(":")[2];
 function Card({ c, index }: { c: PickCard; index: number }) {
   return (
     <GlassCard tile index={index} className="p-0">
-      <div className="flex h-full w-full flex-col gap-2 p-3 sm:p-4">
-        <span className="line-clamp-2 text-xs leading-snug text-muted sm:text-[13px]">{c.label}</span>
+      <div className="flex h-full w-full flex-col gap-1 p-3 sm:p-4">
+        <span title={c.label} className="line-clamp-1 text-xs leading-snug text-muted sm:text-[13px]">{c.label}</span>
         <span
           className={`mt-auto block whitespace-nowrap font-display text-lg font-semibold leading-tight tracking-tight tabular-nums sm:text-[24px] ${tone(c.sign)}`}
         >

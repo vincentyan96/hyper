@@ -93,10 +93,10 @@ export default function MarketCards({
                 type="button"
                 onClick={() => setPicking(i)}
                 aria-label={text.change.replace("{label}", o.label)}
-                className="flex h-full w-full flex-col gap-2 rounded-[inherit] p-3 text-left transition-opacity hover:opacity-80 sm:p-4"
+                className="flex h-full w-full flex-col gap-1 rounded-[inherit] p-3 text-left transition-opacity hover:opacity-80 sm:p-4"
               >
                 <span className="flex w-full items-start justify-between gap-1">
-                  <span className="line-clamp-2 text-xs leading-snug text-muted sm:text-[13px]">
+                  <span title={o.label} className="line-clamp-1 text-xs leading-snug text-muted sm:text-[13px]">
                     {o.label}
                   </span>
                   {o.mood && (
