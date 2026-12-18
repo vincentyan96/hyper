@@ -126,6 +126,7 @@ ui:
   periods_disclaimer: 歷史資料不代表未來走勢。
   dash_title: 事實儀表板
   dash_5d: 近 5 個交易日
+  dash_col_5d: 近 5 日
   dash_vix: 美國 VIX
   dash_foreign: 外資及陸資買賣超
   dash_foreign_day: "{date} 當日"
@@ -855,6 +856,18 @@ ui:
   foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）
   flows_date: 資料日期 {date}
   flows_note: 資料來源：FinMind（整理自證交所）。融資餘額為上市市場融資金額，融資張數已與證交所 OpenAPI 各股合計核對一致。外資為上市市場「外資及陸資（不含外資自營商）」加「外資自營商」，已抽查 2026-10-15、10-16 兩日，與證交所「三大法人買賣金額統計表」一致。
+  flows_table_item: 項目
+  flows_table_latest: 最新
+  flows_table_position: 歷史位置
+  flows_table_details: 看各項明細與走勢
+  flows_table_note: 「N 日」欄：融資、融券、期貨未平倉是這段期間的增減，外資、投信、自營商是這段期間的買賣超合計（億元）。歷史位置是這個數字在近 5 年同長度期間中的百分位，越靠右越高；期貨未平倉沒有百分位。表情依最新一筆數字判讀，規則同各項明細。
+  flows_row_margin: 融資餘額
+  flows_row_short: 融券餘額
+  flows_row_futures: 外資期貨
+  flows_row_foreign_net: 外資
+  flows_row_trust_net: 投信
+  flows_row_dealer_net: 自營商
+  flows_unit_yi: 億
   attr_title: 今日個股貢獻點數
   attr_day: 加權指數今日漲跌
   attr_points_unit: 點

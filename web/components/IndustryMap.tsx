@@ -123,17 +123,18 @@ export default function IndustryMap({
           </button>
         ))}
       </div>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
         {/* an industry without a number for this mode is left out (spec 0: missing data hidden) */}
         {sortTiles(map.industries, mode)
           .filter((row) => tileValue(row, mode) !== null)
           .map((row) => (
           <li
             key={row.industry}
-            className={`rounded-xl p-3 ring-1 ring-inset ${TONE[tileTone(row, mode)]}`}
+            className={`min-w-0 rounded-lg px-2 py-1.5 ring-1 ring-inset ${TONE[tileTone(row, mode)]}`}
+            title={row.industry}
           >
-            <p className="truncate text-sm font-semibold">{row.industry}</p>
-            <p className="mt-0.5 text-[15px] font-semibold tabular-nums">
+            <p className="truncate text-xs font-medium">{row.industry}</p>
+            <p className="text-sm font-semibold tabular-nums">
               {valueText(tileValue(row, mode))}
             </p>
           </li>

@@ -171,47 +171,49 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
   );
 }
 
+// US indices and VIX as one compact table: latest, day, 5 days (Vincent 2026-12-17: denser layout)
 function GlobalBlock({ market }: { market: MarketDoc }) {
   if (!market.us.length && !market.vix) return null;
+  const head = "pb-1.5 text-right font-normal";
+  const row = "border-b border-rule/60 last:border-b-0";
+  const vix = market.vix;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {market.us.map((u) => (
-        <div key={u.symbol} className={CELL}>
-          <CellHead
-            label={u.name}
-          />
-          <p className="text-lg font-semibold tabular-nums text-ink">
-            {formatNumber(u.close, 0)}
-          </p>
-          <Pct value={u.change_1d} />
-          <p className={`text-xs tabular-nums ${signTone(u.change)}`}>
-            {t(copy, "digest_5d", { pct: formatSignedPercent(u.change) })}
-          </p>
-        </div>
-      ))}
-      {market.vix && (
-        <div className={CELL}>
-          <CellHead
-            label={t(copy, "week_vix")}
-            face={<Mood level={mood("us_vix", market.vix.close)} />}
-          />
-          <p className="text-lg font-semibold tabular-nums text-ink">
-            {formatNumber(market.vix.close)}
-          </p>
-          {/* VIX is not a price: a neutral arrow, no up / down colours */}
-          {market.vix.change_1d !== undefined && (
-            <p className="text-sm font-semibold tabular-nums text-ink-soft">
-              {`${market.vix.change_1d > 0 ? "↑" : market.vix.change_1d < 0 ? "↓" : "→"} ${formatPercent(Math.abs(market.vix.change_1d))}`}
-            </p>
-          )}
-          <p className="text-xs tabular-nums text-muted">
-            {t(copy, "digest_5d", {
-              pct: formatSignedPercent(market.vix.change),
-            })}
-          </p>
-        </div>
-      )}
-    </div>
+    <table className="w-full table-fixed text-sm">
+      <thead>
+        <tr className="border-b border-rule text-[11px] text-muted">
+          <th scope="col" className="w-[34%] pb-1.5 text-left font-normal">{t(copy, "flows_table_item")}</th>
+          <th scope="col" className={head}>{t(copy, "flows_table_latest")}</th>
+          <th scope="col" className={head}>{t(copy, "dash_1d")}</th>
+          <th scope="col" className={head}>{t(copy, "dash_col_5d")}</th>
+        </tr>
+      </thead>
+      <tbody className="tabular-nums">
+        {market.us.map((u) => (
+          <tr key={u.symbol} className={row}>
+            <th scope="row" className="truncate py-2 text-left font-medium text-ink">{u.name}</th>
+            <td className="py-2 text-right text-ink">{formatNumber(u.close, 0)}</td>
+            <td className={`py-2 text-right ${u.change_1d == null ? "text-muted" : signTone(u.change_1d)}`}>
+              {u.change_1d == null ? "—" : formatSignedPercent(u.change_1d)}
+            </td>
+            <td className={`py-2 text-right ${signTone(u.change)}`}>{formatSignedPercent(u.change)}</td>
+          </tr>
+        ))}
+        {vix && (
+          <tr className={row}>
+            <th scope="row" className="py-2 text-left font-medium text-ink">
+              <span className="flex items-center gap-1">
+                <span className="truncate">{t(copy, "week_vix")}</span>
+                <Mood level={mood("us_vix", vix.close)} compact />
+              </span>
+            </th>
+            <td className="py-2 text-right text-ink">{formatNumber(vix.close)}</td>
+            {/* VIX is not a price: no up / down colours */}
+            <td className="py-2 text-right text-ink-soft">{vix.change_1d === undefined ? "—" : formatSignedPercent(vix.change_1d)}</td>
+            <td className="py-2 text-right text-ink-soft">{formatSignedPercent(vix.change)}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>
   );
 }
 

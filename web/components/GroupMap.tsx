@@ -58,18 +58,19 @@ export default function GroupMap({ groups, text }: { groups: GroupTile[]; text: 
           </button>
         ))}
       </div>
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
         {shown.map((g) => (
           <li key={g.key}>
             <Link
               href={`/industry/${g.key}/`}
               // the browser's back button then returns to this map, not the market page's first tab
               onClick={() => window.history.replaceState(window.history.state, "", "#industry-map")}
-              className={`flex h-full flex-col rounded-xl p-3 ring-1 ring-inset transition-colors hover:ring-brand ${g.kind === "ai" ? "bg-brand/[0.04] ring-brand/20" : "bg-paper ring-rule"}`}
+              title={g.name}
+              className={`flex h-full min-w-0 flex-col rounded-lg px-2 py-1.5 ring-1 ring-inset transition-colors hover:ring-brand ${g.kind === "ai" ? "bg-brand/[0.04] ring-brand/20" : "bg-paper ring-rule"}`}
             >
-              <span className="truncate text-sm font-medium text-ink-soft">{g.name}</span>
+              <span className="truncate text-xs font-medium text-ink-soft">{g.name}</span>
               {g.avg_pe !== null && (
-                <span className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                <span className="text-sm font-semibold tabular-nums text-ink">
                   {formatOneDecimal(g.avg_pe)}
                   <span className="ml-0.5 text-xs font-normal text-muted">{text.times}</span>
                 </span>
