@@ -16,6 +16,14 @@ on:
         description: which run
         type: choice
         options: [poll, daily, evening, news, weekly]
+      at:
+        description: start at this Taiwan time (HH:MM), empty = now
+        required: false
+        default: ""
+      chain:
+        description: relay run (dispatches the next run of the day when done)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,11 +36,13 @@ jobs:
     outputs:
       task: ${{ steps.t.outputs.task }}
       run: ${{ steps.t.outputs.run }}
+      at: ${{ inputs.at }}
     steps:
       - id: t
         env:
           SCHED: ${{ github.event.schedule }}
           INPUT: ${{ inputs.task }}
+          AT: ${{ inputs.at }}
         run: |
           case "$SCHED" in
             "33 23 * * *") t=news ;;
@@ -46,7 +56,8 @@ jobs:
           run=true
           # the poll stops once today's close is on the site; checking here keeps a no-op poll
           # out of the queue, where it would replace (cancel) a scheduled run waiting there
-          if [ "$t" = poll ]; then
+          # (a relay run with a start time checks this after waiting, in the wait job)
+          if [ "$t" = poll ] && [ -z "$AT" ]; then
             today=$(TZ=Asia/Taipei date +%F)
             live=$(curl -s -m 20 https://hyper-self.vercel.app/data/status.json |
                    python3 -c 'import json,sys; print(json.load(sys.stdin)["dates"]["quotes"])' 2>/dev/null || true)
@@ -56,6 +67,39 @@ jobs:
           [ "$t" = keepalive ] && run=false
           echo "task=$t" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  # relay runs: wait here, outside the "update" concurrency group, until the start time. A job may
+  # last 6 hours, so a longer wait ends after 340 minutes and the relay job dispatches it again.
+  wait:
+    needs: pick
+    if: needs.pick.outputs.at != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      go: ${{ steps.w.outputs.go }}
+      ready: ${{ steps.w.outputs.ready }}
+    steps:
+      - id: w
+        env:
+          AT: ${{ needs.pick.outputs.at }}
+          TASK: ${{ needs.pick.outputs.task }}
+        run: |
+          target=$(date -d "TZ=\"Asia/Taipei\" $(TZ=Asia/Taipei date +%F) $AT" +%s)
+          left=$(( target - $(date +%s) ))
+          echo "start at $AT Taiwan time, $left seconds from now"
+          if [ "$left" -gt 20400 ]; then
+            sleep 20400
+            echo "ready=false" >> "$GITHUB_OUTPUT"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          [ "$left" -gt 0 ] && sleep "$left"
+          go=true
+          if [ "$TASK" = poll ]; then
+            live=$(curl -s -m 20 https://hyper-self.vercel.app/data/status.json |
+                   python3 -c 'import json,sys; print(json.load(sys.stdin)["dates"]["quotes"])' 2>/dev/null || true)
+            echo "close on the site: $live"
+            [ "$live" = "$(TZ=Asia/Taipei date +%F)" ] && go=false
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"; echo "go=$go" >> "$GITHUB_OUTPUT"
 
   keepalive:
     needs: pick
@@ -95,8 +139,10 @@ jobs:
           key: state-${{ github.run_id }}-fetch
 
   update:
-    needs: [pick, weekly-fetch]
-    if: always() && needs.pick.outputs.run == 'true' && needs.weekly-fetch.result != 'cancelled'
+    needs: [pick, weekly-fetch, wait]
+    if: >-
+      always() && needs.pick.outputs.run == 'true' && needs.weekly-fetch.result != 'cancelled' &&
+      (needs.wait.result == 'skipped' || needs.wait.outputs.go == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 240
     concurrency:
@@ -130,3 +176,48 @@ jobs:
             logs/runs.jsonl
             logs/pending
           key: state-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # GitHub starts scheduled runs late (4-8 hours on 2026-12-18 to 12-22), so the after-close runs
+  # never depended on the cron times above: the morning news run starts a relay through the day,
+  # each run dispatching the next (a dispatch starts at once; GITHUB_TOKEN may dispatch workflows).
+  #   news -> poll 14:30 (again every 15 min until the close is live, up to 18:45)
+  #        -> evening 17:10 (institutional) -> evening 21:40 (margin)
+  # Trading days only. The cron entries above stay as a backup.
+  relay:
+    needs: [pick, wait, update]
+    if: >-
+      always() && needs.pick.result == 'success' &&
+      (inputs.chain || (github.event_name == 'schedule' && needs.pick.outputs.task == 'news'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TASK: ${{ needs.pick.outputs.task }}
+      AT: ${{ needs.pick.outputs.at }}
+      READY: ${{ needs.wait.outputs.ready }}
+    steps:
+      - run: |
+          next() { # task at
+            echo "next: $1 at $2"
+            gh workflow run update.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f task="$1" -f at="$2" -f chain=true
+          }
+          if [ "$READY" = false ]; then next "$TASK" "$AT"; exit 0; fi
+          status=$(curl -s -m 20 https://hyper-self.vercel.app/data/status.json || true)
+          today=$(TZ=Asia/Taipei date +%F)
+          now=$(TZ=Asia/Taipei date +%H:%M)
+          holiday=$(printf '%s' "$status" | python3 -c 'import json,sys; print(sys.argv[1] in json.load(sys.stdin).get("holidays",[]))' "$today" 2>/dev/null || echo False)
+          if [ "$(TZ=Asia/Taipei date +%u)" -gt 5 ] || [ "$holiday" = True ]; then echo "not a trading day"; exit 0; fi
+          case "$TASK:$AT" in
+            news:*)
+              [[ "$now" < "21:00" ]] && next poll 14:30 ;;
+            poll:*)
+              live=$(printf '%s' "$status" | python3 -c 'import json,sys; print(json.load(sys.stdin)["dates"]["quotes"])' 2>/dev/null || true)
+              if [ "$live" != "$today" ] && [[ "$now" < "18:45" ]]; then
+                next poll "$(TZ=Asia/Taipei date -d '+15 min' +%H:%M)"
+              else
+                next evening 17:10
+              fi ;;
+            evening:17:10)
+              next evening 21:40 ;;
+            *) echo "last run of the day" ;;
+          esac
