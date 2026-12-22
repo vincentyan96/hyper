@@ -93,7 +93,8 @@
 | daily | 週一到週五 18:37 | 備援的完整每日更新 |
 | weekly | 週六 09:07 | FinMind 全面重抓（獨立一個 job），接著籌碼與部署 |
 
-- GitHub 的排程常延遲 5–30 分鐘，尖峰時偶爾會跳過一次；下一次排程會補上。
+- GitHub 的排程延遲很嚴重：2026-12-18～22 收盤後的排程延遲 4～8 小時，有幾天到半夜才跑。因此收盤後的更新改為**接力**：每天早上的消息排程跑完後，直接觸發 14:30 抓收盤（還沒公布就每 15 分鐘再試，最晚 18:45）→ 17:10 抓法人 → 21:40 抓融資融券，每一棒跑完觸發下一棒（直接觸發會立即開始）。只在交易日接力，原本的排程保留當備援。
+- 接力斷掉時（例如早上的消息排程整天沒跑），可以手動補：Actions → update → Run workflow，task 選 `poll`、at 留空、勾 chain，會從抓收盤開始接完當天三棒。
 - 資料快取（`pipeline/.cache`，不含年報 PDF）存在 Actions cache，每次執行還原最新一份、結束後另存一份。年報 PDF 與年報 AI 摘錄（company_reports.py）仍在 Mac 手動執行；之後要重新產生時，需要另外上傳到快取。
 - 金鑰放在 repo 的 Secrets：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`、`ANTHROPIC_API_KEY`、`SEED_KEY`（FinMind token 申請後加 `FINMIND_TOKEN`）。Vercel 專案的環境變數不由雲端同步，換金鑰時在 Mac 執行一次 `./deploy.sh`，或到 Vercel 後台修改。
 - 手動執行：GitHub 網站 Actions → update → Run workflow，選擇工作；或在終端機執行 `gh workflow run update.yml -R vincentyan96/hyper -f task=daily`。
