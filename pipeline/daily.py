@@ -4,9 +4,9 @@ margin and institutional totals, and the NDC business cycle signal.
 
 Usage (from pipeline/): uv run python daily.py [--if-new]
 Prints the trading date it saved; build.py then appends it to the history.
-With --if-new (used by the after-close poll) it exits with code 3 and saves
-nothing unless the OpenAPI has a complete trading day newer than the last saved one
-(all four quote tables and MI_INDEX on that day).
+With --if-new (used by the after-close poll and the evening runs) it exits with code 3 unless
+there is something new: both markets' closes for a new day, or the valuation tables (P/E, P/B,
+yield) of a day whose closes were saved before those came out.
 About 8 requests in total, so it takes seconds instead of the hour a
 per-stock FinMind refresh would need.
 """
@@ -27,7 +27,7 @@ from fetch import MARKET_INDEX, PRICES_START
 from compute.market_valuation import full_market_day
 from compute.shares import shares_by_code
 from sources import exchange_web
-from sources.daily_quotes import fetch_daily_quotes, is_complete, latest_saved_date, load_day
+from sources.daily_quotes import fetch_daily_quotes, is_complete, is_priced, latest_saved_date, load_day
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
 from sources.holidays import fetch_holidays
@@ -96,9 +96,13 @@ def main() -> None:
         log.info("no new index day yet (index %s, last saved %s)", index_day, prev)
         sys.exit(NOT_NEW)
     time.sleep(3)
+    priced_before = index_day is not None and is_priced(index_day)
     result = fetch_daily_quotes(require_all=args.if_new)
     if args.if_new and (result is None or result[0] != index_day):
         log.info("quote tables not complete for %s yet (last saved %s)", index_day, prev)
+        sys.exit(NOT_NEW)
+    if args.if_new and priced_before and not is_complete(index_day):
+        log.info("closes of %s already saved, valuation tables not published yet", index_day)
         sys.exit(NOT_NEW)
     assert result is not None
     date, n = result

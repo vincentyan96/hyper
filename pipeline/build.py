@@ -60,7 +60,7 @@ from compute.explain import explain_metrics, quarterly_history, rules
 from compute.health import fmt_pct, fmt_times, health_check, light_mood, metrics_from_statements, overall_mood, render_text
 from compute.valuation import daily_per_share, percentile_rank, position_label, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
-from sources.daily_quotes import is_complete, latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation, saved_dates
+from sources.daily_quotes import is_priced, latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation, saved_dates
 from sources.exchange import load_ex_dividend_preview
 from sources.ex_rights import load_official_cash
 from sources.google_news import ai_news_fetched_at, load_ai_news
@@ -353,6 +353,9 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
     dividend_yield = float(yields.iloc[-1]) / 100 if len(yields) else None
     texts = valuation_text(v, th, copy)
     if dividend_yield is not None:
+        published = (DAILY.get(code) or [{}])[-1].get("valuation_from")
+        if published:
+            texts["notes"] = [*texts["notes"], copy["valuation"]["carried_note"].format(date=published)]
         texts["dividend_yield_text"] = copy["valuation"]["dividend_yield"].format(dividend_yield=fmt_pct(dividend_yield))
     doc["valuation"] = {
         "available": v.get("available", False),
@@ -1004,9 +1007,10 @@ def news_by_code() -> dict[str, list[dict[str, Any]]]:
 
 
 def quotes_date(index_day: str | None) -> str | None:
-    """The day whose close is fully on the site: the index and both markets' quote tables. The index
+    """The day whose close is on the site: the index and both markets' quote tables (the valuation
+    tables follow in the evening). The index
     is published before the stock tables, so on its own it would mark the day done too early."""
-    if index_day is None or is_complete(index_day):
+    if index_day is None or is_priced(index_day):
         return index_day
     earlier = [d for d in saved_dates() if d < index_day]
     return earlier[-1] if earlier else index_day

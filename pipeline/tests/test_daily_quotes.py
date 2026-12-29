@@ -72,3 +72,79 @@ def test_quotes_date_waits_for_the_stock_tables(tmp_path, monkeypatch):
     (tmp_path / "2026-12-29.complete").touch()
     assert build.quotes_date("2026-12-29") == "2026-12-29"
     assert build.quotes_date(None) is None
+
+
+def _raw(quote_day, valuation_day=None):
+    def rows(day, code_key, code, **extra):
+        return [{"Date": day, code_key: code, **extra}] if day else []
+    return {
+        "twse_quotes": rows(quote_day, "Code", "2330", ClosingPrice="110", Change="10"),
+        "tpex_quotes": rows(quote_day, "SecuritiesCompanyCode", "6488", Close="50"),
+        "twse_valuation": rows(valuation_day, "Code", "2330", PEratio="22", PBratio="8", DividendYield="1"),
+        "tpex_valuation": rows(valuation_day, "SecuritiesCompanyCode", "6488", PriceEarningRatio="10", PriceBookRatio="2", YieldRatio="3"),
+    }
+
+
+def test_closes_are_saved_before_the_valuation_tables(tmp_path, monkeypatch):
+    import datetime as dt
+
+    from sources import daily_quotes as dq
+
+    monkeypatch.setattr(dq, "CACHE_DIR", tmp_path)
+    day = dt.date(2026, 12, 29)
+    monkeypatch.setattr(dq.exchange_web, "fetch_quote_tables", lambda *_: _raw("1151229"))
+    assert dq.fetch_daily_quotes(require_all=True, today=day) == ("2026-12-29", 2)
+    assert dq.is_priced("2026-12-29") and not dq.is_complete("2026-12-29")
+    monkeypatch.setattr(dq.exchange_web, "fetch_quote_tables", lambda *_: _raw("1151229", "1151229"))
+    dq.fetch_daily_quotes(require_all=True, today=day)
+    assert dq.is_complete("2026-12-29") and dq.load_day("2026-12-29")["2330"]["per"] == 22.0
+    # a later fetch without the valuation keeps what was saved
+    monkeypatch.setattr(dq.exchange_web, "fetch_quote_tables", lambda *_: _raw("1151229"))
+    dq.fetch_daily_quotes(require_all=True, today=day)
+    assert dq.is_complete("2026-12-29") and dq.load_day("2026-12-29")["2330"]["per"] == 22.0
+
+
+def test_one_market_missing_is_not_saved(tmp_path, monkeypatch):
+    from sources import daily_quotes as dq
+
+    monkeypatch.setattr(dq, "CACHE_DIR", tmp_path)
+    raw = {**_raw("1151229"), "tpex_quotes": []}
+    monkeypatch.setattr(dq.exchange_web, "fetch_quote_tables", lambda *_: raw)
+    older = _raw("1151228", "1151228")
+    api = {**raw, "tpex_quotes": older["tpex_quotes"], "tpex_valuation": older["tpex_valuation"]}
+    monkeypatch.setattr(dq, "_get_json", lambda _c, url: api[next(k for k, u in dq.URLS.items() if u == url)])
+    monkeypatch.setattr(dq.time, "sleep", lambda _s: None)
+    assert dq.fetch_daily_quotes(require_all=True) is None
+    assert dq.saved_dates() == []
+
+
+def test_normalize_leaves_out_ratios_of_another_day():
+    out = normalize(_raw("1151229", "1151228"))
+    assert out["2330"]["date"] == "2026-12-29" and "per" not in out["2330"] and "per" not in out["6488"]
+
+
+def test_fill_valuation_uses_the_new_close():
+    import pytest
+
+    from sources.daily_quotes import fill_valuation
+
+    prev = {"date": "2026-12-28", "close": 100.0, "per": 20.0, "pbr": 2.0, "dividend_yield": 4.4}
+    out = fill_valuation([prev, {"date": "2026-12-29", "close": 110.0}])[-1]
+    assert (out["per"], out["pbr"], out["dividend_yield"]) == (pytest.approx(22), pytest.approx(2.2), pytest.approx(4.0))
+    assert out["valuation_from"] == "2026-12-28"
+    loss = fill_valuation([{**prev, "per": None}, {"date": "2026-12-29", "close": 110.0}])[-1]
+    assert loss["per"] is None and loss["pbr"] == pytest.approx(2.2)
+    # a split, an ETF without ratios and a published day are left alone
+    assert "per" not in fill_valuation([prev, {"date": "2026-12-29", "close": 25.0}])[-1]
+    assert "per" not in fill_valuation([{"date": "2026-12-28", "close": 100.0}, {"date": "2026-12-29", "close": 101.0}])[-1]
+    assert "valuation_from" not in fill_valuation([prev, {**prev, "date": "2026-12-29"}])[-1]
+
+
+def test_quotes_date_accepts_a_day_with_closes_only(tmp_path, monkeypatch):
+    import build
+    from sources import daily_quotes
+
+    monkeypatch.setattr(daily_quotes, "CACHE_DIR", tmp_path)
+    (tmp_path / "2026-12-29.json").write_text("{}")
+    (tmp_path / "2026-12-29.priced").touch()
+    assert build.quotes_date("2026-12-29") == "2026-12-29"

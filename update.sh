@@ -3,13 +3,14 @@
 #
 #   ./update.sh            daily: market-wide close, TAIEX, ex-dividend preview (~1 min + build)
 #   ./update.sh --poll     after-close poll: same as daily, but only Mon-Fri 14:00-18:15 and only
-#                          when a complete new trading day is out (exchange websites around 14:30,
+#                          when both markets' closes are out (exchange websites around 14:30-15:00,
 #                          else the OpenAPI a day later; otherwise exits quietly)
 #   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
 #                          trading day's TWSE data if it was published overnight; Tue-Fri also the
 #                          per-stock institutional and margin data (chips.py, ~1 hour without a token)
 #   ./update.sh --evening  Mon-Fri 17:00 and 21:30: institutional totals and per-stock rows (from the
-#                          exchange websites, around 15:00-16:30), futures, and margin (around 21:00)
+#                          exchange websites, around 15:00-16:30), futures, and margin (around 21:00);
+#                          also the day's P/E, P/B and yield tables once they are out
 #   ./update.sh --weekly-fetch  only the FinMind refresh of --weekly (GitHub Actions runs the rest separately)
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements; and
@@ -162,6 +163,10 @@ if [ "${1:-}" = "--news" ]; then
   [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
 elif [ "${1:-}" = "--evening" ]; then
   limit 1200 uv run python daily.py --flows
+  # the P/E, P/B and yield tables come out hours after the closes (after 18:05 on 2026-12-29)
+  status=0
+  limit 1200 uv run python daily.py --if-new || status=$?
+  [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || echo "quotes step failed; keeping the saved day"
 elif [ "${1:-}" = "--poll" ]; then
   status=0
   if [ "$(date +%u)" -le 5 ] && [ "$(date +%H%M)" -ge 1400 ] || [ "$(date +%H%M)" -lt 900 ]; then

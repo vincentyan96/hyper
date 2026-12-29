@@ -48,6 +48,7 @@ valuation:
   short_history: 可用資料僅 {years} 年。
   unavailable: 歷史資料不足，無法計算。
   dividend_yield: 殖利率 {dividend_yield}
+  carried_note: 股價淨值比與殖利率以最新收盤價計算，每股淨值與股利沿用交易所 {date} 公布的資料；當日資料公布後會更新。
   band_note: 色帶為歷史{metric}的百分位乘以當時的{per_share}。
   per_share:
     pe: 近四季 EPS
