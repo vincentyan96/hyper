@@ -122,7 +122,7 @@ export default function SiteHeader({
         aria-label={siteName}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid auto-cols-fr grid-flow-col">
           {sections.map((s) => {
             const active = s.match(path);
             const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`;
