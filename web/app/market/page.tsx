@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import IndexChart from "@/components/IndexChartLazy";
+import DateTile from "@/components/DateTile";
+import Glance from "@/components/Glance";
+import IndexHero from "@/components/IndexHero";
 import IndexKlines from "@/components/IndexKlines";
 import Collapsible from "@/components/Collapsible";
 import Footnote from "@/components/Footnote";
@@ -13,7 +16,6 @@ import MarketCards from "@/components/MarketCards";
 import StarNote, { BangIcon } from "@/components/StarNote";
 import StatusBadge from "@/components/StatusBadge";
 import More from "@/components/More";
-import Change from "@/components/Change";
 import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term, { Label } from "@/components/Term";
@@ -21,6 +23,7 @@ import ModuleList from "@/components/ModuleList";
 import {
   ReportDigest,
   WeekFacts,
+  WeekStrip,
   signBar,
   signTone,
 } from "@/components/MarketDigest";
@@ -31,10 +34,12 @@ import {
   getCopy,
   getGroups,
   getIndex,
+  getIndexCandles,
   getMarket,
   t,
 } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
+import { RANGES, type ClosePoint, type RangeKey } from "@/lib/indexRanges";
 import Mood from "@/components/Mood";
 import { DEFAULT_CARDS, marketMetrics, metricCard } from "@/lib/metrics/registry";
 import { MODULES } from "@/lib/modules/registry";
@@ -184,6 +189,7 @@ function Fold({
   k,
   title,
   summary,
+  preview,
   aside,
   addon,
   date,
@@ -195,6 +201,7 @@ function Fold({
   k: string;
   title: string;
   summary: string;
+  preview?: React.ReactNode;
   aside?: string;
   addon?: React.ReactNode;
   date?: string | null;
@@ -207,6 +214,7 @@ function Fold({
       id={id}
       title={title}
       summary={summary}
+      preview={preview}
       aside={aside}
       addon={addon}
       labels={foldLabels}
@@ -285,6 +293,36 @@ function PositionSection({ market }: { market: MarketDoc }) {
         thermo: thermo?.badge ?? "—",
         signal: market.cycle?.signal ?? "—",
       })}
+      preview={
+        <Glance
+          items={[
+            market.valuation?.pe && {
+              label: t(copy, "glance_pe"),
+              value: `${formatOneDecimal(market.valuation.pe.current)} 倍`,
+              sub: pe?.badge,
+            },
+            market.thermometer && {
+              label: t(copy, "tab_thermo"),
+              value: formatPercent(market.thermometer.median),
+              sub: thermo?.badge,
+            },
+            market.cycle && {
+              label: t(copy, "tab_cycle"),
+              value: (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="mr-1.5 inline-block size-3 rounded-full"
+                    style={{ background: SIGNAL_FILL[market.cycle.signal] }}
+                  />
+                  {market.cycle.signal}
+                </>
+              ),
+              sub: t(copy, "glance_cycle_score", { score: market.cycle.score }),
+            },
+          ]}
+        />
+      }
     >
       <Tabs labels={shown.map(([label]) => label)}>
         {shown.map(([label, node]) => (
@@ -350,6 +388,15 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
         high: zones.filter((i) => i.valuation_zone === "high").length,
         low: zones.filter((i) => i.valuation_zone === "low").length,
       })}
+      preview={
+        <Glance
+          items={(["low", "mid", "high"] as const).map((z) => ({
+            label: t(copy, `percentile_${z}`),
+            value: t(copy, "glance_industries", { count: zones.filter((i) => i.valuation_zone === z).length }),
+            tone: { low: "text-status-low", mid: "text-status-mid", high: "text-status-high" }[z],
+          }))}
+        />
+      }
     >
       <GroupMap
         groups={getGroups().groups}
@@ -375,50 +422,60 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
   );
 }
 
+// The index over its chart, then the year in three numbers
+function MarketHero({ market }: { market: MarketDoc }) {
+  const idx = market.index;
+  const notes = (
+    <StarNote key="notes" label={t(copy, "calc_note_label")}>
+      <Link href="/glossary/" className="block text-sm text-brand underline-offset-4 hover:underline">
+        {content.glossary_page.nav}
+      </Link>
+      <Link href="/market/guide/" className="block text-sm text-brand underline-offset-4 hover:underline">
+        {t(copy, "guide_title")}
+      </Link>
+    </StarNote>
+  );
+  if (!idx) return <div className="flex justify-end">{notes}</div>;
+  const candles = getIndexCandles("TAIEX");
+  const words = (prefix: string) =>
+    Object.fromEntries(RANGES.map((r) => [r.key, t(copy, `${prefix}_${r.key}`)])) as Record<RangeKey, string>;
+  return (
+      <IndexHero
+        name={t(copy, "snapshot_index")}
+        close={idx.close}
+        change={idx.change}
+        pct={idx.change_pct}
+        date={idx.as_of}
+        daily={(candles ?? []).slice(-251).map((c): ClosePoint => [c.date, c.close])}
+        weekly={idx.series.map((p): ClosePoint => [p.date, p.close])}
+        text={{
+          ranges: words("hero_range"),
+          since: words("hero_since"),
+          aria: t(copy, "hero_aria"),
+          close: t(copy, "hero_close"),
+          pick: t(copy, "hero_pick"),
+        }}
+        stats={[
+          ...(idx.ytd === null ? [] : [{ label: t(copy, "hero_ytd"), value: signed(idx.ytd), tone: signTone(idx.ytd) }]),
+          { label: t(copy, "hero_high"), value: formatNumber(idx.high_52w, 0) },
+          { label: t(copy, "hero_low"), value: formatNumber(idx.low_52w, 0) },
+        ]}
+        link={
+          <Link key="link" href="/market/index/" aria-label={t(copy, "index_link")} className="inline-flex min-h-9 items-center text-[15px] text-brand hover:underline">
+            {t(copy, "hero_link")} ›
+          </Link>
+        }
+        aside={notes}
+      />
+  );
+}
+
 export default function MarketPage() {
   const market = getMarket();
   return (
-    <article className="space-y-4">
-      <header className="page-hero relative">
-        <div className="absolute right-0 top-0">
-          <StarNote label={t(copy, "calc_note_label")}>
-            <Link
-              href="/glossary/"
-              className="block text-sm text-brand underline-offset-4 hover:underline"
-            >
-              {content.glossary_page.nav}
-            </Link>
-            <Link
-              href="/market/guide/"
-              className="block text-sm text-brand underline-offset-4 hover:underline"
-            >
-              {t(copy, "guide_title")}
-            </Link>
-          </StarNote>
-        </div>
-        {market.index && (
-          <Link
-            href="/market/index/"
-            aria-label={t(copy, "index_link")}
-            className="group flex flex-wrap items-end gap-x-4 gap-y-2 pr-8"
-          >
-            <span className="text-xs text-muted">
-              {t(copy, "snapshot_index")}
-            </span>
-            <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
-              {formatNumber(market.index.close)}
-            </span>
-            {market.index.change !== null && (
-              <Change
-                value={market.index.change}
-                text={`${formatNumber(Math.abs(market.index.change))}（${formatPercent(Math.abs(market.index.change_pct ?? 0))}）`}
-              />
-            )}
-            <span className="text-sm text-brand group-hover:underline">
-              {t(copy, "index_link")} ›
-            </span>
-          </Link>
-        )}
+    <article className="market-page space-y-5">
+      <header className="page-hero">
+        <MarketHero market={market} />
       </header>
       <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]}>
         <div className="space-y-3">
@@ -536,6 +593,10 @@ function CoveredIndustryMap({ market }: { market: MarketDoc }) {
 // 產業追蹤: the official-industry tiles of covered stocks (day change, valuation, revenue)
 function IndustryTrackSection({ market }: { market: MarketDoc }) {
   const map = market.industry_map!;
+  const moves = map.industries
+    .filter((i): i is typeof i & { change: number } => i.change !== null)
+    .sort((a, b) => b.change - a.change);
+  const [best, worst] = [moves[0], moves[moves.length - 1]];
   return (
     <Fold
       id="industry-track"
@@ -545,6 +606,21 @@ function IndustryTrackSection({ market }: { market: MarketDoc }) {
         industries: map.industries.length,
         count: map.industries.reduce((n, i) => n + i.count, 0),
       })}
+      preview={
+        moves.length > 1 && (
+          <Glance
+            items={[
+              { label: best.industry, value: signed(best.change), sub: t(copy, "glance_best"), tone: signTone(best.change) },
+              { label: worst.industry, value: signed(worst.change), sub: t(copy, "glance_worst"), tone: signTone(worst.change) },
+              {
+                label: t(copy, "glance_rising"),
+                value: `${moves.filter((i) => i.change > 0).length} / ${moves.length}`,
+                sub: t(copy, "glance_rising_unit"),
+              },
+            ]}
+          />
+        )
+      }
     >
       <CoveredIndustryMap market={market} />
     </Fold>
@@ -588,6 +664,7 @@ function EventsSection({ market }: { market: MarketDoc }) {
           ? summary("week", { count: market.events.length })
           : t(copy, "events_none")
       }
+      preview={<WeekStrip market={market} />}
       note={<span className="block">{t(copy, "events_note")}</span>}
     >
       <WeekFacts market={market} />
@@ -609,6 +686,14 @@ function MoveSection({ market }: { market: MarketDoc }) {
               badge: p5.status?.badge ?? "",
             })
           : t(copy, "move_title")
+      }
+      preview={
+        <Glance
+          items={[5, 20, 60].map((days) => {
+            const p = market.periods?.items.find((x) => x.days === days);
+            return p && { label: t(copy, "glance_days", { days }), value: signed(p.change), sub: p.status?.badge, tone: signTone(p.change) };
+          })}
+        />
       }
     >
       <IndexKlines market={market} copy={copy} />
@@ -671,6 +756,15 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
         name: mover.name,
         points: signedPoints(mover.points),
       })}
+      preview={
+        <Glance
+          items={[
+            attr.up[0] && { label: t(copy, "attr_top_up"), value: signedPoints(attr.up[0].points), sub: attr.up[0].name, tone: signTone(attr.up[0].points) },
+            attr.down[0] && { label: t(copy, "attr_top_down"), value: signedPoints(attr.down[0].points), sub: attr.down[0].name, tone: signTone(attr.down[0].points) },
+            { label: t(copy, "glance_rising_stocks"), value: formatNumber(attr.advancers, 0), sub: t(copy, "attr_breadth_down", { n: formatNumber(attr.decliners, 0) }) },
+          ]}
+        />
+      }
       note={
         <>
           <span className="block">
@@ -1215,6 +1309,19 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
               amount: hundredMillion(Math.abs(foreign.net)),
             })
           : summary("flows_margin_only", { margin: marginBadge })
+      }
+      preview={
+        <Glance
+          items={([["digest_foreign", foreign], ["digest_trust", trust], ["digest_dealer", dealer]] as const).map(
+            ([key, flow]) =>
+              flow && {
+                label: t(copy, key),
+                value: `${flow.net > 0 ? "+" : ""}${formatOneDecimal(flow.net / 1e8)}`,
+                sub: t(copy, "glance_net_unit"),
+                tone: signTone(flow.net),
+              },
+          )}
+        />
       }
       note={
         <>
@@ -1959,6 +2066,14 @@ function ReportSection({
   report: MarketReport;
   market: MarketDoc;
 }) {
+  const lead = report.sections.find((x) => x.key === "trend") ?? report.sections[0];
+  const made = (
+    <span className="mt-1.5 block text-xs tabular-nums text-muted">
+      {t(copy, "report_generated", {
+        time: report.generated_at.replace("T", " ").slice(5).replace("-", "/"),
+      })}
+    </span>
+  );
   return (
     <Fold
       id="report"
@@ -1967,9 +2082,14 @@ function ReportSection({
       summary={firstSentence(
         report.sections[0]?.text || report.sections[0]?.lines[0] || "",
       )}
-      aside={t(copy, "report_generated", {
-        time: report.generated_at.replace("T", " ").slice(5),
-      })}
+      preview={
+        <>
+          <span className="line-clamp-3 text-[15px] leading-relaxed text-ink-soft">
+            {lead?.text || lead?.lines.slice(0, 2).join("")}
+          </span>
+          {made}
+        </>
+      }
       date={report.as_of}
       note={
         <>
@@ -1992,6 +2112,7 @@ function ReportSection({
         </p>
       )}
       <ReportDigest market={market} report={report} />
+      {made}
     </Fold>
   );
 }
@@ -2017,6 +2138,18 @@ function EventsAheadSection({ events }: { events: MarketEvent[] }) {
             })
           : t(copy, "ahead_none")
       }
+      preview={
+        events.length > 0 && (
+          <span className="block space-y-2.5">
+            {events.slice(0, 3).map((e) => (
+              <span key={`${e.date}-${e.name}`} className="flex items-center gap-3">
+                <DateTile date={e.date} weekday={e.weekday} />
+                <span className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug text-ink">{e.name}</span>
+              </span>
+            ))}
+          </span>
+        )
+      }
       note={<span className="block">{t(copy, "ahead_note")}</span>}
     >
       {events.length === 0 ? (
@@ -2026,11 +2159,9 @@ function EventsAheadSection({ events }: { events: MarketEvent[] }) {
           {events.map((e) => (
             <li
               key={`${e.date}-${e.name}`}
-              className="flex items-start gap-3 py-2.5 text-sm"
+              className="flex items-center gap-3 py-2.5 text-[15px] leading-snug"
             >
-              <span className="w-20 shrink-0 tabular-nums text-muted">
-                {e.date.slice(5).replace("-", "/")}（{e.weekday}）
-              </span>
+              <DateTile date={e.date} weekday={e.weekday} />
               <span className="flex-1 text-ink">
                 {e.code ? (
                   <Link href={`/stock/${e.code}/`} className="hover:text-brand">
@@ -2040,7 +2171,7 @@ function EventsAheadSection({ events }: { events: MarketEvent[] }) {
                   e.name
                 )}
                 {e.time && (
-                  <span className="ml-1 text-xs text-muted">{e.time}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{e.time}</span>
                 )}
               </span>
               {e.soon && (

@@ -752,6 +752,33 @@ ui:
   disclaimer_label: 免責聲明
   calc_note_label: 計算說明
   index_link: 看指數K線圖
+  hero_close: "{date} 收盤"
+  hero_link: K線圖
+  hero_ytd: 今年以來
+  hero_high: 一年最高
+  hero_low: 一年最低
+  hero_pick: 走勢圖期間
+  hero_aria: 加權指數{range}走勢，{change}
+  hero_range_1m: 1個月
+  hero_range_3m: 3個月
+  hero_range_6m: 6個月
+  hero_range_1y: 1年
+  hero_range_5y: 5年
+  hero_since_1m: 近 1 個月
+  hero_since_3m: 近 3 個月
+  hero_since_6m: 近 6 個月
+  hero_since_1y: 近 1 年
+  hero_since_5y: 近 5 年
+  glance_pe: 大盤本益比
+  glance_cycle_score: "{score} 分"
+  glance_days: 近 {days} 日
+  glance_industries: "{count} 個"
+  glance_best: 今日漲跌最高
+  glance_worst: 今日漲跌最低
+  glance_rising: 上漲產業
+  glance_rising_unit: 個產業
+  glance_net_unit: 億元（當日）
+  glance_rising_stocks: 上漲家數
   index_page_title: 指數K線圖
   index_as_of: 資料日期 {date}
   index_one_year: 近 1 年

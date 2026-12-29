@@ -527,3 +527,23 @@ html:not(.splash-seen):has(#splash:not(.opacity-0)) :is(.card-in, .grow-y, .grow
     scale: none;
   }
 }
+
+/* Market page: larger section titles; the index line is drawn from the left */
+.market-page .section-title h2 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.chart-wipe {
+  animation: chart-wipe 900ms var(--ease-move) backwards;
+}
+@keyframes chart-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-wipe {
+    animation: none;
+  }
+}

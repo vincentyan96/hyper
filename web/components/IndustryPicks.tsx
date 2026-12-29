@@ -43,20 +43,18 @@ type Step =
 
 const metricOf = (id: string) => id.split(":")[2];
 
-function Card({ c, index }: { c: PickCard; index: number }) {
+function Row({ c }: { c: PickCard }) {
   return (
-    <GlassCard tile index={index} className="p-0">
-      <div className="flex h-full w-full flex-col gap-1 p-3 sm:p-4">
-        <span title={c.label} className="line-clamp-1 text-xs leading-snug text-muted sm:text-[13px]">{c.label}</span>
-        <span
-          className={`mt-auto block whitespace-nowrap font-display text-lg font-semibold leading-tight tracking-tight tabular-nums sm:text-[24px] ${tone(c.sign)}`}
-        >
+    <span className="flex min-h-14 items-center gap-3 py-2.5">
+      <span className="min-w-0 flex-1 text-[15px] leading-snug text-ink">{c.label}</span>
+      <span className="max-w-[55%] shrink-0 text-right">
+        <span className={`block whitespace-nowrap text-[17px] font-semibold leading-tight tracking-tight tabular-nums ${tone(c.sign)}`}>
           {c.value}
-          {c.unit && <span className="ml-0.5 text-xs font-medium sm:text-sm">{c.unit}</span>}
+          {c.unit && <span className="ml-0.5 text-[13px] font-medium">{c.unit}</span>}
         </span>
-        {c.sub && <span className="block truncate text-[11px] tabular-nums text-ink-soft sm:text-xs">{c.sub}</span>}
-      </div>
-    </GlassCard>
+        {c.sub && <span className="block truncate text-xs tabular-nums text-ink-soft">{c.sub}</span>}
+      </span>
+    </span>
   );
 }
 
@@ -373,7 +371,7 @@ export default function IndustryPicks({
         <button
           type="button"
           onClick={() => setSheet({ step: "sets" })}
-          className="shrink-0 rounded-full bg-brand px-4 py-1.5 text-sm font-medium text-white"
+          className="-my-1 shrink-0 rounded-full py-2 text-[15px] font-medium text-brand"
         >
           {tr("picks_edit")}
         </button>
@@ -394,12 +392,14 @@ export default function IndustryPicks({
               }
             }}
             aria-label={tr("picks_modify_set", { labels: s.map((id) => read(id)?.label ?? id).join("、") })}
-            className="grid w-full cursor-pointer grid-cols-3 gap-2.5 rounded-2xl text-left sm:gap-3"
+            className="block w-full cursor-pointer rounded-[22px] text-left"
           >
-            {s.map((id, k) => {
-              const c = read(id);
-              return c ? <Card key={`${k}-${id}`} c={c} index={k} /> : <div key={`${k}-${id}`} />;
-            })}
+            <GlassCard tile index={i} className="divide-y divide-rule px-4 sm:px-5">
+              {s.map((id, k) => {
+                const c = read(id);
+                return c && <Row key={`${k}-${id}`} c={c} />;
+              })}
+            </GlassCard>
           </div>
         ))
       )}

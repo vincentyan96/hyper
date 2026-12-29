@@ -39,7 +39,7 @@ function load(defaults: string[], ids: Set<string>): string[] {
   return defaults;
 }
 
-// The three cards at the top of the market page. Tapping a card opens a list of the other
+// The three numbers at the top of the market page, one row each. Tapping a row opens a list of the other
 // indicators to put in its place; the choice is kept in this browser.
 export default function MarketCards({
   options,
@@ -83,51 +83,39 @@ export default function MarketCards({
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <GlassCard tile className="divide-y divide-rule px-4 sm:px-5">
         {cards.map((id, i) => {
           const o = byId.get(id);
           if (!o) return null;
           return (
-            <GlassCard key={`${i}-${id}`} tile index={i} className="p-0">
-              <button
-                type="button"
-                onClick={() => setPicking(i)}
-                aria-label={text.change.replace("{label}", o.label)}
-                className="flex h-full w-full flex-col gap-1 rounded-[inherit] p-3 text-left transition-opacity hover:opacity-80 sm:p-4"
-              >
-                <span className="flex w-full items-start justify-between gap-1">
-                  <span title={o.label} className="line-clamp-1 text-xs leading-snug text-muted sm:text-[13px]">
-                    {o.label}
-                  </span>
-                  {o.mood && (
-                    <span title={moods[o.mood]}>
-                      <MoodIcon level={o.mood} size={19} />
-                      <span className="sr-only">{moods[o.mood]}</span>
-                    </span>
-                  )}
+            <button
+              key={`${i}-${id}`}
+              type="button"
+              onClick={() => setPicking(i)}
+              aria-label={text.change.replace("{label}", o.label)}
+              className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left"
+            >
+              <span className="min-w-0 flex-1 text-[15px] leading-snug text-ink">{o.label}</span>
+              {o.mood && (
+                <span title={moods[o.mood]} className="shrink-0">
+                  <MoodIcon level={o.mood} size={19} />
+                  <span className="sr-only">{moods[o.mood]}</span>
                 </span>
-                <span
-                  className={`mt-auto block whitespace-nowrap font-display text-lg font-semibold leading-tight tracking-tight tabular-nums sm:text-[24px] ${tone(o.sign)}`}
-                >
+              )}
+              <span className="max-w-[55%] shrink-0 text-right">
+                <span className={`block whitespace-nowrap text-[17px] font-semibold leading-tight tracking-tight tabular-nums ${tone(o.sign)}`}>
                   {o.value}
-                  {o.unit && (
-                    <span className="ml-0.5 text-xs font-medium sm:text-sm">
-                      {o.unit}
-                    </span>
-                  )}
+                  {o.unit && <span className="ml-0.5 text-[13px] font-medium">{o.unit}</span>}
                 </span>
-                {o.sub && (
-                  <span
-                    className={`block text-[11px] tabular-nums sm:text-xs ${subTone(o.subSign)}`}
-                  >
-                    {o.sub}
-                  </span>
-                )}
-              </button>
-            </GlassCard>
+                {o.sub && <span className={`block truncate text-xs tabular-nums ${subTone(o.subSign)}`}>{o.sub}</span>}
+              </span>
+              <svg aria-hidden="true" width="8" height="14" viewBox="0 0 8 14" className="shrink-0 text-muted/70">
+                <path d="M1 5l3-3 3 3M1 9l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
           );
         })}
-      </div>
+      </GlassCard>
 
       {/* portalled: the cards sit in an animated (stacking-context) container under the tab bar */}
       {picking !== null &&

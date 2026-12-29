@@ -38,10 +38,7 @@ export const signBar = (v: number) =>
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-      <span aria-hidden="true" className="h-3.5 w-1 rounded-full bg-brand" />
-      {children}
-    </h3>
+    <h3 className="text-[17px] font-semibold text-ink">{children}</h3>
   );
 }
 
@@ -479,6 +476,42 @@ function WeekMove({ label, w }: { label: string; w: WeekChange }) {
   );
 }
 
+/** The seven days of this week with a dot per scheduled release; today is filled in. */
+export function WeekStrip({ market }: { market: MarketDoc }) {
+  const cal = market.calendar;
+  const today = market.generated_at;
+  const days = Array.from(t(copy, "week_days"));
+  const start = new Date(`${cal.week_start}T00:00:00Z`);
+  const strip = days.map((wd, i) => {
+    const iso = new Date(start.getTime() + i * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    return { wd, iso, count: cal.events.filter((e) => e.date === iso).length };
+  });
+  return (
+        <div aria-hidden="true" className="grid grid-cols-7 gap-1">
+          {strip.map((d) => (
+            <div
+              key={d.iso}
+              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 ${d.iso === today ? "bg-ink text-paper" : ""}`}
+            >
+              <span className={`text-[11px] ${d.iso === today ? "" : "text-muted"}`}>{d.wd}</span>
+              <span
+                className={`text-sm font-semibold tabular-nums ${d.iso === today ? "" : d.iso < today ? "text-muted" : "text-ink"}`}
+              >
+                {Number(d.iso.slice(8, 10))}
+              </span>
+              <span className="flex h-1.5 gap-0.5">
+                {Array.from({ length: Math.min(d.count, 3) }, (_, i) => (
+                  <span key={i} className="size-1.5 rounded-full bg-current opacity-60" />
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+  );
+}
+
 export function WeekFacts({ market }: { market: MarketDoc }) {
   const w = market.week;
   const cal = market.calendar;
@@ -490,14 +523,6 @@ export function WeekFacts({ market }: { market: MarketDoc }) {
       : `${md(first.start)}–${md(first.end)}`
     : "";
   const fs = w?.foreign_streak;
-  const days = Array.from(t(copy, "week_days"));
-  const start = new Date(`${cal.week_start}T00:00:00Z`);
-  const strip = days.map((wd, i) => {
-    const iso = new Date(start.getTime() + i * 86400000)
-      .toISOString()
-      .slice(0, 10);
-    return { wd, iso, count: cal.events.filter((e) => e.date === iso).length };
-  });
   return (
     <div className="space-y-5">
       {first && (
@@ -566,26 +591,7 @@ export function WeekFacts({ market }: { market: MarketDoc }) {
             range: `${md(cal.week_start)}–${md(cal.week_end)}`,
           })}
         </Heading>
-        <div aria-hidden="true" className="grid grid-cols-7 gap-1">
-          {strip.map((d) => (
-            <div
-              key={d.iso}
-              className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 ${d.iso === today ? "bg-brand/10 ring-1 ring-brand" : "bg-paper"}`}
-            >
-              <span className="text-[11px] text-muted">{d.wd}</span>
-              <span
-                className={`text-sm font-semibold tabular-nums ${d.iso < today ? "text-muted" : "text-ink"}`}
-              >
-                {Number(d.iso.slice(8, 10))}
-              </span>
-              <span className="flex h-1.5 gap-0.5">
-                {Array.from({ length: Math.min(d.count, 3) }, (_, i) => (
-                  <span key={i} className="size-1.5 rounded-full bg-brand" />
-                ))}
-              </span>
-            </div>
-          ))}
-        </div>
+        <WeekStrip market={market} />
         {cal.events.length ? (
           <ul className="divide-y divide-rule rounded-xl bg-paper px-3">
             {cal.events.map((e) => {
