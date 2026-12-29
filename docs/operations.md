@@ -103,3 +103,9 @@
 - 美國勞工統計局（bls.gov）會擋 GitHub 主機（403），美國經濟數據發布日只會沿用快取裡的資料。
 - 回到 Mac 排程：見 `scheduling/README.md` 開頭。
 
+## 5. 公司商標
+
+- 個股圖示用公司自己的商標（來源：公司官網或維基百科），由 `pipeline/sources/logos.py` 統一畫成 160×160 的方形圖。151 檔中有 143 檔；找不到可用圖檔的 8 檔列在 `pipeline/config/logos.yaml` 的 `exclude`，顯示灰底簡稱。
+- 商標屬於各公司，不放進公開的 repo。圖檔只在 Mac 的 `web/public/logos/`，另外加密後放在 GitHub release `site-assets`；雲端每次更新時用 `SEED_KEY` 解開。
+- 更換或新增商標：把圖放進 `web/public/logos/{代號}.png`，再執行 `./upload_logos.sh`，下一次更新就會上線。
+- 解不開或下載失敗時，更新照常進行，網站改顯示灰底簡稱，執行紀錄會有一則警告。
