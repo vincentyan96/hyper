@@ -21,7 +21,7 @@ from sources.logos import HEADERS, OUT_DIR, fetch_logo
 from sources.twse_market import load_companies, load_tpex_companies
 
 log = logging.getLogger("logos")
-EXCLUDE = Path(__file__).resolve().parent / "config" / "logos.yaml"
+CONFIG = Path(__file__).resolve().parent / "config" / "logos.yaml"
 # different hosts each time; still pause between companies
 PAUSE_S = 1.0
 
@@ -40,7 +40,9 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     sites = websites()
-    exclude = {str(c) for c in (yaml.safe_load(EXCLUDE.read_text(encoding="utf-8")) or {}).get("exclude", {})}
+    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8")) or {}
+    exclude = {str(c) for c in cfg.get("exclude", {})}
+    manual = {str(c) for c in cfg.get("manual", [])}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     missing = []
     with httpx.Client(headers=HEADERS, timeout=15, follow_redirects=True, verify=False) as client:
@@ -53,7 +55,7 @@ def main() -> None:
                 for p in old:
                     p.unlink()
                 continue
-            if old and not args.refresh:
+            if old and (code in manual or not args.refresh):
                 continue
             got = fetch_logo(client, sites.get(code, ""))
             if got:
