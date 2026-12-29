@@ -123,7 +123,11 @@ jobs:
     env:
       FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
     steps:
+      # the newest commit, not the one at dispatch: a relay run waits for hours, and would otherwise
+      # put an older version of the site back
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup-state
         with:
           seed-key: ${{ secrets.SEED_KEY }}
@@ -157,7 +161,11 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
+      # the newest commit, not the one at dispatch: a relay run waits for hours, and would otherwise
+      # put an older version of the site back
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: ./.github/actions/setup-state
         with:
           seed-key: ${{ secrets.SEED_KEY }}
