@@ -2,7 +2,7 @@ name: setup state
 description: Install uv and Node, and restore the pipeline cache saved by the previous run.
 inputs:
   seed-key:
-    description: Passphrase of the encrypted release assets (seed archive, company logos)
+    description: Passphrase of the encrypted seed archive (used only when no cache exists yet)
     required: true
 runs:
   using: composite
@@ -46,14 +46,3 @@ runs:
     - name: drop macOS metadata files
       shell: bash
       run: find pipeline/.cache logs -name '._*' -delete 2>/dev/null || true
-    # company logos are trademarks and stay out of the public repo: an encrypted release asset
-    # (upload_logos.sh). Without it the site shows name badges, so a failure must not stop the run.
-    - name: unpack the company logos
-      shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
-        SEED_KEY: ${{ inputs.seed-key }}
-      run: |
-        { gh release download site-assets --repo "$GITHUB_REPOSITORY" --pattern 'logos.tar.gz.enc' --dir /tmp &&
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:SEED_KEY -in /tmp/logos.tar.gz.enc | tar -xz &&
-          ls web/public/logos | wc -l; } || echo "::warning::company logos not available, using name badges"

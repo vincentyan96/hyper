@@ -36,6 +36,4 @@ deploy/
 logs/
 screenshots/
 
-# Company website logos downloaded by pipeline/logos.py
-web/public/logos/
 .taste-skill/

@@ -1,7 +1,6 @@
 # Company logos (pipeline/logos.py), drawn as square tiles by sources/logos.py to_tile().
-# The files are not in git (they are the companies' trademarks): they live in web/public/logos on the
-# Mac and, encrypted, in the GitHub release "site-assets", which every cloud run unpacks
-# (docs/operations.md). After changing one, run ./upload_logos.sh.
+# The files are in git (web/public/logos), by Vincent's decision of 2026-12-29; they are the
+# companies' trademarks (docs/operations.md).
 
 # Checked by eye on 2026-12-29 (from the company's own website or its Wikipedia article, wide logos
 # cropped to the symbol); logos.py never overwrites these, even with --refresh.
