@@ -43,7 +43,7 @@ export default function Tabs({
               if (i !== active) setDir(i > active ? "next" : "prev");
               setActive(i);
             }}
-            className={`relative z-[1] flex-1 whitespace-nowrap rounded-lg px-2 py-2 sm:px-3 text-sm ${active === i ? "bg-surface font-semibold text-ink in-data-[thumb]:bg-transparent" : "text-ink-soft hover:text-ink"}`}
+            className={`relative z-[1] flex-1 whitespace-nowrap rounded-lg px-1 py-2 sm:px-3 text-sm ${active === i ? "bg-surface font-semibold text-ink in-data-[thumb]:bg-transparent" : "text-ink-soft hover:text-ink"}`}
           >
             {label}
           </button>
