@@ -1325,141 +1325,21 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
       }
       note={
         <>
-          <span className="block">{t(copy, "flows_table_note")}</span>
           <span className="block">{t(copy, "flows_note")}</span>
           <span className="block">{t(copy, "futures_note")}</span>
           <span className="block">{t(copy, "mood_note")}</span>
         </>
       }
     >
-      <FlowTable market={market} />
-      <More label={t(copy, "flows_table_details")}>
-        <div className="-mx-4 -my-4 divide-y divide-rule">
-          {margin && <BalanceCard b={margin} kind="margin" />}
-          {market.short && <BalanceCard b={market.short} kind="short" />}
-          {futures && <FuturesBlock futures={futures} copy={copy} />}
-          {foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />}
-          {trust && <NetCard flow={trust} copy={copy} k="trust_net" />}
-          {dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />}
-        </div>
-      </More>
+      <div className="space-y-3">
+        {margin && <BalanceCard b={margin} kind="margin" />}
+        {market.short && <BalanceCard b={market.short} kind="short" />}
+        {futures && <FuturesBlock futures={futures} copy={copy} />}
+        {foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />}
+        {trust && <NetCard flow={trust} copy={copy} k="trust_net" />}
+        {dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />}
+      </div>
     </Fold>
-  );
-}
-
-interface FlowRow {
-  key: string;
-  name: string;
-  face: ReturnType<typeof mood> | null;
-  latest: string;
-  latestTone: string;
-  unit: string;
-  /** by period length: the change (balances, open interest) or the total (net buy) */
-  periods: Map<number, { value: string; tone: string; percentile: number | null }>;
-}
-
-// 資金部位調控 at a glance: every flow in one table, one period picked for all rows
-// (Vincent 2026-12-17: denser, no wasted space). The per-indicator cards stay under 看各項明細.
-function FlowTable({ market }: { market: MarketDoc }) {
-  const { margin, short, futures, foreign, trust, dealer } = market;
-  const lots = (v: number) => formatNumber(Math.abs(v), 0);
-  const sign = (v: number) => (v > 0 ? "+" : v < 0 ? "-" : "");
-  const rows: FlowRow[] = [];
-  for (const [kind, b] of [["margin", margin], ["short", short]] as const) {
-    if (!b) continue;
-    const big = kind === "margin";
-    rows.push({
-      key: kind,
-      name: t(copy, `flows_row_${kind}`),
-      face: mood(kind, b.percentile),
-      latest: big ? hundredMillion(b.balance) : lots(b.balance),
-      latestTone: "text-ink",
-      unit: t(copy, big ? "flows_unit_yi" : "lots_unit"),
-      periods: new Map(
-        b.periods.map((p) => [
-          p.days,
-          { value: `${sign(p.change)}${big ? formatOneDecimal(Math.abs(p.change) / 1e8) : lots(p.change)}`, tone: signTone(p.change), percentile: p.percentile },
-        ]),
-      ),
-    });
-  }
-  const fut = futures?.investors.find((i) => i.key === "foreign");
-  if (futures && fut)
-    rows.push({
-      key: "futures",
-      name: t(copy, "flows_row_futures"),
-      face: mood("futures_oi", fut.net),
-      latest: `${sign(fut.net)}${lots(fut.net)}`,
-      latestTone: signTone(fut.net),
-      unit: t(copy, "futures_unit"),
-      periods: new Map((futures.periods ?? []).map((p) => [p.days, { value: `${sign(p.change)}${lots(p.change)}`, tone: signTone(p.change), percentile: null }])),
-    });
-  for (const [k, f] of [["foreign_net", foreign], ["trust_net", trust], ["dealer_net", dealer]] as const) {
-    if (!f) continue;
-    rows.push({
-      key: k,
-      name: t(copy, `flows_row_${k}`),
-      face: mood(k, f.net),
-      latest: signedHundredMillion(f.net),
-      latestTone: signTone(f.net),
-      unit: t(copy, "flows_unit_yi"),
-      periods: new Map((f.periods ?? []).map((p) => [p.days, { value: signedHundredMillion(p.net), tone: signTone(p.net), percentile: p.percentile }])),
-    });
-  }
-  const days = [...new Set(rows.flatMap((r) => [...r.periods.keys()]))].sort((a, b) => a - b);
-  if (!rows.length || !days.length) return null;
-  return (
-    <div className="space-y-2">
-      <Tabs labels={days.map((d) => t(copy, "periods_tab", { days: d }))}>
-        {days.map((d) => (
-          <table key={d} className="w-full table-fixed text-sm">
-            <thead>
-              <tr className="border-b border-rule text-[11px] text-muted">
-                <th scope="col" className="w-[28%] pb-1.5 text-left font-normal">{t(copy, "flows_table_item")}</th>
-                <th scope="col" className="pb-1.5 text-right font-normal">{t(copy, "flows_table_latest")}</th>
-                <th scope="col" className="pb-1.5 text-right font-normal">{t(copy, "periods_tab", { days: d })}</th>
-                <th scope="col" className="w-[22%] pb-1.5 pl-2 text-right font-normal">{t(copy, "flows_table_position")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const p = r.periods.get(d);
-                return (
-                  <tr key={r.key} className="border-b border-rule/60 last:border-b-0">
-                    <th scope="row" className="py-2 pr-1 text-left font-medium text-ink">
-                      <span className="flex items-center gap-1">
-                        <span className="truncate">{r.name}</span>
-                        {r.face && <Mood level={r.face} compact />}
-                      </span>
-                    </th>
-                    <td className={`whitespace-nowrap py-2 text-right tabular-nums ${r.latestTone}`}>
-                      {r.latest}
-                      <span className="ml-0.5 text-[10px] text-muted">{r.unit}</span>
-                    </td>
-                    <td className={`whitespace-nowrap py-2 text-right tabular-nums ${p ? p.tone : "text-muted"}`}>{p ? p.value : "—"}</td>
-                    <td className="py-2 pl-2">
-                      {p && p.percentile !== null ? (
-                        <span className="flex items-center justify-end gap-1.5" title={formatPercent(p.percentile)}>
-                          <span className="relative h-1.5 w-8 rounded-full bg-rule" aria-hidden="true">
-                            <span
-                              className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand"
-                              style={{ left: `${Math.min(Math.max(p.percentile, 0), 1) * 100}%` }}
-                            />
-                          </span>
-                          <span className="w-9 text-right text-xs tabular-nums text-ink-soft">{formatPercent(p.percentile)}</span>
-                        </span>
-                      ) : (
-                        <span className="block text-right text-xs text-muted">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ))}
-      </Tabs>
-    </div>
   );
 }
 
