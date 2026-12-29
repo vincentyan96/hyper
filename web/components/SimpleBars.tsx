@@ -79,7 +79,7 @@ export default function SimpleBars({
                 return (
                   <g key={s.name}>
                     <title>{`${c} ${s.name} ${format(v)}`}</title>
-                    <rect x={x} y={top} width={barW} height={h} rx={barW > 6 ? 2 : 0} fill={s.color} />
+                    <rect x={x} y={top} width={barW} height={h} rx={barW > 6 ? 2 : 0} fill={s.color} className={v >= base ? "grow-y" : "grow-y-down"} style={{ "--i": i } as React.CSSProperties} />
                     {labelled(i, k) && (
                       <text
                         x={x + barW / 2}

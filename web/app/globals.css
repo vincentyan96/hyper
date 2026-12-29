@@ -20,6 +20,7 @@
   --color-ink-soft: #424245;
   --color-muted: #6a6a6f;
   --color-rule: #e5e5ea;
+  --color-bar: #d1d1d6; /* past bars beside a highlighted one */
   --color-accent: #0066cc;
   --color-brand: #0066cc;
   --color-navy: #1d1d1f;
@@ -91,6 +92,7 @@ html {
   --color-ink-soft: #d1d1d6;
   --color-muted: #a1a1a6;
   --color-rule: #2c2c2e;
+  --color-bar: #48484a;
   --color-accent: #2997ff;
   --color-brand: #2997ff;
   --color-navy: #2c2c2e;
@@ -310,5 +312,218 @@ main [class*="text-[52px]"] {
     animation: none;
     transition: none;
     transform: none;
+  }
+}
+
+/* ---------- Motion ----------
+   One curve for things that arrive (--ease-out) and one for things that move under the finger
+   (--ease-move); no overshoot. Everything is opacity, transform or scale, except folding blocks,
+   whose height follows along (lib/useDisclosure.ts). `prefers-reduced-motion` drops all of it. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Cards rise into place, one after another down the first screen */
+.card-in {
+  animation: card-in 700ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+[data-module]:nth-child(2) .card-in {
+  --i: 1 !important;
+}
+[data-module]:nth-child(3) .card-in {
+  --i: 2 !important;
+}
+[data-module]:nth-child(n + 4) .card-in {
+  --i: 3 !important;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.985);
+  }
+}
+/* below the first screen: out of sight until reached (GlassCard.tsx), then .card-in starts afresh */
+.card-in[data-wait] {
+  animation: none;
+  opacity: 0;
+}
+.card-in[data-wait] :is(.grow-y, .grow-y-down, .grow-x, .grow-x-left, .donut-sweep) {
+  animation: none;
+}
+/* the opening animation is still up: start once it fades */
+html:not(.splash-seen):has(#splash:not(.opacity-0)) :is(.card-in, .grow-y, .grow-y-down, .grow-x, .grow-x-left, .row-in, .donut-sweep) {
+  animation-play-state: paused;
+}
+
+/* Bars grow out of their baseline; a chart in a folded block plays when the block opens */
+.grow-y,
+.grow-y-down {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow-y 700ms var(--ease-out) calc(120ms + var(--i, 0) * 35ms) backwards;
+}
+.grow-y-down {
+  transform-origin: top;
+}
+.grow-x,
+.grow-x-left {
+  transform-origin: left;
+  animation: grow-x 800ms var(--ease-out) 120ms backwards;
+}
+.grow-x-left {
+  transform-origin: right;
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.donut-sweep {
+  animation: donut-sweep 900ms var(--ease-move) 120ms backwards;
+}
+@keyframes donut-sweep {
+  from {
+    stroke-dashoffset: 101;
+  }
+}
+
+/* The first rows of a list follow each other in, also after a filter changes them */
+.row-in:nth-child(-n + 12) {
+  animation: row-in 480ms var(--ease-out) backwards;
+}
+.row-in:nth-child(2) { animation-delay: 30ms; }
+.row-in:nth-child(3) { animation-delay: 60ms; }
+.row-in:nth-child(4) { animation-delay: 90ms; }
+.row-in:nth-child(5) { animation-delay: 120ms; }
+.row-in:nth-child(6) { animation-delay: 150ms; }
+.row-in:nth-child(n + 7):nth-child(-n + 12) { animation-delay: 180ms; }
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Tabs: the highlight slides (SlideThumb.tsx) and the new panel comes in from its side */
+.slide-thumb {
+  transition:
+    transform 380ms var(--ease-move),
+    width 380ms var(--ease-move),
+    height 380ms var(--ease-move);
+}
+.panel-next,
+.panel-prev {
+  animation: panel-in 420ms var(--ease-out);
+}
+.panel-prev {
+  --from: -24px;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 24px));
+  }
+}
+
+/* Every control answers the finger: it gives a little while pressed and eases back */
+:where(button, [role="button"], a.press, main a[class*="rounded"]) {
+  transition:
+    scale 320ms var(--ease-out),
+    opacity 200ms ease-out,
+    color 200ms ease-out,
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+:where(button, [role="button"], a.press, main a[class*="rounded"]):active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: 90ms;
+}
+
+/* Page title in the top bar (HeaderTitle.tsx) */
+.header-title {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition:
+    opacity 220ms ease-out,
+    transform 360ms var(--ease-out);
+}
+.header-title-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Bottom bar: the icon of the section just entered settles into place */
+.tab-on svg {
+  animation: tab-on 420ms var(--ease-out);
+}
+@keyframes tab-on {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+/* Sheets slide up from the edge they belong to; notes open out of their button */
+.sheet-in {
+  animation: sheet-in 460ms var(--ease-move);
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* the dimmed page behind a sheet */
+.view-dim {
+  animation: view-dim 260ms ease-out;
+}
+@keyframes view-dim {
+  from {
+    background-color: transparent;
+  }
+}
+.pop-in {
+  animation: pop-in 240ms var(--ease-out);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+/* A hairline inside the edge keeps white logo tiles from dissolving into a white card */
+.logo-tile {
+  outline: 1px solid rgb(0 0 0 / 0.08);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-in,
+  .grow-y,
+  .grow-y-down,
+  .grow-x,
+  .grow-x-left,
+  .donut-sweep,
+  .row-in:nth-child(n),
+  .panel-next,
+  .panel-prev,
+  .tab-on svg,
+  .sheet-in,
+  .view-dim,
+  .pop-in {
+    animation: none;
+  }
+  .slide-thumb,
+  .header-title {
+    transition: none;
+  }
+  :where(button, [role="button"], a.press, main a[class*="rounded"]):active:not(:disabled) {
+    scale: none;
   }
 }

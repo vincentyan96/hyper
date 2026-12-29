@@ -133,7 +133,7 @@ export default function MarketCards({
       {picking !== null &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+            className="view-dim fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
             onClick={() => setPicking(null)}
           >
             <div
@@ -141,7 +141,7 @@ export default function MarketCards({
               aria-modal="true"
               aria-labelledby="cards-pick-title"
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl"
+              className="max-h-[80vh] w-full max-w-md sheet-in overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl"
             >
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h3 id="cards-pick-title" className="font-semibold text-ink">

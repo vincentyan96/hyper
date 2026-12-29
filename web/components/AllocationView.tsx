@@ -1,5 +1,6 @@
 "use client";
 
+import SlideThumb from "@/components/SlideThumb";
 import { useEffect, useState } from "react";
 
 import { type AllocationRow, PROFILES, type Profile, cashFor, split } from "@/lib/allocation/allocation";
@@ -102,15 +103,17 @@ export default function AllocationView({
             <p className="text-[13px] text-muted">{text.home_alloc_value}</p>
             <p className="font-display text-[28px] font-semibold leading-tight tabular-nums text-ink">{yuan(value)}</p>
           </div>
-          <div role="radiogroup" aria-label={text.home_alloc_profile_pick} className="grid grid-cols-3 gap-1 rounded-xl bg-paper p-1">
+          <div role="radiogroup" aria-label={text.home_alloc_profile_pick} className="relative grid grid-cols-3 gap-1 rounded-xl bg-ink/[0.05] p-1 dark:bg-white/[0.08]">
+            <SlideThumb active={PROFILES.indexOf(profile)} className="rounded-lg bg-surface shadow-sm dark:bg-[#48484a]" />
             {PROFILES.map((p) => (
               <button
                 key={p}
                 type="button"
                 role="radio"
+                data-seg
                 aria-checked={p === profile}
                 onClick={() => pick(p)}
-                className={`rounded-lg py-2 text-sm font-medium ${p === profile ? "bg-surface text-brand shadow-sm" : "text-ink-soft"}`}
+                className={`relative z-[1] rounded-lg py-2 text-sm font-medium ${p === profile ? "bg-surface text-ink in-data-[thumb]:bg-transparent" : "text-ink-soft"}`}
               >
                 {name(p)}
               </button>

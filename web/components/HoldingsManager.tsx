@@ -309,13 +309,13 @@ export default function HoldingsManager<T extends Named>({
       </button>
       {open &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setOpen(false)}>
+          <div className="view-dim fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setOpen(false)}>
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="holdings-manage-title"
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl"
+              className="max-h-[85vh] w-full max-w-md sheet-in overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl"
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h3 id="holdings-manage-title" className="font-semibold text-ink">

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { formatPercent } from "@/lib/format";
 
 export interface DonutPart {
@@ -22,6 +24,7 @@ export const DONUT_COLORS = [
 
 /** A donut with its legend; every slice's share is written in the legend. */
 export default function Donut({ parts, label }: { parts: DonutPart[]; label: string }) {
+  const mask = useId();
   // arcs as dashes on one circle (circumference 100), starting at 12 o'clock
   let offset = 25;
   const arcs = parts.map((p) => {
@@ -33,6 +36,11 @@ export default function Donut({ parts, label }: { parts: DonutPart[]; label: str
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
       <svg viewBox="0 0 42 42" className="size-36 shrink-0" role="img" aria-label={label}>
+        {/* a mask drawn round the ring, so the whole donut sweeps in as one stroke */}
+        <mask id={mask}>
+          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#fff" strokeWidth="7" strokeDasharray="101 101" transform="rotate(-90 21 21)" className="donut-sweep" />
+        </mask>
+        <g mask={`url(#${mask})`}>
         {arcs.map((a) => (
           <circle
             key={a.key}
@@ -41,11 +49,12 @@ export default function Donut({ parts, label }: { parts: DonutPart[]; label: str
             r="15.9155"
             fill="none"
             stroke={a.color}
-            strokeWidth="6"
+            strokeWidth="5"
             strokeDasharray={`${a.len} ${100 - a.len}`}
             strokeDashoffset={a.offset}
           />
         ))}
+        </g>
       </svg>
       <ul className="w-full space-y-1.5 text-sm">
         {parts.map((p) => (

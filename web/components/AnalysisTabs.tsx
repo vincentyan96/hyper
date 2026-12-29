@@ -2,6 +2,8 @@
 
 import { Children, useEffect, useRef, useState } from "react";
 
+import SlideThumb from "@/components/SlideThumb";
+
 // The stock page's analysis categories, one panel at a time (all panels are in the server HTML).
 // A link to "#tab-{id}" opens that tab; a link to any element id inside a panel (old "#valuation"
 // links) opens the panel that holds it and scrolls there.
@@ -46,12 +48,14 @@ export default function AnalysisTabs({
         ref={bar}
         className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper px-4 py-2 sm:-mx-6 sm:px-6"
       >
-        <div role="tablist" aria-label={label} className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+        <div role="tablist" aria-label={label} className="relative grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+          <SlideThumb active={active} className="z-[1] rounded-lg bg-ink" />
           {tabs.map((t, i) => (
             <button
               key={t.id}
               type="button"
               role="tab"
+              data-seg
               id={`tab-btn-${t.id}`}
               aria-selected={active === i}
               aria-controls={`tab-panel-${t.id}`}
@@ -59,7 +63,7 @@ export default function AnalysisTabs({
                 setActive(i);
                 history.replaceState(null, "", `#tab-${t.id}`);
               }}
-              className={`rounded-lg px-2 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${active === i ? "bg-ink font-semibold text-paper" : "bg-surface text-ink-soft hover:bg-rule/60 hover:text-ink"}`}
+              className={`relative rounded-lg px-2 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${active === i ? "z-[2] bg-ink font-semibold text-paper in-data-[thumb]:bg-transparent" : "bg-surface text-ink-soft hover:bg-rule/60 hover:text-ink"}`}
             >
               {t.label}
             </button>

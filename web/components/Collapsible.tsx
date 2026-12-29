@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+
 import GlassCard from "@/components/GlassCard";
+import { useDisclosure } from "@/lib/useDisclosure";
 
 // A section folded by default with a one-line summary, so a reader knows the gist without opening
 // it (readability spec article 8.4). It opens by itself when the page is reached at #id.
@@ -27,7 +29,7 @@ export default function Collapsible({
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const { open, setOpen, body } = useDisclosure(defaultOpen);
   useEffect(() => {
     const check = () => {
       if (window.location.hash === `#${id}`) setOpen(true);
@@ -35,17 +37,17 @@ export default function Collapsible({
     check();
     window.addEventListener("hashchange", check);
     return () => window.removeEventListener("hashchange", check);
-  }, [id]);
+  }, [id, setOpen]);
   const chevron = (
     <span
       aria-hidden="true"
-      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-paper text-muted transition-colors group-hover:text-brand"
+      className="flex size-7 shrink-0 items-center justify-center text-muted transition-colors group-hover:text-ink"
     >
       <svg
-        width="10"
-        height="10"
+        width="13"
+        height="13"
         viewBox="0 0 10 10"
-        className={`transition-transform ${open ? "rotate-180" : ""}`}
+        className={`transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] ${open ? "rotate-180" : ""}`}
       >
         <path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
       </svg>
@@ -57,8 +59,8 @@ export default function Collapsible({
     </h2>
   );
   return (
-    <GlassCard aria-labelledby={id} className={open ? "space-y-3" : ""}>
-      <div className={`section-title flex items-start gap-3 ${open ? "border-b border-rule pb-2.5" : ""}`}>
+    <GlassCard aria-labelledby={id}>
+      <div className={"section-title flex items-start gap-3"}>
         {addon ? (
           // the addon is its own control, so the row is split: title + addon, then a toggle for the rest
           <div className="group flex min-w-0 flex-1 items-start gap-3">
@@ -68,7 +70,7 @@ export default function Collapsible({
                   type="button"
                   aria-expanded={open}
                   aria-controls={`${id}-body`}
-                  onClick={() => setOpen((o) => !o)}
+                  onClick={() => setOpen(!open)}
                   className="min-w-0 text-left"
                 >
                   {heading}
@@ -81,7 +83,7 @@ export default function Collapsible({
               {!open && (
                 <span
                   onClick={() => setOpen(true)}
-                  className="mt-1 block cursor-pointer truncate text-sm text-ink-soft"
+                  className="view-fade mt-1 block cursor-pointer truncate text-sm text-ink-soft"
                 >
                   {summary}
                 </span>
@@ -92,7 +94,7 @@ export default function Collapsible({
               aria-expanded={open}
               aria-controls={`${id}-body`}
               aria-label={`${open ? labels.less : labels.more}`}
-              onClick={() => setOpen((o) => !o)}
+              onClick={() => setOpen(!open)}
               className="shrink-0"
             >
               {chevron}
@@ -104,7 +106,7 @@ export default function Collapsible({
             aria-expanded={open}
             aria-controls={`${id}-body`}
             aria-label={`${open ? labels.less : labels.more}`}
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setOpen(!open)}
             className="group flex min-w-0 flex-1 items-start gap-3 text-left"
           >
             <span className="min-w-0 flex-1">
@@ -115,7 +117,7 @@ export default function Collapsible({
                 )}
               </span>
               {!open && (
-                <span className="mt-1 block truncate text-sm text-ink-soft">{summary}</span>
+                <span className="view-fade mt-1 block truncate text-sm text-ink-soft">{summary}</span>
               )}
             </span>
             {chevron}
@@ -123,8 +125,8 @@ export default function Collapsible({
         )}
         {info && <span className="mt-0.5 shrink-0">{info}</span>}
       </div>
-      <div id={`${id}-body`} hidden={!open} className="space-y-4">
-        {children}
+      <div id={`${id}-body`} {...body}>
+        <div className="space-y-4 pt-3">{children}</div>
       </div>
     </GlassCard>
   );

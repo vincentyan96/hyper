@@ -57,6 +57,8 @@ export default function HistoryBars({ history }: { history: History }) {
                 y={Math.min(y0, y1)}
                 height={Math.max(Math.abs(y1 - y0), 1)}
                 rx={2}
+                className={p.value >= 0 ? "grow-y" : "grow-y-down"}
+                style={{ "--i": i } as React.CSSProperties}
                 fill={p.value >= 0 ? THEME.brand : THEME.neutral}
                 opacity={i === history.points.length - 1 ? 1 : 0.55}
               />

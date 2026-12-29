@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
+import HeaderTitle from "@/components/HeaderTitle";
 import HyMark from "@/components/HyMark";
 import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -82,7 +83,7 @@ export default function SiteHeader({
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-rule bg-paper text-ink">
-        <nav className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
+        <nav className="relative mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
           <Link
             href="/"
             className="flex items-center gap-2 text-ink"
@@ -109,6 +110,7 @@ export default function SiteHeader({
               );
             })}
           </ul>
+          <HeaderTitle path={path} />
           <span className="ml-auto flex items-center sm:ml-0">
             <ThemeToggle labels={themeLabels} />
             <ColorGuide
@@ -125,7 +127,7 @@ export default function SiteHeader({
         <ul className="grid auto-cols-fr grid-flow-col">
           {sections.map((s) => {
             const active = s.match(path);
-            const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "font-semibold text-brand" : "text-muted"}`;
+            const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "tab-on font-semibold text-ink" : "text-muted"}`;
             const content = (
               <>
                 <s.Icon size={21} />

@@ -129,7 +129,7 @@ export default function ColorGuide({
               role="dialog"
               aria-modal="true"
               aria-labelledby="color-guide-title"
-              className="relative max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-ink shadow-2xl sm:rounded-3xl"
+              className="relative max-h-[85dvh] w-full max-w-lg sheet-in overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-ink shadow-2xl sm:rounded-3xl"
             >
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h2 id="color-guide-title" className="text-lg font-semibold">

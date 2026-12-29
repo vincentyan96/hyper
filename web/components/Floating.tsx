@@ -76,7 +76,7 @@ export default function Floating({
       // toggling or dragging the card that holds the anchor.
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className={`z-50 overflow-y-auto ${className ?? ""}`}
+      className={`pop-in z-50 overflow-y-auto ${className ?? ""}`}
     >
       {children}
     </div>,
