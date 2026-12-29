@@ -80,9 +80,9 @@ function Scale({ scale }: { scale: Card["scales"][number] }) {
 export default function AboutPage() {
   const { about } = copy;
   return (
-    <article className="space-y-5">
+    <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-2">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">{about.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{about.title}</h1>
         <p className="text-[15px] text-ink-soft">{about.intro}</p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2">

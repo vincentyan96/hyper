@@ -14,7 +14,6 @@ export default function Collapsible({
   addon,
   labels,
   defaultOpen = false,
-  dense = false,
   children,
 }: {
   id: string;
@@ -26,8 +25,6 @@ export default function Collapsible({
   addon?: React.ReactNode;
   labels: { more: string; less: string };
   defaultOpen?: boolean;
-  /** tighter card and title row (大盤 modules) */
-  dense?: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -60,8 +57,8 @@ export default function Collapsible({
     </h2>
   );
   return (
-    <GlassCard aria-labelledby={id} compact={dense} className={open ? (dense ? "space-y-3" : "space-y-4") : ""}>
-      <div className={`section-title flex items-start gap-3 ${open ? `border-b border-rule ${dense ? "pb-2.5" : "pb-3"}` : ""}`}>
+    <GlassCard aria-labelledby={id} className={open ? "space-y-3" : ""}>
+      <div className={`section-title flex items-start gap-3 ${open ? "border-b border-rule pb-2.5" : ""}`}>
         {addon ? (
           // the addon is its own control, so the row is split: title + addon, then a toggle for the rest
           <div className="group flex min-w-0 flex-1 items-start gap-3">
@@ -126,7 +123,7 @@ export default function Collapsible({
         )}
         {info && <span className="mt-0.5 shrink-0">{info}</span>}
       </div>
-      <div id={`${id}-body`} hidden={!open} className={dense ? "space-y-4" : "space-y-5"}>
+      <div id={`${id}-body`} hidden={!open} className="space-y-4">
         {children}
       </div>
     </GlassCard>

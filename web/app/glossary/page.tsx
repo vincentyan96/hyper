@@ -26,9 +26,9 @@ export default function GlossaryPage() {
   const fill = (text: string) =>
     text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
   return (
-    <article className="space-y-6">
+    <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-3">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
           {text.title}
         </h1>
         <p className="text-sm leading-relaxed text-ink-soft">{text.intro}</p>

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: t(copy, "stocks_title") };
 export default function StocksPage() {
   const stocks = getIndex();
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-4">
       <StocksView
         stocks={stocks}
         text={{

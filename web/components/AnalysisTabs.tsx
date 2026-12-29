@@ -41,12 +41,12 @@ export default function AnalysisTabs({
   }, [tabs]);
 
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className="space-y-2">
       <div
         ref={bar}
         className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper px-4 py-2 sm:-mx-6 sm:px-6"
       >
-        <div role="tablist" aria-label={label} className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+        <div role="tablist" aria-label={label} className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
           {tabs.map((t, i) => (
             <button
               key={t.id}
@@ -74,7 +74,7 @@ export default function AnalysisTabs({
           data-panel={i}
           aria-labelledby={`tab-btn-${tabs[i]?.id}`}
           hidden={active !== i}
-          className="space-y-5 sm:space-y-6"
+          className="space-y-3 sm:space-y-4"
         >
           {panel}
         </div>

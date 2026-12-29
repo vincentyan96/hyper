@@ -21,7 +21,7 @@ export default function Tabs({
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   useHashPanel(refs, setActive);
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-3">
       <div
         role="tablist"
         className="flex gap-1 overflow-x-auto rounded-xl bg-paper p-1"

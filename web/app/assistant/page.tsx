@@ -13,11 +13,11 @@ export const metadata: Metadata = { title: t(copy, "assistant_title") };
 export default function AssistantPage() {
   const brief = getDailyBrief();
   return (
-    <div className="space-y-5">
-      <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "assistant_title")}</h1>
+    <div className="space-y-3 sm:space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight text-ink">{t(copy, "assistant_title")}</h1>
 
       <GlassCard aria-labelledby="brief" className="space-y-3">
-        <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
+        <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-2.5">
           <h2 id="brief" className="text-base font-semibold text-ink">
             {t(copy, "assistant_brief_title")}
           </h2>

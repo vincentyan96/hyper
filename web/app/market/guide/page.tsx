@@ -19,7 +19,7 @@ export default function GuidePage() {
     copy as unknown as { guide: { intro: string; items: GuideItem[] } }
   ).guide;
   return (
-    <article className="space-y-5">
+    <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-3">
         <nav aria-label="breadcrumb" className="text-sm text-muted">
           <Link href="/market/" className="hover:text-ink">
@@ -30,7 +30,7 @@ export default function GuidePage() {
           </span>
           <span className="text-ink-soft">{t(copy, "guide_title")}</span>
         </nav>
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">
           {t(copy, "guide_title")}
         </h1>
         <p className="text-[15px] leading-relaxed text-ink-soft">

@@ -90,7 +90,7 @@ export default async function StockPage({ params }: Params) {
   const closes = Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]));
 
   return (
-    <article className="space-y-5 sm:space-y-6">
+    <article className="space-y-3 sm:space-y-4">
       <header className="page-hero">
         <div className="mb-4 flex min-h-8 items-center">
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
@@ -975,10 +975,10 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
   const s = doc.stocks[code];
   const groups = stockGroups(doc, code);
   return (
-    <article className="space-y-6">
+    <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-1.5">
         <p className="text-sm tabular-nums text-muted">{code}</p>
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">{s.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{s.name}</h1>
         <p className="text-sm text-ink-soft">{t(copy, "lite_note")}</p>
       </header>
       <GlassCard>

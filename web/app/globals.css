@@ -223,11 +223,11 @@ main [class*="text-[52px]"] {
 
 /* Page header: the first block of each page, set straight on the page (no panel) */
 .page-hero {
-  padding: 0.5rem 0.125rem 0.25rem;
+  padding: 0.25rem 0.125rem 0;
 }
 @media (min-width: 640px) {
   .page-hero {
-    padding: 1rem 0 0.5rem;
+    padding: 0.5rem 0 0.25rem;
   }
 }
 

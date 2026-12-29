@@ -120,7 +120,7 @@ export default function StocksView({
       </div>
       <div key={mode} className={`space-y-8 ${leaving ? "view-leave" : ""}`}>
         <header className={`page-hero space-y-1.5 ${animate ? "view-fade" : ""}`}>
-          <h1 className="text-[28px] font-semibold tracking-tight text-ink">{titles[mode]}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{titles[mode]}</h1>
           {mode === "all" && <p className="text-sm text-muted">{hint}</p>}
         </header>
         <div className={enter}>

@@ -210,7 +210,6 @@ function Fold({
       aside={aside}
       addon={addon}
       labels={foldLabels}
-      dense
       info={
         <Info k={k} date={date} now={now}>
           {note}
@@ -434,7 +433,6 @@ export default function MarketPage() {
               week: market.week && <EventsSection market={market} />,
             })}
             labels={moduleLabels()}
-            dense
           />
         </div>
         <AnalysisView market={market} />
@@ -496,7 +494,6 @@ function AnalysisView({ market }: { market: MarketDoc }) {
           industry_track: market.industry_map && <IndustryTrackSection market={market} />,
         })}
         labels={moduleLabels()}
-            dense
       />
     </div>
   );

@@ -35,7 +35,7 @@ function Title({
   info: React.ReactNode;
 }) {
   return (
-    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-3">
+    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-2.5">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>
@@ -236,7 +236,7 @@ export default function Home() {
     news: newsModule,
   };
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-4">
       <h1 className="sr-only">{t(copy, "site_name")}</h1>
 
       <ModuleList

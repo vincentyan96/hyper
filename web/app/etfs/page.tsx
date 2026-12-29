@@ -22,9 +22,9 @@ export default function EtfsPage() {
   const frequency = copy.ui.etf_frequency as Record<string, string>;
   return (
     <FlagGate flag="etf" closed={t(copy, "etf_closed")}>
-    <div className="space-y-8">
+    <div className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-1.5">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">{t(copy, "etfs_title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{t(copy, "etfs_title")}</h1>
         <p className="text-sm text-muted">{t(copy, "etfs_hint", { count: etfs.length })}</p>
       </header>
       <div className={`${GLASS} px-4`}>

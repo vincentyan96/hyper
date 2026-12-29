@@ -57,13 +57,10 @@ export default function ModuleList({
   page,
   items,
   labels,
-  dense = false,
 }: {
   page: string;
   items: ModuleItem[];
   labels: Labels;
-  /** tighter gaps between modules (大盤) */
-  dense?: boolean;
 }) {
   const defaults = items.map((i) => i.id);
   const [order, setOrder] = useState<string[]>(defaults);
@@ -153,7 +150,7 @@ export default function ModuleList({
 
   return (
     <div
-      className={dense ? "space-y-3" : "space-y-5 sm:space-y-6"}
+      className="space-y-3 sm:space-y-4"
       onClickCapture={(e) => {
         if (swallowClick.current) {
           e.preventDefault();
