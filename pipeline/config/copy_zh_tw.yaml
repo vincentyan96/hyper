@@ -488,8 +488,8 @@ ui:
   peer_line_tied: "{group} {count} 檔中位數 {median}，有 {share} 的公司與它相同。"
   peer_insufficient: 同產業樣本不足，不做比較。
   peer_median: 同業中位數
-  splash_alt: HY GROUP 標誌動畫
-  splash_tagline: HY GROUP
+  splash_alt: HYGROUP 標誌動畫
+  splash_tagline: HYGROUP
   nav_market: 大盤分析
   nav_stocks: 個股分析
   nav_about: 計算方式
