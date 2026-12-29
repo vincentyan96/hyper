@@ -3,15 +3,30 @@
 export type StatusLevel = "low" | "mid" | "high" | "none";
 
 const TONE: Record<StatusLevel, string> = {
-  low: "bg-status-low/12 text-status-low ring-status-low/25",
-  mid: "bg-status-mid/12 text-status-mid ring-status-mid/25",
-  high: "bg-status-high/12 text-status-high ring-status-high/25",
-  none: "bg-status-none/10 text-status-none ring-status-none/20",
+  low: "bg-status-low/12 text-status-low",
+  mid: "bg-status-mid/12 text-status-mid",
+  high: "bg-status-high/12 text-status-high",
+  none: "bg-status-none/10 text-status-none",
 };
 
-export default function StatusBadge({ level, text }: { level: StatusLevel; text: string }) {
+const DOT: Record<StatusLevel, string> = {
+  low: "bg-status-low",
+  mid: "bg-status-mid",
+  high: "bg-status-high",
+  none: "bg-status-none",
+};
+
+/** `quiet`: a dot and plain words, for lists where every row carries one. */
+export default function StatusBadge({ level, text, quiet = false }: { level: StatusLevel; text: string; quiet?: boolean }) {
+  if (quiet)
+    return (
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
+        <span aria-hidden="true" className={`size-1.5 rounded-full ${DOT[level]}`} />
+        {text}
+      </span>
+    );
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONE[level]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE[level]}`}>
       {text}
     </span>
   );

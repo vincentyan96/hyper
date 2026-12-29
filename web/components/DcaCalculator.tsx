@@ -213,7 +213,7 @@ function ProjectionView({
 
   return (
     <div className="space-y-6">
-      <p className="flex items-start justify-between gap-2 border-l-2 border-accent pl-3 text-sm font-medium text-ink">
+      <p className="flex items-start justify-between gap-2 text-sm font-medium text-ink">
         {text.dca_proj_disclaimer_short}
         <StarNote label={text.dca_proj_tip_label} icon={<BulbIcon />}>
           <p>{text.dca_proj_disclaimer}</p>

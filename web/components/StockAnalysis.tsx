@@ -247,6 +247,7 @@ function ChipsChart({
                   width={bw}
                   height={Math.abs(y(to) - y(from))}
                   fill={b.color}
+                  className={v > 0 ? "grow-y" : "grow-y-down"}
                 />
               );
             });
@@ -657,9 +658,7 @@ export function CompanyReportPanel({
         </p>
         {kind === "position" && group && (
           <p className="flex items-center gap-2 rounded-xl bg-paper px-3 py-2.5 text-sm">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-brand/10 text-brand" aria-hidden="true">
-              <Network size={16} />
-            </span>
+            <Network size={17} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
             <span className="text-muted">{t(copy, "cr_group")}</span>
             <span className="font-semibold text-ink">{group}</span>
           </p>
@@ -705,20 +704,6 @@ const REPORT_ICON = {
   disadvantages: TriangleAlert,
   transformation: RefreshCw,
 } as const;
-const REPORT_TONE: Record<keyof typeof REPORT_ICON, string> = {
-  rnd: "text-etf bg-etf/10",
-  new_products: "text-market bg-market/10",
-  capacity: "text-portfolio bg-portfolio/10",
-  plans: "text-stock bg-stock/10",
-  business: "text-brand bg-brand/10",
-  products: "text-market bg-market/10",
-  market: "text-etf bg-etf/10",
-  ai_role: "text-portfolio bg-portfolio/10",
-  advantages: "text-good bg-good/10",
-  disadvantages: "text-fair bg-fair/10",
-  transformation: "text-stock bg-stock/10",
-};
-
 /** 研發擴產: tiles on top: the report's R&D share of revenue and patent total (quoted as written),
  * and the latest full year's capex share of revenue. */
 function KeyFigureTiles({ data, capex, copy }: { data: Record<string, string[]>; capex: CapexYear[] | null; copy: Copy }) {
@@ -749,9 +734,7 @@ function ReportCard({ field, lines, copy }: { field: keyof typeof REPORT_ICON; l
   return (
     <div className="rounded-xl bg-paper p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <span className={`flex size-7 items-center justify-center rounded-lg ${REPORT_TONE[field]}`} aria-hidden="true">
-          <Icon size={16} />
-        </span>
+        <Icon size={17} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
         {t(copy, `cr_${field}`)}
       </h3>
       <p className="mt-2 text-[15px] leading-relaxed text-ink">{plain(lines[0])}</p>
@@ -760,7 +743,7 @@ function ReportCard({ field, lines, copy }: { field: keyof typeof REPORT_ICON; l
           <summary className="cursor-pointer select-none text-xs text-brand">{t(copy, "cr_more", { count: lines.length - 1 })}</summary>
           <ul className="mt-1 space-y-1.5 leading-relaxed text-ink-soft">
             {lines.slice(1).map((line) => (
-              <li key={line} className="border-l-2 border-rule pl-2.5">
+              <li key={line}>
                 {plain(line)}
               </li>
             ))}

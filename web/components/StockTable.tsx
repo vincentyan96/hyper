@@ -203,7 +203,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
   const current = mode === "watch" ? (rows.find((r) => r.code === selected) ?? rows[0])?.code ?? null : null;
 
   const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
+    `whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft hover:text-ink"}`;
 
   return (
     <div className="space-y-3">
@@ -217,7 +217,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
         <label htmlFor={inputId} className="sr-only">
           {text.label}
         </label>
-        <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 shadow-sm focus-within:ring-4 focus-within:ring-brand/10">
+        <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 focus-within:ring-4 focus-within:ring-brand/10">
           <svg
             aria-hidden="true"
             width="18"
@@ -297,7 +297,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
           </div>
           <ul>
             {rows.map((s, i) => (
-              <li key={s.code} className="border-b border-rule last:border-b-0">
+              <li key={s.code} className="row-in border-b border-rule last:border-b-0">
                 {grouped && rows[i - 1]?.industry !== s.industry && (
                   <p className="pt-3 pb-1 text-xs font-semibold text-ink-soft">{s.industry}</p>
                 )}
@@ -317,7 +317,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                     : {})}
                   className={`${ROW_GRID} group min-h-14 select-none py-2 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
-                  <StockLogo code={s.code} name={s.name} logo={s.logo} abbr={s.abbr} />
+                  <StockLogo name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink group-hover:text-brand">
                       {s.name}
@@ -341,7 +341,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                     {s.dividend_yield !== null ? `${(s.dividend_yield * 100).toFixed(1)}%` : "—"}
                   </span>
                   <span className="text-right text-sm text-muted">
-                    {s.valuation ? <StatusBadge level={s.valuation.zone} text={zones[s.valuation.zone]} /> : "—"}
+                    {s.valuation ? <StatusBadge level={s.valuation.zone} text={zones[s.valuation.zone]} quiet /> : "—"}
                   </span>
                 </Link>
               </li>

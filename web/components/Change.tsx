@@ -14,13 +14,13 @@ export default function Change({
   const down = value < 0;
   // price colours only (spec 2.2): red up, green down, grey flat
   const tone = up
-    ? "bg-price-up/10 text-price-up"
+    ? "text-price-up"
     : down
-      ? "bg-price-down/10 text-price-down"
-      : "bg-price-flat/10 text-price-flat";
+      ? "text-price-down"
+      : "text-price-flat";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${tone} ${size === "lg" ? "text-base" : "text-sm"}`}
+      className={`inline-flex items-center gap-1 font-semibold tabular-nums ${tone} ${size === "lg" ? "text-lg" : "text-base"}`}
     >
       <span aria-hidden="true">{up ? "▲" : down ? "▼" : "—"}</span>
       {text}

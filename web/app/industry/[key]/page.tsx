@@ -55,7 +55,7 @@ export default async function IndustryPage({ params }: Params) {
           ← {t(copy, "group_back")}
         </Link>
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">{g.name}</h1>
+          <h1 className="text-[28px] font-semibold leading-tight text-ink">{g.name}</h1>
           <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
             {t(copy, `group_kind_${g.kind}`)}
           </span>

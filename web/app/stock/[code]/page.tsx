@@ -99,7 +99,7 @@ export default async function StockPage({ params }: Params) {
       <header className="page-hero space-y-2.5">
         <div className="flex items-center gap-2">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
-          <StockLogo code={stock.code} name={stock.name} logo={stock.logo} abbr={stock.abbr} size={40} />
+          <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={44} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">{stock.name}</h1>
             <p className="truncate text-xs tabular-nums text-muted">
@@ -111,7 +111,7 @@ export default async function StockPage({ params }: Params) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {stock.price && (
             <>
-              <span className="font-display text-[34px] font-semibold leading-none tabular-nums text-ink">
+              <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
                 {formatPrice(stock.price.close)}
               </span>
               <Change

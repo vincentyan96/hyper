@@ -53,7 +53,7 @@ const ICONS: Record<Card["key"], React.ReactNode> = {
 
 function Icon({ k }: { k: Card["key"] }) {
   return (
-    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+    <span className="flex size-7 shrink-0 items-center justify-center text-ink">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {ICONS[k]}
       </svg>
@@ -82,7 +82,7 @@ export default function AboutPage() {
   return (
     <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{about.title}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight text-ink">{about.title}</h1>
         <p className="text-[15px] text-ink-soft">{about.intro}</p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2">

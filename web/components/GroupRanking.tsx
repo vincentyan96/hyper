@@ -45,16 +45,12 @@ export interface GroupRankingText {
 
 
 // gold, silver and bronze for the top three of the combined order
-const MEDAL = {
-  1: { ring: "ring-[#d4a72c]/60", bg: "bg-[#d4a72c]/12", dot: "bg-[#d4a72c]" },
-  2: { ring: "ring-[#9aa3ad]/60", bg: "bg-[#9aa3ad]/12", dot: "bg-[#9aa3ad]" },
-  3: { ring: "ring-[#b8763e]/60", bg: "bg-[#b8763e]/12", dot: "bg-[#b8763e]" },
-} as const;
+const MEDAL = { 1: "bg-[#d4a72c]", 2: "bg-[#9aa3ad]", 3: "bg-[#b8763e]" } as const;
 
 function Medal({ place, size = 28 }: { place: 1 | 2 | 3; size?: number }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold text-white shadow-sm ${MEDAL[place].dot}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-display font-bold text-white ${MEDAL[place]}`}
       style={{ width: size, height: size, fontSize: size * 0.48 }}
     >
       {place}
@@ -184,7 +180,7 @@ export default function GroupRanking({
             {top.map((r) => (
               <li
                 key={r.code}
-                className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-2 py-3 text-center ring-1 ring-inset ${MEDAL[r.place!].bg} ${MEDAL[r.place!].ring}`}
+                className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-paper px-2 py-3 text-center"
               >
                 <Medal place={r.place!} size={32} />
                 <span className="w-full truncate text-sm">{name(r)}</span>
@@ -199,7 +195,7 @@ export default function GroupRanking({
           <li
             key={r.code}
             aria-current={r.code === self ? "true" : undefined}
-            className={`space-y-2.5 rounded-2xl p-3 ring-inset ${r.code === self ? "ring-2 ring-brand" : "ring-1"} ${r.place ? `${MEDAL[r.place].bg} ${r.code === self ? "" : MEDAL[r.place].ring}` : r.code === self ? "" : "ring-rule"}`}
+            className={`space-y-2.5 rounded-2xl p-3 ring-1 ring-inset ${r.code === self ? "ring-ink" : "ring-rule"}`}
           >
             <div className="flex items-center gap-3">
               {r.place ? (

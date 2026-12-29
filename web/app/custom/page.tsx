@@ -13,7 +13,7 @@ export default function CustomPage() {
   return (
     <article className="space-y-3 sm:space-y-4">
       <header className="page-hero">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{t(copy, "custom_title")}</h1>
+        <h1 className="text-[28px] font-semibold leading-tight text-ink">{t(copy, "custom_title")}</h1>
       </header>
       <AccountCard
         text={{

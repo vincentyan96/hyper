@@ -30,7 +30,7 @@ export default function GuidePage() {
           </span>
           <span className="text-ink-soft">{t(copy, "guide_title")}</span>
         </nav>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">
+        <h1 className="text-[28px] font-semibold leading-tight text-ink">
           {t(copy, "guide_title")}
         </h1>
         <p className="text-[15px] leading-relaxed text-ink-soft">

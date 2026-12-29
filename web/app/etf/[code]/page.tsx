@@ -53,7 +53,7 @@ function SectionTitle({
   info?: React.ReactNode;
 }) {
   return (
-    <div className="section-title flex items-center justify-between gap-3 border-b border-rule pb-2.5">
+    <div className="section-title flex items-center justify-between gap-3">
       <h2 id={id} className="text-base font-semibold text-ink">
         {title}
       </h2>

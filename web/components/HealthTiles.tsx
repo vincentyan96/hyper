@@ -9,7 +9,6 @@ import {
   formatNumber,
   formatPercent,
 } from "@/lib/format";
-import { THEME } from "@/lib/theme";
 import type { HealthItem, MetricExplain } from "@/lib/types";
 
 const VALUE_FORMAT: Record<string, (v: number | null) => string> = {
@@ -80,12 +79,6 @@ function MetricBody({ k, item }: { k: string; item: MetricExplain }) {
 }
 
 const ICON = { growth: TrendingUp, quality: Banknote, safety: ShieldCheck, stability: Activity } as const;
-const TONE = {
-  growth: "text-market bg-market/10",
-  quality: "text-portfolio bg-portfolio/10",
-  safety: "text-etf bg-etf/10",
-  stability: "text-stock bg-stock/10",
-} as const;
 const MOOD_FILL = { green: "var(--color-good)", yellow: "var(--color-fair)", red: "var(--color-poor)" } as const;
 
 function primaryKey(item: HealthItem): string | null {
@@ -104,7 +97,7 @@ function Spark({ item }: { item: HealthItem }) {
   const span = hi - lo || 1;
   const y = (v: number) => ((hi - v) / span) * H;
   const slot = W / pts.length;
-  const last = item.mood ? MOOD_FILL[item.mood] : THEME.brand;
+  const last = item.mood ? MOOD_FILL[item.mood] : "var(--color-ink)";
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" aria-hidden="true" className="mt-2 block">
       {pts.map((p, i) => {
@@ -118,7 +111,9 @@ function Spark({ item }: { item: HealthItem }) {
             y={a}
             height={Math.max(b - a, 1)}
             rx={1.5}
-            fill={i === pts.length - 1 ? last : THEME.brandSoft}
+            fill={i === pts.length - 1 ? last : "var(--color-bar)"}
+            className={p.value >= 0 ? "grow-y" : "grow-y-down"}
+            style={{ "--i": i } as React.CSSProperties}
           />
         );
       })}
@@ -143,9 +138,7 @@ export function HealthTile({
     <>
       <span className="flex items-center justify-between gap-1">
         <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
-          <span className={`flex size-6 shrink-0 items-center justify-center rounded-md ${TONE[item.dimension]}`} aria-hidden="true">
-            <Icon size={14} />
-          </span>
+          <Icon size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
           <span className="truncate">{item.title}</span>
         </span>
         <Mood level={item.mood ?? null} compact />
