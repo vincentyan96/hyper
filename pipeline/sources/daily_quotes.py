@@ -90,9 +90,14 @@ def table_dates(raw: dict[str, list[dict]]) -> dict[str, str | None]:
     return out
 
 
+def saved_dates() -> list[str]:
+    """Trading days saved in CACHE_DIR, oldest first."""
+    return sorted(p.stem for p in CACHE_DIR.glob("*.json"))
+
+
 def latest_saved_date() -> str | None:
     """Newest trading day already saved in CACHE_DIR."""
-    days = sorted(p.stem for p in CACHE_DIR.glob("*.json"))
+    days = saved_dates()
     return days[-1] if days else None
 
 

@@ -60,7 +60,7 @@ from compute.explain import explain_metrics, quarterly_history, rules
 from compute.health import fmt_pct, fmt_times, health_check, light_mood, metrics_from_statements, overall_mood, render_text
 from compute.valuation import daily_per_share, percentile_rank, position_label, valuation
 from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMENTS_START, load_etfs, load_universe
-from sources.daily_quotes import latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation
+from sources.daily_quotes import is_complete, latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation, saved_dates
 from sources.exchange import load_ex_dividend_preview
 from sources.ex_rights import load_official_cash
 from sources.google_news import ai_news_fetched_at, load_ai_news
@@ -1003,6 +1003,15 @@ def news_by_code() -> dict[str, list[dict[str, Any]]]:
     return out
 
 
+def quotes_date(index_day: str | None) -> str | None:
+    """The day whose close is fully on the site: the index and both markets' quote tables. The index
+    is published before the stock tables, so on its own it would mark the day done too early."""
+    if index_day is None or is_complete(index_day):
+        return index_day
+    earlier = [d for d in saved_dates() if d < index_day]
+    return earlier[-1] if earlier else index_day
+
+
 def write_status() -> None:
     """status.json for the "data update delayed" notice (spec 7.3): the data date of each source,
     when the news last updated, market holidays around today, and the last result of each
@@ -1013,7 +1022,10 @@ def write_status() -> None:
     lo, hi = (date.today() - timedelta(days=30)).isoformat(), (date.today() + timedelta(days=60)).isoformat()
     status = {
         "generated_at": datetime.now().strftime("%Y-%m-%dT%H:%M"),
-        "dates": {k: market["dates"].get(k) for k in ("quotes", "margin", "foreign")},
+        "dates": {
+            "quotes": quotes_date(market["dates"].get("quotes")),
+            **{k: market["dates"].get(k) for k in ("margin", "foreign")},
+        },
         "news_updated_at": news.get("updated_at"),
         "holidays": [d for d in load_holidays() if lo <= d <= hi],
         "runs": json.loads(runs.read_text(encoding="utf-8")) if runs.exists() else {},

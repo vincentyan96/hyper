@@ -55,3 +55,20 @@ def test_merge_carries_open_and_turnover_for_the_k_line():
               "volume": 30000000.0, "turnover": 73500000000.0}]
     assert merge_prices(finmind, daily)[-1] == {"date": "2026-10-19", "close": 2450.0, "open": 2430.0, "max": 2460.0,
                                                 "min": 2420.0, "Trading_Volume": 30000000.0, "Trading_money": 73500000000.0}
+
+
+def test_quotes_date_waits_for_the_stock_tables(tmp_path, monkeypatch):
+    import build
+    from sources import daily_quotes
+
+    monkeypatch.setattr(daily_quotes, "CACHE_DIR", tmp_path)
+    (tmp_path / "2026-12-28.json").write_text("{}")
+    (tmp_path / "2026-12-28.complete").touch()
+    # 14:13 on the 29th: the index is out, the stock tables are not
+    assert build.quotes_date("2026-12-29") == "2026-12-28"
+    # one market saved, the other still missing
+    (tmp_path / "2026-12-29.json").write_text("{}")
+    assert build.quotes_date("2026-12-29") == "2026-12-28"
+    (tmp_path / "2026-12-29.complete").touch()
+    assert build.quotes_date("2026-12-29") == "2026-12-29"
+    assert build.quotes_date(None) is None
