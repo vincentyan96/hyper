@@ -15,6 +15,7 @@ import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
 import AnalysisTabs from "@/components/AnalysisTabs";
+import BackLink from "@/components/BackLink";
 import ModuleList from "@/components/ModuleList";
 import KChart from "@/components/KChart";
 import { LifecyclePanel, MoatPanel } from "@/components/IndustryView";
@@ -69,6 +70,10 @@ export function generateStaticParams() {
 // peers listed on the stock page before "show all" (the stock itself is always listed)
 const PEER_ROWS = 5;
 
+// the three header actions: equal width, one row
+const ACTION =
+  "flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2 text-sm text-ink hover:text-brand aria-pressed:text-brand";
+
 type Params = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -91,68 +96,48 @@ export default async function StockPage({ params }: Params) {
 
   return (
     <article className="space-y-3 sm:space-y-4">
-      <header className="page-hero">
-        <div className="mb-4 flex min-h-8 items-center">
+      <header className="page-hero space-y-2.5">
+        <div className="flex items-center gap-2">
+          <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
+          <StockLogo code={stock.code} name={stock.name} logo={stock.logo} abbr={stock.abbr} size={40} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">{stock.name}</h1>
+            <p className="truncate text-xs tabular-nums text-muted">
+              {stock.code} · {stock.industry} · {stock.market === "twse" ? "上市" : "上櫃"}
+            </p>
+          </div>
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
-        <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
-          <Link href="/stocks/" className="hover:text-ink">
-            {t(copy, "nav_stocks")}
-          </Link>
-          <span aria-hidden="true" className="mx-2">
-            /
-          </span>
-          <span className="text-ink-soft">{stock.name}</span>
-        </nav>
-        <p className="text-sm tabular-nums text-muted">
-          {stock.code}　{stock.industry}　
-          {stock.market === "twse" ? "上市" : "上櫃"}
-        </p>
-        <h1 className="mt-1 flex items-center gap-3 text-2xl font-semibold sm:text-[30px] leading-tight tracking-tight text-ink">
-          <StockLogo code={stock.code} name={stock.name} logo={stock.logo} abbr={stock.abbr} size={44} />
-          {stock.name}
-        </h1>
-        {stock.price && (
-          <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-            <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
-              {formatPrice(stock.price.close)}
-            </span>
-            <Change
-              value={stock.price.change}
-              text={`${formatPrice(Math.abs(stock.price.change))}（${formatPercent(Math.abs(stock.price.change_pct))}）`}
-            />
-          </div>
-        )}
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums text-muted">
-          {t(copy, "close_latest", { date: stock.as_of })}
-          <span className="flex items-center gap-2">
-            <AddToPortfolio
-              code={stock.code}
-              text={{
-                add: t(copy, "add_to_portfolio"),
-                added: t(copy, "added_to_portfolio"),
-              }}
-              className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
-            />
-            <WatchButton
-              code={stock.code}
-              text={{
-                add: t(copy, "add_to_watchlist"),
-                added: t(copy, "added_to_watchlist"),
-              }}
-              className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
-            />
-          </span>
-          <a
-            href={realtimeQuoteUrl(stock)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-ink"
-          >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {stock.price && (
+            <>
+              <span className="font-display text-[34px] font-semibold leading-none tabular-nums text-ink">
+                {formatPrice(stock.price.close)}
+              </span>
+              <Change
+                value={stock.price.change}
+                text={`${formatPrice(Math.abs(stock.price.change))}（${formatPercent(Math.abs(stock.price.change_pct))}）`}
+              />
+            </>
+          )}
+          <span className="text-xs tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-2 sm:max-w-md">
+          <AddToPortfolio
+            code={stock.code}
+            text={{ add: t(copy, "add_to_portfolio"), added: t(copy, "added_to_portfolio") }}
+            className={ACTION}
+          />
+          <WatchButton
+            code={stock.code}
+            text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist") }}
+            className={ACTION}
+          />
+          <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-3 ${ACTION}`}>
             {t(copy, "realtime_quote_link")}
-            <span aria-hidden="true"> ↗</span>
+            <span aria-hidden="true">↗</span>
           </a>
-        </p>
+        </div>
       </header>
 
       <ConclusionCard stock={stock} copy={copy} />
@@ -977,8 +962,13 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
   return (
     <article className="space-y-3 sm:space-y-4">
       <header className="page-hero space-y-1.5">
-        <p className="text-sm tabular-nums text-muted">{code}</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{s.name}</h1>
+        <div className="flex items-center gap-2">
+          <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">{s.name}</h1>
+            <p className="text-xs tabular-nums text-muted">{code}</p>
+          </div>
+        </div>
         <p className="text-sm text-ink-soft">{t(copy, "lite_note")}</p>
       </header>
       <GlassCard>

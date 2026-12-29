@@ -458,7 +458,7 @@ ui:
   news_note: 資料來源：公開資訊觀測站重大訊息（證交所、櫃買中心 OpenAPI），每天收錄前一日的公告，本站自 2026-10-17 起收錄。AI 摘要由 Claude 依公告原文產生，只整理內容，不評論；摘要裡的每個數字都已和原文比對，沒通過檢查時改顯示公告主旨。內容以公告原文為準。
   news_more: 看更多新聞（Yahoo股市）
   news_more_note: 外部網站，新聞由 Yahoo股市及其合作媒體提供。
-  realtime_quote_link: 看即時報價（Yahoo 股市）
+  realtime_quote_link: Yahoo 報價
   financials_date: 財報 {period}
   sources_title: 資料來源
   about_link: 計算方式
@@ -1011,7 +1011,7 @@ ui:
   auth_err_busy: 嘗試次數太多，請稍後再試。
   auth_err_line: LINE 登入沒有完成，請再試一次。
   auth_err_generic: 登入沒有完成，請再試一次。
-  added_to_portfolio: 已在持股（再按移除）
+  added_to_portfolio: 已在持股
   add_to_watchlist: 加入自選
   # stock page analysis tabs
   tabs_label: 公司分析分類
@@ -1292,7 +1292,7 @@ ui:
   horizon_day: 當沖
   horizon_short: 短線
   horizon_long: 中長線
-  added_to_watchlist: 已在自選（再按移除）
+  added_to_watchlist: 已在自選
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
   pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數；畫面有每股均價時，也會讀出平均成本。

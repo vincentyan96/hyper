@@ -648,7 +648,7 @@ export default function KChart({
                 {text[`kline_ind_${id}`]}
                 <span aria-hidden="true" className="ml-0.5 text-muted">›</span>
               </button>
-              <div className="flex min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden gap-x-2 overflow-x-auto whitespace-nowrap rounded-md bg-surface/75 px-1.5 py-0.5">
+              <div className="relative flex min-w-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden gap-x-2 overflow-x-auto whitespace-nowrap rounded-md bg-surface/75 px-1.5 py-0.5">
                 {variant === "index" && id === "foreign" && (
                   <span className="text-ink-soft">
                     {text.kline_holding}:{text.kline_na}

@@ -100,28 +100,27 @@ export default function StocksView({
   const enter = animate ? "view-enter" : "";
 
   return (
-    <div className="min-h-[60vh] space-y-4" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="flex min-h-8 items-center justify-between">
-        <WatchSwitch on={on} label={text.watch_toggle} onToggle={() => switchTo(on ? "all" : "watch")} />
-        {mode === "watch" && (
-          <button
-            key={`banner-${mode}`}
-            type="button"
-            onClick={() => switchTo("all")}
-            className={`flex items-center gap-1 text-sm text-ink-soft ${animate ? "view-fade" : ""} ${leaving ? "view-leave" : ""}`}
-          >
-            {text.watch_banner}
-            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20">
-              <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-          </button>
-        )}
-        <span className="w-14" />
-      </div>
-      <div key={mode} className={`space-y-8 ${leaving ? "view-leave" : ""}`}>
-        <header className={`page-hero space-y-1.5 ${animate ? "view-fade" : ""}`}>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">{titles[mode]}</h1>
-          {mode === "all" && <p className="text-sm text-muted">{hint}</p>}
+    <div className="min-h-[60vh]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div key={mode} className={`space-y-3 ${leaving ? "view-leave" : ""}`}>
+        <header className={`page-hero flex items-center justify-between gap-3 ${animate ? "view-fade" : ""}`}>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink">{titles[mode]}</h1>
+            {mode === "all" ? (
+              <p className="text-xs text-muted">{hint}</p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => switchTo("all")}
+                className="flex min-h-6 items-center gap-1 text-xs text-muted hover:text-ink"
+              >
+                {text.watch_banner}
+                <svg aria-hidden="true" width="12" height="12" viewBox="0 0 20 20">
+                  <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <WatchSwitch on={on} label={text.watch_toggle} onToggle={() => switchTo(on ? "all" : "watch")} />
         </header>
         <div className={enter}>
           <StockTable

@@ -4,6 +4,7 @@ import Link from "next/link";
 import GlassCard from "@/components/GlassCard";
 
 import AddToPortfolio from "@/components/AddToPortfolio";
+import BackLink from "@/components/BackLink";
 import DcaCalculator from "@/components/DcaCalculator";
 import DividendSection from "@/components/DividendSection";
 import IndexChart from "@/components/IndexChartLazy";
@@ -79,44 +80,38 @@ export default async function EtfPage({ params }: Params) {
   return (
     <FlagGate flag="etf" closed={t(copy, "etf_closed")}>
     <article className="space-y-3 sm:space-y-4">
-      <header className="page-hero">
-        <nav aria-label="breadcrumb" className="mb-4 text-sm text-muted">
-          <Link href="/etfs/" className="hover:text-ink">
-            {t(copy, "nav_etfs")}
-          </Link>
-          <span aria-hidden="true" className="mx-2">
-            /
-          </span>
-          <span className="text-ink-soft">{etf.name}</span>
-        </nav>
-        <p className="text-sm tabular-nums text-muted">{etf.code}</p>
-        <h1 className="mt-1 text-2xl font-semibold sm:text-[30px] leading-tight tracking-tight text-ink">
-          {etf.name}
-        </h1>
-        <p className="mt-2">
+      <header className="page-hero space-y-2.5">
+        <div className="flex items-center gap-2">
+          <BackLink href="/etfs/" label={t(copy, "nav_etfs")} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">{etf.name}</h1>
+            <p className="truncate text-xs tabular-nums text-muted">{etf.code}</p>
+          </div>
           <AddToPortfolio
             code={etf.code}
             text={{
               add: t(copy, "add_to_portfolio"),
               added: t(copy, "added_to_portfolio"),
             }}
-            className="rounded-full border border-rule bg-surface px-3 py-1 text-sm text-ink hover:border-brand hover:text-brand aria-pressed:text-brand"
+            className="h-9 shrink-0 rounded-full bg-surface px-3.5 text-sm text-ink hover:text-brand aria-pressed:text-brand"
           />
-        </p>
-        <dl className="mt-3 flex gap-2 text-sm text-ink-soft">
-          <dt className="shrink-0 text-muted">
-            <Term k="tracking_index" text={t(copy, "etf_index")} />
-          </dt>
-          <dd>{indexName}</dd>
-        </dl>
-        {etf.saving_rank && etf.saving_accounts && (
-          <p className="mt-1 text-sm text-muted">
-            {t(copy, "etf_saving_rank", {
-              rank: etf.saving_rank,
-              accounts: formatNumber(etf.saving_accounts, 0),
-            })}
-          </p>
-        )}
+        </div>
+        <div className="space-y-0.5 text-xs text-muted">
+          <dl className="flex gap-2">
+            <dt className="shrink-0">
+              <Term k="tracking_index" text={t(copy, "etf_index")} />
+            </dt>
+            <dd className="text-ink-soft">{indexName}</dd>
+          </dl>
+          {etf.saving_rank && etf.saving_accounts && (
+            <p className="tabular-nums">
+              {t(copy, "etf_saving_rank", {
+                rank: etf.saving_rank,
+                accounts: formatNumber(etf.saving_accounts, 0),
+              })}
+            </p>
+          )}
+        </div>
       </header>
 
       <NowSection etf={etf} copy={copy} frequency={frequency[etf.frequency]} />

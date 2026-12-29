@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import StockLogo from "@/components/StockLogo";
 import StarNote, { BulbIcon } from "@/components/StarNote";
+import StatusBadge from "@/components/StatusBadge";
 import WatchAnalysis from "@/components/WatchAnalysis";
 import { GLASS } from "@/lib/glass";
 import { formatPercent, formatPrice } from "@/lib/format";
@@ -26,7 +27,7 @@ interface Props {
 
 // logo | name | close and change | dividend yield (sm up) | valuation zone
 const ROW_GRID =
-  "grid grid-cols-[2.25rem_1fr_4.5rem_4rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_4.5rem] items-center gap-x-3";
+  "grid grid-cols-[2.25rem_1fr_4rem_4.5rem] sm:grid-cols-[2.25rem_1fr_5rem_4.5rem_5rem] items-center gap-x-3";
 
 type Market = "weight" | "twse" | "tpex";
 const MARKETS: Market[] = ["weight", "twse", "tpex"];
@@ -202,10 +203,10 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
   const current = mode === "watch" ? (rows.find((r) => r.code === selected) ?? rows[0])?.code ?? null : null;
 
   const chip = (active: boolean) =>
-    `whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
+    `whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft shadow-sm hover:text-ink"}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <form
         role="search"
         onSubmit={(e) => {
@@ -242,7 +243,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={text.placeholder}
-            className="h-12 w-full bg-transparent text-lg text-ink outline-none placeholder:text-muted"
+            className="h-11 w-full bg-transparent text-base text-ink outline-none placeholder:text-muted"
           />
         </div>
       </form>
@@ -263,11 +264,12 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
           ))}
         </div>
       )}
-      <div className="flex text-sm">
-        <span className="self-center text-xs text-muted">
+      {/* the page title already gives the full count */}
+      {(q || market !== null || mode === "watch") && (
+        <p className="px-0.5 text-xs text-muted" role="status">
           {text.count.replace("{count}", String(rows.length))}
-        </span>
-      </div>
+        </p>
+      )}
 
       {rows.length === 0 ? (
         <p className="py-8 text-muted">
@@ -285,7 +287,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
         <div className={`${GLASS} px-4`}>
           <div
             aria-hidden="true"
-            className={`${ROW_GRID} border-b border-rule py-2.5 text-xs text-muted`}
+            className={`${ROW_GRID} border-b border-rule py-2 text-xs text-muted`}
           >
             <span />
             <span>{text.name}</span>
@@ -313,7 +315,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                         },
                       }
                     : {})}
-                  className={`${ROW_GRID} group select-none py-3 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
+                  className={`${ROW_GRID} group min-h-14 select-none py-2 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
                   <StockLogo code={s.code} name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
@@ -338,8 +340,8 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                   <span className="hidden text-right text-sm tabular-nums text-ink-soft sm:block">
                     {s.dividend_yield !== null ? `${(s.dividend_yield * 100).toFixed(1)}%` : "—"}
                   </span>
-                  <span className="text-right text-sm text-ink-soft">
-                    {s.valuation ? zones[s.valuation.zone] : "—"}
+                  <span className="text-right text-sm text-muted">
+                    {s.valuation ? <StatusBadge level={s.valuation.zone} text={zones[s.valuation.zone]} /> : "—"}
                   </span>
                 </Link>
               </li>

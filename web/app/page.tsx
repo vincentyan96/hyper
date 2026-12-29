@@ -186,7 +186,7 @@ export default function Home() {
   );
 
   const newsModule = (
-    <GlassCard aria-labelledby="news" className="space-y-4">
+    <GlassCard aria-labelledby="news" className="space-y-3">
       <Title
         id="news"
         title={t(copy, "home_news_title")}
@@ -204,14 +204,14 @@ export default function Home() {
               {t(copy, "home_news_none")}
             </p>
           ) : (
-            <ul key={i} className="divide-y divide-rule">
+            <ul key={i} className="-my-1 divide-y divide-rule">
               {list.map((n) => (
-                <li key={n.link} className="space-y-1.5 py-3">
+                <li key={n.link} className="space-y-1 py-2.5">
                   <a
                     href={n.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-[15px] font-medium leading-relaxed text-ink hover:text-brand"
+                    className="block text-[15px] font-medium leading-snug text-ink hover:text-brand"
                   >
                     {n.title}
                   </a>

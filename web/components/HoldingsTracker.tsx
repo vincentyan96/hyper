@@ -3,7 +3,6 @@
 import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
-import Change from "@/components/Change";
 import HoldingsManager from "@/components/HoldingsManager";
 import PhotoImport from "@/components/PhotoImport";
 import StarNote from "@/components/StarNote";
@@ -126,14 +125,23 @@ function Summary({
   asOf: string;
   text: Record<string, string>;
 }) {
-  const pill = (v: number | null, pct: number | null) =>
+  // amount over percentage, so a seven-digit amount still fits half a phone screen
+  const change = (v: number | null, pct: number | null) =>
     v === null ? (
       <span className="text-sm text-muted">—</span>
     ) : (
-      <Change
-        value={v}
-        text={`${yuan(Math.abs(v))}${pct !== null ? `（${formatPercent(Math.abs(pct))}）` : ""}`}
-      />
+      <span
+        className={`block tabular-nums ${v > 0 ? "text-price-up" : v < 0 ? "text-price-down" : "text-price-flat"}`}
+      >
+        <span className="block text-base font-semibold leading-tight">
+          <span aria-hidden="true" className="mr-0.5 text-xs">
+            {v > 0 ? "▲" : v < 0 ? "▼" : ""}
+          </span>
+          <span className="sr-only">{v > 0 ? "+" : v < 0 ? "-" : ""}</span>
+          {yuan(Math.abs(v))}
+        </span>
+        {pct !== null && <span className="block text-xs">{formatPercent(Math.abs(pct))}</span>}
+      </span>
     );
   const notes = [
     data.missing_cost && fill(text.track_missing_cost, { count: data.missing_cost }),
@@ -166,17 +174,17 @@ function Summary({
           <p className="mt-1 font-display text-[26px] font-semibold tabular-nums tracking-tight text-ink">
             {yuan(data.value)}
           </p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
+            <div className="min-w-0">
+              <dt className="text-xs text-muted">{text.track_pnl}</dt>
+              <dd className="mt-0.5">{change(data.pnl, data.pnl_pct)}</dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs text-muted">{text.track_day}</dt>
+              <dd className="mt-0.5">{change(data.day, data.day_pct)}</dd>
+            </div>
+          </dl>
         </div>
-        <dl className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-          <div className="min-w-0 rounded-xl bg-paper p-3">
-            <dt className="text-[13px] text-muted">{text.track_pnl}</dt>
-            <dd className="mt-1.5 min-w-0">{pill(data.pnl, data.pnl_pct)}</dd>
-          </div>
-          <div className="min-w-0 rounded-xl bg-paper p-3">
-            <dt className="text-[13px] text-muted">{text.track_day}</dt>
-            <dd className="mt-1.5 min-w-0">{pill(data.day, data.day_pct)}</dd>
-          </div>
-        </dl>
         <div className="space-y-0.5 text-xs leading-relaxed text-muted">
           <p className="tabular-nums">{fill(text.track_as_of, { date: asOf })}</p>
           {notes.map((n) => (
@@ -448,7 +456,7 @@ type TrackerProps = {
 
 /**
  * 持股追蹤: one summary on top over both lists (the 我的持股 list filled from screenshots, and
- * the list typed in this card), the shared commission discount, then a tab with one action each.
+ * the list typed in this card), a tab with one action each, then the shared commission discount.
  */
 export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: TrackerProps) {
   // null until read from this browser (avoids a flash of the empty state)
@@ -469,9 +477,10 @@ export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: Tra
   // a code in both lists counts once: shares added, average cost weighted by shares
   const data = track(collapse([...photo, ...manual]), quotes, { ...rules, discount });
   return (
-    <div className="space-y-5">
-      <div className="space-y-4">
-        {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
+    <div className="space-y-3">
+      {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
+      {/* nothing to manage yet: the tabs below are the way in */}
+      {photo.length + manual.length > 0 && (
         <HoldingsManager
           lists={{ photo, manual }}
           quotes={quotes}
@@ -483,8 +492,7 @@ export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: Tra
             saveManual(next.manual);
           }}
         />
-        <DiscountField discount={discount} rules={rules} text={text} />
-      </div>
+      )}
       <Tabs labels={tabs}>
         <PhotoImport
           securities={securities}
@@ -505,6 +513,7 @@ export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: Tra
           }}
         />
       </Tabs>
+      <DiscountField discount={discount} rules={rules} text={text} />
     </div>
   );
 }
