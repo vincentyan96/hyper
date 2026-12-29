@@ -39,7 +39,6 @@ import {
   t,
 } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
-import { RANGES, type ClosePoint, type RangeKey } from "@/lib/indexRanges";
 import Mood from "@/components/Mood";
 import { DEFAULT_CARDS, marketMetrics, metricCard } from "@/lib/metrics/registry";
 import { MODULES } from "@/lib/modules/registry";
@@ -436,26 +435,18 @@ function MarketHero({ market }: { market: MarketDoc }) {
     </StarNote>
   );
   if (!idx) return <div className="flex justify-end">{notes}</div>;
-  const candles = getIndexCandles("TAIEX");
-  const words = (prefix: string) =>
-    Object.fromEntries(RANGES.map((r) => [r.key, t(copy, `${prefix}_${r.key}`)])) as Record<RangeKey, string>;
+  // the close 60 trading days ago, the same length as the report's 近 60 日
+  const before = getIndexCandles("TAIEX")?.at(-61)?.close;
+  const quarter = before ? idx.close / before - 1 : null;
   return (
       <IndexHero
         name={t(copy, "snapshot_index")}
         close={idx.close}
         change={idx.change}
         pct={idx.change_pct}
-        date={idx.as_of}
-        daily={(candles ?? []).slice(-251).map((c): ClosePoint => [c.date, c.close])}
-        weekly={idx.series.map((p): ClosePoint => [p.date, p.close])}
-        text={{
-          ranges: words("hero_range"),
-          since: words("hero_since"),
-          aria: t(copy, "hero_aria"),
-          close: t(copy, "hero_close"),
-          pick: t(copy, "hero_pick"),
-        }}
+        closeLabel={t(copy, "hero_close", { date: idx.as_of.slice(5).replace("-", "/") })}
         stats={[
+          ...(quarter === null ? [] : [{ label: t(copy, "hero_since_3m"), value: signed(quarter), tone: signTone(quarter) }]),
           ...(idx.ytd === null ? [] : [{ label: t(copy, "hero_ytd"), value: signed(idx.ytd), tone: signTone(idx.ytd) }]),
           { label: t(copy, "hero_high"), value: formatNumber(idx.high_52w, 0) },
           { label: t(copy, "hero_low"), value: formatNumber(idx.low_52w, 0) },
