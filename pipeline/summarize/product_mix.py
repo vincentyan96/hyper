@@ -4,7 +4,7 @@ Only the passage around the first 「比重」 in the operations chapter is sent
 at the start of 業務範圍), so a call is small. The model copies the shares as written; a result is
 kept only when every share is a number in that passage, there are at least two items and they add
 up to roughly 100% (so a partial or misread table never becomes a chart). Records are cached per
-report file in .cache/product_mix/{code}.json with model, prompt version, tokens and cost."""
+report file in records/product_mix/{code}.json with model, prompt version, tokens and cost."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import yaml
 
 from summarize.announcements import CONFIG, PROMPTS, SPEND, _add_spend, banned_terms, numbers_in
 
-STORE = Path(__file__).resolve().parent.parent / ".cache" / "product_mix"
+STORE = Path(__file__).resolve().parent.parent / "records" / "product_mix"
 BEFORE, AFTER = 300, 2500  # characters kept around the first 「比重」
 MIN_ITEMS, MAX_ITEMS = 2, 8
 SUM_RANGE = (90.0, 105.0)  # the listed shares must add up to about the whole

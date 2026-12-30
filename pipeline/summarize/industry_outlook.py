@@ -5,7 +5,7 @@ The operations chapter (營運概況) from 產業概況 on is sent once per repo
 the report says into fixed topics, each with a verbatim quote. A statement is kept only when its
 quote is found in the source, every number it writes is in the source and it has no banned word; the
 stage (導入期 ... 衰退期) is kept only when the report itself states it in the quoted sentence.
-Records are cached per report file in .cache/industry_outlook/{code}.json with model, prompt
+Records are cached per report file in records/industry_outlook/{code}.json with model, prompt
 version, tokens and cost."""
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import yaml
 
 from summarize.announcements import CONFIG, PROMPTS, SPEND, _add_spend, banned_terms, numbers_in
 
-STORE = Path(__file__).resolve().parent.parent / ".cache" / "industry_outlook"
+STORE = Path(__file__).resolve().parent.parent / "records" / "industry_outlook"
 START_AT = ("產業概況", "產業之現況")
 MAX_CHARS = 24000
 TOPICS = ("supply_chain", "pricing", "customers", "market_share", "demand", "technology", "substitutes", "competitors")

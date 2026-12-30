@@ -67,3 +67,18 @@ def test_page_kinds():
     assert not heading_page(contents)
     assert letter_page("壹、致股東報告書\n各位股東")
     assert not letter_page("壹、致股東報告書 ……………… 1")
+
+
+def test_section_page_finds_chapters_without_a_readable_heading():
+    from transform.report_text import section_page
+    assert section_page("\nㄧ、業務內容\n（一）業務範圍")            # 2615: bopomofo ㄧ
+    assert section_page("098 099\n5.1 業務內容\n5.1.1 業務範圍")   # 2330: decimal numbering
+    assert not section_page("肆、營運概況\n一、業務內容 ........ 98")  # contents page
+    assert not section_page("詳年報「業務內容」一節")
+
+
+def test_the_sustainability_only_file_is_not_the_annual_report():
+    from sources.annual_report import pick_report
+    rows = [{"filename": "2025_2412_20260529F18.pdf", "detail": "股東會年報(適用永續揭露準則)"},
+            {"filename": "2025_2412_20260529F19.pdf", "detail": "股東會年報(僅永續專章)"}]
+    assert pick_report(rows)["filename"].endswith("F18.pdf")

@@ -21,6 +21,8 @@ _FOOTER = re.compile(r"^\s*-?\s*(\d{1,3})\s*-?\s*$")
 OPERATIONS = "營運概況"
 MAX_CHAPTER_PAGES = 30
 LETTER_PAGES = 5
+# a chapter shorter than this is a wrong page (2330: the back cover, 194 characters)
+MIN_CHARS = 4000
 
 
 def normalize(text: str) -> str:
@@ -91,6 +93,19 @@ def heading_page(text: str, following: str = "") -> bool:
     return OPERATIONS in t[:200] and not looks_like_contents(t) and ("業務內容" in t or "業務內容" in normalize(following))
 
 
+# "一、業務內容" with either the character 一 or the look-alike bopomofo ㄧ (2615), "5.1 業務內容"
+# (2330) or "貳、業務內容" (3045)
+_FIRST_SECTION = re.compile(r"(?:^|\n)\s*(?:[一ㄧ壹貳]、|\d\.1)\s*業務內容")
+
+
+def section_page(text: str) -> bool:
+    """The page where the chapter's first section starts. Some reports print the chapter heading only
+    on a divider page, in an unreadable font or under another name (1504, 2353, 2492, 2615, 5880)."""
+    t = normalize(text)
+    m = _FIRST_SECTION.search(t[:250])
+    return m is not None and not looks_like_contents(t)
+
+
 def letter_page(text: str) -> bool:
     """The first page of the letter to shareholders (not a contents line)."""
     head = normalize(text)[:200]
@@ -130,6 +145,8 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
         return cache[i]
 
     toc_i = next((i for i in range(min(TOC_SEARCH, n)) if is_toc(page(i))), None)
+    if toc_i is None:  # contents pages without the word 目錄
+        toc_i = next((i for i in range(min(TOC_SEARCH, n)) if OPERATIONS in normalize(page(i)) and looks_like_contents(page(i))), None)
     span = toc_range("\n".join(page(i) for i in range(toc_i, min(n, toc_i + 3)))) if toc_i is not None else None
     pages: list[int] = []
     if span:
@@ -143,17 +160,28 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
             idx = min(n - 1, max(0, idx + start - f))
         if OPERATIONS in normalize(page(idx)) or "業務內容" in normalize(page(idx)):
             pages = list(range(idx, min(n, idx + min(end - start, MAX_CHAPTER_PAGES))))
+    if pages and len("".join(page(i) for i in pages)) < MIN_CHARS:
+        pages = []  # e.g. two printed pages on one PDF page, so the page numbers led elsewhere
     if not pages:
         # no page numbers in the contents, or they did not lead to the chapter: look for its
         # heading in the text layer of the pages after the contents
         layer = [pdf[i].get_textpage().get_text_bounded() for i in range(n)]
-        start_i = next((i for i in range((toc_i or 0) + 1, n) if heading_page(layer[i], "\n".join(layer[i + 1:i + 3]))), None)
+        start_i = next((i for i in range((toc_i or 0) + 1, n) if section_page(layer[i])), None)
+        if start_i is None:  # the section starts lower on the page, after an overview table (3045)
+            start_i = next((i for i in range((toc_i or 0) + 1, n)
+                            if _FIRST_SECTION.search(normalize(layer[i])) and not looks_like_contents(layer[i])), None)
+        if start_i is None:
+            start_i = next((i for i in range((toc_i or 0) + 1, n) if heading_page(layer[i], "\n".join(layer[i + 1:i + 3]))), None)
         if start_i is None:
             return None
-        stop = next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
-                     if NEXT_CHAPTER in normalize(layer[i])[:200]), None)
+        # a running header can name every chapter on every page (3045); it does not mark the next one
+        header = NEXT_CHAPTER in normalize(layer[start_i])[:200]
+        stop = None if header else next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
+                                         if NEXT_CHAPTER in normalize(layer[i])[:200]), None)
         pages = list(range(start_i, stop or min(n, start_i + MAX_CHAPTER_PAGES)))
     operations = "\n".join(page(i) for i in pages)
+    if len(operations) < MIN_CHARS:
+        return None
     # the letter to shareholders follows the contents
     after = (toc_i or 0) + 1
     first = next((i for i in range(after, min(n, after + 12)) if letter_page(page(i))), after)

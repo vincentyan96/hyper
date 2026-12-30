@@ -37,7 +37,8 @@ def parse_list(html: str) -> list[dict[str, str]]:
 def pick_report(rows: list[dict[str, str]]) -> dict[str, str] | None:
     """The newest Chinese annual report (股東會年報, not 英文版). File names start with the report's
     Western year, so the largest name prefix is the newest."""
-    reports = [r for r in rows if "股東會年報" in r["detail"] and "英文" not in r["detail"]]
+    # 僅永續專章: a separate file with only the IFRS sustainability chapter (2412, 2884), not the report
+    reports = [r for r in rows if "股東會年報" in r["detail"] and not any(w in r["detail"] for w in ("英文", "僅永續專章"))]
     return max(reports, key=lambda r: r["filename"]) if reports else None
 
 
