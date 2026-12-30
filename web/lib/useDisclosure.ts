@@ -16,9 +16,10 @@ export function useDisclosure(initial: boolean) {
   const anim = useRef<Animation | null>(null);
   const from = useRef<number | null>(null);
 
-  const set = useCallback((next: boolean) => {
+  /** `height`: what the block takes the place of, so opening starts from there and nothing jumps */
+  const set = useCallback((next: boolean, height = 0) => {
     const el = ref.current;
-    from.current = el && !el.hidden ? el.getBoundingClientRect().height : 0;
+    from.current = el && !el.hidden ? el.getBoundingClientRect().height : height;
     setOpen(next);
     if (next) setShown(true);
   }, []);

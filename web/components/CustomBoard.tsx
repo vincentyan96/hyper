@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartCandlestick, House, Layers, TrendingUp, X } from "lucide-react";
+import { LayoutGrid, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import CustomPicker from "@/components/CustomPicker";
 import FigureCell from "@/components/FigureCell";
 import GlassCard from "@/components/GlassCard";
 import type { ModuleItem } from "@/components/ModuleList";
+import ScopeArt from "@/components/ScopeArt";
 import { MAX_ITEMS, layout, parseItem, toggleItem } from "@/lib/custom/items";
 import { stockModules } from "@/lib/custom/stockFigures";
 import { useCustom, useStock } from "@/lib/custom/useCustom";
@@ -16,6 +17,7 @@ import { useFlags } from "@/lib/flags";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { CHIPS_STORE_DAYS } from "@/lib/kline/indicators";
 import type { Figure, FigureModule, Tr } from "@/lib/metrics/figures";
+import { useFlip } from "@/lib/useFlip";
 
 const KChart = dynamic(() => import("@/components/KChart"), { ssr: false, loading: () => <div className="h-[26rem]" /> });
 
@@ -36,10 +38,10 @@ export interface Catalogue {
 }
 
 const SCOPES = [
-  { id: "home", icon: House, title: "nav_short_home" },
-  { id: "market", icon: TrendingUp, title: "nav_short_market" },
-  { id: "etf", icon: Layers, title: "nav_short_etfs" },
-  { id: "stock", icon: ChartCandlestick, title: "nav_short_stocks" },
+  { id: "home", title: "nav_short_home" },
+  { id: "market", title: "nav_short_market" },
+  { id: "etf", title: "nav_short_etfs" },
+  { id: "stock", title: "nav_short_stocks" },
 ] as const;
 
 const fill = (s: string, v?: Record<string, string | number>) => (v ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(v[k] ?? m)) : s);
@@ -52,45 +54,57 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
   const flags = useFlags();
   const [scope, setScope] = useState<Scope | null>(null);
   const [editing, setEditing] = useState(false);
-  const [full, setFull] = useState(false);
+  // counts the refused taps, so each one shakes the line that says why
+  const [full, setFull] = useState(0);
+  const { item, capture } = useFlip();
   const tr: Tr = useMemo(() => (k, v) => fill(text[k] ?? k, v), [text]);
 
   if (items === null) return <div className="h-40" aria-hidden="true" />;
   const toggle = (id: string) => {
     const next = toggleItem(items, id);
-    setFull(next.full);
-    if (!next.full) save(next.items);
+    setFull((n) => (next.full ? n + 1 : 0));
+    if (next.full) return;
+    capture();
+    save(next.items);
+  };
+  const open = () => {
+    capture();
+    setEditing(true);
   };
   const close = () => {
+    capture();
     setEditing(false);
     setScope(null);
-    setFull(false);
+    setFull(0);
   };
 
   return (
     <>
       {!editing ? (
-        <button type="button" onClick={() => setEditing(true)} className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-brand px-5 text-base font-semibold text-white">
+        <button type="button" onClick={open} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[22px] bg-ink px-5 text-[17px] font-semibold tracking-tight text-surface">
+          <LayoutGrid size={20} strokeWidth={2} aria-hidden="true" />
           {tr(items.length ? "custom_edit_more" : "custom_edit")}
         </button>
       ) : (
         <GlassCard aria-label={tr("custom_edit")} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <p aria-live="polite" className={`text-sm ${full ? "font-semibold text-brand" : "text-ink-soft"}`}>
+            <p key={full} aria-live="polite" className={`text-sm ${full ? "nudge " : ""}${full ? "font-semibold text-brand" : "text-ink-soft"}`}>
               {tr(full ? "custom_full" : "custom_count", { n: items.length, max: MAX_ITEMS })}
             </p>
             <button type="button" onClick={close} className="min-h-11 rounded-full bg-brand px-5 text-sm font-semibold text-white">
               {tr("custom_done")}
             </button>
           </div>
-          <div role="group" aria-label={tr("custom_scope")} className="grid grid-cols-4 gap-2">
-            {SCOPES.map(({ id, icon: Icon, title }) => {
+          <div role="group" aria-label={tr("custom_scope")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {SCOPES.map(({ id, title }, i) => {
               const closed = id === "etf" && !flags.etf;
               const on = scope === id;
               return (
-                <button key={id} type="button" aria-pressed={on} disabled={closed} onClick={() => setScope(on ? null : id)} className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl text-sm font-medium ${on ? "bg-ink text-surface" : "bg-paper text-ink"} disabled:opacity-40`}>
-                  <Icon size={22} aria-hidden="true" />
-                  {tr(title)}
+                <button key={id} type="button" aria-pressed={on} disabled={closed} onClick={() => setScope(on ? null : id)} className={`flex min-h-28 flex-col justify-between rounded-2xl bg-paper p-3.5 text-left text-ink ring-inset ${on ? "ring-2 ring-brand" : "ring-1 ring-rule"} disabled:opacity-40`}>
+                  <span className="self-end">
+                    <ScopeArt scope={id} index={i} />
+                  </span>
+                  <span className="text-[17px] font-semibold tracking-tight">{tr(title)}</span>
                 </button>
               );
             })}
@@ -102,10 +116,10 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
       {items.length === 0 && !editing && <p className="px-1 text-center text-sm text-ink-soft">{tr("custom_empty")}</p>}
       <div className="market-page grid grid-cols-2 gap-3">
         {layout(items).map(({ id, span }, i) => (
-          <div key={id} className={`relative min-w-0 ${span === 2 ? "col-span-2" : ""}`}>
+          <div key={id} ref={item(id)} className={`relative min-w-0 ${span === 2 ? "col-span-2" : ""}`}>
             <Item id={id} catalogue={catalogue} text={text} tr={tr} />
             {editing && (
-              <button type="button" aria-label={tr("custom_remove", { n: i + 1 })} onClick={() => toggle(id)} className="absolute -right-1.5 -top-1.5 z-10 flex size-8 items-center justify-center rounded-full bg-ink text-surface shadow-md">
+              <button type="button" aria-label={tr("custom_remove", { n: i + 1 })} onClick={() => toggle(id)} className="pop-in absolute -right-1.5 -top-1.5 z-10 flex size-8 items-center justify-center rounded-full bg-ink text-surface shadow-md">
                 <X size={16} aria-hidden="true" />
               </button>
             )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import GlassCard from "@/components/GlassCard";
 import { useDisclosure } from "@/lib/useDisclosure";
@@ -36,6 +36,14 @@ export default function Collapsible({
   children: React.ReactNode;
 }) {
   const { open, setOpen, body } = useDisclosure(defaultOpen);
+  // the block under the title gives its place to the content on opening, and grows back on closing
+  const lead = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState(false);
+  const toggle = () => {
+    setMoved(true);
+    setOpen(!open, lead.current?.getBoundingClientRect().height);
+  };
+  const back = moved ? "fold-in" : "view-fade";
   useEffect(() => {
     const check = () => {
       if (window.location.hash === `#${id}`) setOpen(true);
@@ -76,7 +84,7 @@ export default function Collapsible({
                   type="button"
                   aria-expanded={open}
                   aria-controls={`${id}-body`}
-                  onClick={() => setOpen(!open)}
+                  onClick={toggle}
                   className="min-w-0 text-left"
                 >
                   {heading}
@@ -100,7 +108,7 @@ export default function Collapsible({
               aria-expanded={open}
               aria-controls={`${id}-body`}
               aria-label={`${open ? labels.less : labels.more}`}
-              onClick={() => setOpen(!open)}
+              onClick={toggle}
               className="shrink-0"
             >
               {chevron}
@@ -112,7 +120,7 @@ export default function Collapsible({
             aria-expanded={open}
             aria-controls={`${id}-body`}
             aria-label={`${open ? labels.less : labels.more}`}
-            onClick={() => setOpen(!open)}
+            onClick={toggle}
             className="group flex min-w-0 flex-1 items-start gap-3 text-left"
           >
             <span className="min-w-0 flex-1">
@@ -133,11 +141,19 @@ export default function Collapsible({
       </div>
       {!open && preview && (
         // a larger target for the same toggle; keyboard and screen readers use the button above
-        <div onClick={() => setOpen(true)} className="view-fade cursor-pointer pt-3">
-          {preview}
+        <div ref={lead} onClick={toggle} className={`${back} cursor-pointer`}>
+          <div className="min-h-0">
+            <div className="pt-3">{preview}</div>
+          </div>
         </div>
       )}
-      {!open && middle && <div className="view-fade pt-3">{middle}</div>}
+      {!open && middle && (
+        <div ref={lead} className={back}>
+          <div className="min-h-0">
+            <div className="pt-3">{middle}</div>
+          </div>
+        </div>
+      )}
       <div id={`${id}-body`} {...body}>
         <div className="space-y-4 pt-3">{children}</div>
       </div>

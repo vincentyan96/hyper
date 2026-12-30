@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import FigureCell, { figureTone } from "@/components/FigureCell";
 import type { Figure } from "@/lib/metrics/figures";
@@ -44,7 +44,11 @@ export default function ModulePicks({
   const { picks, save } = usePicks(id, defaults);
   const { open, setOpen, body } = useDisclosure(false);
   const [slot, setSlotIndex] = useState(0);
-  const [full, setFull] = useState(false);
+  // counts the refused taps, so each one shakes the line that says why
+  const [full, setFull] = useState(0);
+  // after 完成 the figures pop up one by one; on the first look at the page they are simply there
+  const [done, setDone] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
   const byId = new Map(figures.map((f) => [f.id, f]));
   // a figure with no number today is left out of the row, and kept in the choice
   const shown = picks.map((p) => byId.get(p));
@@ -55,8 +59,8 @@ export default function ModulePicks({
     const f = shown[i] ?? shown.find(Boolean);
     if (f) setSection(f.section);
     setSlotIndex(i);
-    setFull(false);
-    setOpen(true);
+    setFull(0);
+    setOpen(true, row.current?.getBoundingClientRect().height);
   };
   const choose = (figure: string) => {
     if (slots) {
@@ -64,36 +68,42 @@ export default function ModulePicks({
       return;
     }
     const next = togglePick(picks.filter((p) => byId.has(p)), figure);
-    setFull(next.full);
+    setFull((n) => (next.full ? n + 1 : 0));
     if (!next.full) save(next.picks);
   };
 
   const cell = "block min-w-0 flex-1 px-3 text-left first:pl-0 last:pr-0";
   const pickedCount = picks.filter((p) => byId.has(p)).length;
+  const pop = (i: number) => (done ? { className: "figure-pop block", style: { "--i": i } as React.CSSProperties } : { className: "block" });
   return (
     <div>
-      {!open &&
-        (slots ? (
-          <div className="view-fade flex divide-x divide-rule">
+      {!open && (
+        <div ref={row} className={done ? "fold-in" : "view-fade"}>
+        {slots ? (
+          <div className="flex min-h-0 divide-x divide-rule">
             {shown.map((f, i) => (
               <button key={i} type="button" className={`${cell} min-h-11`} onClick={() => start(i)} aria-label={text.slot_hint.replace("{slot}", text.slots[i])}>
-                {f ? <FigureCell figure={f} /> : <span className="text-xs text-muted">{text.slots[i]}</span>}
+                {f ? <span {...pop(i)}><FigureCell figure={f} /></span> : <span className="text-xs text-muted">{text.slots[i]}</span>}
               </button>
             ))}
           </div>
         ) : (
-          <button type="button" onClick={() => start(0)} aria-label={text.edit.replace("{module}", title)} className="view-fade flex min-h-11 w-full divide-x divide-rule">
+          <button type="button" onClick={() => start(0)} aria-label={text.edit.replace("{module}", title)} className="flex min-h-0 w-full divide-x divide-rule">
             {pickedCount ? (
-              shown.map((f) => f && (
+              shown.filter((f) => f !== undefined).map((f, i) => (
                 <span key={f.id} className={cell}>
-                  <FigureCell figure={f} />
+                  <span {...pop(i)}>
+                    <FigureCell figure={f} />
+                  </span>
                 </span>
               ))
             ) : (
-              <span className="self-center text-sm text-muted">{text.empty}</span>
+              <span className="flex min-h-11 items-center text-sm text-muted">{text.empty}</span>
             )}
           </button>
-        ))}
+        )}
+        </div>
+      )}
       <div {...body}>
         <div className="space-y-3 rounded-xl bg-paper p-3">
           <div className="flex items-center justify-between gap-2">
@@ -106,15 +116,15 @@ export default function ModulePicks({
                 ))}
               </div>
             ) : (
-              <p aria-live="polite" className={`text-sm ${full ? "font-semibold text-brand" : "text-ink-soft"}`}>
+              <p key={full} aria-live="polite" className={`text-sm ${full ? "nudge " : ""}${full ? "font-semibold text-brand" : "text-ink-soft"}`}>
                 {full ? text.full : text.count.replace("{n}", String(pickedCount)).replace("{max}", String(MAX_PICKS))}
               </p>
             )}
             <span className="flex shrink-0 items-center gap-1">
-              <button type="button" onClick={() => { setFull(false); save(defaults); }} className="min-h-9 px-2 text-sm text-muted hover:text-ink">
+              <button type="button" onClick={() => { setFull(0); save(defaults); }} className="min-h-9 px-2 text-sm text-muted hover:text-ink">
                 {text.reset}
               </button>
-              <button type="button" onClick={() => setOpen(false)} className="min-h-9 rounded-full bg-brand px-4 text-sm font-semibold text-white">
+              <button type="button" onClick={() => { setDone(true); setOpen(false); }} className="min-h-9 rounded-full bg-brand px-4 text-sm font-semibold text-white">
                 {text.done}
               </button>
             </span>
@@ -143,7 +153,7 @@ export default function ModulePicks({
                       </span>
                       {f.sub && <span className="block truncate text-xs tabular-nums text-muted">{f.sub}</span>}
                     </span>
-                    <span aria-hidden="true" className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${at >= 0 ? "bg-brand text-white" : "ring-1 ring-inset ring-rule"}`}>
+                    <span key={at >= 0 ? "on" : "off"} aria-hidden="true" className={`${at >= 0 ? "pop-in " : ""}mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${at >= 0 ? "bg-brand text-white" : "ring-1 ring-inset ring-rule"}`}>
                       {at >= 0 ? (slots ? text.slots[at][0] : at + 1) : ""}
                     </span>
                   </button>
