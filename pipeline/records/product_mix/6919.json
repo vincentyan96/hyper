@@ -1,0 +1,1 @@
+{"code": "6919", "source_file": "2025_6919_20260522F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3587, "output_tokens": 48, "cost": 0.00038270000000000003, "created_at": "2026-12-30T11:16:54", "mix": {"year": "113", "items": [{"name": "銷貨收入", "share": 99.73}, {"name": "其他收入", "share": 0.27}]}, "status": "ok", "reject_reason": null}

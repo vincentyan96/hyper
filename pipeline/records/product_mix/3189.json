@@ -1,0 +1,1 @@
+{"code": "3189", "source_file": "2025_3189_20260527F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 2908, "output_tokens": 46, "cost": 0.00031380000000000004, "created_at": "2026-11-14T17:42:09", "mix": {"year": "114", "items": [{"name": "載板部門", "share": 82.11}, {"name": "光學部門", "share": 17.89}]}, "status": "ok", "reject_reason": null}

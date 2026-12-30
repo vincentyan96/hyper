@@ -1,0 +1,1 @@
+{"code": "6442", "source_file": "2025_6442_20260526F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3546, "output_tokens": 47, "cost": 0.00037810000000000003, "created_at": "2026-11-14T17:42:41", "mix": {"year": "114年", "items": [{"name": "高頻連接器", "share": 9.0}, {"name": "光通訊產品", "share": 91.0}]}, "status": "ok", "reject_reason": null}

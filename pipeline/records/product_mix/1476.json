@@ -1,0 +1,1 @@
+{"code": "1476", "source_file": "2025_1476_20260529F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3442, "output_tokens": 44, "cost": 0.00036620000000000006, "created_at": "2026-11-14T04:02:45", "mix": {"year": "114", "items": [{"name": "針織布", "share": 33.61}, {"name": "成衣", "share": 66.39}]}, "status": "ok", "reject_reason": null}

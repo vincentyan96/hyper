@@ -1,0 +1,1 @@
+{"code": "2379", "source_file": "2025_2379_20260527F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3423, "output_tokens": 46, "cost": 0.0003653, "created_at": "2026-11-14T14:28:58", "mix": {"year": "114", "items": [{"name": "積體電路產品", "share": 99.76}, {"name": "其他", "share": 0.24}]}, "status": "ok", "reject_reason": null}

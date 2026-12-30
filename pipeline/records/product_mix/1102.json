@@ -1,0 +1,1 @@
+{"code": "1102", "source_file": "2025_1102_20260528F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3570, "output_tokens": 303, "cost": 0.0005085, "created_at": "2026-11-13T22:37:26", "mix": {"year": "", "items": [{"name": "水泥及熟料", "share": 94.0}, {"name": "爐石粉", "share": 6.0}]}, "status": "ok", "reject_reason": null}

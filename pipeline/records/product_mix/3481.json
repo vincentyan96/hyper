@@ -1,0 +1,1 @@
+{"code": "3481", "source_file": "2025_3481_20260527F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3663, "output_tokens": 42, "cost": 0.00038730000000000004, "created_at": "2026-12-30T11:16:51", "mix": {"year": "114年", "items": [{"name": "顯示面板及相關多元跨域應用產品", "share": 100.0}]}, "status": "rejected", "reject_reason": "fewer than two items"}

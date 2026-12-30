@@ -1,0 +1,1 @@
+{"code": "2887", "source_file": "2025_2887_20260612F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3531, "output_tokens": 546, "cost": 0.0006261, "created_at": "2026-11-13T18:15:11", "mix": {"year": "", "items": [{"name": "採權益法認列投資收益", "share": 98.16}, {"name": "其他淨收益", "share": 1.84}]}, "status": "ok", "reject_reason": null}

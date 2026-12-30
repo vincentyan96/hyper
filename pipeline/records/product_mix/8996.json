@@ -1,0 +1,1 @@
+{"code": "8996", "source_file": "2025_8996_20260529F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3527, "output_tokens": 51, "cost": 0.00037820000000000003, "created_at": "2026-11-14T17:43:02", "mix": {"year": "114年", "items": [{"name": "板式熱交換器", "share": 37.7}, {"name": "熱能產品", "share": 62.3}]}, "status": "ok", "reject_reason": null}

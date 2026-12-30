@@ -1,0 +1,1 @@
+{"code": "6691", "source_file": "2025_6691_20260527F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3565, "output_tokens": 39, "cost": 0.000376, "created_at": "2026-12-30T11:16:53", "mix": {"year": "114", "items": [{"name": "無塵室及機電空調統包工程收入", "share": 100.0}]}, "status": "rejected", "reject_reason": "fewer than two items"}

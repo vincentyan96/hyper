@@ -1,0 +1,1 @@
+{"code": "3017", "source_file": "2025_3017_20260602F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3463, "output_tokens": 31, "cost": 0.0003618, "created_at": "2026-12-30T11:16:35", "mix": {"year": "114年", "items": [{"name": "3C電子產品", "share": 100.0}]}, "status": "rejected", "reject_reason": "fewer than two items"}

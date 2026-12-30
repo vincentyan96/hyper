@@ -1,0 +1,1 @@
+{"code": "3006", "source_file": "2025_3006_20260522F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3422, "output_tokens": 271, "cost": 0.00047770000000000006, "created_at": "2026-12-30T11:16:49", "mix": {"year": "", "items": []}, "status": "rejected", "reject_reason": "no shares in source"}

@@ -1,0 +1,1 @@
+{"code": "2357", "source_file": "2025_2357_20260529F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3591, "output_tokens": 47, "cost": 0.00038260000000000003, "created_at": "2026-11-13T18:14:27", "mix": {"year": "114", "items": [{"name": "3C資訊產品", "share": 97.98}, {"name": "其他", "share": 2.02}]}, "status": "ok", "reject_reason": null}

@@ -1,0 +1,1 @@
+{"code": "3044", "source_file": "2025_3044_20260529F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 2857, "output_tokens": 45, "cost": 0.0003082, "created_at": "2026-11-14T17:42:06", "mix": {"year": "", "items": [{"name": "印刷電路板", "share": 99.63}, {"name": "其他", "share": 0.37}]}, "status": "ok", "reject_reason": null}

@@ -1,0 +1,1 @@
+{"code": "9904", "source_file": "2025_9904_20260529F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3571, "output_tokens": 49, "cost": 0.0003816, "created_at": "2026-11-14T17:43:04", "mix": {"year": "114", "items": [{"name": "鞋類製造", "share": 70.0}, {"name": "運動用品零售及批發", "share": 30.0}]}, "status": "ok", "reject_reason": null}

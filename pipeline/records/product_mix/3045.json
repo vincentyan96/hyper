@@ -1,0 +1,1 @@
+{"code": "3045", "source_file": "2025_3045_20260529F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3436, "output_tokens": 725, "cost": 0.0007061, "created_at": "2026-12-30T11:12:03", "mix": {"year": "114", "items": [{"name": "電信收入", "share": 72.0}, {"name": "銷貨收入", "share": 28.0}]}, "status": "ok", "reject_reason": null}

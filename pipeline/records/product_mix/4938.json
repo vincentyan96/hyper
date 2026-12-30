@@ -1,0 +1,1 @@
+{"code": "4938", "source_file": "2025_4938_20260528F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3403, "output_tokens": 46, "cost": 0.0003633, "created_at": "2026-11-14T17:42:22", "mix": {"year": "114年", "items": [{"name": "3C 產品", "share": 91.27}, {"name": "其他", "share": 8.73}]}, "status": "ok", "reject_reason": null}

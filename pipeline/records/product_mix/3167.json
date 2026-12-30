@@ -1,0 +1,1 @@
+{"code": "3167", "source_file": "2025_3167_20260512F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3375, "output_tokens": 100, "cost": 0.0003875, "created_at": "2026-11-14T17:42:08", "mix": {"year": "114年", "items": [{"name": "設備", "share": 96.01}, {"name": "其它", "share": 3.99}]}, "status": "ok", "reject_reason": null}

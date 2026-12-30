@@ -1,0 +1,1 @@
+{"code": "4958", "source_file": "2025_4958_20260529F11.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3527, "output_tokens": 33, "cost": 0.00036920000000000003, "created_at": "2026-12-30T11:16:36", "mix": {"year": "114年", "items": [{"name": "各式印刷電路板", "share": 100.0}]}, "status": "rejected", "reject_reason": "fewer than two items"}

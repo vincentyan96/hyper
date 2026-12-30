@@ -1,0 +1,1 @@
+{"code": "6781", "source_file": "2025_6781_20260528F04.pdf", "model": "claude-haiku-5-5", "prompt_version": "product_mix_v1", "input_tokens": 3571, "output_tokens": 47, "cost": 0.00038060000000000004, "created_at": "2026-11-14T17:42:51", "mix": {"year": "114", "items": [{"name": "鋰電池模組", "share": 99.7}, {"name": "其他", "share": 0.3}]}, "status": "ok", "reject_reason": null}
