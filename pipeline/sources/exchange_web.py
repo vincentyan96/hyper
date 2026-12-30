@@ -10,6 +10,7 @@ Website content: automated use needs the exchanges' consent, requested by Vincen
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from datetime import date
@@ -17,10 +18,13 @@ from typing import Any
 
 import httpx
 
+from sources.http import get_json
+
 TWSE_MI_INDEX = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
 TWSE_BWIBBU = "https://www.twse.com.tw/rwd/zh/afterTrading/BWIBBU_d"
 TPEX_QUOTES = "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
 TPEX_PE = "https://www.tpex.org.tw/www/zh-tw/afterTrading/peQryDate"
+log = logging.getLogger(__name__)
 PAUSE_S = 3  # at least 3 seconds between requests to the exchanges (CLAUDE.md)
 
 _TAG = re.compile(r"<[^>]*>")
@@ -131,19 +135,6 @@ def tpex_valuation_rows(payload: dict, day: date) -> list[dict]:
     } for r in _table(payload, "股票代號")]
 
 
-def _get(client: httpx.Client, url: str, params: dict[str, str], attempts: int = 3) -> dict:
-    for attempt in range(1, attempts + 1):
-        try:
-            resp = client.get(url, params=params)
-            resp.raise_for_status()
-            return resp.json()
-        except (httpx.HTTPError, ValueError):
-            if attempt == attempts:
-                raise
-            time.sleep(10 * attempt)
-    raise AssertionError("unreachable")
-
-
 def _client(timeout_s: float) -> httpx.Client:
     return httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"})
 
@@ -151,7 +142,7 @@ def _client(timeout_s: float) -> httpx.Client:
 def fetch_index(day: date, timeout_s: float = 60.0) -> list[dict]:
     """TWSE index closes for `day` as OpenAPI MI_INDEX rows ([] when not published)."""
     with _client(timeout_s) as c:
-        return twse_index_rows(_get(c, TWSE_MI_INDEX, {"date": f"{day:%Y%m%d}", "type": "IND", "response": "json"}), day)
+        return twse_index_rows(get_json(c, TWSE_MI_INDEX, {"date": f"{day:%Y%m%d}", "type": "IND", "response": "json"}), day)
 
 
 def fetch_quote_tables(day: date, timeout_s: float = 120.0) -> dict[str, list[dict]]:
@@ -168,7 +159,14 @@ def fetch_quote_tables(day: date, timeout_s: float = 120.0) -> dict[str, list[di
         for i, (name, (url, params, convert)) in enumerate(steps.items()):
             if i:
                 time.sleep(PAUSE_S)
-            out[name] = convert(_get(c, url, params), day)
+            try:
+                out[name] = convert(get_json(c, url, params), day)
+            except (httpx.HTTPError, ValueError) as exc:
+                # the closes are enough to publish the day; the ratios are added by a later run
+                if not name.endswith("_valuation"):
+                    raise
+                log.warning("%s failed, treated as not published yet: %s", name, exc)
+                out[name] = []
     return out
 
 
@@ -263,17 +261,17 @@ def fetch_total_institutional(day: date, timeout_s: float = 60.0) -> list[dict]:
     """Listed-market institutional totals for `day` ([] when not published)."""
     with _client(timeout_s) as c:
         return total_institutional_rows(
-            _get(c, TWSE_BFI82U, {"type": "day", "dayDate": f"{day:%Y%m%d}", "response": "json"}), day)
+            get_json(c, TWSE_BFI82U, {"type": "day", "dayDate": f"{day:%Y%m%d}", "response": "json"}), day)
 
 
 def fetch_stock_institutional(day: date, timeout_s: float = 120.0) -> dict[str, list[dict]]:
     """Per-stock institutional rows for `day`, both markets, keyed by code ({} when not published)."""
     with _client(timeout_s) as c:
         rows = twse_institutional_rows(
-            _get(c, TWSE_T86, {"date": f"{day:%Y%m%d}", "selectType": "ALLBUT0999", "response": "json"}), day)
+            get_json(c, TWSE_T86, {"date": f"{day:%Y%m%d}", "selectType": "ALLBUT0999", "response": "json"}), day)
         time.sleep(PAUSE_S)
         rows += tpex_institutional_rows(
-            _get(c, TPEX_INSTI, {"type": "Daily", "sect": "EW", "date": f"{day:%Y/%m/%d}", "response": "json"}), day)
+            get_json(c, TPEX_INSTI, {"type": "Daily", "sect": "EW", "date": f"{day:%Y/%m/%d}", "response": "json"}), day)
     out: dict[str, list[dict]] = {}
     for r in rows:
         out.setdefault(r["stock_id"], []).append(r)

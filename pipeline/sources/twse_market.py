@@ -18,6 +18,7 @@ import httpx
 
 from sources import exchange_web
 from sources.exchange import roc_to_iso
+from sources.http import get_json
 
 log = logging.getLogger(__name__)
 
@@ -32,9 +33,7 @@ TPEX_COMPANIES_URL = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
 
 def _get(url: str, timeout_s: float) -> list[dict]:
     with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
-        resp = client.get(url)
-        resp.raise_for_status()
-        return resp.json()
+        return get_json(client, url)
 
 
 def index_date(rows: list[dict]) -> str | None:
@@ -45,17 +44,32 @@ def index_date(rows: list[dict]) -> str | None:
 
 def fetch_index(timeout_s: float = 60.0, today: date | None = None) -> str | None:
     """Fetch and cache MI_INDEX; returns its trading day. Today's table comes from the TWSE website
-    (published right after the close); before that, or when it fails, from the OpenAPI (a day later)."""
+    (published right after the close); before that, or when it fails, from the OpenAPI (a day later).
+
+    An older table never replaces a newer saved one: after midnight the website has nothing for the
+    new day and the OpenAPI is still a day behind, which used to drop the TAIEX attribution
+    (2026-12-28 and 12-29)."""
     rows: list[dict] = []
     try:
         rows = exchange_web.fetch_index(today or date.today(), timeout_s)
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, ValueError) as exc:
         log.warning("TWSE website index failed, using the OpenAPI: %s", exc)
+    saved = index_date(load_index())
     if not rows:
-        rows = _get(INDEX_URL, timeout_s)
+        try:
+            rows = _get(INDEX_URL, timeout_s)
+        except (httpx.HTTPError, ValueError) as exc:
+            if saved is None:
+                raise
+            log.warning("OpenAPI index failed, keeping the saved table of %s: %s", saved, exc)
+            return saved
+    day = index_date(rows)
+    if saved is not None and (day is None or day < saved):
+        log.info("index table of %s is older than the saved %s; keeping the saved one", day, saved)
+        return saved
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     INDEX_CACHE.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-    return index_date(rows)
+    return day
 
 
 def fetch_companies(timeout_s: float = 120.0) -> int:

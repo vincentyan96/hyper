@@ -112,7 +112,7 @@ def test_one_market_missing_is_not_saved(tmp_path, monkeypatch):
     monkeypatch.setattr(dq.exchange_web, "fetch_quote_tables", lambda *_: raw)
     older = _raw("1151228", "1151228")
     api = {**raw, "tpex_quotes": older["tpex_quotes"], "tpex_valuation": older["tpex_valuation"]}
-    monkeypatch.setattr(dq, "_get_json", lambda _c, url: api[next(k for k, u in dq.URLS.items() if u == url)])
+    monkeypatch.setattr(dq, "get_json", lambda _c, url: api[next(k for k, u in dq.URLS.items() if u == url)])
     monkeypatch.setattr(dq.time, "sleep", lambda _s: None)
     assert dq.fetch_daily_quotes(require_all=True) is None
     assert dq.saved_dates() == []

@@ -18,6 +18,7 @@ import httpx
 
 from sources import exchange_web
 from sources.exchange import roc_to_iso
+from sources.http import get_json
 
 log = logging.getLogger(__name__)
 
@@ -74,20 +75,6 @@ def normalize(raw: dict[str, list[dict]]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _get_json(client: httpx.Client, url: str, attempts: int = 3) -> list[dict]:
-    """GET with retries: the TPEx quotes table is ~5 MB and can be slow."""
-    for attempt in range(1, attempts + 1):
-        try:
-            resp = client.get(url)
-            resp.raise_for_status()
-            return resp.json()
-        except (httpx.HTTPError, ValueError):
-            if attempt == attempts:
-                raise
-            time.sleep(10 * attempt)
-    raise AssertionError("unreachable")
-
-
 def table_dates(raw: dict[str, list[dict]]) -> dict[str, str | None]:
     """Newest trading day in each of the four tables (they are published at different times after the close)."""
     out: dict[str, str | None] = {}
@@ -114,7 +101,7 @@ def _web_tables(day: dt.date, timeout_s: float) -> dict[str, list[dict]] | None:
     valuation only after 18:05."""
     try:
         raw = exchange_web.fetch_quote_tables(day, timeout_s)
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, ValueError) as exc:
         log.warning("exchange websites failed, using the OpenAPI: %s", exc)
         return None
     if not all(raw.values()):
@@ -138,7 +125,7 @@ def fetch_daily_quotes(timeout_s: float = 120.0, require_all: bool = False,
         raw = {}
         with httpx.Client(timeout=timeout_s, headers={"User-Agent": "Mozilla/5.0"}) as client:
             for name, url in URLS.items():
-                raw[name] = _get_json(client, url)
+                raw[name] = get_json(client, url)
                 time.sleep(3)
     dates = table_dates(raw)
     quote_days = {dates[name] for name in QUOTE_TABLES}
