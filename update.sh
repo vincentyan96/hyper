@@ -154,7 +154,13 @@ STEP="fetch"
 if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
   # Saturday's copy comes with the weekly run, which starts at 09:00 and must not find this run's lock
-  case "$(date +%u)" in 2|3|4|5) limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data" ;; esac
+  # Only before noon: it takes about an hour, and a run that starts late (GitHub delays, a manual run)
+  # would hold back the after-close update; the next morning's run refetches the last 7 days anyway.
+  if [ "$(date +%H)" -lt 12 ]; then
+    case "$(date +%u)" in 2|3|4|5) limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data" ;; esac
+  else
+    echo "past noon: per-stock chips left to the next morning run"
+  fi
   # MOPS income summaries for the industry groups: only the quarter still being filed (~4 min a market)
   limit 3600 uv run python -m sources.mops_summary || echo "MOPS summary step failed; keeping the saved quarters"
   # second chance for the flows if the evening run missed them
