@@ -1,6 +1,7 @@
 "use client";
 
 import { Share, SquarePlus, X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
@@ -17,6 +18,7 @@ interface PromptEvent extends Event {
 // Closing it is remembered on this device.
 export default function InstallPrompt({ text }: { text: Record<"title" | "lead" | "install" | "ios_1" | "ios_2" | "in_app" | "open" | "close", string> }) {
   const { gateOpen } = useAuth();
+  const path = usePathname();
   const [event, setEvent] = useState<PromptEvent | null>(null);
   const [way, setWay] = useState<InstallWay>(null);
   const [line, setLine] = useState(false);
@@ -45,7 +47,7 @@ export default function InstallPrompt({ text }: { text: Record<"title" | "lead" 
     };
   }, []);
 
-  if (!way || gateOpen) return null;
+  if (!way || gateOpen || path.startsWith("/intro")) return null;
   const close = () => {
     try {
       localStorage.setItem(SEEN_KEY, "1");
@@ -60,7 +62,7 @@ export default function InstallPrompt({ text }: { text: Record<"title" | "lead" 
   };
   const button = "flex min-h-11 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white";
   return (
-    <aside aria-label={text.title} className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-2xl bg-surface p-4 shadow-xl ring-1 ring-rule sm:bottom-6">
+    <aside aria-label={text.title} className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md glass rounded-3xl border p-4 shadow-xl sm:bottom-6">
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink">
           <HyMark className="h-6 w-auto" />

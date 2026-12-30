@@ -1034,6 +1034,44 @@ ui:
   auth_sign_out_note: 登出時會清除這台裝置上的持股、自選股和客製化內容，重新登入就會回來。
   auth_sign_out_failed: 資料還沒存到雲端，所以沒有登出。請確認網路後再試一次。
   auth_privacy: 隱私權說明
+  # 產品介紹頁 /intro/
+  intro_title: 認識 HYalpha
+  intro_hero_1: 看懂一家公司，
+  intro_hero_2: 不必先讀懂財報。
+  intro_hero_lead: HYalpha 把台股的財報、股價和公告，整理成看得懂的白話和圖。
+  intro_start: 開始使用
+  intro_sample: 看{name}的完整頁面
+  intro_sample_note: 以上為網站實際內容，以 {period} 財報為例，僅供示範。
+  intro_close: "{date} 收盤 {price} 元"
+  intro_statement: 營收、負債、現金流，答案都寫在財報裡，只是不好讀。我們每天把數字算好，用一句話告訴你發生了什麼事，再附上算法和出處。
+  intro_river_title: 現在的股價，放回五年裡看。
+  intro_river_lead: 色帶是這家公司過去五年的本益比範圍，線是實際股價。落在哪裡，一看就知道。
+  intro_river_caption: "{name}，近五年本益比河流圖"
+  intro_river_price: 股價
+  intro_river_band: 歷史本益比範圍
+  intro_grid_title: 每天打開，都是最新的收盤。
+  intro_grid_lead: 從大盤到你手上的股票，同一個地方看完。
+  intro_open: 打開
+  intro_market_title: 大盤走到哪裡
+  intro_market_text: 指數、估值位置和景氣燈號，收盤後更新。
+  intro_count_title: 上市櫃都查得到
+  intro_count_text: 每一家都有基本數字，其中 {full} 檔有完整分析。
+  intro_count_unit: 家
+  intro_industry_title: 產業一格一格看
+  intro_industry_text: 哪些產業在歷史低檔，哪些在高檔，用顏色分開。
+  intro_flows_title: 資金往哪裡走
+  intro_flows_text: 三大法人、融資融券和期貨部位，每天一張圖。
+  intro_news_title: 公告縮成幾句話
+  intro_news_text: AI 只摘要原文，不加評論，並附上原始公告。
+  intro_news_label: "AI 摘要，{name}，{date}"
+  intro_holdings_title: 持股一起追蹤
+  intro_holdings_text: 不登入時，持股清單只存在你的裝置。
+  intro_holdings_art: 示意圖，非真實持股
+  intro_end_1: 我們整理事實。
+  intro_end_2: 決定，留給你。
+  intro_end_lead: 不報明牌，不猜漲跌。每個數字都查得到出處。
+  intro_dates: 資料日期 {quotes}。資料來源：{sources}
+  intro_link: 認識 HYalpha
   privacy_title: 隱私權說明
   privacy_what_title: 我們會存什麼
   privacy_what: 沒有登入時，持股、自選股和客製化內容只存在你的手機或電腦，不會傳給我們。登入後，會存你的 Email、登入帳號的名稱，以及你輸入的持股（代號、股數、付款總額）、手續費折扣、自選股和客製化內容。

@@ -157,6 +157,9 @@ export default function ColorGuide({
               </ul>
               <p className="mt-4 text-xs text-muted">{text.note}</p>
               <p className="mt-3 flex gap-4 text-sm">
+                <Link href="/intro/" onClick={() => setOpen(false)} className="text-brand underline-offset-4 hover:underline">
+                  {text.links.intro}
+                </Link>
                 <Link
                   href="/about/"
                   onClick={() => setOpen(false)}

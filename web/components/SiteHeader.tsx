@@ -77,7 +77,7 @@ export default function SiteHeader({
   const path = usePathname();
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-rule bg-paper text-ink">
+      <header className="glass sticky top-0 z-40 border-b text-ink">
         <nav className="relative mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
           <Link
             href="/"
@@ -117,7 +117,7 @@ export default function SiteHeader({
       </header>
       <nav
         aria-label={siteName}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="glass fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid auto-cols-fr grid-flow-col">
           {SECTIONS.map((s) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { authEnabled, authSeen, markAuthSeen } from "@/lib/auth/config";
@@ -46,7 +47,10 @@ export function useAuth(): AuthState {
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!authEnabled);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [gateOpen, setGateOpen] = useState(false);
+  const [gateAsked, setGateOpen] = useState(false);
+  // pages meant to be read before signing in
+  const free = /^\/(intro|privacy)\//.test(`${usePathname()}/`);
+  const gateOpen = gateAsked && !free;
   const [sync, setSync] = useState<SyncState>("working");
 
   useEffect(() => {

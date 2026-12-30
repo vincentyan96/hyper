@@ -693,6 +693,7 @@ color_guide:
   price: { up: 上漲, down: 下跌, flat: 沒有變動 }
   status: { low: 歷史偏低, mid: 中間, high: 歷史偏高 }
   links:
+    intro: 認識 HYalpha
     about: 計算方式
     glossary: 名詞小辭典
 
