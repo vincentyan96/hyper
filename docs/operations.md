@@ -91,14 +91,16 @@
 | poll | 週一到週五 14:00–18:45，每 15 分鐘 | 當天收盤一出來就更新；網站已是當天收盤就不執行 |
 | evening | 週一到週五 17:07、21:37 | 三大法人、期貨；21:37 融資 |
 | daily | 週一到週五 18:37 | 備援的完整每日更新 |
-| weekly | 週六 09:07 | FinMind 全面重抓（獨立一個 job），接著籌碼與部署 |
+| weekly | 週六 09:07 | FinMind 全面重抓（獨立一個 job），接著籌碼（含外資與董監持股，供籌碼分布）與部署 |
 
 - GitHub 的排程延遲很嚴重：2026-12-18～22 收盤後的排程延遲 4～8 小時，有幾天到半夜才跑。因此收盤後的更新改為**接力**：每天早上的消息排程跑完後，直接觸發 14:30 抓收盤（還沒公布就每 15 分鐘再試，最晚 18:45）→ 17:10 抓法人 → 21:40 抓融資融券，每一棒跑完觸發下一棒（直接觸發會立即開始）。只在交易日接力，原本的排程保留當備援。
 - 接力斷掉時（例如早上的消息排程整天沒跑），可以手動補：Actions → update → Run workflow，task 選 `poll`、at 留空、勾 chain，會從抓收盤開始接完當天三棒。
-- 資料快取（`pipeline/.cache`，不含年報 PDF）存在 Actions cache，每次執行還原最新一份、結束後另存一份。年報 PDF 與年報 AI 摘錄（company_reports.py）仍在 Mac 手動執行；之後要重新產生時，需要另外上傳到快取。
+- 資料快取（`pipeline/.cache`，不含年報 PDF）存在 Actions cache，每次執行還原最新一份、結束後另存一份。年報 PDF 只在 Mac，`company_reports.py` 也在 Mac 手動執行；它產生的 AI 摘錄存在 repo 的 `pipeline/records/`（2026-12-30 起，不再放快取），提交並推送後，下一次更新就會上線。
 - 金鑰放在 repo 的 Secrets：`VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`、`ANTHROPIC_API_KEY`、`SEED_KEY`（FinMind token 申請後加 `FINMIND_TOKEN`）。Vercel 專案的環境變數不由雲端同步，換金鑰時在 Mac 執行一次 `./deploy.sh`，或到 Vercel 後台修改。
 - 手動執行：GitHub 網站 Actions → update → Run workflow，選擇工作；或在終端機執行 `gh workflow run update.yml -R vincentyan96/hyper -f task=daily`。
 - 失敗時 GitHub 會寄 Email 給 repo 擁有者。網站的「資料更新延遲」提示照常運作。
+- 自動重試（2026-12-30）：證交所、櫃買、OpenAPI 每個請求最多試 3 次；重訊其中一個來源失敗時保留另一個；抓收盤時斷線由 15 分鐘後的下一輪再試，不算失敗。21:40 那一棒跑完後，若當天的收盤、法人、融資還有缺，22:50 會再跑一次；仍缺時 relay 工作會標成失敗，GitHub 寄一封通知信。
+- 指數成分表只會往新的日期更新：OpenAPI 晚一天，過去半夜那次更新會用前一天的舊表蓋掉新表，造成「今日個股貢獻點數」消失（2026-12-28、12-29）。
 - 公開 repo 連續 60 天沒有 commit 時，GitHub 會停用排程；每月 1 日的 keepalive 工作會重新啟用。
 - 美國勞工統計局（bls.gov）會擋 GitHub 主機（403），美國經濟數據發布日只會沿用快取裡的資料。
 - 回到 Mac 排程：見 `scheduling/README.md` 開頭。
