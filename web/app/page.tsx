@@ -1,3 +1,4 @@
+import DataDates from "@/components/DataDates";
 import Footnote from "@/components/Footnote";
 import ModuleList from "@/components/ModuleList";
 import { homeModules } from "@/components/home/modules";
@@ -10,6 +11,7 @@ export default function Home() {
     <div className="space-y-3 sm:space-y-4">
       <h1 className="sr-only">{t(copy, "site_name")}</h1>
       <ModuleList page="home" items={homeModules().items} labels={moduleLabels()} />
+      <DataDates copy={copy} />
       <Footnote label={t(copy, "disclaimer_label")}>
         <p>{copy.disclaimer}</p>
       </Footnote>

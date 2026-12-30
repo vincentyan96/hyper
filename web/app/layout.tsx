@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import AuthGate from "@/components/AuthGate";
 import AuthProvider from "@/components/AuthProvider";
+import InstallPrompt from "@/components/InstallPrompt";
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
@@ -119,6 +120,18 @@ export default function RootLayout({
         <main className="mx-auto max-w-3xl px-4 pb-28 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
           {children}
         </main>
+        <InstallPrompt
+          text={{
+            title: t(copy, "install_title"),
+            lead: t(copy, "install_lead"),
+            install: t(copy, "install_button"),
+            ios_1: t(copy, "install_ios_1"),
+            ios_2: t(copy, "install_ios_2"),
+            in_app: t(copy, "install_in_app"),
+            open: t(copy, "install_open"),
+            close: t(copy, "install_close"),
+          }}
+        />
         </AuthProvider>
       </body>
     </html>

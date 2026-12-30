@@ -917,6 +917,27 @@ ui:
   pf_no_shares: 填股數
   pf_shares_unit: 股
   add_to_portfolio: 加入持股
+  updated_label: 資料更新時間
+  updated_price: 收盤價與指數
+  updated_price_when: 交易日 16:00 前
+  updated_inst: 三大法人買賣超
+  updated_inst_when: 交易日約 17:00
+  updated_margin: 融資融券
+  updated_margin_when: 交易日約 21:30
+  updated_futures: 外資期貨未平倉
+  updated_futures_when: 交易日傍晚
+  updated_us: 美股
+  updated_us_when: 隔天早上
+  updated_news: 新聞
+  updated_news_when: 每天早上
+  install_title: 把 HYalpha 加到主畫面
+  install_lead: 之後點圖示就能打開，不用下載 App。
+  install_button: 加到主畫面
+  install_ios_1: 點瀏覽器的「分享」按鈕
+  install_ios_2: 往下滑，點「加入主畫面」
+  install_in_app: 這裡不能加到主畫面，請先用手機的瀏覽器開啟。
+  install_open: 用瀏覽器開啟
+  install_close: 關閉
   custom_title: 客製化
   custom_edit: 客製
   custom_edit_more: 修改客製內容

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import DataDates from "@/components/DataDates";
 import Footnote from "@/components/Footnote";
 import ModuleList from "@/components/ModuleList";
 import Tabs from "@/components/Tabs";
@@ -23,6 +24,7 @@ export default function MarketPage() {
         </div>
         <ModuleList page="market-analysis" items={analysis} labels={moduleLabels()} />
       </Tabs>
+      <DataDates copy={copy} />
       <Footnote label={t(copy, "disclaimer_label")}>
         <p>{copy.disclaimer}</p>
       </Footnote>

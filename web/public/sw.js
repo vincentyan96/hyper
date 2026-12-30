@@ -5,12 +5,15 @@
 // - /_next/static/*, icons, images: cache first (file names are content-hashed or stable).
 // Bump CACHE_VERSION to drop old caches after a format change.
 
-const CACHE_VERSION = "v2"; // v2: HYalpha icons (2026-12-17)
+const CACHE_VERSION = "v3"; // v3: page list (2026-12-30)
 const PAGES = `hyper-pages-${CACHE_VERSION}`;
 const STATIC = `hyper-static-${CACHE_VERSION}`;
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(PAGES).then((cache) => cache.addAll(["/", "/stocks/", "/etfs/", "/market/", "/portfolio/"])));
+  // one at a time: with addAll a single missing page would fail the whole install
+  event.waitUntil(
+    caches.open(PAGES).then((cache) => Promise.allSettled(["/", "/market/", "/stocks/", "/custom/"].map((page) => cache.add(page)))),
+  );
   self.skipWaiting();
 });
 
