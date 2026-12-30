@@ -918,7 +918,41 @@ ui:
   pf_shares_unit: 股
   add_to_portfolio: 加入持股
   custom_title: 客製化
-  custom_placeholder: 這個頁面正在規劃中，內容確定後會在這裡開放。
+  custom_edit: 客製
+  custom_edit_more: 修改客製內容
+  custom_done: 完成
+  custom_empty: 選你想看的模塊或單一數據，最多 10 個，系統會自動排版。
+  custom_count: 已選 {n}／{max}
+  custom_full: 已滿 {max} 個，先移除一個
+  custom_scope: 選擇分類
+  custom_whole: 整個模塊
+  custom_singles: 單項數據
+  custom_none_single: 這個模塊沒有單項數據
+  custom_search: 輸入股票代號或名稱
+  custom_search_none: 找不到這檔股票
+  custom_change_stock: 換一檔
+  custom_pick_stock: 自選股與持股
+  custom_open: 看完整內容
+  custom_remove: 移除第 {n} 項
+  custom_no_data: 目前沒有資料
+  custom_load_failed: 資料載入失敗，請稍後再試。
+  custom_yuan: 元
+  custom_years: 近 {years} 年
+  custom_cash: 現金 {cash} 元
+  custom_v_pe: 本益比
+  custom_v_pb: 股價淨值比
+  custom_v_percentile: 估值歷史位置
+  custom_v_close: 收盤價
+  custom_v_next_ex: 下次除息日
+  custom_v_last_ex: 最近除息日
+  custom_v_margin: 毛利率
+  custom_v_revenue_yoy: 營收年增率
+  custom_v_eps_ttm_yoy: 近四季 EPS 年增率
+  custom_v_eps_ttm: 近四季 EPS
+  custom_v_ratio: 營業現金流 ÷ 淨利
+  custom_v_debt_ratio: 負債比
+  custom_v_current_ratio: 流動比率
+  custom_v_positive_quarters: EPS 為正的季數
   # sign-in / sign-up (web/components/AuthGate.tsx, AuthFinish.tsx, AccountCard.tsx)
   auth_title: 登入／註冊
   auth_lead: 第一次登入會自動建立帳號。持股與自選股目前仍只存在這台裝置。
