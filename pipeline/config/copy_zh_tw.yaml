@@ -1027,7 +1027,7 @@ ui:
   auth_email_send: 寄送登入連結
   auth_email_sent: 登入連結已寄到 {email}，請到信箱點連結完成登入。沒收到的話，看看垃圾郵件匣。
   auth_skip: 先逛逛
-  auth_skip_hint: 之後可以在「客製化」頁登入。
+  auth_skip_hint: 之後可以點右上角的人像登入。
   auth_finishing: 正在完成登入…
   auth_done: 登入完成，正在回到首頁。
   auth_nothing: 這個網址沒有待完成的登入。

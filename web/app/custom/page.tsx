@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import AccountCard from "@/components/AccountCard";
 import CustomBoard, { type Quote } from "@/components/CustomBoard";
 import Footnote from "@/components/Footnote";
 import { homeModules } from "@/components/home/modules";
@@ -29,21 +28,6 @@ export default function CustomPage() {
       <header className="page-hero">
         <h1 className="text-[28px] font-semibold leading-tight text-ink">{t(copy, "custom_title")}</h1>
       </header>
-      <AccountCard
-        text={{
-          account: t(copy, "auth_account"),
-          signed_in_as: t(copy, "auth_signed_in_as"),
-          signed_out: t(copy, "auth_signed_out"),
-          sign_in: t(copy, "auth_sign_in"),
-          sign_out: t(copy, "auth_sign_out"),
-          sync_working: t(copy, "auth_sync_working"),
-          sync_ok: t(copy, "auth_sync_ok"),
-          sync_failed: t(copy, "auth_sync_failed"),
-          sign_out_note: t(copy, "auth_sign_out_note"),
-          sign_out_failed: t(copy, "auth_sign_out_failed"),
-          privacy: t(copy, "auth_privacy"),
-        }}
-      />
       <CustomBoard
         catalogue={{
           home: [...home.items, ...home.parts],

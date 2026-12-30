@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import AccountButton, { type AccountText } from "@/components/AccountButton";
 import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HeaderTitle from "@/components/HeaderTitle";
 import HyMark from "@/components/HyMark";
@@ -68,10 +69,12 @@ export default function SiteHeader({
   labels,
   guide,
   themeLabels,
+  account,
 }: {
   siteName: string;
   labels: NavLabels;
   guide: ColorGuideText;
+  account: AccountText;
   themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
@@ -112,6 +115,7 @@ export default function SiteHeader({
               text={guide}
               buttonClass="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
             />
+            <AccountButton text={account} />
           </span>
         </nav>
       </header>

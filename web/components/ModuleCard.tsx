@@ -6,9 +6,9 @@ import { createContext, useContext, useState } from "react";
 import GlassCard from "@/components/GlassCard";
 import Sheet from "@/components/Sheet";
 
-const Finish = createContext<() => void>(() => {});
+export const FinishContext = createContext<() => void>(() => {});
 /** Closes the sheet and lets the figures on the card pop up, after the reader has changed them. */
-export const useFinish = () => useContext(Finish);
+export const useFinish = () => useContext(FinishContext);
 
 // A module as Apple's own apps show one: the whole card is a single button with the gist on it
 // (figures, a small picture, one sentence), and opening it brings the full content up as a sheet.
@@ -105,14 +105,14 @@ export default function ModuleCard({
         </GlassCard>
       )}
       wrap={(content, close) => (
-        <Finish.Provider
+        <FinishContext.Provider
           value={() => {
             setChanged((n) => n + 1);
             close();
           }}
         >
           {content}
-        </Finish.Provider>
+        </FinishContext.Provider>
       )}
     >
       {children}

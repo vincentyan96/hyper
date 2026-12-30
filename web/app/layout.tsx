@@ -115,6 +115,20 @@ export default function RootLayout({
             watch: t(copy, "watch_title"),
           }}
           guide={{ ...content.color_guide, mood: content.mood }}
+          account={{
+            close: t(copy, "sheet_close"),
+            account: t(copy, "auth_account"),
+            signed_in_as: t(copy, "auth_signed_in_as"),
+            signed_out: t(copy, "auth_signed_out"),
+            sign_in: t(copy, "auth_sign_in"),
+            sign_out: t(copy, "auth_sign_out"),
+            sync_working: t(copy, "auth_sync_working"),
+            sync_ok: t(copy, "auth_sync_ok"),
+            sync_failed: t(copy, "auth_sync_failed"),
+            sign_out_note: t(copy, "auth_sign_out_note"),
+            sign_out_failed: t(copy, "auth_sign_out_failed"),
+            privacy: t(copy, "auth_privacy"),
+          }}
           themeLabels={{
             toggle: t(copy, "theme_toggle"),
             system: t(copy, "theme_system"),
