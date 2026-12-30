@@ -1,7 +1,7 @@
 import Change from "@/components/Change";
 import Mood from "@/components/Mood";
 import RangeBar from "@/components/RangeBar";
-import Tabs from "@/components/Tabs";
+import PeriodRows from "@/components/PeriodRows";
 import { SIGNAL_FILL } from "@/lib/cycle";
 import { getCopy, t } from "@/lib/data";
 import {
@@ -11,6 +11,7 @@ import {
   formatSignedPercent,
 } from "@/lib/format";
 import { mood } from "@/lib/status/moodRules";
+import { signBar, signTone } from "@/lib/tone";
 import type {
   MarketDoc,
   MarketReport,
@@ -26,12 +27,6 @@ const CELL = "min-w-0 space-y-1 rounded-xl bg-paper p-3";
 const yi = (v: number) => formatOneDecimal(v / 1e8);
 const signedYi = (v: number) => `${v > 0 ? "+" : ""}${yi(v)}`;
 const signedInt = (v: number) => `${v > 0 ? "+" : ""}${formatNumber(v, 0)}`;
-
-/** price colour for a signed number: red above zero, green below */
-export const signTone = (v: number) =>
-  v > 0 ? "text-price-up" : v < 0 ? "text-price-down" : "text-price-flat";
-export const signBar = (v: number) =>
-  v >= 0 ? "bg-price-up" : "bg-price-down";
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
@@ -54,32 +49,16 @@ function Pct({ value }: { value: number | null | undefined }) {
   return <Change value={value} text={formatPercent(Math.abs(value))} />;
 }
 
-// Period choice under the day's numbers: one period at a time (5 / 10 / 20 / 30 / 60 days)
+// The index over 5 / 10 / 20 / 30 / 60 days, all at once
 const DIGEST_DAYS = [5, 10, 20, 30, 60];
 
-function PeriodPick({
-  changes,
-}: {
-  changes: { days: number; change: number }[] | undefined;
-}) {
-  const items = DIGEST_DAYS.map((d) => changes?.find((c) => c.days === d)).filter(
-    (c): c is { days: number; change: number } => c !== undefined,
-  );
-  if (!items.length) return null;
+function Periods({ changes }: { changes: { days: number; change: number }[] | undefined }) {
+  const items = DIGEST_DAYS.flatMap((d) => changes?.find((c) => c.days === d) ?? []);
   return (
-    <Tabs labels={items.map((c) => t(copy, "digest_days", { days: c.days }))}>
-      {items.map((c) => (
-        <p
-          key={c.days}
-          className={`text-center text-lg font-semibold tabular-nums ${signTone(c.change)}`}
-        >
-          <span aria-hidden="true">
-            {c.change > 0 ? "▲" : c.change < 0 ? "▼" : "—"}
-          </span>
-          {formatPercent(Math.abs(c.change))}
-        </p>
-      ))}
-    </Tabs>
+    <PeriodRows
+      title={t(copy, "periods_index")}
+      rows={items.map((c) => ({ label: t(copy, "periods_row", { days: c.days }), value: c.change, text: formatSignedPercent(c.change) }))}
+    />
   );
 }
 
@@ -95,6 +74,7 @@ function YearRange({ low, high, current }: { low: number; high: number; current:
         high: formatNumber(high, 0),
         current: formatNumber(current, 0),
       }}
+      quiet
       labels={{
         low: t(copy, "tech_range_low"),
         high: t(copy, "tech_range_high"),
@@ -109,7 +89,8 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
   if (!idx) return null;
   const tp = market.tpex;
   return (
-    <div className="space-y-3 rounded-xl bg-paper p-4">
+    <div className="space-y-2">
+      <div className="space-y-3 rounded-xl bg-paper p-4">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
           <p className="text-xs text-muted">{t(copy, "digest_taiex")}</p>
@@ -135,10 +116,11 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
           {t(copy, "digest_ytd", { pct: formatSignedPercent(idx.ytd) })}
         </p>
       )}
-      <PeriodPick changes={market.periods?.items} />
       <YearRange low={idx.low_52w} high={idx.high_52w} current={idx.close} />
+      <Periods changes={market.periods?.items} />
+      </div>
       {tp && (
-        <div className="space-y-3 border-t border-rule pt-3">
+        <div className="space-y-3 rounded-xl bg-paper p-4">
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div>
               <p className="text-xs text-muted">{t(copy, "digest_tpex")}</p>
@@ -155,10 +137,10 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
               </p>
             </div>
           </div>
-          <PeriodPick changes={tp.periods} />
           {tp.low_52w !== undefined && tp.high_52w !== undefined && (
             <YearRange low={tp.low_52w} high={tp.high_52w} current={tp.close} />
           )}
+          <Periods changes={tp.periods} />
         </div>
       )}
     </div>

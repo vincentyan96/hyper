@@ -1,5 +1,5 @@
 import KChart from "@/components/KChart";
-import { signTone } from "@/components/MarketDigest";
+import { signTone } from "@/lib/tone";
 import { formatNumber, formatPercent } from "@/lib/format";
 import { t, uiStrings } from "@/lib/data";
 import type { Copy, MarketDoc } from "@/lib/types";

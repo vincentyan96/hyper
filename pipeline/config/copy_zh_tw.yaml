@@ -120,7 +120,19 @@ ui:
   move_alert_green: 當日漲跌 {pct}，未達 {yellow} 提醒條件
   move_alert_yellow: 當日漲跌 {pct}，超過 {yellow} 提醒條件
   move_alert_red: 當日漲跌 {pct}，幅度超過 {red}
-  periods_tab: "{days} 日"
+  flows_tab_margin: 融資
+  flows_tab_short: 融券
+  flows_tab_futures: 期貨
+  periods_row: 近 {days} 日
+  periods_prev: 前一日
+  periods_col: 期間
+  periods_index: 和幾天前比，漲跌多少
+  periods_change: 和幾天前比，增減多少
+  periods_futures: 外資部位和幾天前比，增減多少
+  periods_sum: 近幾天加起來，買賣超多少
+  periods_range: 近 {years} 年同長度期間的最低與最高
+  futures_who: 外資淨部位
+  more_trend: 看走勢與歷史範圍
   periods_up: 近 {days} 個交易日加權指數上漲 {pct}；過去 {years} 年中，有 {share} 的同長度期間漲得比這更多。
   periods_down: 近 {days} 個交易日加權指數下跌 {pct}；過去 {years} 年中，有 {share} 的同長度期間跌得比這更多。
   periods_basis: 比較基準：{since} 起，每一段連續 {days} 個交易日的漲跌幅（共 {count} 段，期間互相重疊），資料日期 {date}。資料來源：FinMind（加權指數）。
@@ -310,7 +322,6 @@ ui:
   digest_tpex: 櫃買指數
   digest_points: "{points} 點"
   digest_ytd: 今年以來 {pct}
-  digest_days: "{days} 日"
   digest_cycle: 景氣燈號
   digest_cycle_value: "{signal}燈 {score} 分"
   digest_cycle_month: "{month} 國發會公布"

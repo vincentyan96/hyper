@@ -19,11 +19,9 @@ import type { ModuleItem } from "@/components/ModuleList";
 import * as Art from "@/components/market/CardArt";
 import ModulePicks, { PicksEditor } from "@/components/ModulePicks";
 import WeekBoard from "@/components/WeekBoard";
-import {
-  ReportDigest,
-  signBar,
-  signTone,
-} from "@/components/MarketDigest";
+import { ReportDigest } from "@/components/MarketDigest";
+import PeriodRows from "@/components/PeriodRows";
+import { signBar, signTone } from "@/lib/tone";
 import PercentileBar from "@/components/PercentileBar";
 import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
@@ -1161,6 +1159,15 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   const { margin, foreign, trust, futures } = market;
   const dealer = market.dealer;
   const marginBadge = margin?.status?.badge ?? "—";
+  const parts: [string, React.ReactNode][] = [
+    [t(copy, "futures_foreign"), foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />],
+    [t(copy, "futures_trust"), trust && <NetCard flow={trust} copy={copy} k="trust_net" />],
+    [t(copy, "futures_dealer"), dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />],
+    [t(copy, "flows_tab_margin"), margin && <BalanceCard b={margin} kind="margin" />],
+    [t(copy, "flows_tab_short"), market.short && <BalanceCard b={market.short} kind="short" />],
+    [t(copy, "flows_tab_futures"), futures && <FuturesBlock futures={futures} copy={copy} />],
+  ];
+  const shown = parts.filter(([, node]) => node);
   return (
     <Fold
       id="flows"
@@ -1186,20 +1193,20 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
         </>
       }
     >
-      <div className="space-y-3">
-        {margin && <BalanceCard b={margin} kind="margin" />}
-        {market.short && <BalanceCard b={market.short} kind="short" />}
-        {futures && <FuturesBlock futures={futures} copy={copy} />}
-        {foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />}
-        {trust && <NetCard flow={trust} copy={copy} k="trust_net" />}
-        {dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />}
-      </div>
+      {/* choose whose money, then every period of it is on one screen */}
+      <Tabs labels={shown.map(([label]) => label)}>
+        {shown.map(([label, node]) => (
+          <div key={label}>{node}</div>
+        ))}
+      </Tabs>
     </Fold>
   );
 }
 
-// One investor group's net buy: the latest day, then one tab per period like the margin card
-// (the period's total, buy / sell days, where it falls among same-length totals), and the running total
+const periodLabel = (days: number) => (days === 1 ? t(copy, "periods_prev") : t(copy, "periods_row", { days }));
+
+// One investor group's net buy: the latest day and where it falls among past days, then the totals of
+// every period side by side; the past range of each total and the daily chart are one tap further
 function NetCard({
   flow,
   copy,
@@ -1210,8 +1217,11 @@ function NetCard({
   k: "foreign_net" | "trust_net" | "dealer_net";
 }) {
   const max = Math.max(...flow.series.map((p) => Math.abs(p.value)), 1);
+  const yi = (v: number) => `${signedHundredMillion(v)} ${t(copy, "flows_unit_yi")}`;
+  const day = flow.periods?.find((p) => p.days === 1);
+  const sums = flow.periods?.filter((p) => p.days > 1) ?? [];
   return (
-    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+    <div className="min-w-0 space-y-4 pt-2">
       <PanelHead
         k={k}
         title={<Term k={k} />}
@@ -1225,33 +1235,45 @@ function NetCard({
         </span>
         <Trend now={flow.net} prev={flow.prev} />
       </p>
-      {flow.periods && flow.periods.length > 0 && (
-        <Tabs
-          labels={flow.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
-        >
-          {flow.periods.map((p) => (
-            <div key={p.days} className="space-y-2">
-              <p
-                className={`text-[15px] font-semibold tabular-nums ${signTone(p.net)}`}
-              >
-                {signedHundredMillion(p.net)} {t(copy, "margin_unit")}
-              </p>
-              <RangeBar
-                low={p.low}
-                high={p.high}
-                current={p.net}
-                text={{
-                  low: `${signedHundredMillion(p.low)} 億`,
-                  high: `${signedHundredMillion(p.high)} 億`,
-                  current: `${signedHundredMillion(p.net)} 億`,
-                }}
-                labels={rangeLabels}
-              />
-            </div>
-          ))}
-        </Tabs>
+      {day && (
+        <RangeBar
+          low={day.low}
+          high={day.high}
+          current={day.net}
+          text={{ low: yi(day.low), high: yi(day.high), current: yi(day.net) }}
+          labels={rangeLabels}
+          quiet
+        />
       )}
-      <More label={t(copy, "more")}>
+      {/* the day itself is the big number above, so the sums start at 5 days */}
+      <PeriodRows
+        title={t(copy, "periods_sum")}
+        rows={sums.map((p) => ({ label: t(copy, "periods_row", { days: p.days }), value: p.net, text: yi(p.net) }))}
+      />
+      <More label={t(copy, "more_trend")}>
+        {sums.length > 0 && (
+          <table className="w-full text-sm tabular-nums">
+            <caption className="pb-1.5 text-left text-xs text-muted">{t(copy, "periods_range", { years: flow.years ?? 5 })}</caption>
+            <thead>
+              <tr className="border-b border-rule text-xs text-muted">
+                {["periods_col", "range_low", "range_high"].map((c, i) => (
+                  <th key={c} scope="col" className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}>
+                    {t(copy, c)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sums.map((p) => (
+                <tr key={p.days} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className="py-1.5 text-left font-normal text-ink-soft">{t(copy, "periods_row", { days: p.days })}</th>
+                  <td className="py-1.5 text-right">{yi(p.low)}</td>
+                  <td className="py-1.5 text-right">{yi(p.high)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
         <figure className="space-y-2">
           <div
             className="relative flex h-28 items-stretch gap-px"
@@ -1402,7 +1424,7 @@ function FuturesBlock({
   const lots = (v: number) =>
     `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatNumber(Math.abs(v), 0)}`;
   return (
-    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+    <div className="min-w-0 space-y-4 pt-2">
       <PanelHead
         k="futures_oi"
         title={<Term k="futures_oi" />}
@@ -1410,6 +1432,7 @@ function FuturesBlock({
       />
       {foreign && (
         <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="w-full text-xs text-muted">{t(copy, "futures_who")}</span>
           <span
             className={`font-display text-[28px] font-semibold tabular-nums ${signTone(foreign.net)}`}
           >
@@ -1417,21 +1440,6 @@ function FuturesBlock({
           </span>
           <Mood level={mood("futures_oi", foreign.net)} />
         </p>
-      )}
-      {foreign && futures.periods && futures.periods.length > 0 && (
-        <Tabs
-          labels={futures.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
-        >
-          {futures.periods.map((p) => (
-            <div key={p.days} className="space-y-2">
-              <p
-                className={`text-[15px] font-semibold tabular-nums ${signTone(p.change)}`}
-              >
-                {lots(p.change)} {t(copy, "futures_unit")}
-              </p>
-            </div>
-          ))}
-        </Tabs>
       )}
       {foreign && futures.low !== undefined && futures.high !== undefined && (
         <div className="space-y-1">
@@ -1445,8 +1453,15 @@ function FuturesBlock({
               current: `${lots(foreign.net)} 口`,
             }}
             labels={rangeLabels}
+            quiet
           />
         </div>
+      )}
+      {foreign && (
+        <PeriodRows
+          title={t(copy, "periods_futures")}
+          rows={(futures.periods ?? []).map((p) => ({ label: periodLabel(p.days), value: p.change, text: `${lots(p.change)} ${t(copy, "futures_unit")}` }))}
+        />
       )}
       <table className="w-full text-sm">
         <thead>
@@ -1557,7 +1572,7 @@ function BalanceCard({
   const signedFmt = (v: number) =>
     `${v > 0 ? "+" : v < 0 ? "-" : ""}${fmt(Math.abs(v))}`;
   return (
-    <div className="min-w-0 space-y-4 rounded-xl bg-paper p-4">
+    <div className="min-w-0 space-y-4 pt-2">
       <PanelHead k={kind} date={b.as_of} status={b.status}>
         <span className="block">
           {t(copy, kind === "margin" ? "margin_date_note" : "short_date_note")}
@@ -1570,29 +1585,23 @@ function BalanceCard({
         <Trend now={b.balance} prev={b.prev} />
         <Mood level={mood(kind, b.percentile)} />
       </p>
-      <Tabs
-        labels={b.periods.map((p) => t(copy, "periods_tab", { days: p.days }))}
-      >
-        {b.periods.map((p) => (
-          <div key={p.days} className="space-y-2">
-            <p
-              className={`flex flex-wrap items-center gap-2 text-[15px] font-semibold tabular-nums ${signTone(p.change)}`}
-            >
-              {signedFmt(p.change)}（{signed(p.pct)}）
-              {p.status && (
-                <StatusBadge level={p.status.level} text={p.status.badge} />
-              )}
-              <Mood level={mood(kind, p.percentile)} />
-            </p>
-          </div>
-        ))}
-      </Tabs>
       <RangeBar
         low={b.low}
         high={b.high}
         current={b.balance}
         text={{ low: fmt(b.low), high: fmt(b.high), current: fmt(b.balance) }}
         labels={rangeLabels}
+        quiet
+      />
+      <PeriodRows
+        title={t(copy, "periods_change")}
+        rows={b.periods.map((p) => ({
+          label: periodLabel(p.days),
+          value: p.change,
+          text: signedFmt(p.change),
+          sub: signed(p.pct),
+          mark: <Mood level={mood(kind, p.percentile)} compact />,
+        }))}
       />
       <More label={t(copy, "more")}>
         <figure

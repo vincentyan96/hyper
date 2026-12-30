@@ -5,7 +5,7 @@ import Footnote from "@/components/Footnote";
 import GlassCard from "@/components/GlassCard";
 import KChart from "@/components/KChart";
 import StarNote from "@/components/StarNote";
-import { signTone } from "@/components/MarketDigest";
+import { signTone } from "@/lib/tone";
 import { INDEX_HELP, indexKlineText } from "@/components/IndexKlines";
 import { getCopy, getMarket, t } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
