@@ -8,7 +8,11 @@ import { authEnabled, authSeen, markAuthSeen } from "@/lib/auth/config";
 // pages that never touch login do not pay for it on first paint.
 export type AuthApi = typeof import("@/lib/auth/firebase");
 
+/** state of the cloud copy (components/CloudSync.tsx) */
+export type SyncState = "working" | "ok" | "failed";
+
 export interface AuthUser {
+  uid: string;
   name: string;
   email: string;
   photo: string;
@@ -24,6 +28,8 @@ interface AuthState {
   openGate: () => void;
   closeGate: () => void;
   load: () => Promise<AuthApi>;
+  sync: SyncState;
+  setSync: (s: SyncState) => void;
 }
 
 const Ctx = createContext<AuthState | null>(null);
@@ -41,6 +47,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const [ready, setReady] = useState(!authEnabled);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [gateOpen, setGateOpen] = useState(false);
+  const [sync, setSync] = useState<SyncState>("working");
 
   useEffect(() => {
     if (!authEnabled) return;
@@ -55,6 +62,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         setUser(
           u
             ? {
+                uid: u.uid,
                 name: u.displayName ?? "",
                 email: u.email ?? u.providerData.find((p) => p.email)?.email ?? "",
                 photo: u.photoURL ?? "",
@@ -86,7 +94,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const closeGate = useCallback(() => setGateOpen(false), []);
 
   return (
-    <Ctx.Provider value={{ enabled: authEnabled, ready, user, gateOpen, openGate, closeGate, load: loadApi }}>
+    <Ctx.Provider value={{ enabled: authEnabled, ready, user, gateOpen, openGate, closeGate, load: loadApi, sync, setSync }}>
       {children}
     </Ctx.Provider>
   );

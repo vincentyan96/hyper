@@ -25,6 +25,7 @@ import {
   parseSaved,
   storageKey,
 } from "@/lib/modules/order";
+import { onSettingsChange, readSetting, writeSetting } from "@/lib/settings";
 
 export interface ModuleItem {
   id: string;
@@ -72,13 +73,9 @@ export default function ModuleList({
   const defaultsKey = defaults.join(",");
 
   useEffect(() => {
-    let saved: string[] | null = null;
-    try {
-      saved = parseSaved(localStorage.getItem(key));
-    } catch {
-      // storage blocked: keep the default order
-    }
-    setOrder(mergeOrder(saved, defaultsKey.split(",")));
+    const read = () => setOrder(mergeOrder(parseSaved(readSetting(key)), defaultsKey.split(",")));
+    read();
+    return onSettingsChange(read);
   }, [key, defaultsKey]);
 
   // leave edit mode on a tap outside the modules or on Esc
@@ -101,20 +98,12 @@ export default function ModuleList({
 
   const save = (next: string[]) => {
     setOrder(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // the order still applies for this visit
-    }
+    writeSetting(key, JSON.stringify(next));
   };
 
   const reset = () => {
     setOrder(defaults);
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // ignore
-    }
+    writeSetting(key, null);
   };
 
   const delay = editing ? EDIT_PRESS_MS : LONG_PRESS_MS;

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import AuthGate from "@/components/AuthGate";
 import AuthProvider from "@/components/AuthProvider";
+import CloudSync from "@/components/CloudSync";
 import InstallPrompt from "@/components/InstallPrompt";
 import ServiceWorker from "@/components/ServiceWorker";
 import SiteHeader from "@/components/SiteHeader";
@@ -76,6 +77,7 @@ export default function RootLayout({
       <body className="min-h-dvh antialiased">
         <AuthProvider>
         <ServiceWorker />
+        <CloudSync />
         <Splash
           alt={t(copy, "splash_alt")}
           tagline={t(copy, "splash_tagline")}
@@ -92,6 +94,7 @@ export default function RootLayout({
             email_placeholder: t(copy, "auth_email_placeholder"),
             email_send: t(copy, "auth_email_send"),
             email_sent: t(copy, "auth_email_sent"),
+            privacy: t(copy, "auth_privacy"),
             skip: t(copy, "auth_skip"),
             skip_hint: t(copy, "auth_skip_hint"),
             errors: authErrors(copy),

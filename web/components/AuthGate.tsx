@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
@@ -19,6 +20,7 @@ export type AuthGateText = Record<
   | "email_placeholder"
   | "email_send"
   | "email_sent"
+  | "privacy"
   | "skip"
   | "skip_hint",
   string
@@ -170,6 +172,9 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
           {text.skip}
         </button>
         <p className="text-center text-[13px] text-muted">{text.skip_hint}</p>
+        <Link href="/privacy/" onClick={closeGate} className="mt-2 inline-flex min-h-11 items-center justify-center text-[13px] text-muted underline underline-offset-4">
+          {text.privacy}
+        </Link>
       </div>
     </div>
   );

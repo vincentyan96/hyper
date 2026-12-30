@@ -6,7 +6,6 @@ import HeroPeriods, { type HeroPeriod } from "@/components/HeroPeriods";
 import IndexHero from "@/components/IndexHero";
 import IndexKlines from "@/components/IndexKlines";
 import Collapsible from "@/components/Collapsible";
-import Footnote from "@/components/Footnote";
 import Info from "@/components/Info";
 import GroupMap from "@/components/GroupMap";
 import IndustryMap from "@/components/IndustryMap";

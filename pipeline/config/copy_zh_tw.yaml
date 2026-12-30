@@ -976,7 +976,7 @@ ui:
   custom_v_positive_quarters: EPS 為正的季數
   # sign-in / sign-up (web/components/AuthGate.tsx, AuthFinish.tsx, AccountCard.tsx)
   auth_title: 登入／註冊
-  auth_lead: 第一次登入會自動建立帳號。持股與自選股目前仍只存在這台裝置。
+  auth_lead: 第一次登入會自動建立帳號。登入後，持股、自選股和客製化內容會存到你的帳號，換手機也看得到。
   auth_google: 用 Google 繼續
   auth_line: 用 LINE 繼續
   auth_or: 或用 Email
@@ -997,6 +997,25 @@ ui:
   auth_signed_out: 尚未登入
   auth_sign_in: 登入／註冊
   auth_sign_out: 登出
+  auth_sync_working: 正在和雲端同步…
+  auth_sync_ok: 持股、自選股、客製化內容已存到雲端
+  auth_sync_failed: 目前連不到雲端，資料先留在這台裝置，會自動再試
+  auth_sign_out_note: 登出時會清除這台裝置上的持股、自選股和客製化內容，重新登入就會回來。
+  auth_sign_out_failed: 資料還沒存到雲端，所以沒有登出。請確認網路後再試一次。
+  auth_privacy: 隱私權說明
+  privacy_title: 隱私權說明
+  privacy_what_title: 我們會存什麼
+  privacy_what: 沒有登入時，持股、自選股和客製化內容只存在你的手機或電腦，不會傳給我們。登入後，會存你的 Email、登入帳號的名稱，以及你輸入的持股（代號、股數、付款總額）、手續費折扣、自選股和客製化內容。
+  privacy_why_title: 用來做什麼
+  privacy_why: 只用來讓你換手機或重新安裝後，還能看到自己的內容，以及在需要時和你聯絡。不會賣給別人，也不會用來推銷股票。
+  privacy_where_title: 存在哪裡、誰看得到
+  privacy_where: 存在 Google 的 Firebase 雲端服務，伺服器可能在國外。其他使用者看不到你的資料；網站管理者在後台看得到，用來維護服務。
+  privacy_photo_title: 上傳持股截圖
+  privacy_photo: 用截圖辨識持股時，圖片會傳給 Anthropic 的 AI 服務讀出代號和股數。我們不會保存圖片。
+  privacy_delete_title: 查看、更正與刪除
+  privacy_delete: 你可以隨時在網站上修改或刪除持股、自選股和客製化內容。要刪除整個帳號和雲端資料，請和我們聯絡。
+  privacy_contact_title: 聯絡方式
+  privacy_contact: ""
   auth_err_cancelled: 登入已取消。
   auth_err_popup: 瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。
   auth_err_email: Email 格式不正確。
