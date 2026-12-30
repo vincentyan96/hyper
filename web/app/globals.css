@@ -243,6 +243,11 @@ main [class*="text-[52px]"] {
   display: none;
 }
 
+/* A first visit to the home page is handed to the introduction (lib/firstVisit.ts) */
+.to-intro body {
+  visibility: hidden;
+}
+
 /* Splash tagline typed letter by letter, re-centering as it grows like the original animation:
    each letter starts collapsed and opens at its delay (set inline in Splash.tsx); the line
    then fades out. Pure CSS so it starts with the server HTML, before hydration. */

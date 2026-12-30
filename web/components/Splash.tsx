@@ -1,14 +1,18 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import HyMark from "@/components/HyMark";
+import { TO_INTRO_CLASS } from "@/lib/firstVisit";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 
 // Splash animation shown once per browser session when the site is opened.
 // The overlay is in the server HTML so the page never flashes before it; an
 // inline script in <head> adds "splash-seen" to <html> to hide it on later
 // page loads in the same session (see layout.tsx and globals.css).
+// The introduction page opens without it: there it plays on the way into the site (開始使用), and the
+// sign-in screen follows underneath.
 
 // Timing and layout follow the original 450x818 animation (frames measured), minus the arrow:
 // logo alone, one tagline letter every LETTER_MS, hold, tagline fades, logo alone, overlay fades.
@@ -36,8 +40,11 @@ function markSeen() {
 export default function Splash({ alt, tagline }: { alt: string; tagline: string }) {
   const [phase, setPhase] = useState<Phase>("showing");
   const letters = [...tagline];
+  const waiting = usePathname().startsWith("/intro");
 
   useEffect(() => {
+    // not shown here, or this page is only on its way to the introduction: it has yet to play
+    if (waiting || document.documentElement.classList.contains(TO_INTRO_CLASS)) return;
     if (document.documentElement.classList.contains(SPLASH_SEEN_KEY)) {
       setPhase("done");
       return;
@@ -51,15 +58,18 @@ export default function Splash({ alt, tagline }: { alt: string; tagline: string 
       reduce ? REDUCED_MOTION_MS : TOTAL_MS,
     );
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [waiting]);
 
   useEffect(() => {
     if (phase !== "fading") return;
-    const timer = window.setTimeout(() => setPhase("done"), FADE_MS);
+    const timer = window.setTimeout(() => {
+      document.documentElement.classList.add(SPLASH_SEEN_KEY);
+      setPhase("done");
+    }, FADE_MS);
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  if (phase === "done") return null;
+  if (phase === "done" || waiting) return null;
 
   const skip = () => setPhase(fadeIfShowing);
   return (
