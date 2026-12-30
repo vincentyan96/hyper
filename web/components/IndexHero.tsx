@@ -11,6 +11,7 @@ export default function IndexHero({
   change,
   pct,
   closeLabel,
+  periods,
   stats,
   link,
   aside,
@@ -20,6 +21,8 @@ export default function IndexHero({
   change: number | null;
   pct: number | null;
   closeLabel: string;
+  /** the changes over the periods the reader chose */
+  periods?: React.ReactNode;
   stats: { label: string; value: string; tone?: string }[];
   link: React.ReactNode;
   aside?: React.ReactNode;
@@ -42,6 +45,7 @@ export default function IndexHero({
         <span className="ml-auto">{link}</span>
       </p>
       <dl className="mt-3 flex divide-x divide-rule">
+        {periods}
         {stats.map((x) => (
           <div key={x.label} className="min-w-0 flex-1 px-2.5 first:pl-0 last:pr-0">
             <dt className="truncate text-xs text-muted">{x.label}</dt>

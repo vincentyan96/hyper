@@ -125,18 +125,6 @@ ui:
   periods_down: 近 {days} 個交易日加權指數下跌 {pct}；過去 {years} 年中，有 {share} 的同長度期間跌得比這更多。
   periods_basis: 比較基準：{since} 起，每一段連續 {days} 個交易日的漲跌幅（共 {count} 段，期間互相重疊），資料日期 {date}。資料來源：FinMind（加權指數）。
   periods_disclaimer: 歷史資料不代表未來走勢。
-  dash_title: 事實儀表板
-  dash_5d: 近 5 個交易日
-  dash_col_5d: 近 5 日
-  dash_vix: 美國 VIX
-  dash_foreign: 外資及陸資買賣超
-  dash_foreign_day: "{date} 當日"
-  dash_foreign_5d: 近 5 日合計
-  dash_calendar: 本週經濟數據公布
-  dash_calendar_none: 本週沒有列入行事曆的數據。
-  dash_calendar_next: 下一個：{date}（週{weekday}）{name}
-  dash_note: 美股指數與 VIX 為美國當地收盤，資料來源 FinMind；外資買賣超來源同下方「資金部位調控」。經濟數據公布日期取自美國勞工統計局、聯準會、財政部官網公告，臺灣主計總處與國發會的行事曆暫未收錄；時間為各發布機關的當地時間。各項數字獨立呈現，不合成任何分數或結論。
-  dash_1d: 當日
   mood_note: 偏正面、中性、偏負面（綠色微笑、黃色平嘴、紅色皺眉）只描述這個數字通常對市場的意涵，不是買賣訊號，也不代表股價會漲或跌；判斷標準集中在設定檔，可以調整。
   events_title: 本週事件
   events_none: 目前沒有可描述的事件。
@@ -150,14 +138,8 @@ ui:
   alert_tone_note: 燈泡顏色：黃色為符合提醒條件，綠色為未達提醒條件。顏色只描述數字的歷史位置，不是買賣訊號，僅供參考。
   view_summary: 看重點
   view_analysis: 看分析
-  analysis_tab_trend: 盤勢
-  analysis_tab_trend_value: 加權指數 {pct}
-  analysis_tab_position: 位階與資金
-  analysis_tab_position_value: 大盤估值{badge}
-  analysis_tab_industry: 產業
-  analysis_tab_industry_value: "{count} 個族群"
   dates_line: 資料日期：股市收盤 {quotes}・大盤估值 {valuation}・融資 {margin}・外資 {foreign}・美股 {us}。各來源公布時間不同，證交所資料有時隔天早上才更新。
-  move_title: 大盤漲跌與市場數據
+  move_title: 指數K線圖
   move_events: 相關事件與數據變化
   move_day: 今日漲跌
   mood_index_rule: 數字旁的表情依加權指數當日或期間漲跌幅：上漲超過 {band} 為綠色微笑（偏正面），下跌超過 {band} 為紅色皺眉（偏負面），其餘為黃色平嘴（中性）。表情只描述數字，不是買賣訊號。
@@ -165,35 +147,6 @@ ui:
   candles_aria_named: 近 {days} 個交易日{name}日 K 線
   trend_high: 高
   trend_low: 低
-  cards_change: 更換「{label}」卡片
-  cards_pick_title: 選擇模塊要顯示的數據
-  cards_close: 關閉
-  cards_reset: 恢復預設三張
-  cards_current: 顯示中
-  group_events: 重大事件
-  picks_edit: 修改產業資訊
-  picks_add: 新增一組
-  picks_delete: 刪除
-  picks_modify: 修改
-  picks_modify_set: "修改這組：{labels}"
-  picks_change_stock: 換股票
-  picks_hint: 點一組卡片就能直接修改指標或換股票。
-  picks_empty: 還沒有選擇的資訊，按「修改產業資訊」新增一組。
-  picks_back: 上一步
-  picks_close: 關閉
-  picks_done: 完成
-  picks_loading: 載入中…
-  picks_failed: 族群資料載入失敗，請稍後再試。
-  picks_na: 資料暫缺
-  picks_count: "{count} 家"
-  picks_source_map: 產業地圖
-  picks_source_map_desc: 選族群、股票，再選三項指標
-  picks_source_track: 產業追蹤
-  picks_source_track_desc: 選產業的今日漲跌、估值位置、營收年增率，或今日影響點數、資金流向
-  picks_step_group: 選族群
-  picks_step_stock: 選股票
-  picks_step_metrics: "選三項指標（已選 {n}／3）"
-  picks_step_track: "選三項資訊（已選 {n}／3）"
   pm_operating_margin: 營業利益率
   pm_roe: ROE
   pm_peg: PEG
@@ -205,44 +158,9 @@ ui:
   pm_pe: 本益比
   pm_forward_pe: 預估本益比
   pm_eps: 近四季 EPS
-  pt_change: 今日漲跌
   pt_valuation: 估值位置
-  pt_revenue: 營收年增率
-  pt_median: 成分股中位數
-  pt_attr_top: 今日貢獻最多點數
-  pt_attr_bottom: 今日減少最多點數
-  pt_foreign: 外資買賣超
-  pt_trust: 投信買賣超
-  pt_dealer: 自營商買賣超
-  pt_heading_leaders: 漲跌影響點數
-  pt_heading_flows: 資金流向
-  pt_heading_change: 產業今日漲跌
-  pt_heading_valuation: 產業估值位置
-  pt_heading_revenue: 產業營收年增率
-  card_ev_index: 加權指數漲跌
-  card_ev_index_sub: "{date} 收盤"
-  card_ev_next: 下一個重大行程
-  card_ev_exdiv: 7 日內除權息
-  card_ev_exdiv_value: "{count} 檔"
-  card_ev_facts: 最近交易日事件
-  card_ev_facts_value: "{count} 則"
-  card_margin: 融資餘額
-  card_short: 融券餘額
-  card_trust: 投信買賣超（當日）
-  card_dealer: 自營商買賣超（當日）
-  card_futures: 外資期貨淨未平倉
-  card_vix: 美國 VIX
-  card_tpex: 櫃買指數
-  card_cycle: 景氣燈號
-  card_index5: 加權指數近 5 日
   card_vs_prev: 較前一日 {change}
-  card_day: 當日 {pct}
-  card_cycle_value: "{signal}燈 {score} 分"
-  card_attr_top: 今日貢獻最多點數
-  card_attr_bottom: 今日拖累最多點數
   card_points_unit: 點
-  card_industry: "族群：{name}"
-  card_industry_day: 當日漲跌
   win_half_month: 半個月
   win_one_month: 1 個月
   win_one_year: 1 年
@@ -286,13 +204,8 @@ ui:
   guide_method: 計算方式
   trust_title: 投信買賣超
   dealer_title: 自營商買賣超
-  net_day_line: "{date} {direction} {amount} 億元；前一交易日{prev_direction} {prev_amount} 億元。"
-  net_day_only: "{date} {direction} {amount} 億元。"
   futures_title: 臺股期貨未平倉（三大法人）
   futures_unit: 口
-  futures_lead: 外資臺股期貨淨{side} {net} 口，較前一日 {change} 口。
-  futures_long: 多單
-  futures_short: 空單
   futures_col_who: 法人
   futures_col_net: 淨未平倉（口）
   futures_col_1d: 較前一日
@@ -401,9 +314,7 @@ ui:
   digest_tpex: 櫃買指數
   digest_points: "{points} 點"
   digest_ytd: 今年以來 {pct}
-  digest_day: 當日
   digest_days: "{days} 日"
-  digest_5d: 近 5 日 {pct}
   digest_cycle: 景氣燈號
   digest_cycle_value: "{signal}燈 {score} 分"
   digest_cycle_month: "{month} 國發會公布"
@@ -424,16 +335,8 @@ ui:
   digest_yi: "{value} 億"
   digest_lots: "{value} 張"
   digest_contracts: "{value} 口"
-  digest_full: 看完整文字
-  digest_analysis: AI 分析
-  week_moves: 本週漲跌（{range}）
   week_vix: 美國 VIX
-  week_vix_from: 上週 {a}
-  week_streak: 外資連續 {days} 個交易日{side}
-  week_streak_detail: 合計 {amount} 億元，截至 {end}
   week_calendar: 本週行程（{range}）
-  week_today: 今天
-  week_past: 已公布
   week_days: 一二三四五六日
   ahead_title: 未來一個月重大事件
   ahead_note: 只列已公布的日期與事件名稱。資料來源：美國勞工統計局（CPI、PPI、非農）、聯準會（FOMC）、財政部（進出口）官網公告，以及證交所除權息預告。主要科技公司財報日、法說會與董事會的資料來源尚在確認授權，暫未列入。
@@ -442,7 +345,6 @@ ui:
   short_title: 融券餘額（上市）
   margin_date_note: 融資資料由證交所在收盤後彙整，FinMind 約晚間才更新，因此有時比股價資料晚一天。資料來源：FinMind（整理自證交所）。
   short_date_note: 融券資料與融資同時公布，因此有時比股價資料晚一天。資料來源：FinMind（整理自證交所）。
-  balance_period_line: 這 {days} 個交易日的增減幅度，高於近 5 年同長度期間的 {pct}。
   short_chart_aria: 融券餘額近 {years} 年走勢（張）
   short_chart_label: 融券餘額（張）
   jump_label: 跳到區塊
@@ -719,7 +621,6 @@ ui:
   tile_portfolio_stat: 資料只存在這台裝置
   snapshot_title: 市場概況
   snapshot_index: 加權指數
-  home_stat_valuation: 大盤估值位置
   assistant_brief_date: 資料日期 {date}
   assistant_brief_empty: 新增持股後，這裡會整理每檔的重點
   assistant_brief_empty_link: 前往持股追蹤 ↑
@@ -735,9 +636,6 @@ ui:
   assistant_brief_note: 漲最多＝最近一個交易日漲幅最大的持股；拖累最多＝當日市值減少最多的持股（股數 × 股價變動，未填股數時依跌幅比較）。各檔重點由 AI 依本站資料整理，每日更新一次，數字已和原始資料比對；持股只在這支手機比對，不會上傳。
   assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。
   home_brief_tab: AI 助理
-  home_stat_news: 今日 AI 相關報導
-  home_stat_news_count: "{n} 篇"
-  mkt_stat_foreign: 外資買賣超（當日）
   theme_toggle: 深淺色
   theme_system: 跟隨系統
   theme_light: 淺色
@@ -749,21 +647,69 @@ ui:
   disclaimer_label: 免責聲明
   calc_note_label: 計算說明
   index_link: 看指數K線圖
+  # 圈選三個數據（M18）
+  picks_edit: 選擇「{module}」中間要顯示的數據
+  picks_count: 已選 {n}／{max}
+  picks_full: 已滿 3 個，先取消一個
+  picks_done: 完成
+  picks_reset: 恢復預設
+  picks_empty: 點這裡選擇要顯示的數據
+  picks_sections: 數據分類
+  picks_left: 左
+  picks_middle: 中
+  picks_right: 右
+  picks_slot: 更換{slot}格顯示的數據
+  fig_index_days: "{name}近 {days} 日"
+  fig_taiex_ytd: 加權指數今年以來
+  fig_week_index: 本週漲跌
+  fig_week_flow: 籌碼本週累計
+  fig_attr_up: 貢獻第 {rank} 名
+  fig_attr_down: 拖累第 {rank} 名
+  fig_attr_ind_up: 產業貢獻第 {rank} 名
+  fig_attr_ind_down: 產業拖累第 {rank} 名
+  fig_falling_stocks: 下跌家數
+  fig_companies: 家
+  fig_pe: 大盤本益比
+  fig_pb: 大盤股價淨值比
+  fig_position: "{window}內的位置"
+  fig_name_taiex: 加權
+  fig_name_tpex: 櫃買
+  fig_year_end: "{year} 年底"
+  fig_thermo_zone: 估值{zone}的檔數
+  fig_cycle_year: "{year} 年底・{score} 分"
+  fig_vix_position: "{year} 年以來的位置"
+  fig_change_days: 近 {days} 日增減
+  fig_sum_days: 近 {days} 日合計
+  fig_zone_counts: 估值位置產業數
+  fig_industries: 個
+  fig_revenue_yoy: 營收年增率（季）
+  glance_group_pe: 平均本益比
+  # 本週事件（M14）
+  week_index_taiex: 加權指數
+  week_index_tpex: 櫃買指數
+  week_index_vix: 美國 VIX
+  week_index_spx: 標普 500
+  week_index_dji: 道瓊工業
+  week_index_ixic: 那斯達克
+  week_flow_foreign: 外資買賣超
+  week_flow_trust: 投信買賣超
+  week_flow_dealer: 自營商買賣超
+  week_flow_margin: 融資餘額
+  week_flow_short: 融券餘額
+  week_flow_futures: 外資期貨未平倉
+  week_change_tile: 更換「{label}」
+  week_flow_label: 選擇每日長條的項目
+  week_flow_total: 本週累計
+  week_flow_total_change: 本週累計增減
+  hero_since_6m: 近半年
+  hero_change: 把「{from}」換成「{to}」
   hero_close: "{date} 收盤"
   hero_link: K線圖
   hero_ytd: 今年以來
   hero_high: 一年最高
   hero_low: 一年最低
   hero_since_3m: 近 3 個月
-  glance_pe: 大盤本益比
   glance_cycle_score: "{score} 分"
-  glance_days: 近 {days} 日
-  glance_industries: "{count} 個"
-  glance_best: 今日漲跌最高
-  glance_worst: 今日漲跌最低
-  glance_rising: 上漲產業
-  glance_rising_unit: 個產業
-  glance_net_unit: 億元（當日）
   glance_rising_stocks: 上漲家數
   index_page_title: 指數K線圖
   index_as_of: 資料日期 {date}
@@ -860,11 +806,6 @@ ui:
   foreign_sum: 近 {days} 日合計
   foreign_ytd: 今年以來
   foreign_days: 近 {days} 個交易日中，買超 {buy} 天、賣超 {sell} 天。
-  net_period_line: 這 {days} 個交易日累計，買超 {buy} 天、賣超 {sell} 天；累計金額高於近 {years} 年同長度期間的 {pct}。
-  net_cum_chart_label: 累計買賣超（億元）
-  net_cum_chart_aria: 近 {days} 個交易日累計買賣超（億元）
-  futures_period_line: 這 {days} 個交易日外資淨未平倉的增減（口）。
-  futures_range_since: 區間為 {since} 起每個交易日的外資淨未平倉。
   futures_history_label: 外資淨未平倉（口）
   futures_history_aria: "{since} 起外資淨未平倉（口）走勢"
   foreign_chart_aria: 近 {days} 個交易日外資及陸資每日買賣超（億元）

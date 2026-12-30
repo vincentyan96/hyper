@@ -1,7 +1,7 @@
 // Tile tone and value for the industry map (readability spec article 5). Pure functions.
 import type { IndustryMapDoc, Zone } from "@/lib/types";
 
-export type MapMode = "valuation" | "revenue_yoy" | "change";
+export type MapMode = "valuation" | "revenue_yoy";
 export type MapTone = Zone | "up" | "down" | "flat" | "none";
 
 /** Revenue growth within ±1% counts as about the same as a year ago. */
@@ -11,16 +11,14 @@ type Row = IndustryMapDoc["industries"][number];
 
 export function tileValue(row: Row, mode: MapMode): number | null {
   if (mode === "valuation") return row.valuation_median;
-  if (mode === "revenue_yoy") return row.revenue_yoy_median;
-  return row.change;
+  return row.revenue_yoy_median;
 }
 
 export function tileTone(row: Row, mode: MapMode): MapTone {
   if (mode === "valuation") return row.valuation_zone ?? "none";
   const v = tileValue(row, mode);
   if (v === null) return "none";
-  const band = mode === "revenue_yoy" ? FLAT_BAND : 0;
-  return v > band ? "up" : v < -band ? "down" : "flat";
+  return v > FLAT_BAND ? "up" : v < -FLAT_BAND ? "down" : "flat";
 }
 
 /** Tiles in display order: by the selected value, highest first; missing values last. */

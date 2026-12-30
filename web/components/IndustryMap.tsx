@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import StarNote from "@/components/StarNote";
+import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatPercent } from "@/lib/format";
 import {
   type MapMode,
@@ -49,14 +49,14 @@ const SWATCH: Record<string, string> = {
   flat: "bg-price-flat",
 };
 
-const MODES: MapMode[] = ["valuation", "revenue_yoy", "change"];
+const MODES: MapMode[] = ["valuation", "revenue_yoy"];
 
 function signed(v: number) {
   return `${v > 0 ? "▲ +" : v < 0 ? "▼ -" : ""}${formatPercent(Math.abs(v))}`;
 }
 
 // Industry tiles coloured by the selected mode. Every visit starts on the valuation mode
-// (nothing is remembered); switching updates the line under the title, the ★ colour key, and shows
+// (nothing is remembered); switching updates the 💡 colour key, and shows
 // a short "switched to" notice (readability spec article 5).
 export default function IndustryMap({
   map,
@@ -85,26 +85,7 @@ export default function IndustryMap({
         : signed(v);
   return (
     <div className="space-y-3">
-      <p className="flex items-center gap-1 text-sm font-medium text-ink">
-        {text.showing.replace("{mode}", text.modes[mode])}
-        {/* colour key, the tiles' data note and the disclaimer, folded behind the ★ */}
-        <StarNote label={text.about} align="left">
-          <span className="block font-medium text-ink">{text.modes[mode]}</span>
-          <ul className="space-y-1">
-            {text.legend[mode].map((l) => (
-              <li key={l.tone} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={`inline-block size-2.5 shrink-0 rounded-sm ${SWATCH[l.tone]}`}
-                />
-                {l.text}
-              </li>
-            ))}
-          </ul>
-          <span className="block">{text.tile_note}</span>
-          <span className="block">{text.disclaimer}</span>
-        </StarNote>
-      </p>
+      <div className="flex items-center justify-between gap-2">
       <div
         role="radiogroup"
         aria-label={text.mode_label}
@@ -122,6 +103,24 @@ export default function IndustryMap({
             {text.modes[m]}
           </button>
         ))}
+      </div>
+        {/* what the tiles are, the colour key and the disclaimer, behind the bulb */}
+        <StarNote label={text.about} icon={<BulbIcon />}>
+          <span className="block font-medium text-ink">{text.showing.replace("{mode}", text.modes[mode])}</span>
+          <ul className="space-y-1">
+            {text.legend[mode].map((l) => (
+              <li key={l.tone} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-2.5 shrink-0 rounded-sm ${SWATCH[l.tone]}`}
+                />
+                {l.text}
+              </li>
+            ))}
+          </ul>
+          <span className="block">{text.tile_note}</span>
+          <span className="block">{text.disclaimer}</span>
+        </StarNote>
       </div>
       <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
         {/* an industry without a number for this mode is left out (spec 0: missing data hidden) */}

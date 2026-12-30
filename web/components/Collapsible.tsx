@@ -12,6 +12,7 @@ export default function Collapsible({
   title,
   summary,
   preview,
+  middle,
   info,
   aside,
   addon,
@@ -24,6 +25,8 @@ export default function Collapsible({
   summary: string;
   /** shown under the title while folded, in place of the summary line: the section's key numbers */
   preview?: React.ReactNode;
+  /** like `preview`, with its own controls: a tap on it does not open the section */
+  middle?: React.ReactNode;
   info?: React.ReactNode;
   aside?: React.ReactNode;
   /** a small control right of the title (e.g. a legend popover); kept outside the toggle button */
@@ -83,7 +86,7 @@ export default function Collapsible({
                   <span className="truncate text-xs tabular-nums text-muted">{aside}</span>
                 )}
               </span>
-              {!open && !preview && (
+              {!open && !preview && !middle && (
                 <span
                   onClick={() => setOpen(true)}
                   className="view-fade mt-1 block cursor-pointer truncate text-sm text-ink-soft"
@@ -119,7 +122,7 @@ export default function Collapsible({
                   <span className="truncate text-xs tabular-nums text-muted">{aside}</span>
                 )}
               </span>
-              {!open && !preview && (
+              {!open && !preview && !middle && (
                 <span className="view-fade mt-1 block truncate text-sm text-ink-soft">{summary}</span>
               )}
             </span>
@@ -134,6 +137,7 @@ export default function Collapsible({
           {preview}
         </div>
       )}
+      {!open && middle && <div className="view-fade pt-3">{middle}</div>}
       <div id={`${id}-body`} {...body}>
         <div className="space-y-4 pt-3">{children}</div>
       </div>

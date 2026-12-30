@@ -462,7 +462,7 @@ export interface MarketDoc {
   short: BalanceSummary | null;
   report: MarketReport | null;
   events_3m: MarketEvent[];
-  vix_position: { percentile: number; since: string; prev: number; status?: IndicatorStatus } | null;
+  vix_position: { percentile: number; since: string; prev: number; year_ends?: YearEnd[]; status?: IndicatorStatus } | null;
   tpex: {
     close: number;
     change: number;
@@ -494,6 +494,10 @@ export interface MarketDoc {
   week?: {
     taiex: WeekChange | null;
     spx: WeekChange | null;
+    /** further indices a tile can show (older files lack them) */
+    tpex?: WeekChange | null;
+    dji?: WeekChange | null;
+    ixic?: WeekChange | null;
     vix: WeekChange | null;
     foreign_streak: { days: number; side: "buy" | "sell"; total: number; end: string } | null;
   };
@@ -519,6 +523,8 @@ export interface MarketDoc {
     high?: number;
     since?: string;
     history?: { date: string; value: number }[];
+    /** daily changes of the foreign net position this week */
+    week?: FlowWeekData | null;
   } | null;
   cycle: CycleSummary | null;
 }
@@ -534,7 +540,20 @@ export interface ValuationPosition {
   high: number;
   series: { date: string; value: number }[];
   windows: { key: string; percentile: number; low: number; high: number; count: number; since: string }[];
+  /** last value of each finished year (older files lack it) */
+  year_ends?: YearEnd[];
   status?: IndicatorStatus;
+}
+
+export interface YearEnd {
+  year: number;
+  date: string;
+  value: number;
+}
+
+export interface FlowWeekData {
+  days: { date: string; value: number }[];
+  total: number;
 }
 
 export interface MarketValuation {
@@ -570,6 +589,8 @@ export interface ForeignSummary {
   years?: number;
   /** total over each period with its buy / sell days and the range of same-length totals (NTD) */
   periods?: { days: number; net: number; buy_days: number; sell_days: number; low: number; high: number; percentile: number }[];
+  /** this calendar week's daily amounts and their total (older files lack it) */
+  week?: FlowWeekData | null;
 }
 
 export type CycleSignal = "藍" | "黃藍" | "綠" | "黃紅" | "紅";
@@ -678,6 +699,8 @@ export interface BalanceSummary {
   series: { date: string; value: number }[];
   periods: { days: number; change: number; pct: number; percentile: number; status?: IndicatorStatus }[];
   status?: IndicatorStatus;
+  /** this calendar week's daily amounts and their total (older files lack it) */
+  week?: FlowWeekData | null;
 }
 
 export interface MarketEvent {
