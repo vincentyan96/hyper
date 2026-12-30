@@ -10,6 +10,7 @@ import Splash from "@/components/Splash";
 import { authErrors } from "@/lib/auth/copy";
 import { getContent } from "@/lib/content";
 import { getCopy, t } from "@/lib/data";
+import { FIRST_VISIT_SCRIPT } from "@/lib/firstVisit";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import { THEME_SCRIPT } from "@/lib/colorScheme";
 
@@ -65,6 +66,8 @@ export default function RootLayout({
   return (
     <html lang="zh-Hant-TW" suppressHydrationWarning>
       <head>
+        {/* a first visit to the home page starts with the introduction */}
+        <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT_SCRIPT }} />
         {/* light or dark before first paint (lib/theme.ts) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* runs before paint so the splash does not flash on later page loads in the session */}
