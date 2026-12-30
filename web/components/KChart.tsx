@@ -112,18 +112,20 @@ function barUp(id: Indicator, variant: Variant, c: Candle[], i: number, v: numbe
   return c[i].close >= c[i].open;
 }
 
-/** The index page's panes: index files carry turnover and foreign net buy in 億元. */
-function indexPane(id: Indicator, c: Candle[]): Pane {
+/** One indicator pane. Parameters are the same on the stock and index pages (S15, 2026-12-30); only
+ * the unit of volume, OBV and foreign net buy differs: 億元 for an index, lots for a stock. */
+function pane(id: Indicator, c: Candle[], variant: Variant): Pane {
   const close = c.map((x) => x.close);
+  const unit = variant === "index" ? "億" : undefined;
   switch (id) {
     case "vol": {
       const v = c.map((x) => x.volume);
       return {
         volume: true,
         lines: [
-          { name: "5T", values: sma(v, 5), kind: "line", color: 0, digits: 0, unit: "億" },
-          { name: "10T", values: sma(v, 10), kind: "line", color: 1, digits: 0, unit: "億" },
-          { name: "VOL", values: v, kind: "bar", digits: 0, unit: "億" },
+          { name: "5T", values: sma(v, 5), kind: "line", color: 0, digits: 0, unit },
+          { name: "10T", values: sma(v, 10), kind: "line", color: 1, digits: 0, unit },
+          { name: "VOL", values: v, kind: "bar", digits: 0, unit },
         ],
       };
     }
@@ -132,48 +134,12 @@ function indexPane(id: Indicator, c: Candle[]): Pane {
       return {
         volume: true,
         lines: [
-          { name: "OBV", values: o, kind: "line", color: 0, digits: 0, unit: "億" },
-          { name: "MA30", values: sma(o, 30), kind: "line", color: 1, digits: 0, unit: "億" },
-          { name: "MA60", values: sma(o, 60), kind: "line", color: 2, digits: 0, unit: "億" },
+          { name: "OBV", values: o, kind: "line", color: 0, digits: 0, unit },
+          { name: "MA30", values: sma(o, 30), kind: "line", color: 1, digits: 0, unit },
+          { name: "MA60", values: sma(o, 60), kind: "line", color: 2, digits: 0, unit },
         ],
       };
     }
-    case "rsi":
-      return {
-        refs: [20, 50, 80],
-        lines: [
-          { name: "RSI5", values: rsi(close, 5), kind: "line", color: 0 },
-          { name: "RSI10", values: rsi(close, 10), kind: "line", color: 1 },
-        ],
-      };
-    case "bias":
-      return {
-        refs: [0],
-        lines: [5, 10, 20].map((n, k) => ({ name: `BIAS${n}`, values: bias(close, n), kind: "line" as const, color: k, unit: "%" })),
-      };
-    case "foreign":
-      return {
-        lines: [{ name: "", values: c.map((x) => x.foreign), kind: "bar", digits: 0, unit: "億", signed: true }],
-      };
-    default:
-      return stockPane(id, c);
-  }
-}
-
-/** The stock page's panes (volume and OBV in lots, foreign net buy in lots). */
-function stockPane(id: Indicator, c: Candle[]): Pane {
-  const close = c.map((x) => x.close);
-  switch (id) {
-    case "vol":
-      return {
-        volume: true,
-        lines: [
-          { name: "MA5", values: sma(c.map((x) => x.volume), 5), kind: "line", color: 0, digits: 0 },
-          { name: "VOL", values: c.map((x) => x.volume), kind: "bar", digits: 0 },
-        ],
-      };
-    case "obv":
-      return { volume: true, lines: [{ name: "OBV", values: obv(c), kind: "line", color: 0, digits: 0 }] };
     case "kd": {
       const r = kd(c);
       return {
@@ -198,8 +164,8 @@ function stockPane(id: Indicator, c: Candle[]): Pane {
       return {
         refs: [20, 50, 80],
         lines: [
-          { name: "RSI6", values: rsi(close, 6), kind: "line", color: 0 },
-          { name: "RSI12", values: rsi(close, 12), kind: "line", color: 1 },
+          { name: "RSI5", values: rsi(close, 5), kind: "line", color: 0 },
+          { name: "RSI10", values: rsi(close, 10), kind: "line", color: 1 },
         ],
       };
     case "dmi": {
@@ -213,14 +179,11 @@ function stockPane(id: Indicator, c: Candle[]): Pane {
       };
     }
     case "foreign":
-      return { lines: [{ name: "", values: c.map((x) => x.foreign), kind: "bar", digits: 0, signed: true }] };
+      return { lines: [{ name: "", values: c.map((x) => x.foreign), kind: "bar", digits: 0, unit, signed: true }] };
     case "bias":
       return {
         refs: [0],
-        lines: [
-          { name: "BIAS10", values: bias(close, 10), kind: "line", color: 0, unit: "%" },
-          { name: "BIAS20", values: bias(close, 20), kind: "line", color: 1, unit: "%" },
-        ],
+        lines: [5, 10, 20].map((n, k) => ({ name: `BIAS${n}`, values: bias(close, n), kind: "line" as const, color: k, unit: "%" })),
       };
     case "wr":
       return { lines: [{ name: "%R14", values: williamsR(c, 14), kind: "line", color: 0 }] };
@@ -406,7 +369,7 @@ export default function KChart({
   const candles = useMemo(() => (file ? aggregate(toCandles(file), period) : []), [file, period]);
   const ma = useMemo(() => overlayLines(overlay, candles.map((c) => c.close), variant), [overlay, candles, variant]);
   const paneDefs = useMemo(
-    () => panes.map((p) => (variant === "index" ? indexPane(p, candles) : stockPane(p, candles))),
+    () => panes.map((p) => pane(p, candles, variant)),
     [panes, candles, variant],
   );
 
