@@ -111,3 +111,13 @@
 - 商標屬於各公司。圖檔直接放在 repo 的 `web/public/logos/`（公開、不加密，Vincent 於 2026-12-29 決定）。
 - 更換或新增商標：把圖放成 `web/public/logos/{代號}.png`，提交並推送，下一次更新就會上線。
 - 有公司要求移除時：刪掉該檔並推送，網站會改顯示灰底簡稱；git 歷史裡仍會留有舊檔，要另外清除。
+
+## 6. 會員登入與雲端資料（2026-12-30）
+
+- 登入方式：Google、Email 驗證連結。LINE 按鈕在沒有設定 `NEXT_PUBLIC_LINE_CHANNEL_ID` 時不顯示。
+- 登入後存到 Firestore `users/<帳號代號>`：Email、名稱、建立時間、最近使用時間，以及持股、手續費折扣、自選股、客製化與模塊排列。登入前的資料只在使用者自己的裝置。
+- 同一台裝置第一次登入時，本機和雲端的內容會合併；兩邊都有的股票以雲端為準，不會相加。登出時先存到雲端再清除本機，存不成功就不登出。
+- 權限規則在 `firestore.rules`：每個帳號只能讀寫自己的那一份。改了要貼到 Firebase 主控台「Firestore Database」→「規則」→「發布」。
+- 客戶清單：Firebase 主控台「Authentication」→「使用者」，或「Firestore Database」的 `users`。
+- 開啟登入：在 GitHub repo 的 Settings → Secrets and variables → Actions → Variables 設定四個 `NEXT_PUBLIC_FIREBASE_*`（都是公開值），下次更新時生效；刪除這四個變數就會關閉。在 Mac 執行 `./deploy.sh` 時讀的是 `.env`，那裡已有四個值，會直接開啟登入。
+- 開啟前要先完成：貼上規則、確認隱私權說明（`/privacy/`，文字在 `copy_zh_tw.yaml` 的 `privacy_*`）並填入 `privacy_contact`、用兩支手機實際登入測試。
