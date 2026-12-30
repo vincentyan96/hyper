@@ -56,6 +56,8 @@ def yield_position(yields: pd.Series, th: dict[str, Any]) -> dict[str, Any] | No
     window = s[s.index >= s.index[-1] - pd.DateOffset(years=th["years"])]
     if len(window) < th["min_history_days"]:
         return None
+    if not (window > 0).any():
+        return None  # no cash dividend in the window (2646, 6919, 6949): there is no position to describe
     current = float(window.iloc[-1])
     pct = percentile_rank(window, current)
     # a high yield means a low price relative to dividends: the price position is the mirror image

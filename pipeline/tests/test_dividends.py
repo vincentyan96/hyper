@@ -56,3 +56,10 @@ def test_exchange_normalization():
     tpex = normalize_tpex([{"ExRrightsExDividendDate": "1151007", "SecuritiesCompanyCode": "2947",
                             "ExRrightsExDividend": "除息", "CashDividend": "1.00000000"}])
     assert tpex[0]["ex_date"] == "2026-10-07" and tpex[0]["cash"] == 1.0
+
+
+def test_yield_position_needs_a_dividend():
+    import pandas as pd
+    from compute.dividends import yield_position
+    zeros = pd.Series(0.0, index=pd.date_range("2024-01-01", periods=600))
+    assert yield_position(zeros, {"years": 5, "min_history_days": 60}) is None
