@@ -6,8 +6,8 @@
 import { useEffect, useState } from "react";
 
 export const FLAG_DEFAULTS = {
-  /** ETF tab in the bottom bar and the ETF pages (closed for the free trial) */
-  etf: true,
+  /** the ETF pages; while off they show a notice (closed for the free trial, Vincent 2026-12-30) */
+  etf: false,
   /** 看分析: 修改產業資訊 card sets */
   analysis_picks: true,
   /** 持股追蹤: screenshot import */

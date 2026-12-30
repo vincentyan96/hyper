@@ -4,7 +4,8 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { type Holding, type HoldingLists, collapse, removeHeld, setHeldCost, setHeldShares, validCost } from "@/lib/portfolio/holdings";
+import { formatNumber } from "@/lib/format";
+import { type Holding, averageCost, removeCode, setShares, setTotal, upsertHolding, validTotal } from "@/lib/portfolio/holdings";
 
 type Named = { name: string };
 
@@ -20,9 +21,14 @@ const parseShares = (s: string): number | null => {
   return d ? Number(d) : null;
 };
 
-/** A typed average cost -> a usable cost, null when empty or not a positive number. */
-const parseCost = (s: string): number | null => validCost(Number(s.replace(/[^\d.]/g, ""))) ?? null;
-const costText = (c: number | undefined) => (c === undefined ? "" : String(c));
+/** A typed amount -> whole NT$, null when empty or zero. */
+const parseTotal = (s: string): number | null => validTotal(Number(s.replace(/[^\d]/g, ""))) ?? null;
+const totalText = (v: number | undefined) => (v === undefined ? "" : String(v));
+/** "均價 612.50 元", worked out from the amount and shares; empty when either is missing. */
+const averageText = (h: Holding, text: Record<string, string>) => {
+  const avg = averageCost(h);
+  return avg === null ? "" : fill(text.track_manage_average, { avg: formatNumber(avg, 2) });
+};
 
 /** Codes and names matching what was typed (code prefix or part of the name). */
 export function searchQuotes<T extends Named>(quotes: Record<string, T>, query: string, skip: Set<string> = new Set()) {
@@ -38,28 +44,29 @@ function ShareRow({
   name,
   text,
   onSet,
-  onCost,
+  onTotal,
   onDelete,
 }: {
   h: Holding;
   name: string;
   text: Record<string, string>;
   onSet: (shares: number) => void;
-  onCost: (cost: number | null) => void;
+  onTotal: (total: number | null) => void;
   /** zero: the count was set to 0 (asks with the zero wording) */
   onDelete: (zero: boolean) => void;
 }) {
   const shown = h.shares ? String(h.shares) : "";
   const [value, setValue] = useState(shown);
-  const [cost, setCostValue] = useState(costText(h.cost));
+  const [total, setTotalValue] = useState(totalText(h.total));
   const id = useId();
-  const costId = useId();
+  const totalId = useId();
   useEffect(() => setValue(shown), [shown]);
-  useEffect(() => setCostValue(costText(h.cost)), [h.cost]);
-  const commitCost = () => {
-    const c = parseCost(cost);
-    if (c === (h.cost ?? null)) return setCostValue(costText(h.cost));
-    onCost(c);
+  useEffect(() => setTotalValue(totalText(h.total)), [h.total]);
+  const commitTotal = () => {
+    const v = parseTotal(total);
+    // left empty on an older record: its average cost stays
+    if (v === (h.total ?? null)) return setTotalValue(totalText(h.total));
+    onTotal(v);
   };
 
   const commit = () => {
@@ -124,23 +131,26 @@ function ShareRow({
         </button>
       </div>
       <div className="flex items-center gap-2 pl-11 pr-11">
-        <label htmlFor={costId} className="shrink-0 text-xs text-muted">
-          {text.track_manage_cost}
+        <label htmlFor={totalId} className="shrink-0 text-xs text-muted">
+          {text.track_manage_total}
         </label>
         <input
-          id={costId}
-          inputMode="decimal"
-          placeholder={text.track_manage_cost_none}
-          value={cost}
-          onChange={(e) => setCostValue(e.target.value.replace(/[^\d.]/g, ""))}
-          onBlur={commitCost}
+          id={totalId}
+          inputMode="numeric"
+          placeholder={text.track_manage_total_none}
+          value={total}
+          onChange={(e) => setTotalValue(e.target.value.replace(/[^\d]/g, ""))}
+          onBlur={commitTotal}
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
           className="h-9 min-w-0 flex-1 rounded-lg border border-rule bg-surface px-3 text-right text-base tabular-nums text-ink placeholder:text-muted"
         />
-        <span className="shrink-0 text-xs text-muted">{text.track_manage_cost_unit}</span>
+        <span className="shrink-0 text-xs text-muted">{text.track_manage_total_unit}</span>
       </div>
+      {averageCost(h) !== null && (
+        <p className="pr-11 text-right text-xs tabular-nums text-muted">{averageText(h, text)}</p>
+      )}
     </li>
   );
 }
@@ -154,25 +164,25 @@ function AddRow<T extends Named>({
   quotes: Record<string, T>;
   held: Set<string>;
   text: Record<string, string>;
-  onAdd: (code: string, shares: number, cost: number | null) => void;
+  onAdd: (h: Holding) => void;
 }) {
   const [query, setQuery] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const [shares, setShares] = useState("");
-  const [cost, setCost] = useState("");
+  const [total, setTotalValue] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const ids = { stock: useId(), shares: useId(), cost: useId() };
+  const ids = { stock: useId(), shares: useId(), total: useId() };
   const hits = code ? [] : searchQuotes(quotes, query, held);
 
   const add = () => {
     if (!code) return setError(text.track_manual_pick);
     const n = parseShares(shares);
     if (!n) return setError(text.track_manual_bad_shares);
-    onAdd(code, n, parseCost(cost));
+    onAdd({ code, shares: n, total: parseTotal(total) ?? undefined });
     setQuery("");
     setCode(null);
     setShares("");
-    setCost("");
+    setTotalValue("");
     setError(null);
   };
 
@@ -233,15 +243,15 @@ function AddRow<T extends Named>({
           />
         </div>
         <div className="min-w-0 flex-1 space-y-1">
-          <label htmlFor={ids.cost} className="text-[13px] text-muted">
-            {text.track_manage_cost}
+          <label htmlFor={ids.total} className="text-[13px] text-muted">
+            {text.track_manage_total}
           </label>
           <input
-            id={ids.cost}
-            inputMode="decimal"
-            placeholder={text.track_manage_cost_optional}
-            value={cost}
-            onChange={(e) => setCost(e.target.value.replace(/[^\d.]/g, ""))}
+            id={ids.total}
+            inputMode="numeric"
+            placeholder={text.track_manage_total_optional}
+            value={total}
+            onChange={(e) => setTotalValue(e.target.value.replace(/[^\d]/g, ""))}
             className={`${input} text-right`}
           />
         </div>
@@ -249,6 +259,11 @@ function AddRow<T extends Named>({
           {text.track_manage_add}
         </button>
       </div>
+      {parseShares(shares) && parseTotal(total) ? (
+        <p className="text-right text-xs tabular-nums text-muted">
+          {averageText({ code: "", shares: parseShares(shares), total: parseTotal(total) ?? undefined }, text)}
+        </p>
+      ) : null}
       {error && (
         <p role="alert" className="text-sm text-ink-soft">
           {error}
@@ -259,25 +274,24 @@ function AddRow<T extends Named>({
 }
 
 /**
- * 管理持股: one list of everything the tracker sums (我的持股 and 手動輸入, a code in both shown once),
- * where a holding can be added, deleted, or given a new share count. Edits are saved at once, so the
- * tracker above recalculates while the sheet is open.
+ * 管理持股: the holdings list, where a holding can be added, deleted, or given a new share count or
+ * amount paid (the average cost follows). Edits are saved at once, so the tracker above recalculates
+ * while the sheet is open.
  */
 export default function HoldingsManager<T extends Named>({
-  lists,
+  list,
   quotes,
   text,
   onChange,
 }: {
-  lists: HoldingLists;
+  list: Holding[];
   quotes: Record<string, T>;
   text: Record<string, string>;
-  onChange: (next: HoldingLists) => void;
+  onChange: (next: Holding[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const rows = collapse([...lists.photo, ...lists.manual]);
-  const held = new Set(rows.map((h) => h.code));
-  const unfilled = rows.filter((h) => h.shares === null).length;
+  const held = new Set(list.map((h) => h.code));
+  const unfilled = list.filter((h) => h.shares === null).length;
   const nameOf = (code: string) => quotes[code]?.name ?? code;
 
   useEffect(() => {
@@ -290,7 +304,7 @@ export default function HoldingsManager<T extends Named>({
   const remove = (code: string, zero = false) => {
     const name = nameOf(code);
     if (window.confirm(fill(zero ? text.track_manage_zero_confirm : text.track_manual_delete_confirm, { name })))
-      onChange(removeHeld(lists, code));
+      onChange(removeCode(list, code));
   };
 
   return (
@@ -330,25 +344,25 @@ export default function HoldingsManager<T extends Named>({
                 </button>
               </div>
               <p className="text-xs leading-relaxed text-muted">{text.track_manage_note}</p>
-              {rows.length === 0 ? (
+              {list.length === 0 ? (
                 <p className="py-4 text-sm text-muted">{text.track_manage_empty}</p>
               ) : (
                 <ul className="divide-y divide-rule">
-                  {rows.map((h) => (
+                  {list.map((h) => (
                     <ShareRow
                       key={h.code}
                       h={h}
                       name={nameOf(h.code)}
                       text={text}
-                      onSet={(n) => onChange(setHeldShares(lists, h.code, n))}
-                      onCost={(c) => onChange(setHeldCost(lists, h.code, c))}
+                      onSet={(n) => onChange(setShares(list, h.code, n))}
+                      onTotal={(v) => onChange(setTotal(list, h.code, v))}
                       onDelete={(zero) => remove(h.code, zero)}
                     />
                   ))}
                 </ul>
               )}
               <div className="mt-3">
-                <AddRow quotes={quotes} held={held} text={text} onAdd={(code, n, c) => onChange(c === null ? setHeldShares(lists, code, n) : setHeldCost(setHeldShares(lists, code, n), code, c))} />
+                <AddRow quotes={quotes} held={held} text={text} onAdd={(h) => onChange(upsertHolding(list, h))} />
               </div>
             </div>
           </div>,

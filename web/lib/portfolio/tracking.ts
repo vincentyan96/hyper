@@ -20,9 +20,9 @@ export interface Position {
   value: number;
   /** shares x close */
   gross: number;
-  /** shares x average cost plus the buy commission; null when no cost was given */
+  /** amount paid (fees included), else shares x average cost plus the buy commission; null when unknown */
   cost: number | null;
-  /** buy commission (0 without a cost), sell commission and sell tax at the latest close */
+  /** buy commission added to an average cost (0 when the amount paid is known), sell commission and sell tax at the latest close */
   buy_fee: number;
   sell_fee: number;
   sell_tax: number;
@@ -86,8 +86,10 @@ export function track(
       typeof pct === "number" && Number.isFinite(pct) && pct > -1
         ? gross - gross / (1 + pct)
         : null;
-    const paid = h.cost !== undefined && h.cost > 0 ? h.shares * h.cost : null;
-    const buyFee = paid !== null && fees ? commission(paid, fees) : 0;
+    // the amount paid already holds the commission; only an average cost needs it added
+    const known = h.total !== undefined && h.total > 0;
+    const paid = known ? h.total! : h.cost !== undefined && h.cost > 0 ? h.shares * h.cost : null;
+    const buyFee = paid !== null && !known && fees ? commission(paid, fees) : 0;
     raw.push({
       code: h.code,
       shares: h.shares,

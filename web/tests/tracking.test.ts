@@ -105,4 +105,12 @@ describe("track", () => {
     expect(p2317.value).toBe(20_000 - 20 - 60);
     expect(r.positions.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(1);
   });
+
+  it("adds no buy commission when the amount paid is known", () => {
+    const fees = { commission_rate: 0.001425, default_discount: 0.6, min_fee: 20, tax_stock: 0.003, tax_etf: 0.001, discount: 0.6 };
+    const r = track([{ code: "2330", shares: 1000, total: 500_427 }], { "2330": { close: 1000 } }, fees)!;
+    expect(r.cost).toBe(500_427);
+    expect(r.buy_fee).toBe(0);
+    expect(r.pnl).toBe(1_000_000 - 855 - 3000 - 500_427);
+  });
 });

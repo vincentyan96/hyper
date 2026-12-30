@@ -15,15 +15,15 @@ export interface HoldingMeta {
 }
 
 // Home "my holdings" (spec 6.3): code and name only, never amounts or share counts.
-// Reads the same lists as 持股追蹤 (拍照上傳 + 手動輸入), so adding, deleting or changing shares
-// there shows here at once.
+// Reads the same list as 持股追蹤, so a change there shows here at once. A row opens the stock's
+// 新聞事件 tab; the ex-dividend line only shows when a date has been announced.
 export default function HomeHoldings({
   meta,
   text,
 }: {
   meta: Record<string, HoldingMeta>;
   text: Record<
-    "empty" | "empty_link" | "news" | "ex" | "ex_stock" | "no_ex" | "manage",
+    "empty" | "empty_link" | "news" | "ex" | "ex_stock" | "manage",
     string
   >;
 }) {
@@ -52,7 +52,7 @@ export default function HomeHoldings({
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 {m.href ? (
                   <Link
-                    href={m.href}
+                    href={`${m.href}#tab-news`}
                     className="font-medium text-ink hover:text-brand"
                   >
                     <span className="mr-1.5 text-sm tabular-nums text-muted">
@@ -74,18 +74,15 @@ export default function HomeHoldings({
               </div>
               <p className="flex flex-wrap gap-x-3 text-xs tabular-nums text-muted">
                 <span>{text.news.replace("{count}", String(m.news))}</span>
-                <span>
-                  {m.ex
-                    ? m.ex.cash !== null
+                {m.ex && (
+                  <span>
+                    {m.ex.cash !== null
                       ? text.ex
                           .replace("{date}", md)
-                          .replace(
-                            "{cash}",
-                            String(Math.round(m.ex.cash * 10000) / 10000),
-                          )
-                      : text.ex_stock.replace("{date}", md)
-                    : text.no_ex}
-                </span>
+                          .replace("{cash}", String(Math.round(m.ex.cash * 10000) / 10000))
+                      : text.ex_stock.replace("{date}", md)}
+                  </span>
+                )}
               </p>
             </li>
           );

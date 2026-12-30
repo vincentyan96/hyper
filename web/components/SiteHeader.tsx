@@ -8,7 +8,6 @@ import HeaderTitle from "@/components/HeaderTitle";
 import HyMark from "@/components/HyMark";
 import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
-import { useFlags } from "@/lib/flags";
 import {
   EtfIcon,
   HomeIcon,
@@ -53,8 +52,6 @@ const SECTIONS = [
     href: "/etfs/",
     match: (p: string) => p.startsWith("/etf"),
     Icon: EtfIcon,
-    // shown only while the etf switch is on (closed for the free trial)
-    flag: "etf",
   },
   {
     key: "custom",
@@ -78,8 +75,6 @@ export default function SiteHeader({
   themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
-  const flags = useFlags();
-  const sections = SECTIONS.filter((s) => !("flag" in s) || flags[s.flag]);
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-rule bg-paper text-ink">
@@ -95,7 +90,7 @@ export default function SiteHeader({
             </span>
           </Link>
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
-            {sections.slice(1).map((s) => {
+            {SECTIONS.slice(1).map((s) => {
               const active = s.match(path);
               return (
                 <li key={s.key}>
@@ -125,7 +120,7 @@ export default function SiteHeader({
         className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         <ul className="grid auto-cols-fr grid-flow-col">
-          {sections.map((s) => {
+          {SECTIONS.map((s) => {
             const active = s.match(path);
             const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "tab-on font-semibold text-ink" : "text-muted"}`;
             const content = (

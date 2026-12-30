@@ -498,7 +498,7 @@ ui:
   nav_short_stocks: 個股
   nav_short_custom: 客製化
   nav_short_etfs: ETF
-  etf_closed: ETF 分析尚未開放，敬請期待。
+  etf_closed: 正式上線會有這個功能
   nav_etfs: ETF 分析
   tile_etfs_desc: 含息報酬、配息紀錄、存股試算
   tile_etfs_stat: 定期定額人數前 {count} 名
@@ -612,7 +612,6 @@ ui:
   home_holdings_news: 近 30 天重訊 {count} 則
   home_holdings_ex: 除息 {date}｜現金 {cash} 元
   home_holdings_ex_stock: 除權息 {date}
-  home_holdings_no_ex: 未來 30 天無已公告的除權息
   home_holdings_manage: 到持股追蹤管理持股 ↑
   home_alloc_tab: 參考持股比例
   home_alloc_profile_aggressive: 積極型
@@ -649,46 +648,41 @@ ui:
   home_alloc_no_holdings_link: 前往持股追蹤 ↑
   home_alloc_empty: 加權指數資料暫時無法取得，目前無法產生參考比例。
   home_track_title: 持股追蹤
-  track_tab_photo: 拍照上傳
-  track_tab_manual: 手動輸入
   track_value: 持股市值
-  track_cost: 總成本 {cost}（含買入手續費 {fee}）
+  track_cost: 總成本 {cost}（投資總金額，已含買入手續費）
+  track_cost_estimated: 總成本 {cost}（只填均價的持股，另估算買入手續費 {fee}）
   track_fees: 市值已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
   track_discount: 手續費折扣
   track_discount_unit: 折
-  track_discount_note: 0.1425% × 折扣，每檔最低 {min} 元
-  track_cost_none: 總成本：未填平均成本
+  track_discount_note: 手續費 = 成交金額 × {rate} × 折扣，每檔最低 {min} 元。
+  track_discount_label: 手續費怎麼算
+  track_cost_none: 總成本：未填投資總金額
   track_cost_label: 成本與費用說明
   track_pnl: 累積損益
   track_day: 今日損益
   track_weights: 持股占比
   track_other: 其他
   track_as_of: 以 {date} 收盤價計算
-  track_missing_cost: "{count} 檔未填平均成本，未計入總成本與累積損益。"
+  track_missing_cost: "{count} 檔未填投資總金額，未計入總成本與累積損益。"
   track_missing_shares: "{count} 檔未填股數，未計入。"
   track_unpriced: "{count} 檔本站沒有股價，未計入。"
-  track_manual_title: 手動輸入的持股
   track_manual_add: 新增持股
   track_manual_stock: 股票（代號或名稱）
   track_manual_shares: 股數
-  track_manual_cost: 平均成本（元／股，選填）
-  track_manual_save: 儲存
-  track_manual_cancel: 取消
-  track_manual_edit: 編輯
   track_manual_delete: 刪除
   track_manual_delete_confirm: 確定要刪除 {name} 嗎？
   track_manual_pick: 請從清單選一檔股票。
   track_manual_bad_shares: 請輸入大於 0 的股數。
   track_manual_none: 未收錄這檔股票。
-  track_manual_row: "{shares} 股｜成本 {cost}"
-  track_manage_cost: 均價
-  track_manage_cost_unit: 元
-  track_manage_cost_none: 未填
-  track_manage_cost_optional: 選填
+  track_manage_total: 總金額
+  track_manage_total_unit: 元
+  track_manage_total_none: 未填
+  track_manage_total_optional: 選填，含手續費
+  track_manage_average: "均價 {avg} 元"
   track_manage_open: 管理持股
   track_manage_title: 管理持股
   track_manage_done: 完成
-  track_manage_note: 「拍照上傳」和「手動輸入」的持股都列在這裡，同一檔只列一次。修改後持股市值、損益和占比會立即重算。
+  track_manage_note: 拍照上傳和在這裡新增的持股是同一份清單。總金額填實際付出的錢（含手續費），均價 = 總金額 ÷ 股數，會自動算好；修改後持股市值、損益和占比立即重算。
   track_manage_empty: 還沒有持股，可以在下方新增。
   track_manage_unfilled: 未填股數
   track_manage_unfilled_count: "（{count} 檔未填股數）"
@@ -699,10 +693,7 @@ ui:
   track_manage_add: 新增
   track_manage_zero_confirm: 股數改為 0 會刪除 {name}，確定嗎？
   track_info: 未計入已領股利、股利所得稅與二代健保補充保費。股價來自本站每日更新的證交所、櫃買中心收盤資料。
-  pf_cost: 平均成本
-  pf_cost_placeholder: 均價
-  pf_cost_unit: 元
-  home_holdings_info: 和上方「持股追蹤」共用這個瀏覽器裡的持股（拍照上傳與手動輸入），不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
+  home_holdings_info: 和上方「持股追蹤」共用這個瀏覽器裡的持股，不會上傳，也不顯示金額或股數。估值位置與個股頁相同；重訊數來自公開資訊觀測站重大訊息（本站自 2026-10 起收錄）；除權息日來自證交所與櫃買中心公告。法說會、董事會日期待資料授權確認後加入。
   home_holdings_rule: 估值徽章：每檔股票的本益比（虧損時用股價淨值比）和自己近 5 年比較，位置低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   home_index_info: 估值徽章：收錄股票合計本益比在近 5 年交易日中的位置，低於 {low} 為歷史偏低、高於 {high} 為歷史偏高，其餘為中間。
   src_twse: 臺灣證券交易所、證券櫃檯買賣中心
@@ -729,17 +720,21 @@ ui:
   snapshot_title: 市場概況
   snapshot_index: 加權指數
   home_stat_valuation: 大盤估值位置
-  home_stat_assistant: AI 助理
-  home_stat_assistant_value: 持股每日重點
-  assistant_title: AI 助理
-  assistant_coming: 自由提問功能準備中，完成後會在這裡開放使用。
-  assistant_brief_title: 持股每日重點
   assistant_brief_date: 資料日期 {date}
-  assistant_brief_empty: 新增持股後，這裡會列出每日重點
-  assistant_brief_empty_link: 前往持股追蹤 →
-  assistant_brief_quiet: 今日無新事件（{n} 檔）
+  assistant_brief_empty: 新增持股後，這裡會整理每檔的重點
+  assistant_brief_empty_link: 前往持股追蹤 ↑
+  assistant_brief_failed: 重點整理暫時無法載入，請稍後再試。
+  assistant_brief_best: 今日漲最多
+  assistant_brief_best_none: 今天沒有上漲的持股
+  assistant_brief_worst: 今日拖累最多
+  assistant_brief_worst_none: 今天沒有下跌的持股
+  assistant_brief_more: 其他 {n} 檔的重點
+  assistant_brief_missing: "{n} 檔持股本站沒有資料，未列入。"
   assistant_brief_ai: AI 摘要
-  assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。重大訊息摘要由 AI 產生，數字已和原文比對。
+  assistant_brief_note_label: 說明與免責聲明
+  assistant_brief_note: 漲最多＝最近一個交易日漲幅最大的持股；拖累最多＝當日市值減少最多的持股（股數 × 股價變動，未填股數時依跌幅比較）。各檔重點由 AI 依本站資料整理，每日更新一次，數字已和原始資料比對；持股只在這支手機比對，不會上傳。
+  assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。
+  home_brief_tab: AI 助理
   home_stat_news: 今日 AI 相關報導
   home_stat_news_count: "{n} 篇"
   mkt_stat_foreign: 外資買賣超（當日）
@@ -1305,16 +1300,19 @@ ui:
   added_to_watchlist: 已在自選
   pf_import_title: 用截圖一次匯入（選用）
   pf_step_1: 在券商 App 打開「庫存」或「持股」畫面並截圖。
-  pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數；畫面有每股均價時，也會讀出平均成本。
+  pf_step_2: 按下方按鈕選擇截圖，AI 會讀出代號、名稱和股數；畫面有成本金額或均價時，也會一起讀出。
   pf_step_3: 檢查辨識結果，有錯可以直接修改，確認後加入清單。持股很多時可以分幾張截圖匯入。
   pf_upload: 選擇截圖
   pf_reading: 辨識中…
   pf_privacy_label: 截圖隱私說明
-  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYalpha 不保存圖片，也只取回代號、名稱、股數和平均成本；上傳前可以先裁掉帳號、姓名等資訊。
+  pf_privacy: 截圖會傳送到 Anthropic 的 AI 服務辨識，HYalpha 不保存圖片，也只取回代號、名稱、股數和成本；上傳前可以先裁掉帳號、姓名等資訊。
   pf_review_title: 確認辨識結果
-  pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數會更新為這次的數字；畫面沒有均價時成本欄會空白，可以之後在清單補填。
+  pf_review_hint: 請對照截圖檢查。已在清單中的股票，股數和總金額會更新為這次的數字；畫面沒有成本時總金額會空白，可以之後在管理持股補填。
   pf_code: 代號
   pf_shares: 股數
+  pf_total: 投資總金額
+  pf_average: "均價 {avg} 元"
+  pf_average_estimated: "均價 {avg} 元（總金額以截圖均價估算，已加手續費）"
   pf_need_code: 對不到代號，請填入
   pf_skip_no_code: 沒有代號的 {count} 筆不會加入清單。
   pf_not_covered: 本站未收錄

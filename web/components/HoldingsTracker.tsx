@@ -1,24 +1,23 @@
 "use client";
 
-import { Pencil, Plus, Trash2, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
 import HoldingsManager from "@/components/HoldingsManager";
 import PhotoImport from "@/components/PhotoImport";
-import StarNote from "@/components/StarNote";
-import Tabs from "@/components/Tabs";
-import { formatNumber, formatPercent, formatPrice } from "@/lib/format";
-import { type FeeRules, validDiscount } from "@/lib/portfolio/fees";
-import { type Holding, collapse, mergeHoldings, upsertHolding, validCost } from "@/lib/portfolio/holdings";
-import { loadManual, saveDiscount, saveManual } from "@/lib/portfolio/local";
+import StarNote, { BulbIcon } from "@/components/StarNote";
+import { formatNumber, formatPercent } from "@/lib/format";
+import { type FeeRules, commission, validDiscount } from "@/lib/portfolio/fees";
+import { type Holding, mergeHoldings } from "@/lib/portfolio/holdings";
+import { saveDiscount } from "@/lib/portfolio/local";
 import { useDiscount } from "@/lib/portfolio/useHoldings";
 import { loadHoldings, onHoldingsChange, saveHoldings } from "@/lib/portfolio/store";
 import { type Quote, type Tracking, track } from "@/lib/portfolio/tracking";
 
 export type TrackerQuote = Quote & { name: string; href: string | null };
 
-// Home 持股追蹤 card: one summary over the 我的持股 list (filled from broker screenshots) and the
-// 手動輸入 list kept in this card. The profit counts the commission and sell tax.
+// Home 持股追蹤 card: one summary over the holdings kept in this browser. The profit counts the
+// commission and sell tax.
 // Everything stays in this browser: prices come from the site's own JSON.
 const MAX_SLICES = 5;
 const SLICE_COLOURS = [
@@ -29,7 +28,6 @@ const SLICE_COLOURS = [
   "#5e5ce6",
 ];
 const OTHER_COLOUR = "var(--color-muted)";
-const MAX_HITS = 6;
 
 const yuan = (v: number) => `${formatNumber(Math.round(v), 0)} 元`;
 const fill = (s: string, v: Record<string, string | number>) =>
@@ -161,7 +159,10 @@ function Summary({
             >
               <span className="block tabular-nums">
                 {data.cost > 0
-                  ? fill(text.track_cost, { cost: yuan(data.cost), fee: yuan(data.buy_fee) })
+                  ? fill(data.buy_fee > 0 ? text.track_cost_estimated : text.track_cost, {
+                      cost: yuan(data.cost),
+                      fee: yuan(data.buy_fee),
+                    })
                   : text.track_cost_none}
               </span>
               {data.sell_fee + data.sell_tax > 0 && (
@@ -197,213 +198,6 @@ function Summary({
   );
 }
 
-type Draft = { code: string | null; query: string; shares: string; cost: string; editing: boolean };
-
-function ManualEditor({
-  list,
-  quotes,
-  text,
-  onChange,
-}: {
-  list: Holding[];
-  quotes: Record<string, TrackerQuote>;
-  text: Record<string, string>;
-  onChange: (next: Holding[]) => void;
-}) {
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const ids = { stock: useId(), shares: useId(), cost: useId() };
-  const entries = Object.entries(quotes);
-
-  const q = draft && !draft.code ? draft.query.trim().toLowerCase() : "";
-  const hits = q
-    ? entries
-        .filter(([code, v]) => code.toLowerCase().startsWith(q) || v.name.toLowerCase().includes(q))
-        .slice(0, MAX_HITS)
-    : [];
-
-  const save = () => {
-    if (!draft) return;
-    if (!draft.code) return setError(text.track_manual_pick);
-    const shares = Math.round(Number(draft.shares.replace(/[^\d.]/g, "")));
-    if (!(shares > 0)) return setError(text.track_manual_bad_shares);
-    const cost = validCost(Number(draft.cost.replace(/[^\d.]/g, "")));
-    onChange(upsertHolding(list, { code: draft.code, shares, ...(cost !== undefined && { cost }) }));
-    setDraft(null);
-    setError(null);
-  };
-
-  const input =
-    "h-10 w-full rounded-lg border border-rule bg-surface px-3 text-base tabular-nums text-ink placeholder:text-muted";
-
-  return (
-    <div className="space-y-3">
-      {draft ? (
-        <div className="space-y-3 rounded-xl bg-paper p-3">
-          <div className="space-y-1">
-            <label htmlFor={ids.stock} className="text-[13px] text-muted">
-              {text.track_manual_stock}
-            </label>
-            <input
-              id={ids.stock}
-              type="search"
-              autoComplete="off"
-              disabled={draft.editing}
-              value={draft.query}
-              onChange={(e) => setDraft({ ...draft, code: null, query: e.target.value })}
-              className={`${input} disabled:text-ink-soft`}
-            />
-            {q && (
-              <ul className="divide-y divide-rule rounded-lg bg-surface">
-                {hits.length === 0 ? (
-                  <li className="px-3 py-2 text-sm text-muted">{text.track_manual_none}</li>
-                ) : (
-                  hits.map(([code, v]) => (
-                    <li key={code}>
-                      <button
-                        type="button"
-                        className="block w-full px-3 py-2 text-left text-sm text-ink hover:bg-paper"
-                        onClick={() => {
-                          const held = list.find((x) => x.code === code);
-                          setDraft({
-                            ...draft,
-                            code,
-                            query: `${code} ${v.name}`,
-                            shares: held?.shares ? String(held.shares) : draft.shares,
-                            cost: held?.cost !== undefined ? String(held.cost) : draft.cost,
-                          });
-                        }}
-                      >
-                        <span className="mr-1.5 tabular-nums text-muted">{code}</span>
-                        {v.name}
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label htmlFor={ids.shares} className="text-[13px] text-muted">
-                {text.track_manual_shares}
-              </label>
-              <input
-                id={ids.shares}
-                inputMode="numeric"
-                value={draft.shares}
-                onChange={(e) => setDraft({ ...draft, shares: e.target.value.replace(/[^\d,]/g, "") })}
-                className={`${input} text-right`}
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={ids.cost} className="text-[13px] text-muted">
-                {text.track_manual_cost}
-              </label>
-              <input
-                id={ids.cost}
-                inputMode="decimal"
-                value={draft.cost}
-                onChange={(e) => setDraft({ ...draft, cost: e.target.value.replace(/[^\d.,]/g, "") })}
-                className={`${input} text-right`}
-              />
-            </div>
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-ink-soft">
-              {error}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              className="rounded-lg border border-rule px-4 py-2 text-sm text-ink-soft"
-              onClick={() => {
-                setDraft(null);
-                setError(null);
-              }}
-            >
-              {text.track_manual_cancel}
-            </button>
-            <button
-              type="button"
-              className="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white"
-              onClick={save}
-            >
-              {text.track_manual_save}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-navy px-4 py-3 text-base font-medium text-white hover:bg-navy/90"
-          onClick={() => setDraft({ code: null, query: "", shares: "", cost: "", editing: false })}
-        >
-          <Plus size={16} aria-hidden="true" />
-          {text.track_manual_add}
-        </button>
-      )}
-
-      {list.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-[13px] text-muted">{text.track_manual_title}</p>
-          <ul className="divide-y divide-rule">
-            {list.map((h) => {
-              const name = quotes[h.code]?.name ?? h.code;
-              return (
-                <li key={h.code} className="flex items-center gap-2 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-ink">
-                      <span className="mr-1.5 tabular-nums text-muted">{h.code}</span>
-                      {name}
-                    </span>
-                    <span className="block text-xs tabular-nums text-muted">
-                      {fill(text.track_manual_row, {
-                        shares: formatNumber(h.shares ?? 0, 0),
-                        cost: h.cost !== undefined ? `${formatPrice(h.cost)} 元` : "—",
-                      })}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`${text.track_manual_edit}：${name}`}
-                    className="rounded-lg p-2 text-muted hover:text-ink"
-                    onClick={() => {
-                      setError(null);
-                      setDraft({
-                        code: h.code,
-                        query: name,
-                        shares: h.shares ? String(h.shares) : "",
-                        cost: h.cost !== undefined ? String(h.cost) : "",
-                        editing: true,
-                      });
-                    }}
-                  >
-                    <Pencil size={16} aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${text.track_manual_delete}：${name}`}
-                    className="rounded-lg p-2 text-muted hover:text-ink"
-                    onClick={() => {
-                      if (window.confirm(fill(text.track_manual_delete_confirm, { name })))
-                        onChange(list.filter((x) => x.code !== h.code));
-                    }}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The commission discount, read from this browser. */
 /** "手續費折扣 6 折": typed as 折 (1–10), stored as a fraction. */
 function DiscountField({
   discount,
@@ -440,7 +234,14 @@ function DiscountField({
         />
         {text.track_discount_unit}
       </span>
-      <span>{fill(text.track_discount_note, { min: rules.min_fee })}</span>
+      <StarNote label={text.track_discount_label} align="left" icon={<BulbIcon />}>
+        <span className="block">
+          {fill(text.track_discount_note, {
+            rate: `${Number((rules.commission_rate * 100).toFixed(4))}%`,
+            min: rules.min_fee,
+          })}
+        </span>
+      </StarNote>
     </div>
   );
 }
@@ -450,69 +251,40 @@ type TrackerProps = {
   asOf: string;
   text: Record<string, string>;
   rules: FeeRules;
-  /** the two tab labels: 拍照上傳, 手動輸入 */
-  tabs: [string, string];
 };
 
 /**
- * 持股追蹤: one summary on top over both lists (the 我的持股 list filled from screenshots, and
- * the list typed in this card), a tab with one action each, then the shared commission discount.
+ * 持股追蹤: a summary of the holdings kept in this browser, 管理持股 (add, delete, change shares and
+ * the amount paid), the screenshot import that fills the same list, and the commission discount.
  */
-export default function HoldingsTracker({ quotes, asOf, text, rules, tabs }: TrackerProps) {
+export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerProps) {
   // null until read from this browser (avoids a flash of the empty state)
-  const [photo, setPhoto] = useState<Holding[] | null>(null);
-  const [manual, setManual] = useState<Holding[] | null>(null);
+  const [list, setList] = useState<Holding[] | null>(null);
   const discount = useDiscount(rules.default_discount);
   useEffect(() => {
-    const sync = () => {
-      setPhoto(loadHoldings());
-      setManual(loadManual());
-    };
+    const sync = () => setList(loadHoldings());
     sync();
     return onHoldingsChange(sync);
   }, []);
   const securities = Object.entries(quotes).map(([code, q]) => ({ code, name: q.name }));
 
-  if (photo === null || manual === null) return <div className="h-24" aria-hidden="true" />;
-  // a code in both lists counts once: shares added, average cost weighted by shares
-  const data = track(collapse([...photo, ...manual]), quotes, { ...rules, discount });
+  if (list === null) return <div className="h-24" aria-hidden="true" />;
+  const save = (next: Holding[]) => {
+    setList(next);
+    saveHoldings(next);
+  };
+  const fees = { ...rules, discount };
+  const data = track(list, quotes, fees);
   return (
     <div className="space-y-3">
       {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
-      {/* nothing to manage yet: the tabs below are the way in */}
-      {photo.length + manual.length > 0 && (
-        <HoldingsManager
-          lists={{ photo, manual }}
-          quotes={quotes}
-          text={text}
-          onChange={(next) => {
-            setPhoto(next.photo);
-            setManual(next.manual);
-            saveHoldings(next.photo);
-            saveManual(next.manual);
-          }}
-        />
-      )}
-      <Tabs labels={tabs}>
-        <PhotoImport
-          securities={securities}
-          text={text}
-          onConfirm={(incoming) => {
-            const next = mergeHoldings(loadHoldings(), incoming);
-            setPhoto(next);
-            saveHoldings(next);
-          }}
-        />
-        <ManualEditor
-          list={manual}
-          quotes={quotes}
-          text={text}
-          onChange={(next) => {
-            setManual(next);
-            saveManual(next);
-          }}
-        />
-      </Tabs>
+      <PhotoImport
+        securities={securities}
+        text={text}
+        withFee={(amount) => amount + commission(amount, fees)}
+        onConfirm={(incoming) => save(mergeHoldings(loadHoldings(), incoming))}
+      />
+      <HoldingsManager list={list} quotes={quotes} text={text} onChange={save} />
       <DiscountField discount={discount} rules={rules} text={text} />
     </div>
   );

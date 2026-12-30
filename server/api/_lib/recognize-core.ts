@@ -14,6 +14,8 @@ export interface RecognizedItem {
   unit: "股" | "張";
   /** average cost per share when the screenshot shows it */
   avg_cost?: number;
+  /** amount paid for the whole holding when the screenshot shows it */
+  total_cost?: number;
 }
 
 /** JSON schema for the model's structured output. */
@@ -31,8 +33,9 @@ export const OUTPUT_SCHEMA = {
           quantity: { type: "number" },
           unit: { type: "string", enum: ["股", "張"] },
           avg_cost: { type: "number" },
+          total_cost: { type: "number" },
         },
-        required: ["code", "name", "quantity", "unit", "avg_cost"],
+        required: ["code", "name", "quantity", "unit", "avg_cost", "total_cost"],
         additionalProperties: false,
       },
     },
@@ -63,12 +66,14 @@ export function cleanItems(raw: unknown): RecognizedItem[] {
     if (!(q > 0 && q < 1e9) || (!name && !code)) continue;
     if (code && !/^\d{4,6}[A-Z]?$/.test(code)) continue;
     const c = typeof x.avg_cost === "number" ? x.avg_cost : NaN;
+    const total = typeof x.total_cost === "number" ? x.total_cost : NaN;
     out.push({
       code,
       name,
       quantity: q,
       unit: x.unit === "張" ? "張" : "股",
       ...(c > 0 && c < 1e7 && { avg_cost: c }),
+      ...(total >= 1 && total < 1e11 && { total_cost: total }),
     });
   }
   return out;

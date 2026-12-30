@@ -5,7 +5,9 @@ export interface Holding {
   code: string;
   /** null when added with one tap and no share count yet */
   shares: number | null;
-  /** average cost per share in NT$, set by the user or read from a screenshot; absent when unknown */
+  /** amount actually paid for the whole holding in NT$, buy commission included; absent when unknown */
+  total?: number;
+  /** average cost per share without fees, kept from lists saved before `total` (2026-12-30) */
   cost?: number;
 }
 
@@ -21,6 +23,8 @@ export interface RecognizedItem {
   unit: "股" | "張";
   /** average cost per share when the screenshot shows one */
   avg_cost?: number;
+  /** amount paid for the whole holding when the screenshot shows it */
+  total_cost?: number;
 }
 
 export interface ImportRow {
@@ -29,8 +33,10 @@ export interface ImportRow {
   /** our name when matched, else the name read from the screenshot */
   name: string;
   shares: number;
-  /** average cost per share; null when not shown */
-  cost: number | null;
+  /** amount paid, fees included; null when the screenshot shows neither a total nor an average */
+  total: number | null;
+  /** the total was worked out from the average cost shown */
+  estimated: boolean;
   /** the code is one this site covers */
   covered: boolean;
 }
@@ -65,16 +71,23 @@ export function matchCode(
 export function toRows(
   items: readonly RecognizedItem[],
   known: readonly KnownSecurity[],
+  /** adds the buy commission to shares x average cost, for screenshots without a total */
+  withFee: (amount: number) => number = (a) => a,
 ): ImportRow[] {
   const names = new Map(known.map((k) => [k.code, k.name]));
   return items
     .map((it) => {
       const code = matchCode(it, known);
+      const shares = toShares(it.quantity, it.unit);
+      const shown = validTotal(it.total_cost);
+      const avg = validCost(it.avg_cost);
+      const worked = avg !== undefined && shares > 0 ? validTotal(withFee(avg * shares)) : undefined;
       return {
         code,
         name: (code && names.get(code)) || it.name || code || "",
-        shares: toShares(it.quantity, it.unit),
-        cost: validCost(it.avg_cost) ?? null,
+        shares,
+        total: shown ?? worked ?? null,
+        estimated: shown === undefined && worked !== undefined,
         covered: code !== null && names.has(code),
       };
     })
@@ -88,6 +101,25 @@ export function validCost(v: unknown): number | undefined {
     : undefined;
 }
 
+/** A usable amount paid for a holding, in whole NT$, else undefined. */
+export function validTotal(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) && v >= 1 && v < 1e11 ? Math.round(v) : undefined;
+}
+
+/** The cost fields to store: the amount paid when known, else the older average cost. */
+function costOf(h: { total?: unknown; cost?: unknown }): Pick<Holding, "total" | "cost"> {
+  const total = validTotal(h.total);
+  if (total !== undefined) return { total };
+  const cost = validCost(h.cost);
+  return cost !== undefined ? { cost } : {};
+}
+
+/** Average cost per share to two decimals: amount paid / shares, else the older average; null when unknown. */
+export function averageCost(h: Holding): number | null {
+  if (h.total !== undefined) return h.shares ? Math.round((h.total / h.shares) * 100) / 100 : null;
+  return h.cost ?? null;
+}
+
 /** Imported rows replace the shares (and the cost, when given) of codes already listed; new codes are appended. */
 export function mergeHoldings(
   current: readonly Holding[],
@@ -97,11 +129,11 @@ export function mergeHoldings(
   for (const h of incoming) {
     if (!(h.shares !== null && h.shares > 0)) continue;
     const i = out.findIndex((x) => x.code === h.code);
-    const cost = validCost(h.cost);
-    if (i >= 0) {
-      out[i].shares = h.shares;
-      if (cost !== undefined) out[i].cost = cost;
-    } else out.push({ code: h.code, shares: h.shares, ...(cost !== undefined && { cost }) });
+    const paid = costOf(h);
+    const next: Holding = { code: h.code, shares: h.shares, ...paid };
+    if (i < 0) out.push(next);
+    else if (Object.keys(paid).length) out[i] = next;
+    else out[i].shares = h.shares;
   }
   return out;
 }
@@ -111,28 +143,32 @@ export function collapse(raw: unknown): Holding[] {
   if (!Array.isArray(raw)) return [];
   const out: Holding[] = [];
   for (const r of raw) {
-    const x = r as { code?: unknown; shares?: unknown; cost?: unknown };
+    const x = r as { code?: unknown; shares?: unknown; cost?: unknown; total?: unknown };
     if (typeof x.code !== "string" || !x.code) continue;
     const shares =
       typeof x.shares === "number" && x.shares > 0 ? x.shares : null;
     if (x.shares !== null && x.shares !== undefined && shares === null)
       continue;
-    const cost = validCost(x.cost);
-    const h = out.find((o) => o.code === x.code);
-    if (!h) out.push({ code: x.code, shares, ...(cost !== undefined && { cost }) });
-    else if (shares !== null) {
-      // older per-purchase records: share-weighted average cost, unknown if either side lacks one
-      const merged = !h.shares
-        ? cost
-        : cost !== undefined && h.cost !== undefined
-          ? validCost((h.cost * h.shares + cost * shares) / (h.shares + shares))
-          : undefined;
-      h.shares = (h.shares ?? 0) + shares;
-      if (merged !== undefined) h.cost = merged;
-      else delete h.cost;
-    }
+    const h: Holding = { code: x.code, shares, ...costOf(x) };
+    const i = out.findIndex((o) => o.code === x.code);
+    if (i < 0) out.push(h);
+    else if (shares !== null) out[i] = add(out[i], h);
   }
   return out;
+}
+
+/** Two records of one code: shares added; the cost is known only when both sides have one. */
+function add(a: Holding, b: Holding): Holding {
+  if (!a.shares) return b;
+  if (!b.shares) return a;
+  const both = { code: a.code, shares: a.shares + b.shares };
+  if (a.total === undefined && b.total === undefined) {
+    if (a.cost === undefined || b.cost === undefined) return both;
+    return { ...both, ...costOf({ cost: (a.cost * a.shares + b.cost * b.shares) / both.shares }) };
+  }
+  const paid = (h: Holding) => h.total ?? (h.cost !== undefined ? h.cost * (h.shares ?? 0) : undefined);
+  const [x, y] = [paid(a), paid(b)];
+  return x === undefined || y === undefined ? both : { ...both, ...costOf({ total: x + y }) };
 }
 
 /** Add a code with no share count; a listed code is left as it is. */
@@ -165,82 +201,14 @@ export function setShares(
   );
 }
 
-/** Set or clear (null) the average cost per share of a listed code. */
-export function setCost(
-  current: readonly Holding[],
-  code: string,
-  cost: number | null,
-): Holding[] {
-  return current.map((h) => {
-    if (h.code !== code) return h;
-    const next: Holding = { code: h.code, shares: h.shares };
-    const c = validCost(cost);
-    if (c !== undefined) next.cost = c;
-    return next;
-  });
+/** Set or clear (null) the amount paid for a listed code; it replaces an older average cost. */
+export function setTotal(current: readonly Holding[], code: string, total: number | null): Holding[] {
+  return current.map((h) => (h.code === code ? { code, shares: h.shares, ...costOf({ total }) } : h));
 }
 
-/** Add a code, or replace its shares and cost when already listed (manual entry on the home page). */
-export function upsertHolding(
-  current: readonly Holding[],
-  h: Holding,
-): Holding[] {
-  const cost = validCost(h.cost);
-  const next: Holding = { code: h.code, shares: h.shares, ...(cost !== undefined && { cost }) };
+/** Add a code, or replace its shares and cost when already listed. */
+export function upsertHolding(current: readonly Holding[], h: Holding): Holding[] {
+  const next: Holding = { code: h.code, shares: h.shares, ...costOf(h) };
   const i = current.findIndex((x) => x.code === h.code);
-  return i >= 0
-    ? current.map((x, j) => (j === i ? next : x))
-    : [...current, next];
-}
-
-/** The two stored lists the home tracker sums: 我的持股 (screenshots, one-tap adds) and 手動輸入. */
-export interface HoldingLists {
-  photo: Holding[];
-  manual: Holding[];
-}
-
-/** Drop a code from both lists. */
-export function removeHeld(lists: HoldingLists, code: string): HoldingLists {
-  return { photo: removeCode(lists.photo, code), manual: removeCode(lists.manual, code) };
-}
-
-/**
- * Set the total share count of a held code (管理持股). The tracker shows a code held in both lists
- * once, so the edit sets that total: a code in one list is changed there; a code in both is kept in
- * 我的持股 with the new count and the share-weighted average cost, and dropped from 手動輸入.
- * A count that is not a positive whole number removes the code (the caller confirms first).
- */
-export function setHeldShares(lists: HoldingLists, code: string, shares: number): HoldingLists {
-  if (!(Number.isInteger(shares) && shares > 0)) return removeHeld(lists, code);
-  const inPhoto = lists.photo.some((h) => h.code === code);
-  const inManual = lists.manual.some((h) => h.code === code);
-  if (inPhoto && inManual) {
-    const cost = collapse([...lists.photo, ...lists.manual]).find((h) => h.code === code)?.cost;
-    return {
-      photo: upsertHolding(lists.photo, { code, shares, ...(cost !== undefined && { cost }) }),
-      manual: removeCode(lists.manual, code),
-    };
-  }
-  if (inManual) return { ...lists, manual: setShares(lists.manual, code, shares) };
-  if (inPhoto) return { ...lists, photo: setShares(lists.photo, code, shares) };
-  return { ...lists, manual: [...lists.manual, { code, shares }] };
-}
-
-/**
- * Set or clear (null) the average cost per share of a held code (管理持股). Like setHeldShares, a
- * code in both lists is merged into 我的持股 with the total shares and the new cost.
- */
-export function setHeldCost(lists: HoldingLists, code: string, cost: number | null): HoldingLists {
-  const inPhoto = lists.photo.some((h) => h.code === code);
-  const inManual = lists.manual.some((h) => h.code === code);
-  if (inPhoto && inManual) {
-    const shares = collapse([...lists.photo, ...lists.manual]).find((h) => h.code === code)?.shares ?? null;
-    return {
-      photo: setCost(upsertHolding(lists.photo, { code, shares }), code, cost),
-      manual: removeCode(lists.manual, code),
-    };
-  }
-  if (inManual) return { ...lists, manual: setCost(lists.manual, code, cost) };
-  if (inPhoto) return { ...lists, photo: setCost(lists.photo, code, cost) };
-  return lists;
+  return i >= 0 ? current.map((x, j) => (j === i ? next : x)) : [...current, next];
 }

@@ -4,14 +4,15 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import Footnote from "@/components/Footnote";
-
+import { formatNumber } from "@/lib/format";
 import {
   type Holding,
   type ImportRow,
   type KnownSecurity,
   type RecognizedItem,
+  averageCost,
   toRows,
-  validCost,
+  validTotal,
 } from "@/lib/portfolio/holdings";
 
 // Claude reads images up to about this long side; larger ones only cost upload time.
@@ -70,10 +71,13 @@ type Phase =
 export default function PhotoImport({
   securities,
   text,
+  withFee,
   onConfirm,
 }: {
   securities: readonly KnownSecurity[];
   text: Record<string, string>;
+  /** adds the estimated buy commission when the screenshot shows only an average cost */
+  withFee: (amount: number) => number;
   onConfirm: (incoming: Holding[]) => void;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -120,7 +124,7 @@ export default function PhotoImport({
         });
         return;
       }
-      const rows = toRows(body.holdings ?? [], securities);
+      const rows = toRows(body.holdings ?? [], securities, withFee);
       if (rows.length === 0) {
         setPhase({
           kind: "error",
@@ -159,7 +163,7 @@ export default function PhotoImport({
         .map((r) => ({
           code: r.code as string,
           shares: r.shares,
-          ...(r.cost !== null && { cost: r.cost }),
+          ...(r.total !== null && { total: r.total }),
         })),
     );
     setPhase({ kind: "idle" });
@@ -261,17 +265,15 @@ export default function PhotoImport({
                     }
                   />
                   <input
-                    aria-label={text.pf_cost}
+                    aria-label={text.pf_total}
                     className={`${input} text-right`}
-                    inputMode="decimal"
-                    placeholder={text.pf_cost_placeholder}
-                    defaultValue={r.cost ?? ""}
-                    onBlur={(e) =>
+                    inputMode="numeric"
+                    placeholder={text.pf_total}
+                    value={r.total ?? ""}
+                    onChange={(e) =>
                       setRow(i, {
-                        cost:
-                          validCost(
-                            Number(e.target.value.replace(/[^\d.]/g, "")),
-                          ) ?? null,
+                        total: validTotal(Number(e.target.value.replace(/\D/g, ""))) ?? null,
+                        estimated: false,
                       })
                     }
                   />
@@ -289,6 +291,14 @@ export default function PhotoImport({
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
+                {r.total !== null && r.shares > 0 && (
+                  <p className="order-last col-span-full text-right text-xs tabular-nums text-muted">
+                    {(r.estimated ? text.pf_average_estimated : text.pf_average).replace(
+                      "{avg}",
+                      formatNumber(averageCost({ code: "", shares: r.shares, total: r.total }) ?? 0, 2),
+                    )}
+                  </p>
+                )}
               </li>
             ))}
           </ul>

@@ -1,3 +1,4 @@
+import DailyBrief from "@/components/DailyBrief";
 import Footnote from "@/components/Footnote";
 import GlassCard from "@/components/GlassCard";
 
@@ -108,6 +109,7 @@ export default function Home() {
         k.startsWith("track_") || k.startsWith("pf_"),
     ),
   );
+  const briefText = Object.fromEntries(Object.entries(ui).filter(([k]) => k.startsWith("assistant_brief_")));
   const asOf = (market.index?.as_of ?? market.generated_at)
     .slice(0, 10)
     .replaceAll("-", "/");
@@ -137,7 +139,6 @@ export default function Home() {
         asOf={asOf}
         text={trackText}
         rules={rules}
-        tabs={[t(copy, "track_tab_photo"), t(copy, "track_tab_manual")]}
       />
     </GlassCard>
   );
@@ -160,7 +161,7 @@ export default function Home() {
         }
       />
       <Tabs
-        labels={[t(copy, "home_alloc_tab"), t(copy, "home_holdings_title")]}
+        labels={[t(copy, "home_alloc_tab"), t(copy, "home_holdings_title"), t(copy, "home_brief_tab")]}
         initial={1}
       >
         <HomeAllocation
@@ -178,10 +179,10 @@ export default function Home() {
             news: t(copy, "home_holdings_news"),
             ex: t(copy, "home_holdings_ex"),
             ex_stock: t(copy, "home_holdings_ex_stock"),
-            no_ex: t(copy, "home_holdings_no_ex"),
             manage: t(copy, "home_holdings_manage"),
           }}
         />
+        <DailyBrief quotes={quotes} text={briefText} disclaimer={copy.disclaimer} />
       </Tabs>
     </GlassCard>
   );

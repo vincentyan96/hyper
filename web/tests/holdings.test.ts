@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   checkRequest,
@@ -7,19 +7,18 @@ import {
 } from "../../server/api/_lib/recognize-core";
 import {
   addCode,
+  averageCost,
   collapse,
   matchCode,
   mergeHoldings,
   removeCode,
-  removeHeld,
-  setCost,
   setShares,
-  setHeldCost,
-  setHeldShares,
+  setTotal,
   toRows,
   upsertHolding,
   toShares,
 } from "@/lib/portfolio/holdings";
+import { OLD_MANUAL_KEY, STORAGE_KEY, loadHoldings } from "@/lib/portfolio/store";
 
 const KNOWN = [
   { code: "2330", name: "台積電" },
@@ -65,9 +64,9 @@ describe("toRows", () => {
       KNOWN,
     );
     expect(rows).toEqual([
-      { code: "2330", name: "台積電", shares: 2000, cost: 812.5, covered: true },
-      { code: "9999", name: "未知", shares: 100, cost: null, covered: false },
-      { code: null, name: "某公司", shares: 5, cost: null, covered: false },
+      { code: "2330", name: "台積電", shares: 2000, total: 1_625_000, estimated: true, covered: true },
+      { code: "9999", name: "未知", shares: 100, total: null, estimated: false, covered: false },
+      { code: null, name: "某公司", shares: 5, total: null, estimated: false, covered: false },
     ]);
   });
 });
@@ -205,135 +204,105 @@ describe("setShares", () => {
   });
 });
 
-describe("average cost", () => {
-  it("keeps the cost on import and replaces it only when one is given", () => {
+describe("amount paid", () => {
+  it("keeps what is known on import and replaces it only when an amount is given", () => {
     expect(
       mergeHoldings(
         [
           { code: "2330", shares: 1000, cost: 500 },
-          { code: "2317", shares: 500, cost: 100 },
+          { code: "2317", shares: 500, total: 50_000 },
         ],
         [
-          { code: "2330", shares: 2000, cost: 600 },
+          { code: "2330", shares: 2000, total: 1_200_500 },
           { code: "2317", shares: 800 },
-          { code: "0050", shares: 100, cost: 95 },
+          { code: "0050", shares: 100, total: 9_520 },
         ],
       ),
     ).toEqual([
-      { code: "2330", shares: 2000, cost: 600 },
-      { code: "2317", shares: 800, cost: 100 },
-      { code: "0050", shares: 100, cost: 95 },
+      { code: "2330", shares: 2000, total: 1_200_500 },
+      { code: "2317", shares: 800, total: 50_000 },
+      { code: "0050", shares: 100, total: 9_520 },
     ]);
   });
-  it("sets, clears and keeps the cost when shares change", () => {
-    const list = [{ code: "2330", shares: 1000 }];
-    const withCost = setCost(list, "2330", 512.34);
-    expect(withCost).toEqual([{ code: "2330", shares: 1000, cost: 512.34 }]);
-    expect(setShares(withCost, "2330", 2000)).toEqual([{ code: "2330", shares: 2000, cost: 512.34 }]);
-    expect(setCost(withCost, "2330", null)).toEqual([{ code: "2330", shares: 1000 }]);
-    expect(setCost(withCost, "2330", -1)).toEqual([{ code: "2330", shares: 1000 }]);
+  it("sets and clears the amount, replacing an older average", () => {
+    const list = [{ code: "2330", shares: 1000, cost: 500 }];
+    const paid = setTotal(list, "2330", 512_340.4);
+    expect(paid).toEqual([{ code: "2330", shares: 1000, total: 512_340 }]);
+    expect(setShares(paid, "2330", 2000)).toEqual([{ code: "2330", shares: 2000, total: 512_340 }]);
+    expect(setTotal(paid, "2330", null)).toEqual([{ code: "2330", shares: 1000 }]);
   });
-  it("averages costs of old per-purchase records by shares", () => {
-    expect(
-      collapse([
-        { code: "2330", shares: 1000, cost: 500 },
-        { code: "2330", shares: 3000, cost: 700 },
-      ]),
-    ).toEqual([{ code: "2330", shares: 4000, cost: 650 }]);
-    expect(
-      collapse([
-        { code: "2330", shares: 1000, cost: 500 },
-        { code: "2330", shares: 1000 },
-      ]),
-    ).toEqual([{ code: "2330", shares: 2000 }]);
+  it("works out the average to two decimals", () => {
+    expect(averageCost({ code: "2330", shares: 3000, total: 1_000_000 })).toBe(333.33);
+    expect(averageCost({ code: "2330", shares: null, total: 1_000_000 })).toBeNull();
+    expect(averageCost({ code: "2330", shares: 1000, cost: 512.34 })).toBe(512.34);
+    expect(averageCost({ code: "2330", shares: 1000 })).toBeNull();
   });
-  it("adds or replaces a manual holding", () => {
-    const one = upsertHolding([], { code: "2330", shares: 10, cost: 900 });
-    expect(one).toEqual([{ code: "2330", shares: 10, cost: 900 }]);
+  it("merges two records of one code", () => {
+    const two = (a: object, b: object) =>
+      collapse([
+        { code: "2330", shares: 1000, ...a },
+        { code: "2330", shares: 3000, ...b },
+      ])[0];
+    expect(two({ cost: 500 }, { cost: 700 })).toEqual({ code: "2330", shares: 4000, cost: 650 });
+    expect(two({ total: 500_700 }, { total: 2_100_000 })).toEqual({ code: "2330", shares: 4000, total: 2_600_700 });
+    expect(two({ total: 500_700 }, { cost: 700 })).toEqual({ code: "2330", shares: 4000, total: 2_600_700 });
+    expect(two({ total: 500_700 }, {})).toEqual({ code: "2330", shares: 4000 });
+  });
+  it("takes the amount from a screenshot, else works it out from the average plus the commission", () => {
+    const known = [{ code: "2330", name: "台積電" }];
+    const row = (x: object) =>
+      toRows([{ code: "2330", name: "台積電", quantity: 1, unit: "張", ...x }], known, (a) => a + 100)[0];
+    expect(row({ total_cost: 812_900, avg_cost: 812.5 })).toMatchObject({ total: 812_900, estimated: false });
+    expect(row({ avg_cost: 812.5 })).toMatchObject({ total: 812_600, estimated: true });
+    expect(row({})).toMatchObject({ total: null, estimated: false });
+  });
+  it("adds or replaces a holding, and deletes it", () => {
+    const one = upsertHolding([], { code: "2330", shares: 10, total: 9000 });
+    expect(one).toEqual([{ code: "2330", shares: 10, total: 9000 }]);
     expect(upsertHolding(one, { code: "2330", shares: 20 })).toEqual([{ code: "2330", shares: 20 }]);
     expect(upsertHolding(one, { code: "0050", shares: 5 })).toHaveLength(2);
+    expect(removeCode(one, "2330")).toEqual([]);
   });
-  it("reads the average cost from the recognizer only when positive", () => {
+  it("reads costs from the recognizer only when positive", () => {
     expect(
       cleanItems({
         holdings: [
-          { code: "2330", name: "台積電", quantity: 1, unit: "張", avg_cost: 812.5 },
-          { code: "2317", name: "鴻海", quantity: 1, unit: "張", avg_cost: 0 },
+          { code: "2330", name: "台積電", quantity: 1, unit: "張", avg_cost: 812.5, total_cost: 813_000 },
+          { code: "2317", name: "鴻海", quantity: 1, unit: "張", avg_cost: 0, total_cost: 0 },
         ],
       }),
     ).toEqual([
-      { code: "2330", name: "台積電", quantity: 1, unit: "張", avg_cost: 812.5 },
+      { code: "2330", name: "台積電", quantity: 1, unit: "張", avg_cost: 812.5, total_cost: 813_000 },
       { code: "2317", name: "鴻海", quantity: 1, unit: "張" },
     ]);
   });
 });
 
-describe("管理持股 across both lists", () => {
-  const lists = {
-    photo: [
-      { code: "2330", shares: 1000, cost: 500 },
-      { code: "2317", shares: null },
-      { code: "0050", shares: 2000, cost: 100 },
-    ],
-    manual: [
-      { code: "0050", shares: 2000, cost: 130 },
+describe("the former 手動輸入 list", () => {
+  it("is merged into the one list once, and kept when saving fails", () => {
+    const data = new Map([
+      [STORAGE_KEY, JSON.stringify([{ code: "2330", shares: 1000, cost: 500 }])],
+      [OLD_MANUAL_KEY, JSON.stringify([{ code: "2330", shares: 1000, cost: 700 }, { code: "2881", shares: 3000 }])],
+    ]);
+    let full = true;
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (full) throw new Error("quota");
+        data.set(k, v);
+      },
+      removeItem: (k: string) => void data.delete(k),
+    });
+    const merged = [
+      { code: "2330", shares: 2000, cost: 600 },
       { code: "2881", shares: 3000 },
-    ],
-  };
-
-  it("changes a code held in one list in that list only", () => {
-    const a = setHeldShares(lists, "2330", 1500);
-    expect(a.photo[0]).toEqual({ code: "2330", shares: 1500, cost: 500 });
-    expect(a.manual).toEqual(lists.manual);
-    const b = setHeldShares(lists, "2881", 1000);
-    expect(b.manual[1]).toEqual({ code: "2881", shares: 1000 });
-    expect(b.photo).toEqual(lists.photo);
-  });
-
-  it("fills in a missing share count", () => {
-    expect(setHeldShares(lists, "2317", 500).photo[1]).toEqual({ code: "2317", shares: 500 });
-  });
-
-  it("sets the total of a code in both lists, keeping the weighted cost", () => {
-    const r = setHeldShares(lists, "0050", 3000);
-    expect(r.photo.find((h) => h.code === "0050")).toEqual({ code: "0050", shares: 3000, cost: 115 });
-    expect(r.manual.some((h) => h.code === "0050")).toBe(false);
-    expect(collapse([...r.photo, ...r.manual]).find((h) => h.code === "0050")?.shares).toBe(3000);
-  });
-
-  it("adds a new code to the manual list", () => {
-    expect(setHeldShares(lists, "2882", 1000).manual.at(-1)).toEqual({ code: "2882", shares: 1000 });
-  });
-
-  it("removes a code on zero or a non-integer count, and on delete", () => {
-    for (const n of [0, -5, 1.5]) {
-      const r = setHeldShares(lists, "0050", n);
-      expect([...r.photo, ...r.manual].some((h) => h.code === "0050")).toBe(false);
-    }
-    const d = removeHeld(lists, "0050");
-    expect(d.photo).toHaveLength(2);
-    expect(d.manual).toHaveLength(1);
-  });
-});
-
-describe("setHeldCost", () => {
-  const lists = {
-    photo: [{ code: "2330", shares: 1000, cost: 500 }, { code: "0050", shares: 2000 }],
-    manual: [{ code: "0050", shares: 1000, cost: 150 }, { code: "2882", shares: 1000 }],
-  };
-  it("sets the cost in the list that holds the code", () => {
-    expect(setHeldCost(lists, "2330", 612.5).photo[0]).toEqual({ code: "2330", shares: 1000, cost: 612.5 });
-    expect(setHeldCost(lists, "2882", 45).manual[1]).toEqual({ code: "2882", shares: 1000, cost: 45 });
-  });
-  it("clears the cost with null", () => {
-    expect(setHeldCost(lists, "2330", null).photo[0]).toEqual({ code: "2330", shares: 1000 });
-  });
-  it("merges a code held in both lists into 我的持股", () => {
-    const r = setHeldCost(lists, "0050", 160);
-    expect(r.photo[1]).toEqual({ code: "0050", shares: 3000, cost: 160 });
-    expect(r.manual.some((h) => h.code === "0050")).toBe(false);
-  });
-  it("leaves the lists alone for a code not held", () => {
-    expect(setHeldCost(lists, "9999", 10)).toBe(lists);
+    ];
+    expect(loadHoldings()).toEqual(merged);
+    expect(data.has(OLD_MANUAL_KEY)).toBe(true);
+    full = false;
+    expect(loadHoldings()).toEqual(merged);
+    expect(data.has(OLD_MANUAL_KEY)).toBe(false);
+    expect(loadHoldings()).toEqual(merged);
+    vi.unstubAllGlobals();
   });
 });
