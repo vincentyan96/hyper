@@ -644,17 +644,48 @@ ui:
   calc_note_label: 計算說明
   index_link: 看指數K線圖
   # 圈選三個數據（M18）
-  picks_edit: 選擇「{module}」中間要顯示的數據
   picks_count: 已選 {n}／{max}
   picks_full: 已滿 3 個，先取消一個
   picks_done: 完成
   picks_reset: 恢復預設
-  picks_empty: 點這裡選擇要顯示的數據
+  picks_empty: 還沒有選擇要顯示的數據
   picks_sections: 數據分類
   picks_left: 左
   picks_middle: 中
   picks_right: 右
-  picks_slot: 更換{slot}格顯示的數據
+  sheet_close: 關閉
+  sheet_edit: 更換卡片上顯示的數據
+  # 卡片底部的藍字：點開會看到什麼
+  open_default: 看完整內容
+  open_report: 看完整報告
+  open_ahead: 看所有事件
+  open_events: 看各指數與每日買賣超
+  open_move: 看加權與櫃買 K 線圖
+  open_attribution: 看影響大盤最多的個股
+  open_position: 看估值、溫度計與景氣燈號
+  open_flows: 看融資融券與三大法人
+  open_industry_map: 看各產業的估值位置
+  open_industry_track: 看每個產業的漲跌與營收
+  open_company_position: 看主要產品與市場地位
+  open_valuation: 看河流圖與歷史位置
+  open_dividends: 看每次配息與填息天數
+  open_peers: 看同業排名
+  open_news: 看公告與摘要
+  open_share_events: 看股本變動紀錄
+  open_advanced: 看各價位的成交量
+  open_margin: 看融資融券走勢
+  open_chips: 看三大法人買賣超走勢
+  open_risk: 看財務數據
+  open_credit: 看現金與借款
+  # 卡片小圖的說明
+  art_move: 加權指數，近 60 個交易日
+  art_attribution: 今日貢獻與拖累最多的各 5 檔，單位為點
+  art_position: 大盤本益比在近 5 年最低與最高之間的位置
+  art_low: 最低 {value} 倍
+  art_high: 最高 {value} 倍
+  art_flows: 外資每日買賣超，近 20 個交易日
+  art_industry_map: 每格一個產業，綠色歷史偏低、黃色中間、紅色歷史偏高
+  art_industry_track: 各產業今日漲跌，由高到低
   fig_index_days: "{name}近 {days} 日"
   fig_taiex_ytd: 加權指數今年以來
   fig_week_index: 本週漲跌

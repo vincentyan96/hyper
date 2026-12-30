@@ -16,7 +16,8 @@ import RangeBar from "@/components/RangeBar";
 import Tabs from "@/components/Tabs";
 import Term, { Label } from "@/components/Term";
 import type { ModuleItem } from "@/components/ModuleList";
-import ModulePicks from "@/components/ModulePicks";
+import * as Art from "@/components/market/CardArt";
+import ModulePicks, { PicksEditor } from "@/components/ModulePicks";
 import WeekBoard from "@/components/WeekBoard";
 import {
   ReportDigest,
@@ -178,17 +179,13 @@ function PanelHead({
 export const figures = marketFigures(getMarket(), getGroups().groups, (k, v) => t(copy, k, v));
 const picked = defaultPicks(getMarket());
 
-// The middle of a folded module: the figures the reader picked from it (spec M18).
-function Picks({ module, title }: { module: FigureModule; title: string }) {
-  return (
-    <ModulePicks
-      id={module}
-      title={title}
-      figures={figures[module]}
-      defaults={picked[module]}
-      slots={module === "industry_map"}
-      text={{
-        edit: t(copy, "picks_edit"),
+// The figures the reader picked from a module, on its card, and the list to pick them from (spec M18)
+function picksOf(module: FigureModule) {
+  const props = {
+      id: module,
+      figures: figures[module],
+      defaults: picked[module],
+      text: {
         count: t(copy, "picks_count"),
         full: t(copy, "picks_full"),
         done: t(copy, "picks_done"),
@@ -196,15 +193,14 @@ function Picks({ module, title }: { module: FigureModule; title: string }) {
         empty: t(copy, "picks_empty"),
         sections: t(copy, "picks_sections"),
         slots: [t(copy, "picks_left"), t(copy, "picks_middle"), t(copy, "picks_right")],
-        slot_hint: t(copy, "picks_slot"),
-      }}
-    />
-  );
+      },
+  };
+  return { figures: <ModulePicks {...props} />, editor: <PicksEditor {...props} slots={module === "industry_map"} /> };
 }
 
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 
-// An analysis module folded by default with a one-line summary (readability spec article 8.2)
+// A market module: its card, and the sheet it opens
 function Fold({
   id,
   k,
@@ -224,7 +220,7 @@ function Fold({
   title: string;
   summary: string;
   preview?: React.ReactNode;
-  /** shows the figures picked from this module in place of a preview */
+  /** shows the figures picked from this module, under the preview */
   picks?: FigureModule;
   aside?: string;
   addon?: React.ReactNode;
@@ -239,7 +235,7 @@ function Fold({
       title={title}
       summary={summary}
       preview={preview}
-      middle={picks && <Picks module={picks} title={title} />}
+      {...(picks && picksOf(picks))}
       aside={aside}
       addon={addon}
       labels={foldLabels}
@@ -319,6 +315,7 @@ function PositionSection({ market }: { market: MarketDoc }) {
         signal: market.cycle?.signal ?? "—",
       })}
       picks="position"
+      preview={market.valuation?.pe && <Art.Position pe={market.valuation.pe} label={t(copy, "art_position")} ends={[t(copy, "art_low", { value: formatOneDecimal(market.valuation.pe.low) }), t(copy, "art_high", { value: formatOneDecimal(market.valuation.pe.high) })]} />}
     >
       <Tabs labels={shown.map(([label]) => label)}>
         {shown.map(([label, node]) => (
@@ -385,6 +382,7 @@ function IndustryMapSection({ market }: { market: MarketDoc }) {
         low: zones.filter((i) => i.valuation_zone === "low").length,
       })}
       picks="industry_map"
+      preview={<Art.Mosaic zones={zones.map((i) => i.valuation_zone!)} label={t(copy, "art_industry_map")} />}
     >
       <GroupMap
         groups={getGroups().groups}
@@ -518,6 +516,7 @@ function IndustryTrackSection({ market }: { market: MarketDoc }) {
         count: map.industries.reduce((n, i) => n + i.count, 0),
       })}
       picks="industry_track"
+      preview={<Art.Columns values={map.industries.flatMap((i) => i.change ?? []).sort((a, b) => b - a)} label={t(copy, "art_industry_track")} />}
     >
       <CoveredIndustryMap market={market} />
     </Fold>
@@ -555,6 +554,7 @@ function EventsSection({ market }: { market: MarketDoc }) {
 }
 
 function MoveSection({ market }: { market: MarketDoc }) {
+  const candles = getIndexCandles("TAIEX");
   const p5 = market.periods?.items.find((p) => p.days === 5);
   return (
     <Fold
@@ -570,6 +570,7 @@ function MoveSection({ market }: { market: MarketDoc }) {
           : t(copy, "move_title")
       }
       picks="move"
+      preview={candles && <Art.Trend closes={candles.slice(-60).map((c) => c.close)} label={t(copy, "art_move")} />}
     >
       <IndexKlines market={market} copy={copy} />
     </Fold>
@@ -629,6 +630,7 @@ function AttributionSection({ attr, copy }: { attr: Attribution; copy: Copy }) {
         points: signedPoints(mover.points),
       })}
       picks="attribution"
+      preview={<Art.Columns values={[...attr.up, ...attr.down].map((r) => r.points).sort((a, b) => b - a)} label={t(copy, "art_attribution")} />}
       note={
         <>
           <span className="block">
@@ -1175,6 +1177,7 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
           : summary("flows_margin_only", { margin: marginBadge })
       }
       picks="flows"
+      preview={foreign && <Art.Columns values={foreign.series.slice(-20).map((p) => p.value)} label={t(copy, "art_flows")} />}
       note={
         <>
           <span className="block">{t(copy, "flows_note")}</span>
@@ -1624,6 +1627,7 @@ function ReportSection({
   market: MarketDoc;
 }) {
   const lead = report.sections.find((x) => x.key === "trend") ?? report.sections[0];
+  const gist = firstSentence(report.sections[0]?.text || report.sections[0]?.lines[0] || "");
   const made = (
     <span className="mt-1.5 block text-xs tabular-nums text-muted">
       {t(copy, "report_generated", {
@@ -1636,9 +1640,8 @@ function ReportSection({
       id="report"
       k="report"
       title={t(copy, "report_title")}
-      summary={firstSentence(
-        report.sections[0]?.text || report.sections[0]?.lines[0] || "",
-      )}
+      summary={gist}
+      preview={gist && <p className="line-clamp-3 text-[17px] font-medium leading-snug tracking-tight text-ink">{gist}</p>}
       picks="report"
       date={report.as_of}
       note={
@@ -1670,7 +1673,7 @@ function ReportSection({
   );
 }
 
-// the report's opening sentence, as the folded summary line
+// the report's opening sentence, as the headline of its card
 function firstSentence(text: string): string {
   const end = text.search(/[。！？]/);
   return end === -1 ? text : text.slice(0, end + 1);

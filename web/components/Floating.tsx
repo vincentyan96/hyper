@@ -7,7 +7,7 @@ const GAP = 8;
 const EDGE = 12;
 
 /**
- * A popover panel rendered into <body> with fixed positioning, so card overflow and blur layers
+ * A popover panel rendered into <body> (or the sheet it is opened from) with fixed positioning, so card overflow and blur layers
  * cannot clip it. It sits under the anchor (or above it when there is more room there) and is
  * clamped inside the viewport.
  */
@@ -66,6 +66,7 @@ export default function Floating({
     };
   }, [anchor, panel, width, align]);
 
+  // inside an open sheet (Sheet.tsx) the panel has to be part of it: <dialog> lies above the whole page
   return createPortal(
     <div
       ref={panel}
@@ -80,6 +81,6 @@ export default function Floating({
     >
       {children}
     </div>,
-    document.body,
+    anchor.current?.closest("dialog") ?? document.body,
   );
 }

@@ -809,7 +809,7 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
     return null;
   return (
     <Collapsible
-      id="events"
+      id="share-events"
       title={t(copy, "share_events_title")}
       summary={summary("share_events", { count: stock.share_events.length })}
       labels={foldLabels}

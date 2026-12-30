@@ -317,8 +317,8 @@ main [class*="text-[52px]"] {
 
 /* ---------- Motion ----------
    One curve for things that arrive (--ease-out) and one for things that move under the finger
-   (--ease-move); no overshoot. Everything is opacity, transform or scale, except folding blocks,
-   whose height follows along (lib/useDisclosure.ts). `prefers-reduced-motion` drops all of it. */
+   (--ease-move); no overshoot. Everything is opacity, transform or scale, and
+   `prefers-reduced-motion` drops all of it. */
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-move: cubic-bezier(0.32, 0.72, 0, 1);
@@ -487,28 +487,68 @@ html:not(.splash-seen):has(#splash:not(.opacity-0)) :is(.card-in, .grow-y, .grow
     background-color: transparent;
   }
 }
-/* A folded block's lead line growing back to its height while the content below it closes */
-.fold-in {
-  display: grid;
-  animation: fold-in 280ms var(--ease-move);
+/* A module's card gives a little under the finger, all of it, since all of it is the button */
+.module-card {
+  transition: scale 320ms var(--ease-out);
 }
-.fold-in > * {
-  min-height: 0;
+.module-card:has(.module-open:active) {
+  scale: 0.98;
+  transition-duration: 90ms;
 }
-@keyframes fold-in {
-  from {
-    grid-template-rows: 0fr;
-    opacity: 0;
-    overflow: hidden;
+.module-open:active:active {
+  scale: none;
+}
+.module-card:has(.module-open:focus-visible) {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+.module-open:focus-visible {
+  outline: none;
+}
+/* The sheet a module opens as (components/Sheet.tsx) */
+.module-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: calc(100dvh - env(safe-area-inset-top) - 2.75rem);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.module-sheet[open] {
+  animation: sheet-in 480ms var(--ease-move);
+}
+.module-sheet::backdrop {
+  background: rgb(0 0 0 / 0.5);
+  animation: view-dim 300ms ease-out;
+  transition: opacity 260ms ease-in;
+}
+.module-sheet[data-closing]::backdrop {
+  opacity: 0;
+}
+html:has(.module-sheet[open]) {
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .module-sheet {
+    inset: 0;
+    width: min(46rem, 100% - 3rem);
+    height: fit-content;
+    max-height: calc(100dvh - 5rem);
+    margin: auto;
+    border-radius: 1.75rem;
   }
-  to {
-    grid-template-rows: 1fr;
-    overflow: hidden;
-  }
 }
-/* The figures picked for a module, one after another once 完成 has folded the list (spec M18) */
-.figure-pop {
-  animation: figure-pop 460ms cubic-bezier(0.34, 1.5, 0.64, 1) calc(140ms + var(--i, 0) * 80ms) backwards;
+/* The figures picked for a module, one after another once 完成 has closed the sheet (spec M18) */
+[data-changed] .figure {
+  animation: figure-pop 460ms cubic-bezier(0.34, 1.5, 0.64, 1) calc(260ms + var(--i, 0) * 80ms) backwards;
 }
 @keyframes figure-pop {
   from {
@@ -570,8 +610,9 @@ html:not(.splash-seen):has(#splash:not(.opacity-0)) :is(.card-in, .grow-y, .grow
   .tab-on svg,
   .sheet-in,
   .view-dim,
-  .fold-in,
-  .figure-pop,
+  .module-sheet,
+  .module-sheet::backdrop,
+  [data-changed] .figure,
   .nudge,
   .art-draw path,
   .pop-in {

@@ -633,7 +633,7 @@ export function CompanyReportPanel({
   copy: Copy;
   fold: Fold;
 }) {
-  const id = kind === "position" ? "position" : "outlook";
+  const id = kind === "position" ? "company-position" : "outlook";
   const title = t(copy, kind === "position" ? "position_title" : "outlook_title");
   const chart = kind === "outlook" && capex && capex.length > 0 ? <CapexChart rows={capex} copy={copy} /> : null;
   if (!report)
