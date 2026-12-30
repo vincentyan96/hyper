@@ -17,7 +17,7 @@ import yaml
 
 from fetch import load_universe
 from sources.announcements import fetch_announcements, load_announcements
-from sources.google_news import fetch_ai_news
+from sources.google_news import fetch_news
 from sources.us_releases import fetch_us_releases
 from summarize.announcements import load_config, run
 
@@ -37,10 +37,13 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.no_fetch:
-        log.info("new announcements saved: %d", fetch_announcements())
-        log.info("new US releases saved: %d", fetch_us_releases(load_copy()))
+        for label, step in (("announcements", fetch_announcements), ("US releases", lambda: fetch_us_releases(load_copy()))):
+            try:
+                log.info("new %s saved: %d", label, step())
+            except Exception as exc:  # noqa: BLE001 - one source down must not stop the rest of the run
+                log.warning("%s failed, keeping the saved ones: %s", label, exc)
         news_cfg = yaml.safe_load((Path(__file__).parent / "config" / "news.yaml").read_text(encoding="utf-8"))
-        log.info("new AI news headlines saved: %d", fetch_ai_news(news_cfg))
+        log.info("new news headlines saved: %d", fetch_news(news_cfg))
     cfg = load_config()
     codes = {s["code"] for s in load_universe()}
     since = (date.today() - timedelta(days=cfg["window_days"])).isoformat()

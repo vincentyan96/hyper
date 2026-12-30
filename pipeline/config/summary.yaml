@@ -17,6 +17,7 @@ company_report:
   effort: low
   max_tokens: 6000
   max_items: 4                         # statements per field
+  attempts: 3                          # calls per report: a rejected summary is sent back with the reason
 
 # 營業比重 pie in 市場定位; summarize/product_mix.py
 product_mix:
@@ -29,3 +30,11 @@ industry_outlook:
   prompt_version: industry_outlook_v1
   effort: low
   max_tokens: 8000
+
+# one short summary per stock and trading day for the AI 持股整理 tab; summarize/stock_daily.py
+stock_daily:
+  prompt_version: stock_daily_v1
+  effort: low
+  max_tokens: 1500
+  attempts: 2                          # calls per stock: a rejected summary is sent back once
+  parallel: 6

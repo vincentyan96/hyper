@@ -1,7 +1,7 @@
-"""AI-related news headlines from Google News RSS for the home page (stage 6).
+"""News headlines from Google News RSS for the home page.
 
 Only the headline, outlet, time and link are kept and shown. Saved to .cache/ai_news.json,
-merged by link; selection and de-duplication are in compute/ai_news.py.
+merged by link; selection and de-duplication are in compute/news.py.
 """
 
 from __future__ import annotations
@@ -41,13 +41,13 @@ def parse_rss(xml: str, market: str) -> list[dict[str, str]]:
     return out
 
 
-def fetch_ai_news(cfg: dict, timeout_s: float = 30.0) -> int:
-    """Fetch each feed in news.yaml and merge into the cache; returns the number of new items."""
-    saved: dict[str, Any] = {i["link"]: i for i in load_ai_news()}
+def fetch_news(cfg: dict, timeout_s: float = 30.0) -> int:
+    """Fetch the query of each category in news.yaml and merge into the cache; returns the number of new items."""
+    saved: dict[str, Any] = {i["link"]: i for i in load_news()}
     new = 0
     fetched = False
     with httpx.Client(timeout=timeout_s, headers=HEADERS, follow_redirects=True) as client:
-        for n, (market, feed) in enumerate(cfg["feeds"].items()):
+        for n, (market, feed) in enumerate(cfg["categories"].items()):
             if n:
                 time.sleep(3)
             for attempt in range(3):
@@ -81,7 +81,7 @@ def _days_before(iso: str, days: int) -> str:
     return (datetime.fromisoformat(iso) - timedelta(days=days)).isoformat(timespec="minutes")
 
 
-def ai_news_fetched_at() -> str | None:
+def news_fetched_at() -> str | None:
     if FETCHED_AT.exists():
         return FETCHED_AT.read_text(encoding="utf-8").strip()
     # caches written before the marker existed
@@ -90,5 +90,5 @@ def ai_news_fetched_at() -> str | None:
     return None
 
 
-def load_ai_news() -> list[dict[str, Any]]:
+def load_news() -> list[dict[str, Any]]:
     return json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else []

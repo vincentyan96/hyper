@@ -48,7 +48,7 @@ def test_banned_word_drops_the_section(tmp_path, monkeypatch):
 
 COPY = {"report": {"groups": {"tw": "台股", "global": "美股與全球市場"},
                    "analysis": {k: k for k, _ in mr.ANALYSIS}}}
-NEWS = {"tw": [{"title": "外銷訂單年增 62.4% AI 需求強", "source": "x"}], "us": []}
+NEWS = {"updated_at": "2026-10-21T07:33", "markets": [{"title": "外銷訂單年增 62.4% AI 需求強", "source": "x"}], "macro": []}
 GOOD = {k: "加權指數收 46,822.08 點，外資賣超 767.4 億元，報導指出外銷訂單年增 62.4%。" for k, _ in mr.ANALYSIS}
 
 

@@ -74,9 +74,9 @@ def check_section(text: str, source: str, banned: list[str]) -> str | None:
 def analyze(report: dict[str, Any], headlines: dict[str, list[dict[str, Any]]], client: Any, model: str, copy: dict,
             max_tokens: int = 6000) -> dict[str, Any]:
     """The report with analysis sections when at least MIN_SECTIONS pass the checks, else unchanged.
-    `headlines`: home-page news per market ({title, source, ...}); only titles are passed on."""
+    `headlines`: home-page news per category ({title, source, ...}); only titles are passed on."""
     facts = {s["key"]: "\n".join(s["lines"]) for s in report["sections"]}
-    titles = {m: [h["title"] for h in items] for m, items in headlines.items()}
+    titles = {m: [h["title"] for h in items] for m, items in headlines.items() if isinstance(items, list)}
     source = "\n".join([*facts.values(), *(t for ts in titles.values() for t in ts)])
     prompt = (PIPELINE / "config" / "prompts" / f"{ANALYSIS_PROMPT}.md").read_text(encoding="utf-8")
     keys = [k for k, _ in ANALYSIS]

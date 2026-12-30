@@ -600,10 +600,12 @@ ui:
   home_valuation_tip: 收錄的 {count} 檔股票，各自和自己過去 5 年的本益比比較，位置的中位數是 {median}；低於 {low} 為歷史偏低、高於 {high} 為歷史偏高。
   home_news_title: 今日消息
   home_news_updated: "{time} 更新"
-  home_news_tw: 台股
-  home_news_us: 美股
-  home_news_none: 最近 48 小時沒有符合條件的 AI 相關報導。
-  home_news_note: 與 AI 相關的產業與市場報導，各取最新 6 篇。只列標題、媒體與時間，點標題到原媒體閱讀；只收錄主要新聞媒體，同一事件只留最新一篇，含操作建議或報明牌字眼的標題不收錄。標題為各媒體原文，不代表本站觀點，也不構成投資建議。
+  home_news_markets: 台股與美股
+  home_news_macro: 總經與央行
+  home_news_etf: ETF 與基金
+  home_news_fx: 匯率與商品
+  home_news_none: 最近 48 小時沒有符合條件的報導。
+  home_news_note: 依關鍵字分成四類，各取 6 篇，越多家媒體報導的事件排越前面（新聞來源不提供觀看數）；24 小時內的報導優先，不足時補到 48 小時。只列標題、媒體與時間，點標題到原媒體閱讀；只收錄主要新聞媒體，同一事件只留最新一篇，含操作建議或報明牌字眼的標題不收錄。標題為各媒體原文，不代表本站觀點，也不構成投資建議。
   home_holdings_title: 我的持股
   home_holdings_empty: 先到上方持股追蹤新增股票
   home_holdings_empty_link: 前往持股追蹤 ↑

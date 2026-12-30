@@ -67,14 +67,19 @@ export interface NewsHeadline {
   source: string;
   link: string;
   published: string;
+  /** how many outlets in the feed carry the same story */
+  outlets: number;
 }
 
 export interface HomeNews {
   updated_at: string | null;
-  /** AI-related headlines (pipeline config/news.yaml); published is Taipei time YYYY-MM-DDTHH:MM */
-  tw: NewsHeadline[];
-  us: NewsHeadline[];
+  /** headlines per category (pipeline config/news.yaml), most widely reported first; published is
+   * Taipei time YYYY-MM-DDTHH:MM */
+  categories: Partial<Record<NewsCategory, NewsHeadline[]>>;
 }
+
+export const NEWS_CATEGORIES = ["markets", "macro", "etf", "fx"] as const;
+export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
 export type HomeHoldingsInfo = Record<string, { news_30d: number; ex: { date: string; cash: number | null } | null }>;
 

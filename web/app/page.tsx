@@ -8,6 +8,7 @@ import Info from "@/components/Info";
 import ModuleList from "@/components/ModuleList";
 import Tabs from "@/components/Tabs";
 import {
+  NEWS_CATEGORIES,
   getAllocationConfig,
   getIndexCandles,
   getCopy,
@@ -197,8 +198,8 @@ export default function Home() {
           </Info>
         }
       />
-      <Tabs labels={[t(copy, "home_news_tw"), t(copy, "home_news_us")]}>
-        {[news.tw, news.us].map((list, i) =>
+      <Tabs labels={NEWS_CATEGORIES.map((k) => t(copy, `home_news_${k}`))}>
+        {NEWS_CATEGORIES.map((k) => news.categories[k] ?? []).map((list, i) =>
           list.length === 0 ? (
             <p key={i} className="text-ink-soft">
               {t(copy, "home_news_none")}

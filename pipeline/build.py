@@ -40,7 +40,7 @@ from compute.capex import capex_by_year
 from compute.moat import cost_shock, group_revenue, lifecycle_stage, margin_stability, working_days
 from compute.risk import credit_moods, credit_risk, group_risk, stress_test
 from compute.scenario import scenario_inputs
-from summarize import company_report, industry_outlook, product_mix
+from summarize import company_report, industry_outlook, product_mix, stock_daily
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
@@ -63,9 +63,9 @@ from fetch import BENCHMARKS, EVENTS_START, MARKET_INDEX, PRICES_START, STATEMEN
 from sources.daily_quotes import is_priced, latest_saved_date, load_day, load_overlay, merge_prices, merge_valuation, saved_dates
 from sources.exchange import load_ex_dividend_preview
 from sources.ex_rights import load_official_cash
-from sources.google_news import ai_news_fetched_at, load_ai_news
+from sources.google_news import load_news, news_fetched_at
 from sources.holidays import load_holidays
-from compute.ai_news import pick as pick_news
+from compute.news import pick as pick_news
 from sources.finmind import FinMindClient, FinMindError
 from sources.announcements import load_announcements
 from sources.ndc import load_business_cycle
@@ -857,7 +857,7 @@ def market_report(doc: dict, stocks_docs: list[dict]) -> dict[str, Any] | None:
                 import anthropic
 
                 from summarize.market_report import analyze
-                analysed = analyze(report, home_news(), anthropic.Anthropic(), load_summary_config()["model"], copy)
+                analysed = analyze(report, home_news()["categories"], anthropic.Anthropic(), load_summary_config()["model"], copy)
                 if analysed is not report:
                     report = {**analysed, "source": "ai"}
             except Exception as exc:  # noqa: BLE001 - the template report stays valid
@@ -945,15 +945,14 @@ HOLDINGS_DAYS = 30
 
 
 def home_news() -> dict[str, Any]:
-    """AI-related headlines for the home page, Taiwan and US tabs (config/news.yaml): allowed outlets,
-    no advice or tip words, one headline per story."""
+    """Headlines for the home page's four news categories (config/news.yaml): allowed outlets, no
+    advice or tip words, one headline per story."""
     cfg = yaml.safe_load((PIPELINE / "config" / "news.yaml").read_text(encoding="utf-8"))
     # the headlines' own fetch time, not the announcements run (they are fetched at different times)
-    updated = ai_news_fetched_at()
+    updated = news_fetched_at()
     now = datetime.now().strftime("%Y-%m-%dT%H:%M")
-    items = load_ai_news()
     banned = json.loads(BANNED_TERMS.read_text(encoding="utf-8"))["advice"]
-    return {"updated_at": updated, **{m: pick_news(items, m, now, cfg, banned) for m in cfg["feeds"]}}
+    return {"updated_at": updated, "categories": pick_news(load_news(), now, cfg, banned)}
 
 
 def holdings_info(preview: list[dict]) -> dict[str, dict[str, Any]]:
@@ -975,11 +974,22 @@ def write_brief(holdings: dict[str, dict[str, Any]], th: dict, copy: dict) -> No
     rebuilt in this run keep their last facts)."""
     today = date.today()
     out: dict[str, dict[str, Any]] = {}
+    sources: dict[str, tuple[str, str]] = {}
     for s in load_universe():
         path = OUT_DIR / f"{s['code']}.json"
         if path.exists():
             doc = json.loads(path.read_text(encoding="utf-8"))
-            out[s["code"]] = stock_brief(doc, holdings.get(s["code"], {}).get("ex"), today, th["brief"], copy["brief"])
+            brief = out[s["code"]] = stock_brief(doc, holdings.get(s["code"], {}).get("ex"), today, th["brief"], copy["brief"])
+            if brief["date"]:
+                sources[s["code"]] = (brief["date"], json.dumps(stock_daily.facts(doc, brief), ensure_ascii=False))
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        try:
+            import anthropic
+            log.info("stock summaries: %s", stock_daily.run(anthropic.Anthropic(), sources, stock_daily.load_config()))
+        except Exception as exc:  # noqa: BLE001 - the template brief stays valid
+            log.warning("stock summaries failed, keeping the template: %s", exc)
+    for code in sources:
+        out[code]["ai"] = stock_daily.points_for(code, out[code]["date"])
     for path in sorted(ETF_DIR.glob("*.json")):
         doc = json.loads(path.read_text(encoding="utf-8"))
         out[doc["code"]] = etf_brief(doc, holdings.get(doc["code"], {}).get("ex"), today, th["brief"], copy["brief"])

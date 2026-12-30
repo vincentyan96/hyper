@@ -733,6 +733,8 @@ export interface StockBrief {
   date: string | null;
   price: string | null;
   events: BriefEvent[];
+  /** the day's shared AI summary, 1-3 sentences; empty when none passed the checks (stocks only) */
+  ai?: string[];
 }
 
 export interface DailyBrief {
