@@ -558,6 +558,8 @@ ui:
   home_alloc_empty: 加權指數資料暫時無法取得，目前無法產生參考比例。
   home_track_title: 持股追蹤
   track_value: 持股市值
+  track_empty_title: 你的持股，一眼看完。
+  track_empty_lead: 上傳券商 App 的持股截圖，或自己輸入。市值、損益和占比，每天收盤後自動更新。
   track_cost: 總成本 {cost}（投資總金額，已含買入手續費）
   track_cost_estimated: 總成本 {cost}（只填均價的持股，另估算買入手續費 {fee}）
   track_fees: 市值已扣除出售手續費 {sell_fee}、證交稅 {tax}（以最近收盤價估算）
@@ -984,6 +986,7 @@ ui:
   custom_edit: 客製
   custom_edit_more: 修改客製內容
   custom_done: 完成
+  custom_empty_title: 把你在意的，放在同一頁。
   custom_empty: 選你想看的模塊或單一數據，最多 10 個，系統會自動排版。
   custom_count: 已選 {n}／{max}
   custom_full: 已滿 {max} 個，先移除一個

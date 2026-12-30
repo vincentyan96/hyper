@@ -79,7 +79,7 @@ function Weights({
   const top = data.positions.slice(0, MAX_SLICES);
   const rest = data.positions.slice(MAX_SLICES);
   const slices = top.map((p, i) => ({
-    label: `${p.code} ${quotes[p.code]?.name ?? ""}`,
+    label: quotes[p.code]?.name ?? p.code,
     weight: p.weight,
     colour: SLICE_COLOURS[i],
   }));
@@ -91,10 +91,10 @@ function Weights({
     });
   return (
     <figure className="min-w-0 space-y-3">
-      <figcaption className="text-[13px] text-muted">{text.track_weights}</figcaption>
-      <div className="flex items-center gap-4">
+      <figcaption className="text-[22px] font-bold tracking-[-0.022em] text-ink">{text.track_weights}</figcaption>
+      <div className="flex items-center gap-6">
         <Donut slices={slices} />
-        <ul className="min-w-0 flex-1 space-y-1.5 text-sm">
+        <ul className="min-w-0 flex-1 space-y-2.5 text-[15px]">
           {slices.map((s) => (
             <li key={s.label} className="flex items-center gap-2">
               <span
@@ -131,7 +131,7 @@ function Summary({
       <span
         className={`block tabular-nums ${v > 0 ? "text-price-up" : v < 0 ? "text-price-down" : "text-price-flat"}`}
       >
-        <span className="block text-base font-semibold leading-tight">
+        <span className="block text-[19px] font-semibold leading-tight tracking-tight">
           <span aria-hidden="true" className="mr-0.5 text-xs">
             {v > 0 ? "▲" : v < 0 ? "▼" : ""}
           </span>
@@ -147,10 +147,10 @@ function Summary({
     data.unpriced && fill(text.track_unpriced, { count: data.unpriced }),
   ].filter(Boolean) as string[];
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:items-start">
-      <div className="min-w-0 space-y-3">
-        <div className="rounded-xl bg-paper p-4">
-          <div className="flex items-center gap-1 text-[13px] text-muted">
+    <div className="space-y-8 sm:space-y-10">
+      <div className="min-w-0 space-y-4">
+        <div>
+          <div className="flex items-center gap-1 text-[15px] text-muted">
             {text.track_value}
             <StarNote
               label={text.track_cost_label}
@@ -172,16 +172,17 @@ function Summary({
               )}
             </StarNote>
           </div>
-          <p className="mt-1 font-display text-[26px] font-semibold tabular-nums tracking-tight text-ink">
-            {yuan(data.value)}
+          <p className="hero-number mt-1 tabular-nums text-ink">
+            {formatNumber(Math.round(data.value), 0)}
+            <span className="ml-2 text-[0.38em] font-semibold tracking-normal text-muted">元</span>
           </p>
-          <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-rule pt-3">
+          <dl className="mt-6 grid grid-cols-2 gap-4 sm:max-w-md">
             <div className="min-w-0">
-              <dt className="text-xs text-muted">{text.track_pnl}</dt>
+              <dt className="text-[13px] text-muted">{text.track_pnl}</dt>
               <dd className="mt-0.5">{change(data.pnl, data.pnl_pct)}</dd>
             </div>
             <div className="min-w-0">
-              <dt className="text-xs text-muted">{text.track_day}</dt>
+              <dt className="text-[13px] text-muted">{text.track_day}</dt>
               <dd className="mt-0.5">{change(data.day, data.day_pct)}</dd>
             </div>
           </dl>
@@ -193,7 +194,9 @@ function Summary({
           ))}
         </div>
       </div>
-      <Weights data={data} quotes={quotes} text={text} />
+      <div className="glass-section rounded-[28px] bg-surface p-5 sm:p-7">
+        <Weights data={data} quotes={quotes} text={text} />
+      </div>
     </div>
   );
 }
@@ -276,8 +279,16 @@ export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerPr
   const fees = { ...rules, discount };
   const data = track(list, quotes, fees);
   return (
-    <div className="space-y-3">
-      {data && <Summary data={data} quotes={quotes} asOf={asOf} text={text} />}
+    <div className="space-y-5 sm:space-y-6">
+      {data ? (
+        <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
+      ) : (
+        <div className="pb-3">
+          <p className="hero-line text-ink">{text.track_empty_title}</p>
+          <p className="mt-3 text-[17px] leading-relaxed text-muted">{text.track_empty_lead}</p>
+        </div>
+      )}
+      <div className="space-y-4 rounded-[28px] bg-surface p-5 sm:p-7">
       <PhotoImport
         securities={securities}
         text={text}
@@ -286,6 +297,7 @@ export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerPr
       />
       <HoldingsManager list={list} quotes={quotes} text={text} onChange={save} />
       <DiscountField discount={discount} rules={rules} text={text} />
+      </div>
     </div>
   );
 }

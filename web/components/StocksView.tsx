@@ -103,12 +103,12 @@ export default function StocksView({
 
   return (
     <div className="min-h-[60vh]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div key={mode} className={`space-y-3 ${leaving ? "view-leave" : ""}`}>
+      <div key={mode} className={`space-y-6 ${leaving ? "view-leave" : ""}`}>
         <header className={`page-hero flex items-center justify-between gap-3 ${animate ? "view-fade" : ""}`}>
           <div className="min-w-0">
-            <h1 className="text-[28px] font-semibold leading-tight text-ink">{titles[mode]}</h1>
+            <h1 className="page-title text-ink">{titles[mode]}</h1>
             {mode === "all" ? (
-              <p className="text-xs text-muted">{hint}</p>
+              <p className="mt-1.5 text-[15px] text-muted">{hint}</p>
             ) : (
               <button
                 type="button"

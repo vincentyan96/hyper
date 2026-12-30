@@ -39,7 +39,7 @@ export default function GlassCard({ tile = false, index = 0, className = "", sty
   }, []);
   const props = {
     ...rest,
-    className: `card-in ${GLASS} ${tile ? "" : "glass-section p-4 sm:p-5"} ${className}`,
+    className: `card-in ${GLASS} ${tile ? "" : "glass-section p-5 sm:p-7"} ${className}`,
     style: { ...style, "--i": Math.min(index, MAX_STAGGER) } as React.CSSProperties,
   };
   return tile ? (

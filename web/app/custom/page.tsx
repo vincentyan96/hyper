@@ -24,9 +24,9 @@ export default function CustomPage() {
   const market = marketModules();
   const mood = getContent().mood;
   return (
-    <article className="space-y-3 sm:space-y-4">
+    <article className="wide-page space-y-6 sm:space-y-8">
       <header className="page-hero">
-        <h1 className="text-[28px] font-semibold leading-tight text-ink">{t(copy, "custom_title")}</h1>
+        <h1 className="hero-name">{t(copy, "custom_title")}</h1>
       </header>
       <CustomBoard
         catalogue={{

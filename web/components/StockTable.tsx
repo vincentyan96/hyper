@@ -206,7 +206,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
     `whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors ${active ? "bg-navy text-white" : "bg-surface text-ink-soft hover:text-ink"}`;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <form
         role="search"
         onSubmit={(e) => {
@@ -243,7 +243,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={text.placeholder}
-            className="h-11 w-full bg-transparent text-base text-ink outline-none placeholder:text-muted"
+            className="h-12 w-full bg-transparent text-base text-ink outline-none placeholder:text-muted"
           />
         </div>
       </form>
@@ -284,7 +284,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
         // Each row is one link laid out on a grid. (An overlay link inside a <table>
         // relies on position: relative on <tr>, which Safari ignores: every overlay
         // then covered the whole table and all clicks went to the last row.)
-        <div className={`${GLASS} px-4`}>
+        <div className={`${GLASS} px-4 sm:px-6`}>
           <div
             aria-hidden="true"
             className={`${ROW_GRID} border-b border-rule py-2 text-xs text-muted`}
@@ -315,11 +315,11 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                         },
                       }
                     : {})}
-                  className={`${ROW_GRID} group min-h-14 select-none py-2 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
+                  className={`${ROW_GRID} group min-h-[4.25rem] select-none py-2.5 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
                   <StockLogo name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
-                    <span className="block truncate font-medium text-ink group-hover:text-brand">
+                    <span className="block truncate text-[17px] font-semibold tracking-tight text-ink group-hover:text-brand">
                       {s.name}
                     </span>
                     <span className="block truncate text-xs tabular-nums text-muted">
@@ -327,7 +327,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                     </span>
                   </span>
                   <span className="text-right tabular-nums">
-                    <span className="block text-sm text-ink">{formatPrice(s.close)}</span>
+                    <span className="block text-[17px] font-medium text-ink">{formatPrice(s.close)}</span>
                     {s.change_pct != null && (
                       <span
                         className={`block text-xs ${s.change_pct > 0 ? "text-price-up" : s.change_pct < 0 ? "text-price-down" : "text-price-flat"}`}

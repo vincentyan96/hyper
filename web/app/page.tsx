@@ -8,7 +8,7 @@ import { getCopy, t } from "@/lib/data";
 export default function Home() {
   const copy = getCopy();
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className="wide-page space-y-8 sm:space-y-12">
       <h1 className="sr-only">{t(copy, "site_name")}</h1>
       <ModuleList page="home" items={homeModules().items} labels={moduleLabels()} />
       <DataDates copy={copy} />

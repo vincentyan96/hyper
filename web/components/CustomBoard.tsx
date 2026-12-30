@@ -80,8 +80,23 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
 
   return (
     <>
+      {items.length === 0 && !editing && (
+        <div className="space-y-8 pb-2">
+          <div>
+            <p className="hero-line text-ink">{tr("custom_empty_title")}</p>
+            <p className="mt-3 text-[17px] leading-relaxed text-muted">{tr("custom_empty")}</p>
+          </div>
+          <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {SCOPES.map(({ id }, i) => (
+              <span key={id} className="flex aspect-[4/3] items-center justify-center rounded-[28px] bg-surface">
+                <ScopeArt scope={id} index={i} />
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       {!editing ? (
-        <button type="button" onClick={open} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-[22px] bg-ink px-5 text-[17px] font-semibold tracking-tight text-surface">
+        <button type="button" onClick={open} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-5 text-[17px] font-semibold tracking-tight text-surface">
           <LayoutGrid size={20} strokeWidth={2} aria-hidden="true" />
           {tr(items.length ? "custom_edit_more" : "custom_edit")}
         </button>
@@ -113,8 +128,7 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
           {scope && <CustomPicker key={scope} scope={scope} catalogue={catalogue} items={items} toggle={toggle} tr={tr} />}
         </GlassCard>
       )}
-      {items.length === 0 && !editing && <p className="px-1 text-center text-sm text-ink-soft">{tr("custom_empty")}</p>}
-      <div className="market-page grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-4">
         {layout(items).map(({ id, span }, i) => (
           <div key={id} ref={item(id)} className={`relative min-w-0 ${span === 2 ? "col-span-2" : ""}`}>
             <Item id={id} catalogue={catalogue} text={text} tr={tr} />

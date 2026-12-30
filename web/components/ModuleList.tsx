@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import {
   SortableContext,
+  rectSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
@@ -58,10 +59,13 @@ export default function ModuleList({
   page,
   items,
   labels,
+  bento = false,
 }: {
   page: string;
   items: ModuleItem[];
   labels: Labels;
+  /** two columns on wide screens; an odd first module takes the full width */
+  bento?: boolean;
 }) {
   const defaults = items.map((i) => i.id);
   const [order, setOrder] = useState<string[]>(defaults);
@@ -139,7 +143,7 @@ export default function ModuleList({
 
   return (
     <div
-      className="space-y-3 sm:space-y-4"
+      className={bento ? "module-bento" : "space-y-5 sm:space-y-6"}
       onClickCapture={(e) => {
         if (swallowClick.current) {
           e.preventDefault();
@@ -177,7 +181,7 @@ export default function ModuleList({
           screenReaderInstructions: { draggable: labels.hint },
         }}
       >
-        <SortableContext items={order} strategy={verticalListSortingStrategy}>
+        <SortableContext items={order} strategy={bento ? rectSortingStrategy : verticalListSortingStrategy}>
           {order.map((id, i) => {
             const item = byId.get(id);
             return item ? (
@@ -193,7 +197,7 @@ export default function ModuleList({
         </SortableContext>
       </DndContext>
       {!editing && (
-        <p className="flex justify-end gap-3 text-xs text-muted">
+        <p className="module-tip flex justify-center gap-3 pt-1 text-xs text-muted">
           <button
             type="button"
             className="sr-only rounded-full px-3 py-1.5 focus:not-sr-only"

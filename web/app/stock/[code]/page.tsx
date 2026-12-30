@@ -71,7 +71,7 @@ const PEER_ROWS = 5;
 
 // the three header actions: equal width, one row
 const ACTION =
-  "flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-surface px-2 text-sm text-ink hover:text-brand aria-pressed:text-brand";
+  "flex h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3 text-[16px] font-medium text-ink hover:text-brand aria-pressed:text-brand";
 
 type Params = { params: Promise<{ code: string }> };
 
@@ -94,23 +94,25 @@ export default async function StockPage({ params }: Params) {
   const closes = Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]));
 
   return (
-    <article className="space-y-3 sm:space-y-4">
-      <header className="page-hero space-y-2.5">
-        <div className="flex items-center gap-2">
+    <article className="space-y-6 sm:space-y-8">
+      <header className="page-hero">
+        <div className="flex items-center justify-between">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
-          <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={44} />
+          <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
+        </div>
+        <div className="mt-3 flex items-center gap-4">
+          <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={60} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">{stock.name}</h1>
-            <p className="truncate text-xs tabular-nums text-muted">
+            <h1 className="page-title truncate text-ink">{stock.name}</h1>
+            <p className="mt-0.5 truncate text-[15px] tabular-nums text-muted">
               {stock.code} · {stock.industry} · {stock.market === "twse" ? "上市" : "上櫃"}
             </p>
           </div>
-          <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[17px]">
           {stock.price && (
             <>
-              <span className="font-display text-[40px] font-semibold leading-none tabular-nums text-ink">
+              <span className="hero-number w-full tabular-nums text-ink">
                 {formatPrice(stock.price.close)}
               </span>
               <Change
@@ -119,9 +121,9 @@ export default async function StockPage({ params }: Params) {
               />
             </>
           )}
-          <span className="text-xs tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
+          <span className="text-[13px] tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md">
           <WatchButton
             code={stock.code}
             text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist") }}
@@ -671,8 +673,8 @@ function HealthSection({ stock, copy }: { stock: Stock; copy: Copy }) {
                   ] as [React.ReactElement, string][]
                 ).map(([k, v]) => (
                   <div key={k.key} className="rounded-xl bg-paper p-3">
-                    <dt className="text-xs text-muted">{k}</dt>
-                    <dd className="mt-1 text-lg font-semibold tabular-nums text-ink">
+                    <dt className="text-[13px] text-muted">{k}</dt>
+                    <dd className="mt-1.5 text-[22px] font-semibold tracking-tight tabular-nums text-ink">
                       {v}
                     </dd>
                   </div>

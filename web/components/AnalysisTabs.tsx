@@ -43,13 +43,13 @@ export default function AnalysisTabs({
   }, [tabs]);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-5">
       <div
         ref={bar}
-        className="sticky top-14 z-30 -mx-4 scroll-mt-14 bg-paper px-4 py-2 sm:-mx-6 sm:px-6"
+        className="sticky top-14 z-30 -mx-5 glass scroll-mt-14 border-0 px-5 py-2.5 sm:-mx-8 sm:px-8"
       >
-        <div role="tablist" aria-label={label} className="relative grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-          <SlideThumb active={active} className="z-[1] rounded-lg bg-ink" />
+        <div role="tablist" aria-label={label} className="relative grid grid-cols-4 gap-2 sm:grid-cols-8">
+          <SlideThumb active={active} className="z-[1] rounded-full bg-ink" />
           {tabs.map((t, i) => (
             <button
               key={t.id}
@@ -63,7 +63,7 @@ export default function AnalysisTabs({
                 setActive(i);
                 history.replaceState(null, "", `#tab-${t.id}`);
               }}
-              className={`relative rounded-lg px-2 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${active === i ? "z-[2] bg-ink font-semibold text-paper in-data-[thumb]:bg-transparent" : "bg-surface text-ink-soft hover:bg-rule/60 hover:text-ink"}`}
+              className={`relative rounded-full px-1 py-2.5 text-[15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${active === i ? "z-[2] bg-ink font-semibold text-paper in-data-[thumb]:bg-transparent" : "bg-surface text-ink-soft hover:bg-rule/60 hover:text-ink"}`}
             >
               {t.label}
             </button>

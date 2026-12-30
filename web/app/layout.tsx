@@ -137,7 +137,7 @@ export default function RootLayout({
           }}
         />
         {/* bottom padding clears the phone tab bar */}
-        <main className="mx-auto max-w-3xl px-4 pb-28 pt-4 sm:px-6 sm:pb-24 sm:pt-8">
+        <main className="mx-auto max-w-3xl px-5 pb-32 pt-7 sm:px-8 sm:pb-32 sm:pt-14">
           {children}
         </main>
         <InstallPrompt

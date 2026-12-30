@@ -85,7 +85,7 @@ export default function ModuleCard({
           <div className="section-title flex items-baseline gap-2">
             <h2 id={id} className="min-w-0 scroll-mt-28 text-base font-semibold text-ink">
               {/* stretched over the card: one target, wherever it is tapped */}
-              <button type="button" aria-haspopup="dialog" onClick={open} className="module-open text-left after:absolute after:inset-0 after:rounded-[22px]">
+              <button type="button" aria-haspopup="dialog" onClick={open} className="module-open text-left after:absolute after:inset-0 after:rounded-[28px]">
                 {title}
               </button>
             </h2>

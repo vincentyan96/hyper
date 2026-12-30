@@ -627,11 +627,92 @@ html:has(.module-sheet[open]) {
   }
 }
 
-/* Market page: larger section titles */
-.market-page .section-title h2 {
-  font-size: 1.1875rem;
+/* ---------- Scale ----------
+   Three sizes carry a page: the one number or line it is about, its title, and the module titles.
+   Everything else is quiet. */
+main .page-title,
+main .page-hero h1[class*="text-[28px]"] {
+  font-size: clamp(2.125rem, 5.4vw, 3rem);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+}
+.hero-name {
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.hero-number {
+  display: block;
+  font-size: clamp(3.25rem, 15.5vw, 6rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.home-hero .hero-number {
+  font-size: clamp(2.75rem, 13vw, 5.5rem);
+}
+.hero-line {
+  font-size: clamp(2.25rem, 9.6vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap-style: balance;
+}
+.section-title h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
+}
+/* the holdings stand on the page itself, so their title is only a label */
+.home-hero > .section-title h2 {
+  font-size: 1.3125rem;
+  font-weight: 600;
+}
+.home-hero > .section-title {
+  margin-bottom: 0.75rem;
+}
+main:has(> .wide-page) {
+  max-width: 66rem;
+}
+/* modules in two columns on wide screens, cards of a row equally tall */
+.module-bento {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 900px) {
+  .module-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .module-bento > :is(.module-tip, [data-module-bar]),
+  .module-bento > .module-slot:first-child:nth-last-child(odd of .module-slot) {
+    grid-column: 1 / -1;
+  }
+  .module-bento > .module-slot > div,
+  .module-bento > .module-slot > div > section {
+    height: 100%;
+  }
+}
+/* the page's lead steps back as the content comes up over it */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page-hero {
+      transform-origin: 0 100%;
+      animation: hero-sink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 40px 340px;
+    }
+  }
+}
+@keyframes hero-sink {
+  to {
+    opacity: 0.15;
+    transform: scale(0.94);
+  }
 }
 
 /* ---------- Material ----------

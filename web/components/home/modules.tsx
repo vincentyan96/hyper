@@ -37,7 +37,7 @@ function Title({
 }) {
   return (
     <div className="section-title flex items-center justify-between gap-3">
-      <h2 id={id} className="text-base font-semibold text-ink">
+      <h2 id={id} className="scroll-mt-28 text-base font-semibold text-ink">
         {title}
       </h2>
       <span className="flex items-center gap-2">
@@ -116,7 +116,7 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
   const rules = getFeeRules();
   const pct = (v: number) => `${Number((v * 100).toFixed(4))}%`;
   const trackingModule = (
-    <GlassCard aria-labelledby="tracking" className="space-y-3">
+    <section aria-labelledby="tracking" className="home-hero card-in">
       <Title
         id="tracking"
         title={t(copy, "home_track_title")}
@@ -140,7 +140,7 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
         text={trackText}
         rules={rules}
       />
-    </GlassCard>
+    </section>
   );
 
   const allocation = (
@@ -216,13 +216,13 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
             </p>
           ) : (
             <ul key={i} className="-my-1 divide-y divide-rule">
-              {list.map((n) => (
-                <li key={n.link} className="space-y-1 py-2.5">
+              {list.map((n, at) => (
+                <li key={n.link} className={`space-y-1.5 ${at ? "py-3.5" : "pb-5 pt-2"}`}>
                   <a
                     href={n.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-[15px] font-medium leading-snug text-ink hover:text-brand"
+                    className={`block text-ink hover:text-brand ${at ? "text-[16px] font-medium leading-snug" : "text-[22px] font-bold leading-tight tracking-[-0.02em]"}`}
                   >
                     {n.title}
                   </a>

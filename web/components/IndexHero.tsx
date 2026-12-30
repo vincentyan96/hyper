@@ -30,11 +30,11 @@ export default function IndexHero({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[15px] font-semibold text-ink">{name}</h1>
+        <h1 className="hero-name">{name}</h1>
         {aside}
       </div>
-      <p className="font-display text-[44px] font-semibold leading-[1.1] tabular-nums text-ink">{formatNumber(close)}</p>
-      <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-[15px] tabular-nums">
+      <p className="font-display hero-number tabular-nums text-ink">{formatNumber(close)}</p>
+      <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[17px] tabular-nums">
         {change !== null && (
           <span className={`font-semibold ${tone(change)}`}>
             <span aria-hidden="true">{arrow(change)} </span>
@@ -44,7 +44,7 @@ export default function IndexHero({
         <span className="text-[13px] text-muted">{closeLabel}</span>
         <span className="ml-auto">{link}</span>
       </p>
-      <dl className="mt-3 flex divide-x divide-rule">
+      <dl className="mt-7 flex divide-x divide-rule">
         {periods}
         {stats.map((x) => (
           <div key={x.label} className="min-w-0 flex-1 px-2.5 first:pl-0 last:pr-0">

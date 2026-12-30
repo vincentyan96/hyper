@@ -176,7 +176,7 @@ export default function PhotoImport({
     <div className="space-y-4">
       <label
         htmlFor={inputId}
-        className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-medium text-white ${phase.kind === "reading" ? "pointer-events-none bg-navy/60" : "bg-navy hover:bg-navy/90"}`}
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[17px] font-semibold text-white ${phase.kind === "reading" ? "pointer-events-none bg-[#0071e3]/60" : "bg-[#0071e3] hover:bg-[#0077ed]"}`}
       >
         {phase.kind === "reading" ? text.pf_reading : text.pf_upload}
       </label>
