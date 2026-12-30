@@ -40,3 +40,18 @@ export function Rise({ className, children }: { className?: string; children: Re
     </m.div>
   );
 }
+
+/** Comes up when it scrolls into view itself; `order` is its place in the row, for the stagger. */
+export function RiseAlone({ order = 0, className, children }: { order?: number; className?: string; children: React.ReactNode }) {
+  return (
+    <m.div
+      data-rise
+      className={className}
+      initial={item.hidden}
+      whileInView={{ ...item.shown, transition: { ...item.shown.transition, delay: order * 0.11 } }}
+      viewport={{ once: true, amount: 0.15 }}
+    >
+      {children}
+    </m.div>
+  );
+}

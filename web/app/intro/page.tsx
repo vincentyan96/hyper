@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { HealthTile } from "@/components/HealthTiles";
-import { MotionRoot, Rise, RiseGroup } from "@/components/intro/motion";
+import { MotionRoot, Rise, RiseAlone, RiseGroup } from "@/components/intro/motion";
 import HeroStage from "@/components/intro/HeroStage";
 import RiverStory from "@/components/intro/RiverStory";
 import Phrases from "@/components/intro/Phrases";
@@ -109,11 +109,11 @@ export default function IntroPage() {
               <p className="intro-lead mt-4 max-w-xl">{tr("grid_lead")}</p>
             </Rise>
           </RiseGroup>
-          <RiseGroup className="mt-12 grid gap-4 sm:mt-16 sm:gap-5 md:grid-cols-6">
+          <div className="mt-12 grid gap-4 sm:mt-16 sm:gap-5 md:grid-cols-6">
             <Bento href="/market/#move" className="md:col-span-4" title={tr("market_title")} text={tr("market_text")} open={open}>
               <Trend closes={candles.map((c) => c.close)} label={t(copy, "art_move")} />
             </Bento>
-            <Bento href="/stocks/" className="md:col-span-2" title={tr("count_title")} text={tr("count_text", { full: getIndex().length })} open={open}>
+            <Bento order={1} href="/stocks/" className="md:col-span-2" title={tr("count_title")} text={tr("count_text", { full: getIndex().length })} open={open}>
               <p className="text-[64px] font-semibold leading-none tracking-[-0.045em] tabular-nums text-ink">{formatNumber(Object.keys(getGroups().stocks).length, 0)}
                 <span className="ml-1.5 text-xl font-medium tracking-normal text-muted">{tr("count_unit")}</span>
               </p>
@@ -124,7 +124,7 @@ export default function IntroPage() {
               </Bento>
             )}
             {market.foreign && (
-              <Bento href="/market/#flows" className="md:col-span-3" title={tr("flows_title")} text={tr("flows_text")} open={open}>
+              <Bento order={1} href="/market/#flows" className="md:col-span-3" title={tr("flows_title")} text={tr("flows_text")} open={open}>
                 <Columns values={market.foreign.series.slice(-20).map((p) => p.value)} label={t(copy, "art_flows")} />
               </Bento>
             )}
@@ -136,10 +136,10 @@ export default function IntroPage() {
                 </div>
               </Bento>
             )}
-            <Bento href="/#tracking" className="md:col-span-2" title={tr("holdings_title")} text={tr("holdings_text")} open={open}>
+            <Bento order={1} href="/#tracking" className="md:col-span-2" title={tr("holdings_title")} text={tr("holdings_text")} open={open}>
               <Ring label={tr("holdings_art")} />
             </Bento>
-          </RiseGroup>
+          </div>
         </section>
 
         <section className="px-5 pb-32 pt-16 text-center sm:px-8 sm:pb-48 sm:pt-24">
@@ -172,9 +172,9 @@ export default function IntroPage() {
 }
 
 // One feature: words first, its picture resting on the lower edge. The whole tile is the link.
-function Bento({ href, title, text, open, className = "", children }: { href: string; title: string; text: string; open: string; className?: string; children: React.ReactNode }) {
+function Bento({ href, title, text, open, order = 0, className = "", children }: { href: string; title: string; text: string; open: string; order?: number; className?: string; children: React.ReactNode }) {
   return (
-    <Rise className={className}>
+    <RiseAlone order={order} className={className}>
       <Link href={href} className="bento flex h-full flex-col justify-between gap-10 p-6 sm:p-8">
         <span className="block">
           <span className="flex items-center justify-between gap-3">
@@ -187,7 +187,7 @@ function Bento({ href, title, text, open, className = "", children }: { href: st
         </span>
         {children}
       </Link>
-    </Rise>
+    </RiseAlone>
   );
 }
 
