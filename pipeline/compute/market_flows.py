@@ -26,6 +26,27 @@ def _by_name(rows: list[dict[str, Any]], name: str, field: str) -> pd.Series:
     return pd.Series(pts, dtype=float).sort_index()
 
 
+def week_days(values: pd.Series) -> dict[str, Any] | None:
+    """Daily amounts in the calendar week of the last data day, with their total."""
+    s = values.dropna().sort_index()
+    if s.empty:
+        return None
+    monday = s.index[-1].normalize() - pd.Timedelta(days=s.index[-1].weekday())
+    week = s[s.index >= monday]
+    return {"days": [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in week.items()], "total": float(week.sum())}
+
+
+def year_ends(values: pd.Series) -> list[dict[str, Any]]:
+    """The last value of each finished year (every year before the latest data day's)."""
+    s = values.dropna().sort_index()
+    if s.empty:
+        return []
+    done = s[s.index.year < s.index[-1].year]
+    # a year whose data stops before December has no year-end value
+    last = [part for _, part in done.groupby(done.index.year) if part.index[-1].month == 12]
+    return [{"year": int(p.index[-1].year), "date": p.index[-1].strftime("%Y-%m-%d"), "value": round(float(p.iloc[-1]), 2)} for p in last]
+
+
 def margin_summary(rows: list[dict[str, Any]], years: int, recent_days: int) -> dict[str, Any] | None:
     """Margin purchase balance in NTD (MarginPurchaseMoney.TodayBalance)."""
     bal = _by_name(rows, "MarginPurchaseMoney", "TodayBalance")
@@ -91,6 +112,7 @@ def foreign_summary(rows: list[dict[str, Any]], days: int, sums: tuple[int, ...]
         "days": len(recent),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": round(float(v) / 1e8, 2)} for d, v in recent.items()],
         "years": years,
+        "week": week_days(net),
         "periods": _net_periods(net[net.index >= as_of - pd.DateOffset(years=years)], periods),
     }
 
@@ -136,6 +158,7 @@ def futures_summary(rows: list[dict[str, Any]], days: int, recent_days: int, per
     now = float(whole.iloc[-1])
     out["periods"] = [{"days": n, "change": now - float(whole.iloc[-1 - n])} for n in periods if len(whole) > n]
     out["low"], out["high"] = float(whole.min()), float(whole.max())
+    out["week"] = week_days(whole.diff())  # daily changes of the foreign net position
     out["since"] = whole.index[0].strftime("%Y-%m-%d")
     out["history"] = [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in whole.items()]
     return out
@@ -178,6 +201,7 @@ def balance_summary(balance: pd.Series, years: int, periods: list[int]) -> dict[
         "years": round((window.index[-1] - window.index[0]).days / 365.25, 1),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": float(v)} for d, v in weekly.items()],
         "periods": out_periods,
+        "week": week_days(s.diff()),
     }
 
 

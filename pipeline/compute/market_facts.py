@@ -114,9 +114,10 @@ def _range(w: dict) -> str:
 
 
 def week_facts(*, taiex_week: dict | None, vix_week: dict | None, spx_week: dict | None,
-               foreign_streak: dict | None, streak_min: int) -> dict[str, Any]:
-    """The same facts as fact_sentences, as numbers for the page's tiles; a short streak is left out."""
-    return {"taiex": taiex_week, "spx": spx_week, "vix": vix_week,
+               foreign_streak: dict | None, streak_min: int, others: dict[str, dict | None] | None = None) -> dict[str, Any]:
+    """The same facts as fact_sentences, as numbers for the page's tiles; a short streak is left out.
+    `others`: further indices the reader can put in a tile (TPEx, Dow, Nasdaq)."""
+    return {"taiex": taiex_week, "spx": spx_week, "vix": vix_week, **(others or {}),
             "foreign_streak": foreign_streak if foreign_streak and foreign_streak["days"] >= streak_min else None}
 
 

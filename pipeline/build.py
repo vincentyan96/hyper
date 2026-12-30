@@ -46,7 +46,7 @@ from compute.chips import chip_summary, daily_net
 from compute.brief import etf_brief, stock_brief
 from chips import load_chips, load_holders
 from sources.logos import OUT_DIR as LOGO_DIR
-from compute.market_flows import DEALER, FOREIGN, TRUST, foreign_summary, futures_summary, margin_and_short
+from compute.market_flows import DEALER, FOREIGN, TRUST, foreign_summary, futures_summary, margin_and_short, year_ends
 from compute.market_facts import (
     fact_sentences, period_positions, preset_alerts, recent_change, streak, upcoming_events, week_calendar, week_change, week_facts,
 )
@@ -784,11 +784,11 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
              "spx_week": week_change(us["^GSPC"]) if "^GSPC" in us else None}
     streak_min = th["events"]["streak_min_days"]
     out["events"] = fact_sentences(**weeks, foreign_streak=foreign_streak, calendar=out["calendar"], streak_min=streak_min, copy=copy)
-    out["week"] = week_facts(**weeks, foreign_streak=foreign_streak, streak_min=streak_min)
     mv = doc.get("valuation") or {}
     rules = load_rules()
     vix_pct = _pr(vix, float(vix.iloc[-1])) if vix is not None and len(vix) > 20 else None
-    out["vix_position"] = ({"percentile": vix_pct, "since": vix.index[0].strftime("%Y-%m-%d"), "prev": float(vix.iloc[-2])}
+    out["vix_position"] = ({"percentile": vix_pct, "since": vix.index[0].strftime("%Y-%m-%d"), "prev": float(vix.iloc[-2]),
+                            "year_ends": year_ends(vix)}
                            if vix_pct is not None else None)
     out["alerts"] = preset_alerts(pe=mv.get("pe"), pb=mv.get("pb"), margin=doc.get("margin"), short=doc.get("short"),
                                   vix_pct=vix_pct, vix_value=float(vix.iloc[-1]) if vix is not None else None,
@@ -805,7 +805,10 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
         write_index_kline(client, "TPEx", US_START, with_foreign=False)
     except (FinMindError, IndexError) as exc:
         log.warning("TPEx index not built: %s", exc)
-        out["tpex"] = None
+        out["tpex"], tp = None, None
+    others = {"tpex": tp, "dji": us.get("^DJI"), "ixic": us.get("^IXIC")}
+    out["week"] = week_facts(**weeks, foreign_streak=foreign_streak, streak_min=streak_min,
+                             others={k: week_change(s) if s is not None else None for k, s in others.items()})
     # every data date on the page, so readers can see which source is how fresh
     out["dates"] = {k: v for k, v in {
         "quotes": (doc.get("index") or {}).get("as_of"), "valuation": mv.get("as_of"), "margin": (doc.get("margin") or {}).get("as_of"),

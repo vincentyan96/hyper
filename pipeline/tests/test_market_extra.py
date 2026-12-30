@@ -245,3 +245,13 @@ def test_recent_change_has_period_and_one_day_change():
     assert r["as_of"] == "2026-10-20"
     assert round(r["change"], 4) == -0.01
     assert round(r["change_1d"], 4) == -0.1
+
+
+def test_week_days_and_year_ends():
+    from compute.market_flows import week_days, year_ends
+    s = pd.Series([1.0, -2.0, 3.0], index=pd.to_datetime(["2026-12-25", "2026-12-28", "2026-12-29"]))
+    assert week_days(s) == {"days": [{"date": "2026-12-28", "value": -2.0}, {"date": "2026-12-29", "value": 3.0}], "total": 1.0}
+    y = pd.Series([1.0, 2.0, 3.0, 4.0], index=pd.to_datetime(["2023-06-30", "2024-12-31", "2025-12-30", "2026-12-29"]))
+    # 2023 stops in June and 2026 is not finished: neither has a year-end value
+    assert year_ends(y) == [{"year": 2024, "date": "2024-12-31", "value": 2.0}, {"year": 2025, "date": "2025-12-30", "value": 3.0}]
+    assert week_days(pd.Series(dtype=float)) is None and year_ends(pd.Series(dtype=float)) == []

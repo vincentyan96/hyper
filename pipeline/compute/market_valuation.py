@@ -20,6 +20,7 @@ from typing import Any
 
 import pandas as pd
 
+from compute.market_flows import year_ends
 from compute.valuation import percentile_rank, position_label
 
 MIN_MEMBER_SHARE = 0.8
@@ -67,6 +68,7 @@ def _position(series: pd.Series, th: dict[str, Any]) -> dict[str, Any] | None:
         "high": float(s.max()),
         "series": [{"date": d.strftime("%Y-%m-%d"), "value": round(float(v), 2)} for d, v in weekly.items()],
         "windows": _windows(s, th.get("windows", [])),
+        "year_ends": year_ends(s),
     }
 
 
