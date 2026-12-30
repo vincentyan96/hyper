@@ -83,7 +83,9 @@ export default function StocksView({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
     const p = e.touches[0];
-    swipe.current = e.touches.length === 1 && p ? { x: p.clientX, y: p.clientY } : null;
+    // panning the K-line or a row of indicator buttons is not a swipe between the lists
+    const own = (e.target as Element).closest?.("[data-no-swipe]");
+    swipe.current = e.touches.length === 1 && p && !own ? { x: p.clientX, y: p.clientY } : null;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = swipe.current;

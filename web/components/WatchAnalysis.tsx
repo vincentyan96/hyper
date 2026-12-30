@@ -1,13 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import { formatNumber, formatOneDecimal, formatPercent, formatPrice, formatSignedPercent } from "@/lib/format";
-import { toCandles, type KlineFile } from "@/lib/kline/indicators";
+import { CHIPS_STORE_DAYS, toCandles, type KlineFile } from "@/lib/kline/indicators";
 import type { Stock } from "@/lib/types";
 import { dayFacts, longFacts, shortFacts } from "@/lib/watch/levels";
+
+// the chart library loads only when a watchlist stock is opened
+const KChart = dynamic(() => import("@/components/KChart"), { ssr: false, loading: () => <div className="h-[26rem]" /> });
 
 type Level = "low" | "base" | "high";
 const LEVELS: Level[] = ["low", "base", "high"];
@@ -34,7 +38,7 @@ const HORIZON_TONE = {
 
 const price = (v: number | null | undefined) => (v === null || v === undefined ? "—" : formatPrice(v));
 
-// The watchlist card of one selected stock, top to bottom: the stock (opens its page), the three
+// The watchlist card of one selected stock, top to bottom: the stock (opens its page), its K-line, the three
 // trading horizons with their method and reference prices, and the valuation scenarios. Facts only:
 // every price is a past level, never called a place to buy or sell, and the card says so.
 export default function WatchAnalysis({ code, text }: { code: string; text: Record<string, string> }) {
@@ -67,6 +71,9 @@ export default function WatchAnalysis({ code, text }: { code: string; text: Reco
   return (
     <div className="space-y-3">
       <NameCard stock={stock} text={text} />
+      <section className={box} aria-label={text.kline_title} data-no-swipe>
+        <KChart code={code} text={text} foreignDays={CHIPS_STORE_DAYS} />
+      </section>
       <section className={box} aria-labelledby="wc-cycle">
         <h3 id="wc-cycle" className="flex items-center gap-1 text-base font-semibold text-ink">
           {text.wc_cycle_title}
@@ -237,53 +244,18 @@ function Scenario({ stock, text }: { stock: Stock; text: Record<string, string> 
           </tbody>
         </table>
       </div>
-      <Custom base={s} close={close} text={text} />
       <Result eps={s.eps[eps]} pe={s.pe[pe]} close={close} text={text} />
     </div>
   );
 }
 
-/** 自訂: the reader's own EPS and P/E, prefilled with the 基準 pair. */
-function Custom({ base, close, text }: { base: NonNullable<Stock["scenarios"]>; close: number | null; text: Record<string, string> }) {
-  const [eps, setEps] = useState(formatOneDecimal(base.eps.base).replace(/,/g, ""));
-  const [pe, setPe] = useState(formatOneDecimal(base.pe.base).replace(/,/g, ""));
-  const e = Number(eps);
-  const m = Number(pe);
-  const ok = eps.trim() !== "" && pe.trim() !== "" && Number.isFinite(e) && Number.isFinite(m) && m > 0;
-  const value = ok ? e * m : null;
-  const field = "w-full rounded-lg border border-rule bg-surface px-3 py-2 text-base tabular-nums text-ink focus:border-brand focus:outline-none";
-  return (
-    <fieldset className="space-y-2 rounded-xl border border-rule p-3">
-      <legend className="px-1 text-sm font-semibold text-ink">{text.scn_custom}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="space-y-1 text-xs text-muted">
-          <span>{text.scn_custom_eps}</span>
-          <input inputMode="decimal" value={eps} onChange={(ev) => setEps(ev.target.value)} className={field} />
-        </label>
-        <label className="space-y-1 text-xs text-muted">
-          <span>{text.scn_custom_pe}</span>
-          <input inputMode="decimal" value={pe} onChange={(ev) => setPe(ev.target.value)} className={field} />
-        </label>
-      </div>
-      <div aria-live="polite">
-        {value === null ? (
-          <p className="text-xs text-muted">{text.scn_custom_invalid}</p>
-        ) : (
-          <Result eps={e} pe={m} close={close} text={text} small />
-        )}
-      </div>
-    </fieldset>
-  );
-}
-
-
 /** The scenario price sentence in large type (S9), e.g. 8.9 元 × 20.5 倍 = 情境股價 182 元. */
-function Result({ eps, pe, close, text, small = false }: { eps: number; pe: number; close: number | null; text: Record<string, string>; small?: boolean }) {
+function Result({ eps, pe, close, text }: { eps: number; pe: number; close: number | null; text: Record<string, string> }) {
   const value = eps * pe;
   return (
-    <div className={small ? "" : "rounded-xl bg-brand/10 px-4 py-4"} aria-live="polite">
-      <p className={`font-semibold tabular-nums text-ink ${small ? "text-lg" : "text-2xl leading-snug"}`}>
-        {fill(text.scn_result, { eps: small ? formatNumber(eps, 2) : formatOneDecimal(eps), pe: formatOneDecimal(pe), price: formatNumber(value, 0) })}
+    <div className="rounded-xl bg-brand/10 px-4 py-4" aria-live="polite">
+      <p className="text-2xl font-semibold leading-snug tabular-nums text-ink">
+        {fill(text.scn_result, { eps: formatOneDecimal(eps), pe: formatOneDecimal(pe), price: formatNumber(value, 0) })}
       </p>
       {close !== null && (
         <p className="mt-1 text-sm tabular-nums text-ink-soft">

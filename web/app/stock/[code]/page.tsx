@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CHIPS_STORE_DAYS } from "@/lib/kline/indicators";
 import GlassCard from "@/components/GlassCard";
 
-import AddToPortfolio from "@/components/AddToPortfolio";
 import DcaCalculator from "@/components/DcaCalculator";
 import StockWatchSwitch from "@/components/StockWatchSwitch";
 import DividendSection, { dividendLines } from "@/components/DividendSection";
@@ -29,6 +29,7 @@ import {
   StressPanel,
   overviewSummaries,
 } from "@/components/StockAnalysis";
+import StarNote from "@/components/StarNote";
 import StockLogo from "@/components/StockLogo";
 import PercentileBar from "@/components/PercentileBar";
 import RiverChartLazy from "@/components/RiverChartLazy";
@@ -56,8 +57,6 @@ import type { Copy, Stock } from "@/lib/types";
 const content = getContent();
 const TABS = ["fundamental", "technical", "chips", "industry", "news", "risk", "outlook", "dca"] as const;
 const foldLabels = { more: content.labels.more, less: content.labels.less };
-// trading days kept in the per-stock chips store (pipeline/config/thresholds.yaml chips.store_days)
-const CHIPS_STORE_DAYS = 120;
 
 // Only stocks in index.json exist; any other code is a 404.
 export const dynamicParams = false;
@@ -122,18 +121,13 @@ export default async function StockPage({ params }: Params) {
           )}
           <span className="text-xs tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:max-w-md">
-          <AddToPortfolio
-            code={stock.code}
-            text={{ add: t(copy, "add_to_portfolio"), added: t(copy, "added_to_portfolio") }}
-            className={ACTION}
-          />
+        <div className="grid grid-cols-2 gap-2 sm:max-w-md">
           <WatchButton
             code={stock.code}
             text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist") }}
             className={ACTION}
           />
-          <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-3 ${ACTION}`}>
+          <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-2 ${ACTION}`}>
             {t(copy, "realtime_quote_link")}
             <span aria-hidden="true">↗</span>
           </a>
@@ -851,20 +845,16 @@ function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
 
 function Footer({ stock, copy }: { stock: Stock; copy: Copy }) {
   return (
-    <footer className="space-y-3 border-t border-rule pt-5 text-xs leading-relaxed text-muted">
-      <p className="tabular-nums">
+    <footer className="flex items-center gap-1 border-t border-rule pt-4 text-xs tabular-nums text-muted">
+      <p>
         {t(copy, "data_date", { date: stock.as_of })}
         {stock.financials_period &&
           `　${t(copy, "financials_date", { period: stock.financials_period })}`}
-        {`　${t(copy, "sources_title")}：${stock.sources.join("；")}`}
       </p>
-      <p>{stock.disclaimer}</p>
-      <Link
-        href="/stocks/"
-        className="inline-block text-ink-soft hover:text-ink"
-      >
-        ← {t(copy, "nav_stocks")}
-      </Link>
+      <StarNote label={t(copy, "footer_note_label")}>
+        <span className="block">{`${t(copy, "sources_title")}：${stock.sources.join("；")}`}</span>
+        <span className="block">{stock.disclaimer}</span>
+      </StarNote>
     </footer>
   );
 }

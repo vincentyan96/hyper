@@ -3,6 +3,9 @@
 // Formulas follow the common Taiwan charting conventions (KD 9-3-3, MACD 12-26-9, Wilder RSI and
 // DMI, BIAS against the simple moving average).
 
+/** Trading days of foreign holding stored per stock (pipeline CHIPS_STORE_DAYS): the chart says how far back it goes. */
+export const CHIPS_STORE_DAYS = 120;
+
 export interface Candle {
   date: string;
   open: number;

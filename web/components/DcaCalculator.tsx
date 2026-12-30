@@ -35,6 +35,7 @@ const COLORS = {
 /** A slider with a number box beside it for typing an exact value. */
 function SliderField({
   label,
+  note,
   value,
   min,
   max,
@@ -44,6 +45,8 @@ function SliderField({
   position,
 }: {
   label: string;
+  /** a small control beside the label */
+  note?: React.ReactNode;
   value: number;
   min: number;
   max: number;
@@ -58,7 +61,10 @@ function SliderField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs text-muted">{label}</span>
+        <span className="flex items-center gap-1 text-xs text-muted">
+          {label}
+          {note}
+        </span>
         <span className="flex items-center gap-1">
           <input
             type="number"
@@ -213,20 +219,6 @@ function ProjectionView({
 
   return (
     <div className="space-y-6">
-      <p className="flex items-start justify-between gap-2 text-sm font-medium text-ink">
-        {text.dca_proj_disclaimer_short}
-        <StarNote label={text.dca_proj_tip_label} icon={<BulbIcon />}>
-          <p>{text.dca_proj_disclaimer}</p>
-          <p>
-            {past
-              ? fill(text.dca_proj_ref, { name, years: formatOneDecimal(past.years), rate: formatPercent(past.rate) })
-              : text.dca_proj_ref_none}
-            {past && <span className="block text-muted">{text.dca_proj_ref_note}</span>}
-          </p>
-          {!projReinvest && <p>{fill(text.dca_proj_yield_note, { yield: formatPercent(dividendYield) })}</p>}
-          <p className="text-muted">{text.dca_proj_note}</p>
-        </StarNote>
-      </p>
       <div className="space-y-5">
         <SliderField
           label={text.dca_years_slider}
@@ -237,15 +229,27 @@ function ProjectionView({
           unit="年"
           onChange={(v) => setProjYears(Math.round(v))}
         />
-        <SliderField
-          label={text.dca_proj_rate}
-          value={projRate}
-          min={PROJ_RATE.min}
-          max={PROJ_RATE.max}
-          step={PROJ_RATE.step}
-          unit="%"
-          onChange={setProjRate}
-        />
+        <div className="space-y-1.5">
+          <SliderField
+            label={text.dca_proj_rate}
+            note={
+              <StarNote label={text.dca_proj_tip_label} icon={<BulbIcon />} align="left">
+                <span className="block">{text.dca_proj_disclaimer}</span>
+              </StarNote>
+            }
+            value={projRate}
+            min={PROJ_RATE.min}
+            max={PROJ_RATE.max}
+            step={PROJ_RATE.step}
+            unit="%"
+            onChange={setProjRate}
+          />
+          <p className="text-xs tabular-nums text-ink-soft">
+            {past
+              ? fill(text.dca_proj_ref, { name, years: formatOneDecimal(past.years), rate: formatPercent(past.rate) })
+              : text.dca_proj_ref_none}
+          </p>
+        </div>
         <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"

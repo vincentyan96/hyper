@@ -265,10 +265,6 @@ ui:
   scn_matrix_title: 九種組合
   scn_note: 情境股價只是兩個數字相乘的結果，不是預測，也不代表股價會到這個位置。
   scn_none: 近四季 EPS 為負或資料不足，不提供本益比情境。
-  scn_custom: 自訂
-  scn_custom_eps: EPS（元）
-  scn_custom_pe: 本益比（倍）
-  scn_custom_invalid: 請輸入 EPS 和大於 0 的本益比。
   long_press_add: 加入自選
   long_press_open: 已在自選，前往查看
   long_press_hint: 長按一檔股票可加入自選；左右滑動可切換個股與自選股
@@ -898,24 +894,21 @@ ui:
   dca_year_invested: 投入
   dca_year_dividends: 股利
   dca_year_value: 年底市值
-  dca_proj_disclaimer_short: 假設情境，非預測
   dca_proj_tip_label: 試算說明
+  footer_note_label: 資料來源與免責聲明
   dca_proj_disclaimer: 假設情境，非預測，實際報酬可能為負。報酬率由你自行設定，不是本股或任何標的的歷史報酬。
   dca_proj_rates: 年報酬率假設
   dca_proj_series: 年報酬 {rate}
   dca_proj_chart_aria: 假設情境下的累積金額
   dca_proj_line: 年報酬 {rate}：{years} 年後約 {value} 元（累積投入 {invested} 元）
-  dca_proj_note: 假設每月月底投入、按月複利，未計手續費、稅與股利所得稅；任何報酬率假設都不代表實際會達到。年化報酬率是含股利的總報酬：勾選股息再投入時全部複利；未勾選時，其中殖利率的部分以現金領出、不再投入。歷史參考值用未還原股息的股價加上另計的現金股利計算，股利只算一次。
   dca_proj_rate: 年化報酬率假設
   dca_years_slider: 投入年限
   dca_proj_reinvest: 股息再投入
   dca_proj_ref: "參考：{name} 近 {years} 年的年化報酬（含股利再投入）為 {rate}"
-  dca_proj_ref_note: 這是過去的數字，不是預設值，也不代表未來會達到。
   dca_proj_ref_none: 參考：這檔股票的歷史資料不足一年。
   dca_proj_invested: 累計投入資金
   dca_proj_final: 假設期末資金
   dca_proj_dividends: 累計領取股息
-  dca_proj_yield_note: 未勾選時，年化報酬中有 {yield}（這檔股票近一年的殖利率）以現金股利領出，不再投入。
   pf_add_title: 加入持股
   pf_add_placeholder: 輸入代號或名稱
   pf_add_none: 未收錄。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
