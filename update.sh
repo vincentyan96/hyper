@@ -146,7 +146,9 @@ if [ "${1:-}" = "--weekly" ] || [ "${1:-}" = "--weekly-fetch" ]; then
   fi
   # GitHub Actions: the refresh alone, the rest of the weekly run follows as the next job
   [ "${1:-}" = "--weekly-fetch" ] && exit 0
-  limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data"
+  # --holders: foreign and director holdings for 籌碼分布; 3 requests a stock at 300 an hour without
+  # a FinMind token is about 1.5 hours
+  limit 9000 uv run python chips.py --holders || echo "chips step failed; keeping the saved data"
 fi
 STEP="fetch"
 if [ "${1:-}" = "--news" ]; then
@@ -173,6 +175,11 @@ elif [ "${1:-}" = "--poll" ]; then
     limit 1200 uv run python daily.py --if-new || status=$?
   else
     status=3
+  fi
+  # a download that broke off is tried again by the next poll 15 minutes later; the day's last
+  # poll reports it (and update.yml checks at the end of the day that every table is on the site)
+  if [ "$status" -ne 0 ] && [ "$status" -ne 3 ] && [ "$(date +%H%M)" -ge 1400 ] && [ "$(date +%H%M)" -lt 1815 ]; then
+    echo "quotes step failed (exit $status); the next poll tries again"; status=3
   fi
   [ "$status" -eq 0 ] || [ "$status" -eq 3 ] || exit "$status"
   # catch up an evening run that failed (institutional, futures, margin)

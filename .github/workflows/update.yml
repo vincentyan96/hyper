@@ -190,6 +190,8 @@ jobs:
   # each run dispatching the next (a dispatch starts at once; GITHUB_TOKEN may dispatch workflows).
   #   news -> poll 14:30 (again every 15 min until the close is live, up to 18:45)
   #        -> evening 17:10 (institutional) -> evening 21:40 (margin)
+  #        -> evening 22:50 only when a table of the day is still missing; if it stays missing the
+  #           relay job fails, which is the day's one notification
   # Trading days only. The cron entries above stay as a backup.
   relay:
     needs: [pick, wait, update]
@@ -215,6 +217,15 @@ jobs:
           now=$(TZ=Asia/Taipei date +%H:%M)
           holiday=$(printf '%s' "$status" | python3 -c 'import json,sys; print(sys.argv[1] in json.load(sys.stdin).get("holidays",[]))' "$today" 2>/dev/null || echo False)
           if [ "$(TZ=Asia/Taipei date +%u)" -gt 5 ] || [ "$holiday" = True ]; then echo "not a trading day"; exit 0; fi
+          missing() { # lists the tables that are not on the site for today; true when there are any
+            printf '%s' "$status" | python3 -c '
+          import json, sys
+          try: dates = json.load(sys.stdin)["dates"]
+          except Exception: dates = {}
+          late = [k for k in ("quotes", "foreign", "margin") if dates.get(k) != sys.argv[1]]
+          print("missing for", sys.argv[1] + ":", ", ".join(late) or "nothing")
+          sys.exit(0 if late else 1)' "$today"
+          }
           case "$TASK:$AT" in
             news:*)
               [[ "$now" < "21:00" ]] && next poll 14:30 ;;
@@ -227,5 +238,11 @@ jobs:
               fi ;;
             evening:17:10)
               next evening 21:40 ;;
+            evening:21:40)
+              # margin late or a run that failed: one more try before midnight
+              if missing; then next evening 22:50; fi ;;
+            evening:22:50)
+              # ends red so that GitHub mails the owner: something of the day never came in
+              if missing; then exit 1; fi ;;
             *) echo "last run of the day" ;;
           esac
