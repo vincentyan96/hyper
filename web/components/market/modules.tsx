@@ -552,7 +552,6 @@ function EventsSection({ market }: { market: MarketDoc }) {
 }
 
 function MoveSection({ market }: { market: MarketDoc }) {
-  const candles = getIndexCandles("TAIEX");
   const p5 = market.periods?.items.find((p) => p.days === 5);
   return (
     <Fold
@@ -568,7 +567,6 @@ function MoveSection({ market }: { market: MarketDoc }) {
           : t(copy, "move_title")
       }
       picks="move"
-      preview={candles && <Art.Trend closes={candles.slice(-60).map((c) => c.close)} label={t(copy, "art_move")} />}
     >
       <IndexKlines market={market} copy={copy} />
     </Fold>
