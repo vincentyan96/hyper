@@ -82,3 +82,15 @@ def test_the_sustainability_only_file_is_not_the_annual_report():
     rows = [{"filename": "2025_2412_20260529F18.pdf", "detail": "股東會年報(適用永續揭露準則)"},
             {"filename": "2025_2412_20260529F19.pdf", "detail": "股東會年報(僅永續專章)"}]
     assert pick_report(rows)["filename"].endswith("F18.pdf")
+
+
+def test_a_chapter_must_open_with_its_first_section():
+    from transform.report_text import opens_chapter
+    assert opens_chapter("一、業 務\n範 圍" + "字" * 5000)
+    assert not opens_chapter("推動永續發展執行情形" + "字" * 9000 + "業務範圍")
+    assert not opens_chapter("業務範圍")
+
+
+def test_kangxi_radicals_read_as_plain_characters():
+    from transform.report_text import section_page
+    assert section_page("41 聯強國際 2025 年度年報\n\u2f00、業務內容")

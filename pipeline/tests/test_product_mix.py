@@ -21,3 +21,9 @@ def test_check_rejects_invented_or_partial_shares():
     assert check(partial, SOURCE, []).startswith("shares add up to")
     one = clean({"year": "", "items": [{"name": "晶片", "share": 98.22}]})
     assert check(one, SOURCE, []) == "fewer than two items"
+
+
+def test_excerpt_prefers_the_revenue_mix_and_zero_shares_are_dropped():
+    from summarize.product_mix import clean, excerpt
+    assert "營業比重" in excerpt("員工比重" + "字" * 5000 + "營業比重：甲 60%")
+    assert [i["name"] for i in clean({"year": "", "items": [{"name": "甲", "share": 98}, {"name": "乙", "share": 0}]})["items"]] == ["甲"]

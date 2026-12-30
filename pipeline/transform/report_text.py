@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from typing import Callable
 
 # simplified forms that OCR returns for characters in the headings matched here
 _TRAD = str.maketrans("营况东务财风险贰参业发计划产销运报书资状东亚战营则规顾问厂术", "營況東務財風險貳參業發計劃產銷運報書資狀東亞戰營則規顧問廠術")
+_RADICAL = re.compile("[\u2f00-\u2fdf]")
 _CHAPTER = re.compile(r"^\s*[壹貳參肆伍陸柒捌玖拾]、")
 _PAGE = re.compile(r"(\d{1,3})\s*-?\s*$")
 _LEAD = re.compile(r"^-?\s*(\d{1,3})\s*-?\s*\S")
@@ -23,10 +25,12 @@ MAX_CHAPTER_PAGES = 30
 LETTER_PAGES = 5
 # a chapter shorter than this is a wrong page (2330: the back cover, 194 characters)
 MIN_CHARS = 4000
+OPENING_CHARS = 6000
 
 
 def normalize(text: str) -> str:
-    return text.translate(_TRAD)
+    # some fonts map 一 to its Kangxi radical ⼀ (2347, 4958)
+    return _RADICAL.sub(lambda m: unicodedata.normalize("NFKC", m.group()), text).translate(_TRAD)
 
 
 def readable(text: str) -> bool:
@@ -95,7 +99,7 @@ def heading_page(text: str, following: str = "") -> bool:
 
 # "一、業務內容" with either the character 一 or the look-alike bopomofo ㄧ (2615), "5.1 業務內容"
 # (2330) or "貳、業務內容" (3045)
-_FIRST_SECTION = re.compile(r"(?:^|\n)\s*(?:[一ㄧ壹貳]、|\d\.1)\s*業務內容")
+_FIRST_SECTION = re.compile(r"(?:^|\n)\s*(?:[一ㄧ壹貳][、\s]|\d\.1)\s*業務內容")
 
 
 def section_page(text: str) -> bool:
@@ -104,6 +108,15 @@ def section_page(text: str) -> bool:
     t = normalize(text)
     m = _FIRST_SECTION.search(t[:250])
     return m is not None and not looks_like_contents(t)
+
+
+_OPENING = re.compile("業務範圍|營業比重|所營業務|主要產品|主要商品|主要營業項目|主要業務|事業組合|主要經營業務")
+
+
+def opens_chapter(text: str) -> bool:
+    """The text is long enough and names what the chapter starts with. Page numbers alone led to the
+    governance chapter or the appendix in several reports (2002, 2303, 3006, 4958, 5876)."""
+    return len(text) >= MIN_CHARS and _OPENING.search(re.sub(r"\s", "", normalize(text))[:OPENING_CHARS]) is not None
 
 
 def letter_page(text: str) -> bool:
@@ -160,28 +173,29 @@ def chapter_text(path: str, ocr: Callable | None = None, log: logging.Logger | N
             idx = min(n - 1, max(0, idx + start - f))
         if OPERATIONS in normalize(page(idx)) or "業務內容" in normalize(page(idx)):
             pages = list(range(idx, min(n, idx + min(end - start, MAX_CHAPTER_PAGES))))
-    if pages and len("".join(page(i) for i in pages)) < MIN_CHARS:
+    if pages and not opens_chapter("\n".join(page(i) for i in pages)):
         pages = []  # e.g. two printed pages on one PDF page, so the page numbers led elsewhere
     if not pages:
-        # no page numbers in the contents, or they did not lead to the chapter: look for its
-        # heading in the text layer of the pages after the contents
+        # no page numbers in the contents, or they did not lead to the chapter: look for its first
+        # section or heading in the text layer, and take the first place that reads like its start
         layer = [pdf[i].get_textpage().get_text_bounded() for i in range(n)]
-        start_i = next((i for i in range((toc_i or 0) + 1, n) if section_page(layer[i])), None)
-        if start_i is None:  # the section starts lower on the page, after an overview table (3045)
-            start_i = next((i for i in range((toc_i or 0) + 1, n)
-                            if _FIRST_SECTION.search(normalize(layer[i])) and not looks_like_contents(layer[i])), None)
-        if start_i is None:
-            start_i = next((i for i in range((toc_i or 0) + 1, n) if heading_page(layer[i], "\n".join(layer[i + 1:i + 3]))), None)
-        if start_i is None:
+        rest = range((toc_i or 0) + 1, n)
+        starts = [i for i in rest if section_page(layer[i])]
+        # the section starts lower on the page, after an overview table (3045)
+        starts += [i for i in rest if _FIRST_SECTION.search(normalize(layer[i])) and not looks_like_contents(layer[i])]
+        starts += [i for i in rest if heading_page(layer[i], "\n".join(layer[i + 1:i + 3]))]
+        for start_i in starts:
+            # a running header can name every chapter on every page (3045); it does not mark the next one
+            header = NEXT_CHAPTER in normalize(layer[start_i])[:200]
+            stop = None if header else next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
+                                             if NEXT_CHAPTER in normalize(layer[i])[:200]), None)
+            span_pages = list(range(start_i, stop or min(n, start_i + MAX_CHAPTER_PAGES)))
+            if opens_chapter("\n".join(layer[i] for i in span_pages)):
+                pages = span_pages
+                break
+        if not pages:
             return None
-        # a running header can name every chapter on every page (3045); it does not mark the next one
-        header = NEXT_CHAPTER in normalize(layer[start_i])[:200]
-        stop = None if header else next((i for i in range(start_i + 1, min(n, start_i + MAX_CHAPTER_PAGES))
-                                         if NEXT_CHAPTER in normalize(layer[i])[:200]), None)
-        pages = list(range(start_i, stop or min(n, start_i + MAX_CHAPTER_PAGES)))
     operations = "\n".join(page(i) for i in pages)
-    if len(operations) < MIN_CHARS:
-        return None
     # the letter to shareholders follows the contents
     after = (toc_i or 0) + 1
     first = next((i for i in range(after, min(n, after + 12)) if letter_page(page(i))), after)

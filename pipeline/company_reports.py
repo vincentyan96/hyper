@@ -26,7 +26,7 @@ from fetch import load_universe
 from sources.annual_report import PAUSE_S, download, latest_report
 from sources.annual_report import CACHE as ANNUAL_DIR
 from summarize import company_report, industry_outlook, product_mix
-from transform.report_text import MIN_CHARS, chapter_text
+from transform.report_text import chapter_text, opens_chapter
 
 log = logging.getLogger("company_reports")
 
@@ -133,7 +133,7 @@ def main() -> None:
             pdf = download(http, code, report["filename"])
             cached = text_path(pdf)
             text = json.loads(cached.read_text(encoding="utf-8")) if cached.exists() else None
-            if text is None or len(text["operations"]) < MIN_CHARS:
+            if text is None or not opens_chapter(str(text["operations"])):
                 text = chapter_text(str(pdf), log=log)
                 if not text:
                     log.warning("[%d/%d] %s: contents page or operations chapter not found", i, len(stocks), code)

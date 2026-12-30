@@ -42,8 +42,10 @@ SCHEMA = {
 
 
 def excerpt(operations: str) -> str | None:
-    """The passage around the first 「比重」, or None when the chapter never mentions it."""
-    i = operations.find("比重")
+    """The passage around the first 「營業比重」, else the first 「比重」; None when there is neither."""
+    i = operations.find("營業比重")
+    if i < 0:
+        i = operations.find("比重")
     return None if i < 0 else operations[max(0, i - BEFORE): i + AFTER]
 
 
@@ -72,6 +74,8 @@ def clean(raw: Any) -> dict[str, Any]:
     out = []
     for it in items[:MAX_ITEMS]:
         try:
+            if float(it["share"]) == 0:
+                continue  # a category listed with 0% has no slice (2059, 2337)
             out.append({"name": str(it["name"]).strip(), "share": float(it["share"])})
         except (KeyError, TypeError, ValueError):
             continue
