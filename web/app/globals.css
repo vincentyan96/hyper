@@ -681,21 +681,55 @@ main .page-title.move-name {
 .home-hero > .section-title {
   margin-bottom: 0.75rem;
 }
+/* ---------- Layout ----------
+   After Apple's layout guide: one content width and one margin for the bar and every working page,
+   so the edges stay put from page to page; pages of running text keep a readable line. */
 main:has(> .wide-page) {
   max-width: 66rem;
+}
+.page-edge {
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+@media (min-width: 640px) {
+  .page-edge {
+    padding-left: max(2rem, env(safe-area-inset-left));
+    padding-right: max(2rem, env(safe-area-inset-right));
+  }
+}
+/* 持股追蹤: figures, weights, then the tools; on wide screens the weights stand beside the figures */
+.tracker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+@media (min-width: 768px) {
+  .tracker-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .tracker-split > .tracker-tools {
+    grid-column: 1 / -1;
+  }
+}
+/* lists of different length side by side keep their own height */
+.module-loose > .module-slot > div,
+.module-loose > .module-slot > div > section {
+  height: auto !important;
 }
 /* modules in two columns on wide screens, cards of a row equally tall */
 .module-bento {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
-@media (min-width: 900px) {
+@media (min-width: 768px) {
   .module-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
   }
   .module-bento > :is(.module-tip, [data-module-bar]),
-  .module-bento > .module-slot:first-child:nth-last-child(odd of .module-slot) {
+  .module-bento > .module-full {
     grid-column: 1 / -1;
   }
   .module-bento > .module-slot > div,
@@ -707,7 +741,8 @@ main:has(> .wide-page) {
    the cards, and what can be tapped (.hero-keep, buttons) stays as it is */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .page-hero > :not(.hero-keep, button) {
+    .page-hero > :not(.hero-keep, button),
+    .hero-dims {
       animation: hero-dim linear both;
       animation-timeline: scroll(root);
       animation-range: 40px 340px;

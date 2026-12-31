@@ -94,51 +94,57 @@ export default async function StockPage({ params }: Params) {
   const closes = Object.fromEntries((stock.technical?.series ?? []).map((p) => [p.date, p.close]));
 
   return (
-    <article className="space-y-6 sm:space-y-8">
+    <article className="wide-page space-y-6 sm:space-y-8">
       <header className="page-hero relative">
         <div className="hero-keep flex items-center justify-between">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
-        <div className="mt-3 flex items-center gap-4">
-          <span className="move-logo flex">
-            <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={60} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="page-title move-name w-fit max-w-full truncate text-ink">{stock.name}</h1>
-            <p className="mt-0.5 truncate text-[15px] tabular-nums text-muted">
-              {stock.code} · {stock.industry} · {stock.market === "twse" ? "上市" : "上櫃"}
-            </p>
+        {/* who and how much on the left; what to do and the key figures beside it on wide screens */}
+        <div className="hero-keep mt-3 grid gap-6 md:grid-cols-2 md:items-end md:gap-10">
+          <div className="hero-dims min-w-0">
+            <div className="flex items-center gap-4">
+              <span className="move-logo flex">
+                <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={60} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h1 className="page-title move-name w-fit max-w-full truncate text-ink">{stock.name}</h1>
+                <p className="mt-0.5 truncate text-[15px] tabular-nums text-muted">
+                  {stock.code} · {stock.industry} · {stock.market === "twse" ? "上市" : "上櫃"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[17px]">
+              {stock.price && (
+                <>
+                  <span className="w-full">
+                    <span className="hero-number move-price w-fit tabular-nums text-ink">{formatPrice(stock.price.close)}</span>
+                  </span>
+                  <Change
+                    value={stock.price.change}
+                    text={`${formatPrice(Math.abs(stock.price.change))}（${formatPercent(Math.abs(stock.price.change_pct))}）`}
+                  />
+                </>
+              )}
+              <span className="text-[13px] tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
+            </div>
+          </div>
+          <div className="min-w-0 space-y-5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <WatchButton
+                code={stock.code}
+                text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist"), on: t(copy, "toast_watch_on", { name: stock.name }), off: t(copy, "toast_watch_off", { name: stock.name }), undo: t(copy, "toast_undo") }}
+                className={ACTION}
+              />
+              <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-2 ${ACTION}`}>
+                {t(copy, "realtime_quote_link")}
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <ConclusionCard stock={stock} copy={copy} />
           </div>
         </div>
-        <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[17px]">
-          {stock.price && (
-            <>
-              <span className="w-full">
-                <span className="hero-number move-price w-fit tabular-nums text-ink">{formatPrice(stock.price.close)}</span>
-              </span>
-              <Change
-                value={stock.price.change}
-                text={`${formatPrice(Math.abs(stock.price.change))}（${formatPercent(Math.abs(stock.price.change_pct))}）`}
-              />
-            </>
-          )}
-          <span className="text-[13px] tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
-        </div>
-        <div className="hero-keep mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md">
-          <WatchButton
-            code={stock.code}
-            text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist"), on: t(copy, "toast_watch_on", { name: stock.name }), off: t(copy, "toast_watch_off", { name: stock.name }), undo: t(copy, "toast_undo") }}
-            className={ACTION}
-          />
-          <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-2 ${ACTION}`}>
-            {t(copy, "realtime_quote_link")}
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
       </header>
-
-      <ConclusionCard stock={stock} copy={copy} />
 
       <AnalysisTabs label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
         <Modules
@@ -194,7 +200,7 @@ export default async function StockPage({ params }: Params) {
                 />
               </Collapsible>
             ),
-            events: <ShareEvents stock={stock} copy={copy} />,
+            events: (stock.share_events.length > 0 || stock.warnings.length > 0) && <ShareEvents stock={stock} copy={copy} />,
           }}
         />
         <Modules
@@ -447,7 +453,8 @@ function Modules({
       page={page}
       items={MODULES[page]
         .filter((m) => nodes[m.id])
-        .map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id] }))}
+        .map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id], wide: "wide" in m }))}
+      bento
       labels={{
         edit: t(copy, "module_edit"),
         done: t(copy, "module_done"),
@@ -809,8 +816,6 @@ function ValuationSection({ stock, copy }: { stock: Stock; copy: Copy }) {
 }
 
 function ShareEvents({ stock, copy }: { stock: Stock; copy: Copy }) {
-  if (stock.share_events.length === 0 && stock.warnings.length === 0)
-    return null;
   return (
     <Collapsible
       id="share-events"
@@ -954,7 +959,7 @@ function LiteStock({ code, copy }: { code: string; copy: Copy }) {
   const s = doc.stocks[code];
   const groups = stockGroups(doc, code);
   return (
-    <article className="space-y-3 sm:space-y-4">
+    <article className="wide-page space-y-5 sm:space-y-6">
       <header className="page-hero space-y-1.5">
         <div className="flex items-center gap-2">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />

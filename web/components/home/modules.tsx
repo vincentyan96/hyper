@@ -257,7 +257,7 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
     ),
   });
   return {
-    items: MODULES.home.filter((m) => nodes[m.id]).map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id] })),
+    items: MODULES.home.filter((m) => nodes[m.id]).map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id], wide: "wide" in m })),
     parts: [
       part("alloc", t(copy, "home_alloc_tab"), allocation),
       part("mine", t(copy, "home_holdings_title"), mine),

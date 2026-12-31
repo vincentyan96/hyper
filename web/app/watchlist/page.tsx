@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: t(copy, "watch_title") };
 export default function WatchlistPage() {
   const stocks = getIndex();
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className="wide-page space-y-8 sm:space-y-10">
       <StocksView
         stocks={stocks}
         text={{

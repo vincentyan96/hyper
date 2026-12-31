@@ -14,14 +14,12 @@ export const metadata: Metadata = { title: t(copy, "market_title") };
 export default function MarketPage() {
   const { summary, analysis } = marketModules();
   return (
-    <article className="wide-page space-y-8 sm:space-y-12">
+    <article className="wide-page space-y-8 sm:space-y-10">
       <header className="page-hero">
         <MarketHero market={getMarket()} />
       </header>
-      <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]}>
-        <div className="space-y-3">
-          <ModuleList page="market" items={summary} labels={moduleLabels()} bento />
-        </div>
+      <Tabs labels={[t(copy, "view_summary"), t(copy, "view_analysis")]} className="space-y-5 sm:space-y-6">
+        <ModuleList page="market" items={summary} labels={moduleLabels()} bento />
         <ModuleList page="market-analysis" items={analysis} labels={moduleLabels()} bento />
       </Tabs>
       <DataDates copy={copy} />

@@ -147,8 +147,8 @@ function Summary({
     data.unpriced && fill(text.track_unpriced, { count: data.unpriced }),
   ].filter(Boolean) as string[];
   return (
-    <div className="space-y-8 sm:space-y-10">
-      <div className="relative min-w-0 space-y-4">
+    <>
+      <div className="tracker-sum relative min-w-0 space-y-4 pb-2">
         <div>
           <div className="flex items-center gap-1 text-[15px] text-muted">
             {text.track_value}
@@ -194,10 +194,10 @@ function Summary({
           ))}
         </div>
       </div>
-      <div className="glass-section rounded-[28px] bg-surface p-5 sm:p-7">
+      <div className="tracker-weights glass-section rounded-[28px] bg-surface p-5 sm:p-7">
         <Weights data={data} quotes={quotes} text={text} />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -221,7 +221,7 @@ function DiscountField({
     else setValue(shown);
   };
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+    <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted md:col-span-1 md:pl-4">
       <label htmlFor={id}>{text.track_discount}</label>
       <span className="flex items-center gap-1">
         <input
@@ -285,21 +285,25 @@ export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerPr
   const fees = { ...rules, discount };
   const data = track(list, quotes, fees);
   return (
-    <div className="space-y-5 sm:space-y-6">
+    <div className={`tracker ${data ? "tracker-split" : "md:max-w-xl"}`}>
       {data ? (
         <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
       ) : (
         <p className="pb-1 text-[17px] leading-relaxed text-muted">{text.track_empty_lead}</p>
       )}
-      <div className="space-y-4 rounded-[28px] bg-surface p-5 sm:p-7">
+      <div className="tracker-tools glass-section space-y-4 rounded-[28px] bg-surface p-5 sm:p-7">
       <PhotoImport
         securities={securities}
         text={text}
         withFee={(amount) => amount + commission(amount, fees)}
         onConfirm={(incoming) => save(mergeHoldings(loadHoldings(), incoming))}
+        beside={
+          <>
+            <HoldingsManager list={list} quotes={quotes} text={text} onChange={save} />
+            <DiscountField discount={discount} rules={rules} text={text} />
+          </>
+        }
       />
-      <HoldingsManager list={list} quotes={quotes} text={text} onChange={save} />
-      <DiscountField discount={discount} rules={rules} text={text} />
       </div>
     </div>
   );

@@ -312,7 +312,7 @@ export default function HoldingsManager<T extends Named>({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full rounded-xl border border-rule py-2.5 text-sm font-medium text-brand hover:bg-brand/5"
+        className="min-h-12 w-full rounded-full bg-ink/[0.06] px-3 text-sm font-medium text-brand hover:bg-ink/10 dark:bg-white/10"
       >
         {text.track_manage_open}
         {unfilled > 0 && (

@@ -73,12 +73,15 @@ export default function PhotoImport({
   text,
   withFee,
   onConfirm,
+  beside,
 }: {
   securities: readonly KnownSecurity[];
   text: Record<string, string>;
   /** adds the estimated buy commission when the screenshot shows only an average cost */
   withFee: (amount: number) => number;
   onConfirm: (incoming: Holding[]) => void;
+  /** the other list tools, in the same row (phones: two to a row) */
+  beside?: React.ReactNode;
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const inputId = useId();
@@ -174,12 +177,15 @@ export default function PhotoImport({
 
   return (
     <div className="space-y-4">
+      <div className="grid grid-cols-2 items-center gap-x-2.5 gap-y-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
       <label
         htmlFor={inputId}
-        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[17px] font-semibold text-white ${phase.kind === "reading" ? "pointer-events-none bg-[#0071e3]/60" : "bg-[#0071e3] hover:bg-[#0077ed]"}`}
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-3 text-[17px] font-semibold text-white ${phase.kind === "reading" ? "pointer-events-none bg-[#0071e3]/60" : "bg-[#0071e3] hover:bg-[#0077ed]"}`}
       >
         {phase.kind === "reading" ? text.pf_reading : text.pf_upload}
       </label>
+      {beside}
+      </div>
       <input
         id={inputId}
         type="file"

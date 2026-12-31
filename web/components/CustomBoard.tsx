@@ -96,7 +96,7 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
         </div>
       )}
       {!editing ? (
-        <button type="button" onClick={open} className="flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-ink px-5 text-[17px] font-semibold tracking-tight text-surface">
+        <button type="button" onClick={open} className="flex min-h-14 w-full sm:w-fit sm:px-12 items-center justify-center gap-2.5 rounded-full bg-ink px-5 text-[17px] font-semibold tracking-tight text-surface">
           <LayoutGrid size={20} strokeWidth={2} aria-hidden="true" />
           {tr(items.length ? "custom_edit_more" : "custom_edit")}
         </button>

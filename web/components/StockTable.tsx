@@ -209,8 +209,10 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
 
   return (
     <div className="space-y-4">
+      <div className="space-y-4 md:flex md:items-center md:gap-4 md:space-y-0">
       <form
         role="search"
+        className="md:flex-1"
         onSubmit={(e) => {
           e.preventDefault();
           if (q && rows[0]) router.push(`/stock/${rows[0].code}/`);
@@ -252,7 +254,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
 
       {mode === "all" && (
         // tap a chip again to show every stock
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label={text.filter_label}>
+        <div className="grid grid-cols-3 gap-2 md:w-80" role="group" aria-label={text.filter_label}>
           {MARKETS.map((m) => (
             <button
               key={m}
@@ -266,6 +268,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
           ))}
         </div>
       )}
+      </div>
       {/* the page title already gives the full count */}
       {(q || market !== null || mode === "watch") && (
         <p className="px-0.5 text-xs text-muted" role="status">

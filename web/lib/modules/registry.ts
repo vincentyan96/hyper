@@ -6,11 +6,13 @@ export interface ModuleDef {
   title: string;
   /** copy key of the data source line shown in the module's ⓘ */
   source: string;
+  /** takes the whole row of the two-column layout */
+  wide?: boolean;
 }
 
 export const MODULES = {
   home: [
-    { id: "tracking", title: "home_track_title", source: "src_twse" },
+    { id: "tracking", title: "home_track_title", source: "src_twse", wide: true },
     { id: "holdings", title: "home_holdings_title", source: "src_holdings" },
     { id: "news", title: "home_news_title", source: "src_news" },
   ],
@@ -31,8 +33,8 @@ export const MODULES = {
   ],
   // stock page: one list per analysis tab, shared by every stock
   "stock-fundamental": [
-    { id: "position", title: "position_title", source: "src_filings" },
-    { id: "health", title: "health_title", source: "src_finmind" },
+    { id: "position", title: "position_title", source: "src_filings", wide: true },
+    { id: "health", title: "health_title", source: "src_finmind", wide: true },
     { id: "peers", title: "peer_table_title", source: "src_market" },
     { id: "valuation", title: "valuation_title", source: "src_market" },
     { id: "dividends", title: "dividends_title", source: "src_market" },

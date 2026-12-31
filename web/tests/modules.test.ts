@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeOrder, moveTo, parseSaved, storageKey } from "@/lib/modules/order";
+import { fullRows, mergeOrder, moveTo, parseSaved, storageKey } from "@/lib/modules/order";
 import { MODULES } from "@/lib/modules/registry";
 
 const D = ["a", "b", "c", "d"];
@@ -52,5 +52,17 @@ describe("registry", () => {
       const ids = mods.map((m) => m.id);
       expect(new Set(ids).size).toBe(ids.length);
     }
+  });
+});
+
+describe("fullRows", () => {
+  it("gives an odd run's first module the whole row", () => {
+    expect([...fullRows(["a", "b", "c"], [])]).toEqual(["a"]);
+    expect([...fullRows(["a", "b"], [])]).toEqual([]);
+    expect([...fullRows(["a"], [])]).toEqual(["a"]);
+  });
+  it("counts the runs between wide modules on their own", () => {
+    expect([...fullRows(["w", "a", "b"], ["w"])]).toEqual(["w"]);
+    expect([...fullRows(["a", "w", "b"], ["w"])].sort()).toEqual(["a", "b", "w"]);
   });
 });

@@ -57,6 +57,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // the background runs under the notch and home indicator; .page-edge and the bars keep clear of them
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
@@ -141,7 +143,7 @@ export default function RootLayout({
           }}
         />
         {/* bottom padding clears the phone tab bar */}
-        <main className="mx-auto max-w-3xl px-5 pb-32 pt-7 sm:px-8 sm:pb-32 sm:pt-14">
+        <main className="mx-auto page-edge max-w-3xl pb-32 pt-7 sm:pb-20 sm:pt-12">
           {children}
         </main>
         <MoveArrival />

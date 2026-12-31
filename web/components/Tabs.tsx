@@ -9,11 +9,14 @@ import { useHashPanel } from "@/lib/useHashPanel";
 export default function Tabs({
   labels,
   initial = 0,
+  className = "space-y-3",
   children,
 }: {
   labels: string[];
   // index of the tab shown first
   initial?: number;
+  /** space between the bar and the panel */
+  className?: string;
   children: React.ReactNode;
 }) {
   const [active, setActive] = useState(initial);
@@ -24,10 +27,12 @@ export default function Tabs({
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   useHashPanel(refs, setActive);
   return (
-    <div className="min-w-0 space-y-3">
+    <div className={`min-w-0 ${className}`}>
       <div
         role="tablist"
-        className="relative flex gap-1 overflow-x-auto rounded-xl bg-ink/[0.05] p-1 dark:bg-white/[0.08]"
+        // on wide screens the bar is as long as its choices need, not as wide as the page
+        style={{ "--seg-max": `${labels.length * 9}rem` } as React.CSSProperties}
+        className="relative flex gap-1 sm:max-w-[var(--seg-max)] overflow-x-auto rounded-xl bg-ink/[0.05] p-1 dark:bg-white/[0.08]"
       >
         <SlideThumb active={active} className="rounded-lg bg-surface shadow-sm dark:bg-[#48484a]" />
         {labels.map((label, i) => (

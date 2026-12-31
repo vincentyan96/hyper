@@ -38,3 +38,20 @@ export function parseSaved(raw: string | null): string[] | null {
     return null;
   }
 }
+
+/** Which modules take a whole row of the two-column layout: the wide ones, and the first of an odd
+ * run of ordinary ones between them, so no row is left half empty. */
+export function fullRows(order: readonly string[], wide: readonly string[]): Set<string> {
+  const full = new Set(order.filter((id) => wide.includes(id)));
+  let run: string[] = [];
+  const close = () => {
+    if (run.length % 2) full.add(run[0]);
+    run = [];
+  };
+  for (const id of order) {
+    if (full.has(id)) close();
+    else run.push(id);
+  }
+  close();
+  return full;
+}

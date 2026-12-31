@@ -48,7 +48,7 @@ export default async function IndustryPage({ params }: Params) {
   const times = t(copy, "group_unit_times");
   const stocks = t(copy, "group_unit_stocks");
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className="wide-page space-y-5 sm:space-y-6">
       <header className="page-hero space-y-2">
         {/* the hash opens 看分析 › 產業 › 產業地圖 on the market page */}
         <Link href="/market/#industry-map" className="text-xs text-muted hover:text-brand">

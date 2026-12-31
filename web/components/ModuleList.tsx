@@ -21,6 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 import {
+  fullRows,
   mergeOrder,
   moveTo,
   parseSaved,
@@ -32,6 +33,8 @@ export interface ModuleItem {
   id: string;
   title: string;
   node: React.ReactNode;
+  /** takes the whole row of the two-column layout */
+  wide?: boolean;
 }
 
 interface Labels {
@@ -60,12 +63,15 @@ export default function ModuleList({
   items,
   labels,
   bento = false,
+  loose = false,
 }: {
   page: string;
   items: ModuleItem[];
   labels: Labels;
-  /** two columns on wide screens; an odd first module takes the full width */
+  /** two columns on wide screens, no row left half empty (lib/modules/order.ts) */
   bento?: boolean;
+  /** modules in a row keep their own height */
+  loose?: boolean;
 }) {
   const defaults = items.map((i) => i.id);
   const [order, setOrder] = useState<string[]>(defaults);
@@ -138,12 +144,15 @@ export default function ModuleList({
     );
   };
 
+  const shown = order.filter((id) => byId.has(id));
+  const full = fullRows(shown, shown.filter((id) => byId.get(id)?.wide));
+
   const button =
     "rounded-full border border-rule bg-surface px-3 py-1.5 text-sm text-ink-soft shadow-sm hover:text-ink";
 
   return (
     <div
-      className={bento ? "module-bento" : "space-y-5 sm:space-y-6"}
+      className={bento ? `module-bento ${loose ? "module-loose" : ""}` : "space-y-5 sm:space-y-6"}
       onClickCapture={(e) => {
         if (swallowClick.current) {
           e.preventDefault();
@@ -189,6 +198,7 @@ export default function ModuleList({
                 key={id}
                 item={item}
                 editing={editing}
+                full={full.has(id)}
                 odd={i % 2 === 1}
                 roleLabel={labels.drag}
               />
@@ -215,11 +225,13 @@ export default function ModuleList({
 function SortableModule({
   item,
   editing,
+  full,
   odd,
   roleLabel,
 }: {
   item: ModuleItem;
   editing: boolean;
+  full: boolean;
   odd: boolean;
   roleLabel: string;
 }) {
@@ -242,7 +254,7 @@ function SortableModule({
         transform: CSS.Translate.toString(transform),
         transition,
       }}
-      className={`module-slot relative min-w-0 ${isDragging ? "z-30" : ""} ${editing ? "select-none" : ""}`}
+      className={`module-slot ${full ? "module-full" : ""} relative min-w-0 ${isDragging ? "z-30" : ""} ${editing ? "select-none" : ""}`}
       {...pointer}
       {...(editing
         ? { ...attributes, "aria-roledescription": roleLabel, "aria-label": item.title }

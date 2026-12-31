@@ -33,6 +33,8 @@ export default function IndexHero({
         <h1 className="hero-name">{name}</h1>
         {aside}
       </div>
+      <div className="md:grid md:grid-cols-2 md:items-end md:gap-10">
+      <div>
       <p className="font-display hero-number mt-1 tabular-nums text-ink">{formatNumber(close)}</p>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[17px] tabular-nums">
         {change !== null && (
@@ -42,8 +44,9 @@ export default function IndexHero({
           </span>
         )}
         <span className="text-[13px] text-muted">{closeLabel}</span>
-        <span className="ml-auto">{link}</span>
+        <span className="ml-auto md:ml-0">{link}</span>
       </p>
+      </div>
       <dl className="mt-7 flex divide-x divide-rule">
         {periods}
         {stats.map((x) => (
@@ -53,6 +56,7 @@ export default function IndexHero({
           </div>
         ))}
       </dl>
+      </div>
     </div>
   );
 }

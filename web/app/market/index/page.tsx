@@ -67,7 +67,7 @@ export default function IndexPage() {
   const tp = market.tpex;
   const { taiex: text, tpex: tpexText } = indexKlineText(copy);
   return (
-    <article className="space-y-3 sm:space-y-4">
+    <article className="wide-page space-y-5 sm:space-y-6">
       <header className="page-hero space-y-2">
         <nav aria-label="breadcrumb" className="text-sm text-muted">
           <Link href="/market/" className="hover:text-ink">

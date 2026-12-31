@@ -79,7 +79,7 @@ export default async function EtfPage({ params }: Params) {
 
   return (
     <FlagGate flag="etf" closed={t(copy, "etf_closed")}>
-    <article className="space-y-3 sm:space-y-4">
+    <article className="wide-page space-y-5 sm:space-y-6">
       <header className="page-hero space-y-2.5">
         <div className="flex items-center gap-2">
           <BackLink href="/etfs/" label={t(copy, "nav_etfs")} />

@@ -86,7 +86,7 @@ export default function SiteHeader({
   return (
     <>
       <header className="glass sticky top-0 z-40 border-b text-ink">
-        <nav className="relative mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
+        <nav className="relative mx-auto flex h-14 page-edge max-w-[66rem] items-center gap-6">
           <Link
             href="/"
             className="flex items-center gap-2 text-ink"
@@ -114,7 +114,7 @@ export default function SiteHeader({
             })}
           </ul>
           <HeaderTitle path={path} />
-          <span className="ml-auto flex items-center sm:ml-0">
+          <span className="-mr-2.5 ml-auto flex items-center sm:ml-0">
             <button type="button" onClick={openSearch} aria-label={searchLabel} title={`${searchLabel}（⌘K）`} className="hidden size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:flex">
               <Search size={19} aria-hidden="true" />
             </button>
