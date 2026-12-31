@@ -289,10 +289,7 @@ export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerPr
       {data ? (
         <Summary data={data} quotes={quotes} asOf={asOf} text={text} />
       ) : (
-        <div className="pb-3">
-          <p className="hero-line text-ink">{text.track_empty_title}</p>
-          <p className="mt-3 text-[17px] leading-relaxed text-muted">{text.track_empty_lead}</p>
-        </div>
+        <p className="pb-1 text-[17px] leading-relaxed text-muted">{text.track_empty_lead}</p>
       )}
       <div className="space-y-4 rounded-[28px] bg-surface p-5 sm:p-7">
       <PhotoImport

@@ -657,7 +657,7 @@ main .page-hero h1[class*="text-[28px]"] {
   white-space: nowrap;
 }
 .home-hero .hero-number {
-  font-size: clamp(2.75rem, 13vw, 5.5rem);
+  font-size: clamp(2.25rem, 9.6vw, 3rem);
 }
 .hero-line {
   font-size: clamp(2.25rem, 9.6vw, 4rem);
