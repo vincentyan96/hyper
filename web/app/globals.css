@@ -656,7 +656,8 @@ main .page-hero h1[class*="text-[28px]"] {
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.home-hero .hero-number {
+.home-hero .hero-number,
+.index-hero .hero-number {
   font-size: clamp(2.25rem, 9.6vw, 3rem);
 }
 .hero-line {

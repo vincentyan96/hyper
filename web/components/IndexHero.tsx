@@ -28,12 +28,12 @@ export default function IndexHero({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="relative">
+    <div className="index-hero relative">
       <div className="flex items-center justify-between gap-3">
         <h1 className="hero-name">{name}</h1>
         {aside}
       </div>
-      <p className="font-display hero-number tabular-nums text-ink">{formatNumber(close)}</p>
+      <p className="font-display hero-number mt-1 tabular-nums text-ink">{formatNumber(close)}</p>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[17px] tabular-nums">
         {change !== null && (
           <span className={`font-semibold ${tone(change)}`}>
