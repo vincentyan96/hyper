@@ -42,7 +42,7 @@ function Donut({
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
-    <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 120 120" className="h-28 w-28 shrink-0" aria-hidden="true">
       <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-paper)" strokeWidth="18" />
       {slices.map((s) => {
         const len = s.weight * c;
@@ -91,14 +91,14 @@ function Weights({
     });
   return (
     <figure className="min-w-0 space-y-3">
-      <figcaption className="text-[22px] font-bold tracking-[-0.022em] text-ink">{text.track_weights}</figcaption>
+      <figcaption className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{text.track_weights}</figcaption>
       <div className="flex items-center gap-4 sm:gap-6">
         <Donut slices={slices} />
-        <ul className="min-w-0 flex-1 space-y-2.5 text-[15px]">
+        <ul className="min-w-0 flex-1 space-y-2 text-[14px] leading-snug">
           {slices.map((s) => (
             <li key={s.label} className="flex items-center gap-2">
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                className="h-2 w-2 shrink-0 rounded-full"
                 style={{ background: s.colour }}
                 aria-hidden="true"
               />
