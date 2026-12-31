@@ -650,15 +650,15 @@ main .page-hero h1[class*="text-[28px]"] {
 }
 .hero-number {
   display: block;
-  font-size: clamp(3.25rem, 15.5vw, 6rem);
+  font-size: clamp(2.25rem, 9.6vw, 3rem);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.home-hero .hero-number,
-.index-hero .hero-number {
-  font-size: clamp(2.25rem, 9.6vw, 3rem);
+/* a stock's name stands beside its price, which leads */
+main .page-title.move-name {
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
 }
 .hero-line {
   font-size: clamp(2.25rem, 9.6vw, 4rem);

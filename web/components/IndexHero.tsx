@@ -28,7 +28,7 @@ export default function IndexHero({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="index-hero relative">
+    <div className="relative">
       <div className="flex items-center justify-between gap-3">
         <h1 className="hero-name">{name}</h1>
         {aside}
