@@ -1,4 +1,6 @@
-// Sources and definitions behind a small star, so the main view stays clean.
+import { Info } from "lucide-react";
+
+// Sources and definitions behind a small ⓘ, so the main view stays clean.
 export default function Footnote({
   label,
   children,
@@ -14,9 +16,9 @@ export default function Footnote({
       >
         <span
           aria-hidden="true"
-          className="flex size-[18px] items-center justify-center text-[13px] leading-none"
+          className="flex size-[18px] items-center justify-center"
         >
-          ★
+          <Info size={14} />
         </span>
         <span>{label}</span>
       </summary>

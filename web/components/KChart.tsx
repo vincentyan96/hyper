@@ -13,7 +13,7 @@ import {
 } from "lightweight-charts";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import StarNote from "@/components/StarNote";
+import Footnote from "@/components/Footnote";
 import { formatNumber, formatPrice } from "@/lib/format";
 import {
   aggregate,
@@ -626,9 +626,9 @@ export default function KChart({
             </div>
           ))}
       </div>
-      <StarNote label={text.kline_note_label}>
-        <span className="block">{text.kline_note.replace("{days}", String(foreignDays))}</span>
-      </StarNote>
+      <Footnote label={text.kline_note_label}>
+        <p>{text.kline_note.replace("{days}", String(foreignDays))}</p>
+      </Footnote>
 
       {picking !== null && (
         <Sheet

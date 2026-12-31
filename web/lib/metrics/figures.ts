@@ -204,13 +204,16 @@ function attributionFigures(m: MarketDoc, tr: Tr): Figure[] {
   ];
 }
 
+/** Valuation is compared with one, three and five years; a few weeks say little about a multiple. */
+export const isLongWindow = (key: string) => key.endsWith("_year") || key.endsWith("_years");
+
 function valuationItems(key: "pe" | "pb", v: ValuationPosition | null | undefined, tr: Tr): Item[] {
   if (!v) return [];
   const name = tr(`fig_${key}`);
   const unit = tr("group_unit_times");
   return [
     { id: key, label: name, value: formatOneDecimal(v.current), unit, ...(v.status && { sub: v.status.badge }) },
-    ...v.windows.map((w) => ({ id: `${key}:${w.key}`, label: name, value: formatPercent(w.percentile), sub: tr("fig_position", { window: tr(`win_${w.key}`) }) })),
+    ...v.windows.map((w) => ({ id: `${key}:${w.key}`, label: name, value: formatPercent(w.percentile), sub: tr("fig_position", { window: tr(`win_${w.key}`) }), ...(!isLongWindow(w.key) && { retired: true }) })),
     ...[...(v.year_ends ?? [])].reverse().map((y) => ({ id: `${key}:${y.year}`, label: name, value: formatOneDecimal(y.value), unit, sub: tr("fig_year_end", { year: y.year }) })),
   ];
 }

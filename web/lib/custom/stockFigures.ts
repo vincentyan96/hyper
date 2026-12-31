@@ -103,8 +103,6 @@ function moduleItems(s: Stock, id: string, tr: Tr): Item[] {
           ]
         : [];
     }
-    case "finance":
-      return healthItems(s, tr).filter((i) => i && (i.id === "debt_ratio" || i.id === "current_ratio"));
     case "credit": {
       const c = s.credit;
       return c

@@ -4,7 +4,6 @@ import { CHIPS_STORE_DAYS } from "@/lib/kline/indicators";
 import GlassCard from "@/components/GlassCard";
 
 import DcaCalculator from "@/components/DcaCalculator";
-import StockWatchSwitch from "@/components/StockWatchSwitch";
 import DividendSection, { dividendLines } from "@/components/DividendSection";
 import { HealthDetail, HealthTile } from "@/components/HealthTiles";
 import TilePicker from "@/components/TilePicker";
@@ -23,7 +22,8 @@ import {
   ChipsPanel,
   CompanyReportPanel,
   CreditPanel,
-  FinanceRiskPanel,
+  ChipsNotes,
+  HoldersNotes,
   HoldersPanel,
   ReturnsPanel,
   StressPanel,
@@ -55,7 +55,10 @@ import { MODULES, type ModulePage } from "@/lib/modules/registry";
 import type { Copy, Stock } from "@/lib/types";
 
 const content = getContent();
-const TABS = ["fundamental", "technical", "chips", "industry", "news", "risk", "outlook", "dca"] as const;
+// credit is part of 基本面, price swings of 技術面, and R&D and capacity of 產業面 (Vincent 2026-12-31)
+const TABS = ["fundamental", "technical", "chips", "industry", "news", "dca"] as const;
+/** links made before that, by the tab that took the content over */
+const MOVED_TABS = { risk: "fundamental", outlook: "industry" };
 const foldLabels = { more: content.labels.more, less: content.labels.less };
 
 // Only stocks in index.json exist; any other code is a 404.
@@ -96,9 +99,8 @@ export default async function StockPage({ params }: Params) {
   return (
     <article className="wide-page space-y-6 sm:space-y-8">
       <header className="page-hero relative">
-        <div className="hero-keep flex items-center justify-between">
+        <div className="hero-keep flex">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
-          <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
         {/* who and how much on the left; what to do and the key figures beside it on wide screens */}
         <div className="hero-keep mt-3 grid gap-6 md:grid-cols-2 md:items-end md:gap-10">
@@ -146,7 +148,7 @@ export default async function StockPage({ params }: Params) {
         </div>
       </header>
 
-      <AnalysisTabs label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
+      <AnalysisTabs moved={MOVED_TABS} label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
         <Modules
           page="stock-fundamental"
           copy={copy}
@@ -172,6 +174,19 @@ export default async function StockPage({ params }: Params) {
               />
             ),
             health: <HealthSection stock={stock} copy={copy} />,
+            credit: (
+              <CreditPanel
+                credit={stock.credit}
+                copy={copy}
+                fold={{
+                  summary: stock.credit
+                    ? t(copy, "risk_credit_summary", { ratio: formatPercent(stock.credit.borrowing_ratio) })
+                    : t(copy, "overview_none"),
+                  labels: foldLabels,
+                  info: <Info k="credit" date={stock.credit?.period} />,
+                }}
+              />
+            ),
             peers: stockGroups(getGroups(), stock.code).length > 0 && <PeerTable stock={stock} copy={copy} />,
             valuation: <ValuationSection stock={stock} copy={copy} />,
             dividends: (
@@ -226,6 +241,14 @@ export default async function StockPage({ params }: Params) {
                 fold={{ summary: returnsSummary(stock, copy), labels: foldLabels, info: <Info k="technical" date={stock.as_of} />, defaultOpen: true }}
               />
             ),
+            stress: (
+              <StressPanel
+                risk={stock.risk}
+                stress={stock.stress}
+                copy={copy}
+                fold={{ summary: stressSummary(stock, copy), labels: foldLabels, info: <Info k="stress" date={stock.as_of} />, defaultOpen: true }}
+              />
+            ),
             volume_profile: stock.volume_profile && (
               <Collapsible
                 id="advanced"
@@ -255,9 +278,8 @@ export default async function StockPage({ params }: Params) {
             holders: (
               <HoldersPanel
                 holders={stock.holders}
-                chips={stock.chips}
                 copy={copy}
-                fold={{ summary: holdersSummary(stock, copy), labels: foldLabels, info: <Info k="holders" date={stock.holders?.date} />, defaultOpen: true }}
+                fold={{ summary: holdersSummary(stock, copy), labels: foldLabels, info: <Info k="holders" date={stock.holders?.date}><HoldersNotes holders={stock.holders} chips={stock.chips} copy={copy} /></Info>, defaultOpen: true }}
               />
             ),
             chips: (
@@ -266,7 +288,7 @@ export default async function StockPage({ params }: Params) {
                 chips={stock.chips}
                 prices={closes}
                 copy={copy}
-                fold={{ summary: overview.chips, labels: foldLabels, info: <Info k="chips" date={stock.chips?.date} /> }}
+                fold={{ summary: overview.chips, labels: foldLabels, info: <Info k="chips" date={stock.chips?.date}><ChipsNotes chips={stock.chips} copy={copy} /></Info> }}
               />
             ),
             margin: (
@@ -275,7 +297,7 @@ export default async function StockPage({ params }: Params) {
                 chips={stock.chips}
                 prices={closes}
                 copy={copy}
-                fold={{ summary: marginSummary(stock, copy), labels: foldLabels, info: <Info k="margin" date={stock.chips?.date} /> }}
+                fold={{ summary: marginSummary(stock, copy), labels: foldLabels, info: <Info k="margin" date={stock.chips?.date}><ChipsNotes chips={stock.chips} copy={copy} /></Info> }}
               />
             ),
           }}
@@ -299,47 +321,6 @@ export default async function StockPage({ params }: Params) {
                 fold={{ summary: moatSummary(stock, copy), labels: foldLabels, info: <Info k="industry_moat" date={stock.industry_view?.margin?.to} />, defaultOpen: true }}
               />
             ),
-          }}
-        />
-        <Modules page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
-        <Modules
-          page="stock-risk"
-          copy={copy}
-          nodes={{
-            finance: (
-              <FinanceRiskPanel
-                stock={stock}
-                copy={copy}
-                fold={{ summary: financeSummary(stock, copy), labels: foldLabels, info: <Info k="health" date={stock.financials_period} /> }}
-              />
-            ),
-            credit: (
-              <CreditPanel
-                credit={stock.credit}
-                copy={copy}
-                fold={{
-                  summary: stock.credit
-                    ? t(copy, "risk_credit_summary", { ratio: formatPercent(stock.credit.borrowing_ratio) })
-                    : t(copy, "overview_none"),
-                  labels: foldLabels,
-                  info: <Info k="credit" date={stock.credit?.period} />,
-                }}
-              />
-            ),
-            stress: (
-              <StressPanel
-                risk={stock.risk}
-                stress={stock.stress}
-                copy={copy}
-                fold={{ summary: stressSummary(stock, copy), labels: foldLabels, info: <Info k="stress" date={stock.as_of} />, defaultOpen: true }}
-              />
-            ),
-          }}
-        />
-        <Modules
-          page="stock-outlook"
-          copy={copy}
-          nodes={{
             outlook: (
               <CompanyReportPanel
                 report={stock.company_report}
@@ -351,6 +332,7 @@ export default async function StockPage({ params }: Params) {
             ),
           }}
         />
+        <Modules page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
         <Modules
           page="stock-dca"
           copy={copy}
@@ -393,13 +375,6 @@ function moatSummary(stock: Stock, copy: Copy): string {
   const m = stock.industry_view?.margin;
   if (!m) return t(copy, "overview_none");
   return `${t(copy, "iv_margin_latest")} ${formatPercent(m.latest)}，${t(copy, "iv_margin_mean")} ${formatPercent(m.mean)}`;
-}
-
-/** Folded line of the financial-risk module: debt ratio and current ratio. */
-function financeSummary(stock: Stock, copy: Copy): string {
-  const v = stock.health.find((h) => h.dimension === "safety")?.values;
-  if (!v || v.debt_ratio == null || v.current_ratio == null) return t(copy, "overview_none");
-  return t(copy, "risk_finance_summary", { debt: formatPercent(v.debt_ratio), current: formatPercent(v.current_ratio) });
 }
 
 /** Folded line of the stress test: one-year drawdown and the market's worst stretch. */

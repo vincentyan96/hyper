@@ -2,7 +2,7 @@
 // own words only; no score and no forecast.
 import Collapsible from "@/components/Collapsible";
 import SimpleBars from "@/components/SimpleBars";
-import StarNote from "@/components/StarNote";
+import Footnote from "@/components/Footnote";
 import type { Fold } from "@/components/StockAnalysis";
 import { t } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
@@ -129,11 +129,11 @@ export function LifecyclePanel({
 
 function Notes({ copy, children }: { copy: Copy; children?: React.ReactNode }) {
   return (
-    <StarNote label={t(copy, "cr_note_label")}>
+    <Footnote label={t(copy, "cr_note_label")}>
       {children}
       <span className="block">{t(copy, "iv_report_note")}</span>
       <span className="block">{t(copy, "iv_note")}</span>
-    </StarNote>
+    </Footnote>
   );
 }
 

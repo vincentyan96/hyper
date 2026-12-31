@@ -24,7 +24,7 @@ export interface IndustryMapText {
   themes_count: string;
   modes: Record<string, string>;
   legend: Record<string, { tone: string; text: string }[]>;
-  /** ★ button name, the tiles' data note (same for every tile) and the disclaimer */
+  /** ⓘ button name, the tiles' data note (same for every tile) and the disclaimer */
   about: string;
   tile_note: string;
   disclaimer: string;

@@ -18,6 +18,7 @@ import {
   CustomIcon,
   StockIcon,
 } from "@/components/Icons";
+import { useFlags } from "@/lib/flags";
 
 export interface NavLabels {
   home: string;
@@ -82,7 +83,10 @@ export default function SiteHeader({
   themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
-  const at = SECTIONS.findIndex((s) => s.match(path));
+  const flags = useFlags();
+  // the ETF section has a place in the menu only while it is open
+  const sections = SECTIONS.filter((s) => s.key !== "etfs" || flags.etf);
+  const at = sections.findIndex((s) => s.match(path));
   return (
     <>
       <header className="glass sticky top-0 z-40 border-b text-ink">
@@ -98,7 +102,7 @@ export default function SiteHeader({
             </span>
           </Link>
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
-            {SECTIONS.slice(1).map((s) => {
+            {sections.slice(1).map((s) => {
               const active = s.match(path);
               return (
                 <li key={s.key}>
@@ -132,8 +136,8 @@ export default function SiteHeader({
       <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 sm:hidden">
       <nav aria-label={siteName} className="glass float min-w-0 flex-1 rounded-full border p-1">
         <ul className="relative grid auto-cols-fr grid-flow-col">
-          {at >= 0 && <li aria-hidden="true" className="nav-thumb" style={{ width: `${100 / SECTIONS.length}%`, translate: `${at * 100}% 0` }} />}
-          {SECTIONS.map((s) => {
+          {at >= 0 && <li aria-hidden="true" className="nav-thumb" style={{ width: `${100 / sections.length}%`, translate: `${at * 100}% 0` }} />}
+          {sections.map((s) => {
             const active = s.match(path);
             const className = `relative z-[1] flex h-13 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${active ? "tab-on font-semibold text-ink" : "text-muted"}`;
             const content = (

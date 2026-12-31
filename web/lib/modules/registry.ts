@@ -35,14 +35,16 @@ export const MODULES = {
   "stock-fundamental": [
     { id: "position", title: "position_title", source: "src_filings", wide: true },
     { id: "health", title: "health_title", source: "src_finmind", wide: true },
+    { id: "credit", title: "risk_credit_title", source: "src_finmind" },
     { id: "peers", title: "peer_table_title", source: "src_market" },
     { id: "valuation", title: "valuation_title", source: "src_market" },
     { id: "dividends", title: "dividends_title", source: "src_market" },
     { id: "events", title: "share_events_title", source: "src_market" },
   ],
   "stock-technical": [
-    { id: "kline", title: "kline_title", source: "src_market" },
+    { id: "kline", title: "kline_title", source: "src_market", wide: true },
     { id: "returns", title: "tech_returns_title", source: "src_market" },
+    { id: "stress", title: "risk_stress_title", source: "src_market" },
     { id: "volume_profile", title: "volume_profile_title", source: "src_market" },
   ],
   "stock-chips": [
@@ -53,14 +55,9 @@ export const MODULES = {
   "stock-industry": [
     { id: "lifecycle", title: "industry_lifecycle_title", source: "src_filings" },
     { id: "moat", title: "industry_moat_title", source: "src_finmind" },
+    { id: "outlook", title: "outlook_title", source: "src_filings", wide: true },
   ],
   "stock-news": [{ id: "news", title: "news_title", source: "src_filings" }],
-  "stock-risk": [
-    { id: "finance", title: "risk_finance_title", source: "src_finmind" },
-    { id: "credit", title: "risk_credit_title", source: "src_finmind" },
-    { id: "stress", title: "risk_stress_title", source: "src_market" },
-  ],
-  "stock-outlook": [{ id: "outlook", title: "outlook_title", source: "src_filings" }],
   "stock-dca": [{ id: "dca", title: "dca_title", source: "src_finmind" }],
 } as const satisfies Record<string, readonly ModuleDef[]>;
 

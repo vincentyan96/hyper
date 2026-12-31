@@ -12,7 +12,7 @@ export const useFinish = () => useContext(FinishContext);
 
 // A module as Apple's own apps show one: the whole card is a single button with the gist on it
 // (figures, a small picture, one sentence), and opening it brings the full content up as a sheet.
-// There is one thing to tap and one result; the notes (★) and the choice of figures live in the sheet.
+// There is one thing to tap and one result; the notes (ⓘ) and the choice of figures live in the sheet.
 // With `defaultOpen` the content simply sits on the page and there is nothing to open.
 export default function ModuleCard({
   id,

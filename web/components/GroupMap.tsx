@@ -11,7 +11,7 @@ export interface GroupMapText {
   title: string;
   note: string;
   times: string;
-  /** the tiles' data note, the same for every tile, and the disclaimer (behind the ★) */
+  /** the tiles' data note, the same for every tile, and the disclaimer (behind the ⓘ) */
   tile_note: string;
   disclaimer: string;
   filter_label: string;

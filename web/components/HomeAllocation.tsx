@@ -5,7 +5,7 @@ import { t, uiStrings } from "@/lib/data";
 import { formatNumber, formatPercent } from "@/lib/format";
 import type { Copy } from "@/lib/types";
 
-// "參考持股比例" on the home page: the cash each profile pairs with the 持股追蹤 value, the row × profile table, and the facts and disclaimer behind ★.
+// "參考持股比例" on the home page: the cash each profile pairs with the 持股追蹤 value, the row × profile table, and the facts and disclaimer behind ⓘ.
 
 const pct0 = (v: number) => `${Math.round(v * 100)}%`;
 const slash = (d: string) => d.replaceAll("-", "/");

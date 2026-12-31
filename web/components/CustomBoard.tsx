@@ -52,6 +52,9 @@ const fill = (s: string, v?: Record<string, string | number>) => (v ? s.replace(
 export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue; text: Record<string, string> }) {
   const { items, save } = useCustom();
   const flags = useFlags();
+  // the ETF list is offered only while its pages are open
+  const scopes = SCOPES.filter((s) => s.id !== "etf" || flags.etf);
+  const columns = scopes.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4";
   const [scope, setScope] = useState<Scope | null>(null);
   const [editing, setEditing] = useState(false);
   // counts the refused taps, so each one shakes the line that says why
@@ -86,8 +89,8 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
             <p className="hero-line text-ink">{tr("custom_empty_title")}</p>
             <p className="mt-3 text-[17px] leading-relaxed text-muted">{tr("custom_empty")}</p>
           </div>
-          <div aria-hidden="true" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {SCOPES.map(({ id }, i) => (
+          <div aria-hidden="true" className={`grid gap-3 ${columns}`}>
+            {scopes.map(({ id }, i) => (
               <span key={id} className="flex aspect-[4/3] items-center justify-center rounded-[28px] bg-surface">
                 <ScopeArt scope={id} index={i} />
               </span>
@@ -110,12 +113,11 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
               {tr("custom_done")}
             </button>
           </div>
-          <div role="group" aria-label={tr("custom_scope")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {SCOPES.map(({ id, title }, i) => {
-              const closed = id === "etf" && !flags.etf;
+          <div role="group" aria-label={tr("custom_scope")} className={`grid gap-2 ${columns}`}>
+            {scopes.map(({ id, title }, i) => {
               const on = scope === id;
               return (
-                <button key={id} type="button" aria-pressed={on} disabled={closed} onClick={() => setScope(on ? null : id)} className={`flex min-h-28 flex-col justify-between rounded-2xl bg-paper p-3.5 text-left text-ink ring-inset ${on ? "ring-2 ring-brand" : "ring-1 ring-rule"} disabled:opacity-40`}>
+                <button key={id} type="button" aria-pressed={on} onClick={() => setScope(on ? null : id)} className={`flex min-h-28 flex-col justify-between rounded-2xl bg-paper p-3.5 text-left text-ink ring-inset ${on ? "ring-2 ring-brand" : "ring-1 ring-rule"}`}>
                   <span className="self-end">
                     <ScopeArt scope={id} index={i} />
                   </span>
@@ -124,7 +126,6 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
               );
             })}
           </div>
-          {!flags.etf && <p className="text-xs text-muted">ETF：{tr("etf_closed")}</p>}
           {scope && <CustomPicker key={scope} scope={scope} catalogue={catalogue} items={items} toggle={toggle} tr={tr} />}
         </GlassCard>
       )}
@@ -197,7 +198,8 @@ function StockItem({ code, module, figure, catalogue, text, tr }: { code: string
         {name}：{tr("custom_load_failed")}
       </GlassCard>
     );
-  const mod = stockModules(stock, tr).find((m) => m.id === module);
+  // 財務風險 was folded into 財報健檢, which has the same figures under the same ids
+  const mod = stockModules(stock, tr).find((m) => m.id === (module === "finance" ? "health" : module));
   if (!mod) return null;
   if (figure) return <Tile href={mod.href} from={`${name}・${mod.title}`} figure={mod.figures.find((f) => f.id === figure)} empty={tr("custom_no_data")} />;
   return (

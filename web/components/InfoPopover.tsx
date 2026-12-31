@@ -14,7 +14,7 @@ export interface InfoText {
   update: string;
 }
 
-// ★ panel in the fixed order of readability spec article 1: what it is, why it matters, where it is now,
+// ⓘ panel in the fixed order of readability spec article 1: what it is, why it matters, where it is now,
 // then how it is computed (folded under 看算法), and one disclaimer line last.
 export default function InfoPopover({
   text,

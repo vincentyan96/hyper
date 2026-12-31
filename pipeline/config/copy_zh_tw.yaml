@@ -318,7 +318,6 @@ ui:
   fin_pb: 股價淨值比
   fin_yield: 殖利率
   fin_note: 金融股的專用健檢（逾放比、資本適足率、保險業 RBC）需要另外的資料源，目前先提供 ROE、股價淨值比與殖利率。ROE = 近四季歸屬母公司淨利 ÷ 最新一季權益總額。
-  dividends_in_progress: 進行中
   trend_up: 較前一期增加
   trend_down: 較前一期減少
   trend_flat: 與前一期相同
@@ -714,7 +713,6 @@ ui:
   open_advanced: 看各價位的成交量
   open_margin: 看融資融券走勢
   open_chips: 看三大法人買賣超走勢
-  open_risk: 看財務數據
   open_credit: 看現金與借款
   # 卡片小圖的說明
   art_move: 加權指數，近 60 個交易日
@@ -903,6 +901,9 @@ ui:
   source_note_label: 資料來源說明
   dividends_title: 配息紀錄
   dividends_year: 年度
+  dividends_total: "{cash} 元"
+  dividends_times: 配息 {times} 次
+  dividends_so_far: 到目前
   dividends_ex_date: 除息日
   dividends_cash: 現金股利
   dividends_stock: 股票股利
@@ -1141,8 +1142,6 @@ ui:
   tab_chips: 籌碼面
   tab_industry: 產業面
   tab_news: 新聞事件
-  tab_risk: 風險評估
-  tab_outlook: 研發擴產
   kline_title: K 線
   kline_day: 日線
   kline_week: 週線
@@ -1363,11 +1362,9 @@ ui:
   risk_current: 距一年高點
   risk_worst_day: 單日最大跌幅
   risk_worst_day_note: 發生在 {date}。
-  risk_finance_title: 財務風險
   risk_margin_title: 信用交易
   risk_margin_text: 融資使用率 {usage}，融資餘額近 5 日 {change} 張。
   risk_note: 以上是過去的歷史數字，不代表未來的漲跌或風險。
-  risk_finance_summary: 負債比 {debt}，流動比率 {current}
   risk_credit_title: 信用風險
   risk_credit_summary: 有息借款占總資產 {ratio}
   risk_credit_ratio: 有息借款占總資產

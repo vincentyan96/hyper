@@ -36,7 +36,7 @@ import {
 } from "@/lib/data";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import Mood from "@/components/Mood";
-import { defaultPicks, type FigureModule, flowWeeks, marketFigures, weekTiles } from "@/lib/metrics/figures";
+import { defaultPicks, type FigureModule, isLongWindow, flowWeeks, marketFigures, weekTiles } from "@/lib/metrics/figures";
 import { MODULES } from "@/lib/modules/registry";
 import { mood } from "@/lib/status/moodRules";
 import type {
@@ -851,6 +851,7 @@ function MarketValuationSection({
   copy: Copy;
 }) {
   const zoneLabel = (z: Zone) => t(copy, `percentile_${z}`);
+  const windows = (mv.pe?.windows ?? []).filter((w) => isLongWindow(w.key));
   // one metric in 看更多: the term in large type (its plain description behind the !), the number,
   // the 5-year position bar and range, and its history with the current point marked
   const metric = (key: "mv_pe" | "mv_pb", pos: ValuationPosition) => {
@@ -955,13 +956,13 @@ function MarketValuationSection({
           </span>
         </p>
       )}
-      {mv.pe && mv.pe.windows.length > 0 && (
+      {windows.length > 0 && (
         <Tabs
-          labels={mv.pe.windows.map((w) => t(copy, `win_${w.key}`))}
+          labels={windows.map((w) => t(copy, `win_${w.key}`))}
           // the longest window first: the same period as the status badge above
-          initial={mv.pe.windows.length - 1}
+          initial={windows.length - 1}
         >
-          {mv.pe.windows.map((w) => (
+          {windows.map((w) => (
             <p key={w.key} className="text-lg font-semibold leading-relaxed text-ink">
               {t(copy, "mv_window_lead", {
                 window: t(copy, `win_${w.key}`),
@@ -1656,7 +1657,7 @@ function ReportSection({
             )}
           </span>
           <span className="block">{t(copy, "period_note")}</span>
-          {/* folded behind the ★, never removed (PLAN.md section 2) */}
+          {/* folded behind the ⓘ, never removed (PLAN.md section 2) */}
           <span className="block">{t(copy, "report_disclaimer")}</span>
         </>
       }

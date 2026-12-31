@@ -17,6 +17,7 @@ import {
 
 import Collapsible from "@/components/Collapsible";
 import More from "@/components/More";
+import Footnote from "@/components/Footnote";
 import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
 import { AmountBars, DivergingBars, ShareBar } from "@/components/MiniBars";
 import { MoodTitle } from "@/components/Mood";
@@ -486,12 +487,6 @@ export function ChipsPanel({
       id={id}
       title={title}
       {...fold}
-      addon={
-        <StarNote label={t(copy, "source_note_label")}>
-          <span className="block">{t(copy, "chips_note", { date: chips.date })}</span>
-          <span className="block">{t(copy, "period_note")}</span>
-        </StarNote>
-      }
     >
       {view === "inst" ? instView : marginView}
     </Collapsible>
@@ -508,8 +503,32 @@ const HOLDER_COLOR: Record<HolderKey | "other", string> = {
   other: "var(--color-rule)",
 };
 
+/** Source and scope of 三大法人 and 融資券, for the title's ⓘ. */
+export function ChipsNotes({ chips, copy }: { chips: Chips | null | undefined; copy: Copy }) {
+  return (
+    <>
+      {chips && <span className="block">{t(copy, "chips_note", { date: chips.date })}</span>}
+      <span className="block">{t(copy, "period_note")}</span>
+    </>
+  );
+}
+
+/** Source and scope of 籌碼分布, for the title's ⓘ. */
+export function HoldersNotes({ holders, chips, copy }: { holders: Holders | null | undefined; chips: Chips | null | undefined; copy: Copy }) {
+  if (!holders) return null;
+  const of = (key: HolderKey) => holders.slices.find((s) => s.key === key)?.date;
+  return (
+    <>
+      <span className="block">
+        {t(copy, "holders_note", { date: holders.date, month: of("directors") ?? "—", chips_date: of("margin") ?? chips?.date ?? "—" })}
+      </span>
+      <span className="block">{t(copy, "holders_flows_body")}</span>
+    </>
+  );
+}
+
 /** Donut of who holds the issued shares, with lots, share of capital and the recent change. */
-export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders | null | undefined; chips: Chips | null | undefined; copy: Copy; fold: Fold }) {
+export function HoldersPanel({ holders, copy, fold }: { holders: Holders | null | undefined; copy: Copy; fold: Fold }) {
   if (!holders)
     return (
       <Collapsible id="holders" title={t(copy, "holders_title")} {...fold}>
@@ -528,21 +547,11 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
     offset -= len;
     return arc;
   });
-  const directors = holders.slices.find((s) => s.key === "directors");
-  const chipsDate = holders.slices.find((s) => s.key === "margin")?.date ?? chips?.date ?? "—";
   return (
     <Collapsible
       id="holders"
       title={t(copy, "holders_title")}
       {...fold}
-      addon={
-        <StarNote label={t(copy, "source_note_label")}>
-          <span className="block">
-            {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
-          </span>
-          <span className="block">{t(copy, "holders_flows_body")}</span>
-        </StarNote>
-      }
     >
       <div className="space-y-5">
         <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
@@ -676,10 +685,10 @@ export function CompanyReportPanel({
           </div>
         )}
         {kind === "outlook" && (
-          <StarNote label={t(copy, "cr_note_label")}>
+          <Footnote label={t(copy, "cr_note_label")}>
             <span className="block">{t(copy, "cr_outlook_prefix_note")}</span>
             <span className="block">{t(copy, "cr_note")}</span>
-          </StarNote>
+          </Footnote>
         )}
       </div>
     </Collapsible>
@@ -749,7 +758,7 @@ function ReportCard({ field, lines, copy }: { field: keyof typeof REPORT_ICON; l
   );
 }
 
-/** Statements all start 「公司表示，」: shown once in the ★ note instead of on every line. */
+/** Statements all start 「公司表示，」: shown once in the ⓘ note instead of on every line. */
 function plain(line: string): string {
   return line.replace(/^公司表示[，,：:]\s*/, "");
 }
@@ -777,9 +786,9 @@ function CapexChart({ rows, copy }: { rows: CapexYear[]; copy: Copy }) {
           t(copy, "cr_capex_ratio", { year: cats[cats.length - 1], ratio: formatPercent(last.capex_to_revenue) })}
         {last.quarters < 4 && <span className="ml-1">{t(copy, "cr_capex_partial_note", { year: last.year, q: last.quarters })}</span>}
       </p>
-      <StarNote label={t(copy, "cr_note_label")}>
+      <Footnote label={t(copy, "cr_note_label")}>
         <span className="block">{t(copy, "cr_capex_source")}</span>
-      </StarNote>
+      </Footnote>
     </section>
   );
 }
@@ -806,37 +815,6 @@ function ProductMix({ mix, copy }: { mix: NonNullable<CompanyReport["product_mix
 }
 
 // --- risk -----------------------------------------------------------------------------------
-
-/** Financial risk: the safety and cash-quality health items, and any data warnings. */
-export function FinanceRiskPanel({ stock, copy, fold }: { stock: Stock; copy: Copy; fold: Fold }) {
-  const finance = stock.health.filter((h) => h.dimension === "safety" || h.dimension === "quality");
-  return (
-    <Collapsible id="risk" title={t(copy, "risk_finance_title")} {...fold}>
-      <div className="space-y-3">
-        {finance.length > 0 ? (
-          <dl>
-            {finance.map((h) => (
-              <div key={h.dimension} className="border-b border-rule py-2.5 last:border-b-0">
-                <dt>
-                  <MoodTitle title={h.title} level={h.mood} />
-                </dt>
-                <dd className="mt-0.5 text-sm text-ink">{h.text}</dd>
-                {h.peer_text && <dd className="mt-0.5 text-xs text-muted">{h.peer_text}</dd>}
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-sm text-ink-soft">{stock.unsupported_reason ?? t(copy, "overview_none")}</p>
-        )}
-        {stock.warnings.map((w) => (
-          <p key={w} className="text-sm text-ink-soft">
-            {w}
-          </p>
-        ))}
-      </div>
-    </Collapsible>
-  );
-}
 
 /** NT$ amount in 億元 (signed). */
 function yi(v: number): string {

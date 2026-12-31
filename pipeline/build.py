@@ -84,6 +84,7 @@ from transform.adjust import (
 )
 from transform.dividends import clean_dividends
 from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
+from transform.roc_year import western_report, western_years
 
 PIPELINE = Path(__file__).resolve().parent
 OUT_DIR = PIPELINE.parent / "web" / "public" / "data"
@@ -201,7 +202,7 @@ def company_report_doc(code: str) -> dict[str, Any] | None:
         return None
     western = int(r["source_file"][:4])
     return {
-        **r["report"],
+        **western_report(r["report"]),
         "report_year": western,
         # the document list of the meeting year (ROC), where the PDF can be opened
         "source_url": f"https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={code}&year={western - 1911 + 1}&mtype=F",
@@ -226,7 +227,7 @@ def industry_view(code: str, income: pd.DataFrame, balance: pd.DataFrame, cfg: d
         western = int(r["source_file"][:4])
         items = r["result"]["items"]
         view["report"] = {
-            **{sec: [i for i in items if i["topic"] in topics] for sec, topics in cfg["sections"].items()},
+            **{sec: [{**i, "text": western_years(i["text"])} for i in items if i["topic"] in topics] for sec, topics in cfg["sections"].items()},
             "stage": r["result"]["stage"],
             "report_year": western,
             "source_url": f"https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id={code}&year={western - 1911 + 1}&mtype=F",

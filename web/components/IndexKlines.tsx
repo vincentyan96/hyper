@@ -4,7 +4,7 @@ import { formatNumber, formatPercent } from "@/lib/format";
 import { t, uiStrings } from "@/lib/data";
 import type { Copy, MarketDoc } from "@/lib/types";
 
-// indicators on the index chart, in the order of the title ★ note
+// indicators on the index chart, in the order of the title ⓘ note
 export const INDEX_HELP = ["ma", "vol", "macd", "dmi", "rsi", "bias", "obv", "foreign"] as const;
 
 /** K-line labels for the TAIEX and TPEx charts (index wording for volume, bias, OBV, foreign). */

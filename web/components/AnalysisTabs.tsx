@@ -10,10 +10,13 @@ import SlideThumb from "@/components/SlideThumb";
 export default function AnalysisTabs({
   label,
   tabs,
+  moved = {},
   children,
 }: {
   label: string;
   tabs: { id: string; label: string }[];
+  /** former tab id → the tab that holds its content now, for old links */
+  moved?: Record<string, string>;
   children: React.ReactNode;
 }) {
   const [active, setActive] = useState(0);
@@ -24,7 +27,8 @@ export default function AnalysisTabs({
     const open = (scroll: boolean) => {
       const hash = decodeURIComponent(window.location.hash.slice(1));
       if (!hash) return;
-      const byTab = tabs.findIndex((t) => `tab-${t.id}` === hash);
+      const asked = hash.replace(/^tab-/, "");
+      const byTab = hash.startsWith("tab-") ? tabs.findIndex((t) => t.id === (moved[asked] ?? asked)) : -1;
       if (byTab >= 0) {
         setActive(byTab);
         if (scroll) bar.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -40,7 +44,7 @@ export default function AnalysisTabs({
     const onHash = () => open(true);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [tabs]);
+  }, [tabs, moved]);
 
   return (
     <div className="space-y-5">
@@ -48,7 +52,7 @@ export default function AnalysisTabs({
         ref={bar}
         className="sticky top-14 z-30 -mx-5 glass scroll-mt-14 border-0 px-5 py-2.5 sm:-mx-8 sm:px-8"
       >
-        <div role="tablist" aria-label={label} className="relative grid grid-cols-4 gap-2 sm:grid-cols-8">
+        <div role="tablist" aria-label={label} className="relative grid grid-cols-3 gap-2 sm:grid-cols-6">
           <SlideThumb active={active} className="z-[1] rounded-full bg-ink" />
           {tabs.map((t, i) => (
             <button

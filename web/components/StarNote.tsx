@@ -1,23 +1,24 @@
 "use client";
 
+import { Info } from "lucide-react";
 import { useId } from "react";
 
 import Floating from "./Floating";
 import { usePopover } from "./usePopover";
 
-/** The ★ button shared by every folded note (indicator ⓘ panels, calculation notes, disclaimers). */
+/** The ⓘ button shared by every folded note (indicator ⓘ panels, calculation notes, disclaimers). */
 export function StarButton({
   label,
   open,
   controls,
   onClick,
-  icon = "★",
+  icon = <Info size={16} aria-hidden="true" />,
 }: {
   label: string;
   open: boolean;
   controls: string;
   onClick: () => void;
-  /** the mark on the button; ★ unless a note asks for another (💡 legend, ! description) */
+  /** the mark on the button; ⓘ unless a note asks for another (💡 legend, ! description) */
   icon?: React.ReactNode;
 }) {
   return (
@@ -34,7 +35,7 @@ export function StarButton({
   );
 }
 
-// Explanatory sentences (calculation scope, residuals, disclaimers) folded behind a ★ so the
+// Explanatory sentences (calculation scope, residuals, disclaimers) folded behind an ⓘ so the
 // main view shows numbers only. The text is still in the page, one tap away.
 export default function StarNote({
   label,
