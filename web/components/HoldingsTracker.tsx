@@ -3,6 +3,7 @@
 import { Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
+import Aura from "@/components/Aura";
 import HoldingsManager from "@/components/HoldingsManager";
 import PhotoImport from "@/components/PhotoImport";
 import StarNote, { BulbIcon } from "@/components/StarNote";
@@ -92,7 +93,7 @@ function Weights({
   return (
     <figure className="min-w-0 space-y-3">
       <figcaption className="text-[22px] font-bold tracking-[-0.022em] text-ink">{text.track_weights}</figcaption>
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4 sm:gap-6">
         <Donut slices={slices} />
         <ul className="min-w-0 flex-1 space-y-2.5 text-[15px]">
           {slices.map((s) => (
@@ -148,7 +149,8 @@ function Summary({
   ].filter(Boolean) as string[];
   return (
     <div className="space-y-8 sm:space-y-10">
-      <div className="min-w-0 space-y-4">
+      <div className="relative min-w-0 space-y-4">
+        <Aura value={data.day} />
         <div>
           <div className="flex items-center gap-1 text-[15px] text-muted">
             {text.track_value}
@@ -271,7 +273,13 @@ export default function HoldingsTracker({ quotes, asOf, text, rules }: TrackerPr
   }, []);
   const securities = Object.entries(quotes).map(([code, q]) => ({ code, name: q.name }));
 
-  if (list === null) return <div className="h-24" aria-hidden="true" />;
+  if (list === null)
+    return (
+      <div aria-hidden="true" className="space-y-5">
+        <div className="skeleton h-14 w-3/4 rounded-2xl" />
+        <div className="skeleton h-48 rounded-[28px]" />
+      </div>
+    );
   const save = (next: Holding[]) => {
     setList(next);
     saveHoldings(next);

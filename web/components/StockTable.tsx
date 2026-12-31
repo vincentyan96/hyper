@@ -6,6 +6,7 @@ import StockLogo from "@/components/StockLogo";
 import StarNote, { BulbIcon } from "@/components/StarNote";
 import StatusBadge from "@/components/StatusBadge";
 import WatchAnalysis from "@/components/WatchAnalysis";
+import { useSharedMove } from "@/lib/sharedMove";
 import { GLASS } from "@/lib/glass";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { loadWatchlist, onWatchlistChange, toggleWatch } from "@/lib/watchlist/store";
@@ -167,6 +168,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
           onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
         };
   const inputId = useId();
+  const move = useSharedMove();
   const q = query.trim();
   // Industries ordered by their total market value, so the largest industry comes first.
   const industryRank = useMemo(() => {
@@ -314,12 +316,21 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                           document.getElementById("watch-analysis")?.scrollIntoView({ behavior: "smooth", block: "start" });
                         },
                       }
-                    : {})}
+                    : {
+                        onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
+                          if (press) e.preventDefault(); // the release after a long press
+                          if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                          e.preventDefault();
+                          move(`/stock/${s.code}/`, e.currentTarget);
+                        },
+                      })}
                   className={`${ROW_GRID} group -mx-2 min-h-[4.25rem] rounded-xl px-2 select-none py-2.5 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
-                  <StockLogo name={s.name} logo={s.logo} abbr={s.abbr} />
+                  <span data-move="logo" className="flex w-fit">
+                    <StockLogo name={s.name} logo={s.logo} abbr={s.abbr} />
+                  </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[17px] font-semibold tracking-tight text-ink group-hover:text-brand">
+                    <span data-move="name" className="block w-fit max-w-full truncate text-[17px] font-semibold tracking-tight text-ink group-hover:text-brand">
                       {s.name}
                     </span>
                     <span className="block truncate text-xs tabular-nums text-muted">
@@ -327,7 +338,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                     </span>
                   </span>
                   <span className="text-right tabular-nums">
-                    <span className="block text-[17px] font-medium text-ink">{formatPrice(s.close)}</span>
+                    <span data-move="price" className="ml-auto block w-fit text-[17px] font-medium text-ink">{formatPrice(s.close)}</span>
                     {s.change_pct != null && (
                       <span
                         className={`block text-xs ${s.change_pct > 0 ? "text-price-up" : s.change_pct < 0 ? "text-price-down" : "text-price-flat"}`}

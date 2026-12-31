@@ -9,7 +9,7 @@ export default function FigureCell({ figure: f }: { figure: Figure }) {
   return (
     <>
       <span className="block truncate text-xs text-muted">{f.label}</span>
-      <span className={`mt-0.5 flex items-center text-[17px] font-semibold leading-snug tracking-tight tabular-nums ${figureTone(f.sign)}`}>
+      <span className={`mt-0.5 flex items-center text-[16px] font-semibold leading-snug sm:text-[18px] tracking-tight tabular-nums ${figureTone(f.sign)}`}>
         {f.dot && <span aria-hidden="true" className="mr-1.5 inline-block size-3 shrink-0 rounded-full" style={{ background: f.dot }} />}
         <span className="truncate">
           {f.value}

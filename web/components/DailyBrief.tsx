@@ -55,7 +55,7 @@ export default function DailyBrief({
       </Link>
     );
   if (failed) return <p className="rounded-xl bg-paper p-4 text-sm text-ink-soft">{text.assistant_brief_failed}</p>;
-  if (!brief) return <div className="h-32 animate-pulse rounded-xl bg-paper" aria-hidden="true" />;
+  if (!brief) return <div className="h-32 skeleton rounded-xl" aria-hidden="true" />;
 
   const { best, worst } = movers(holdings, quotes);
   // stocks with an event of the day first, in the order of the list otherwise

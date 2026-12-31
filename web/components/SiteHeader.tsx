@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -7,6 +8,7 @@ import AccountButton, { type AccountText } from "@/components/AccountButton";
 import ColorGuide, { type ColorGuideText } from "@/components/ColorGuide";
 import HeaderTitle from "@/components/HeaderTitle";
 import HyMark from "@/components/HyMark";
+import { openSearch } from "@/components/SearchPanel";
 import StocksTab from "@/components/StocksTab";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
@@ -70,14 +72,17 @@ export default function SiteHeader({
   guide,
   themeLabels,
   account,
+  searchLabel,
 }: {
   siteName: string;
   labels: NavLabels;
   guide: ColorGuideText;
   account: AccountText;
+  searchLabel: string;
   themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
 }) {
   const path = usePathname();
+  const at = SECTIONS.findIndex((s) => s.match(path));
   return (
     <>
       <header className="glass sticky top-0 z-40 border-b text-ink">
@@ -110,6 +115,9 @@ export default function SiteHeader({
           </ul>
           <HeaderTitle path={path} />
           <span className="ml-auto flex items-center sm:ml-0">
+            <button type="button" onClick={openSearch} aria-label={searchLabel} title={`${searchLabel}（⌘K）`} className="hidden size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:flex">
+              <Search size={19} aria-hidden="true" />
+            </button>
             <ThemeToggle labels={themeLabels} />
             <ColorGuide
               text={guide}
@@ -119,17 +127,18 @@ export default function SiteHeader({
           </span>
         </nav>
       </header>
-      <nav
-        aria-label={siteName}
-        className="glass fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] sm:hidden"
-      >
-        <ul className="grid auto-cols-fr grid-flow-col">
+      {/* content fades out under the floating bar */}
+      <div aria-hidden="true" className="nav-fade sm:hidden" />
+      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 sm:hidden">
+      <nav aria-label={siteName} className="glass float min-w-0 flex-1 rounded-full border p-1">
+        <ul className="relative grid auto-cols-fr grid-flow-col">
+          {at >= 0 && <li aria-hidden="true" className="nav-thumb" style={{ width: `${100 / SECTIONS.length}%`, translate: `${at * 100}% 0` }} />}
           {SECTIONS.map((s) => {
             const active = s.match(path);
-            const className = `flex h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors ${active ? "tab-on font-semibold text-ink" : "text-muted"}`;
+            const className = `relative z-[1] flex h-13 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors ${active ? "tab-on font-semibold text-ink" : "text-muted"}`;
             const content = (
               <>
-                <s.Icon size={21} />
+                <s.Icon size={20} />
                 {labels[s.key]}
               </>
             );
@@ -155,6 +164,10 @@ export default function SiteHeader({
           })}
         </ul>
       </nav>
+      <button type="button" onClick={openSearch} aria-label={searchLabel} className="glass float flex size-[3.875rem] shrink-0 items-center justify-center rounded-full border text-ink">
+        <Search size={22} aria-hidden="true" />
+      </button>
+      </div>
     </>
   );
 }

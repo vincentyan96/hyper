@@ -139,7 +139,7 @@ function StockPicker({ catalogue, items, toggle, tr }: { catalogue: Catalogue } 
           </button>
         </div>
         {stock === null ? (
-          <div className="h-40 animate-pulse rounded-xl bg-paper" aria-hidden="true" />
+          <div className="h-40 skeleton rounded-xl" aria-hidden="true" />
         ) : stock === "failed" ? (
           <p className="text-sm text-ink-soft">{tr("custom_load_failed")}</p>
         ) : (

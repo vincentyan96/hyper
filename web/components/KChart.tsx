@@ -585,7 +585,11 @@ export default function KChart({
         </div>
       )}
       <div className="relative">
-        {!file && <p className="flex h-40 items-center justify-center text-sm text-muted">{text.kline_loading}</p>}
+        {!file && (
+          <p role="status" className="skeleton h-64 rounded-2xl">
+            <span className="sr-only">{text.kline_loading}</span>
+          </p>
+        )}
         <div ref={box} className="w-full touch-none overscroll-contain" />
         {file &&
           panes.map((id, p) => (

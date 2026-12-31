@@ -5,12 +5,15 @@ import AuthProvider from "@/components/AuthProvider";
 import CloudSync from "@/components/CloudSync";
 import InstallPrompt from "@/components/InstallPrompt";
 import ServiceWorker from "@/components/ServiceWorker";
+import SearchPanel from "@/components/SearchPanel";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
+import Toaster from "@/components/Toaster";
 import { authErrors } from "@/lib/auth/copy";
 import { getContent } from "@/lib/content";
 import { getCopy, t } from "@/lib/data";
 import { FIRST_VISIT_SCRIPT } from "@/lib/firstVisit";
+import { MoveArrival } from "@/lib/sharedMove";
 import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import { THEME_SCRIPT } from "@/lib/colorScheme";
 
@@ -129,6 +132,7 @@ export default function RootLayout({
             sign_out_failed: t(copy, "auth_sign_out_failed"),
             privacy: t(copy, "auth_privacy"),
           }}
+          searchLabel={t(copy, "search_open")}
           themeLabels={{
             toggle: t(copy, "theme_toggle"),
             system: t(copy, "theme_system"),
@@ -140,6 +144,31 @@ export default function RootLayout({
         <main className="mx-auto max-w-3xl px-5 pb-32 pt-7 sm:px-8 sm:pb-32 sm:pt-14">
           {children}
         </main>
+        <MoveArrival />
+        <Toaster />
+        <SearchPanel
+          text={{
+            open: t(copy, "search_open"),
+            placeholder: t(copy, "home_search_placeholder"),
+            watch: t(copy, "watch_title"),
+            pages: t(copy, "search_pages"),
+            stocks: t(copy, "nav_short_stocks"),
+            groups: t(copy, "search_groups"),
+            count: t(copy, "search_count"),
+            none: t(copy, "search_none"),
+            failed: t(copy, "search_failed"),
+            close: t(copy, "search_cancel"),
+          }}
+          pages={[
+            { href: "/", title: t(copy, "nav_short_home") },
+            { href: "/market/", title: t(copy, "market_title") },
+            { href: "/market/index/", title: t(copy, "move_title") },
+            { href: "/stocks/", title: t(copy, "stocks_title") },
+            { href: "/watchlist/", title: t(copy, "watch_title") },
+            { href: "/custom/", title: t(copy, "custom_title") },
+            { href: "/glossary/", title: content.glossary_page.nav },
+          ]}
+        />
         <InstallPrompt
           text={{
             title: t(copy, "install_title"),

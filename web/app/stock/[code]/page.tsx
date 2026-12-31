@@ -14,6 +14,7 @@ import Info from "@/components/Info";
 import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
+import Aura from "@/components/Aura";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import BackLink from "@/components/BackLink";
 import ModuleList from "@/components/ModuleList";
@@ -95,15 +96,18 @@ export default async function StockPage({ params }: Params) {
 
   return (
     <article className="space-y-6 sm:space-y-8">
-      <header className="page-hero">
+      <header className="page-hero relative">
+        <Aura value={stock.price?.change} />
         <div className="hero-keep flex items-center justify-between">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
         <div className="mt-3 flex items-center gap-4">
-          <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={60} />
+          <span className="move-logo flex">
+            <StockLogo name={stock.name} logo={stock.logo} abbr={stock.abbr} size={60} />
+          </span>
           <div className="min-w-0 flex-1">
-            <h1 className="page-title truncate text-ink">{stock.name}</h1>
+            <h1 className="page-title move-name w-fit max-w-full truncate text-ink">{stock.name}</h1>
             <p className="mt-0.5 truncate text-[15px] tabular-nums text-muted">
               {stock.code} · {stock.industry} · {stock.market === "twse" ? "上市" : "上櫃"}
             </p>
@@ -112,8 +116,8 @@ export default async function StockPage({ params }: Params) {
         <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-[17px]">
           {stock.price && (
             <>
-              <span className="hero-number w-full tabular-nums text-ink">
-                {formatPrice(stock.price.close)}
+              <span className="w-full">
+                <span className="hero-number move-price w-fit tabular-nums text-ink">{formatPrice(stock.price.close)}</span>
               </span>
               <Change
                 value={stock.price.change}
@@ -126,7 +130,7 @@ export default async function StockPage({ params }: Params) {
         <div className="hero-keep mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md">
           <WatchButton
             code={stock.code}
-            text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist") }}
+            text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist"), on: t(copy, "toast_watch_on", { name: stock.name }), off: t(copy, "toast_watch_off", { name: stock.name }), undo: t(copy, "toast_undo") }}
             className={ACTION}
           />
           <a href={realtimeQuoteUrl(stock)} target="_blank" rel="noopener noreferrer" className={`col-start-2 ${ACTION}`}>

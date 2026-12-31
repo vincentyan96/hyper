@@ -1,3 +1,4 @@
+import Aura from "@/components/Aura";
 import { formatNumber, formatPercent } from "@/lib/format";
 
 const tone = (v: number) => (!v ? "text-price-flat" : v > 0 ? "text-price-up" : "text-price-down");
@@ -28,7 +29,8 @@ export default function IndexHero({
   aside?: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="relative">
+      <Aura value={change} />
       <div className="flex items-center justify-between gap-3">
         <h1 className="hero-name">{name}</h1>
         {aside}

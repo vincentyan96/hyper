@@ -190,7 +190,7 @@ export const quoteFigure = (q: Quote): Figure => ({
 function StockItem({ code, module, figure, catalogue, text, tr }: { code: string; module: string; figure?: string; catalogue: Catalogue; text: Record<string, string>; tr: Tr }) {
   const stock = useStock(code);
   const name = catalogue.stocks.find((s) => s.code === code)?.name ?? code;
-  if (stock === null) return <GlassCard tile className="h-24" aria-hidden="true" />;
+  if (stock === null) return <div className="skeleton h-24 rounded-[28px]" aria-hidden="true" />;
   if (stock === "failed")
     return (
       <GlassCard tile className="p-4 text-sm text-muted">

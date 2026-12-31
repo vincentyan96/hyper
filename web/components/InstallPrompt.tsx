@@ -62,7 +62,7 @@ export default function InstallPrompt({ text }: { text: Record<"title" | "lead" 
   };
   const button = "flex min-h-11 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white";
   return (
-    <aside aria-label={text.title} className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md glass rounded-3xl border p-4 shadow-xl sm:bottom-6">
+    <aside aria-label={text.title} className="fixed inset-x-3 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md glass rounded-3xl border p-4 shadow-xl sm:bottom-6">
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-paper text-ink">
           <HyMark className="h-6 w-auto" />

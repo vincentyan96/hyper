@@ -36,7 +36,7 @@ export default function ModulePicks({ id, figures, defaults, text }: Props) {
   return (
     <div className="flex divide-x divide-rule">
       {shown.map((f, i) => (
-        <div key={f.id} className="figure min-w-0 flex-1 px-3 first:pl-0 last:pr-0" style={{ "--i": i } as React.CSSProperties}>
+        <div key={f.id} className="figure min-w-0 flex-1 px-2.5 first:pl-0 last:pr-0" style={{ "--i": i } as React.CSSProperties}>
           <FigureCell figure={f} />
         </div>
       ))}
