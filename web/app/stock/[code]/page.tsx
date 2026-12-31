@@ -14,7 +14,6 @@ import Info from "@/components/Info";
 import Term from "@/components/Term";
 import VolumeProfile from "@/components/VolumeProfile";
 import WatchButton from "@/components/WatchButton";
-import Aura from "@/components/Aura";
 import AnalysisTabs from "@/components/AnalysisTabs";
 import BackLink from "@/components/BackLink";
 import ModuleList from "@/components/ModuleList";
@@ -97,7 +96,6 @@ export default async function StockPage({ params }: Params) {
   return (
     <article className="space-y-6 sm:space-y-8">
       <header className="page-hero relative">
-        <Aura value={stock.price?.change} />
         <div className="hero-keep flex items-center justify-between">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />

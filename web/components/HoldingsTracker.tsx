@@ -3,7 +3,6 @@
 import { Wallet } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
-import Aura from "@/components/Aura";
 import HoldingsManager from "@/components/HoldingsManager";
 import PhotoImport from "@/components/PhotoImport";
 import StarNote, { BulbIcon } from "@/components/StarNote";
@@ -150,7 +149,6 @@ function Summary({
   return (
     <div className="space-y-8 sm:space-y-10">
       <div className="relative min-w-0 space-y-4">
-        <Aura value={data.day} />
         <div>
           <div className="flex items-center gap-1 text-[15px] text-muted">
             {text.track_value}
