@@ -96,7 +96,7 @@ export default async function StockPage({ params }: Params) {
   return (
     <article className="space-y-6 sm:space-y-8">
       <header className="page-hero">
-        <div className="flex items-center justify-between">
+        <div className="hero-keep flex items-center justify-between">
           <BackLink href="/stocks/" label={t(copy, "nav_stocks")} />
           <StockWatchSwitch code={stock.code} label={t(copy, "watch_toggle")} />
         </div>
@@ -123,7 +123,7 @@ export default async function StockPage({ params }: Params) {
           )}
           <span className="text-[13px] tabular-nums text-muted">{t(copy, "close_latest", { date: stock.as_of })}</span>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md">
+        <div className="hero-keep mt-6 grid grid-cols-2 gap-2.5 sm:max-w-md">
           <WatchButton
             code={stock.code}
             text={{ add: t(copy, "add_to_watchlist"), added: t(copy, "added_to_watchlist") }}

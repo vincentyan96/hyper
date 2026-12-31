@@ -225,7 +225,7 @@ main [class*="text-[52px]"] {
 
 /* Page header: the first block of each page, set straight on the page (no panel) */
 .page-hero {
-  padding: 0.25rem 0.125rem 0;
+  padding: 0.25rem 0 0;
 }
 @media (min-width: 640px) {
   .page-hero {
@@ -702,21 +702,20 @@ main:has(> .wide-page) {
     height: 100%;
   }
 }
-/* the page's lead steps back as the content comes up over it */
+/* the page's lead dims as the content comes up over it; it keeps its size, so it stays lined up with
+   the cards, and what can be tapped (.hero-keep, buttons) stays as it is */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .page-hero {
-      transform-origin: 0 100%;
-      animation: hero-sink linear both;
+    .page-hero > :not(.hero-keep, button) {
+      animation: hero-dim linear both;
       animation-timeline: scroll(root);
       animation-range: 40px 340px;
     }
   }
 }
-@keyframes hero-sink {
+@keyframes hero-dim {
   to {
     opacity: 0.15;
-    transform: scale(0.94);
   }
 }
 

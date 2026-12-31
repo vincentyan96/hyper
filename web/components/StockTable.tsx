@@ -315,7 +315,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
                         },
                       }
                     : {})}
-                  className={`${ROW_GRID} group min-h-[4.25rem] select-none py-2.5 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "rounded-xl bg-ink/[0.06] dark:bg-white/10" : ""}`}
+                  className={`${ROW_GRID} group -mx-2 min-h-[4.25rem] rounded-xl px-2 select-none py-2.5 transition-colors [-webkit-touch-callout:none] focus-visible:outline-none ${press?.code === s.code || (mode === "watch" && current === s.code) ? "bg-ink/[0.06] dark:bg-white/10" : ""}`}
                 >
                   <StockLogo name={s.name} logo={s.logo} abbr={s.abbr} />
                   <span className="min-w-0">
