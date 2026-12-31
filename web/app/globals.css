@@ -857,28 +857,6 @@ main:has(> .wide-page) {
   }
 }
 
-/* The index strip on the home page (components/Ticker.tsx), faded at both ends */
-.ticker {
-  display: flex;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-}
-.ticker-row {
-  display: flex;
-  flex: none;
-  gap: 2.25rem;
-  padding-right: 2.25rem;
-  animation: ticker 38s linear infinite;
-}
-.ticker:is(:hover, :focus-visible, [data-paused]) .ticker-row {
-  animation-play-state: paused;
-}
-@keyframes ticker {
-  to {
-    transform: translateX(-100%);
-  }
-}
-
 /* From a list row to its page (lib/sharedMove.ts) */
 .move-logo {
   view-transition-name: move-logo;
@@ -906,16 +884,6 @@ main:has(> .wide-page) {
   }
   .nav-thumb {
     transition: none;
-  }
-  .ticker {
-    overflow-x: auto;
-  }
-  .ticker-row {
-    animation: none;
-  }
-  .ticker-row[aria-hidden],
-  .ticker-stop {
-    display: none;
   }
 }
 

@@ -677,9 +677,6 @@ ui:
   toast_watch_on: 已把{name}加入自選
   toast_watch_off: 已把{name}移出自選
   toast_undo: 復原
-  ticker_label: 各指數最近收盤，看大盤分析
-  ticker_pause: 暫停跑馬燈
-  ticker_play: 繼續跑馬燈
   sheet_edit: 更換卡片上顯示的數據
   # 卡片底部的藍字：點開會看到什麼
   open_default: 看完整內容
