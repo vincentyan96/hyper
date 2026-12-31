@@ -216,13 +216,13 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
             </p>
           ) : (
             <ul key={i} className="-my-1 divide-y divide-rule">
-              {list.map((n, at) => (
-                <li key={n.link} className={`space-y-1.5 ${at ? "py-3.5" : "pb-5 pt-2"}`}>
+              {list.map((n) => (
+                <li key={n.link} className="space-y-1.5 py-3.5">
                   <a
                     href={n.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`block text-ink hover:text-brand ${at ? "text-[16px] font-medium leading-snug" : "text-[22px] font-bold leading-tight tracking-[-0.02em]"}`}
+                    className="block text-[16px] font-medium leading-snug text-ink hover:text-brand"
                   >
                     {n.title}
                   </a>
