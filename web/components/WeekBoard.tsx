@@ -9,7 +9,7 @@ import { onSettingsChange, readSetting, writeSetting } from "@/lib/settings";
 
 const TILES = "hyper:week-tiles";
 const BARS = "hyper:week-bars";
-const DEFAULT_TILES = ["taiex", "spx", "vix"];
+const DEFAULT_TILES = ["taiex", "spx", "sox"];
 
 /** Three different tiles, or the default ones. */
 export function parseTiles(raw: string | null, ids: string[]): string[] {

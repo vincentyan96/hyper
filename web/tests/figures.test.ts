@@ -31,10 +31,10 @@ describe("saved periods and week tiles", () => {
     expect(parsePeriods(null, ids)).toEqual(["3m", "ytd"]);
     expect(parsePeriods("6m,ytd", ids)).toEqual(["6m", "ytd"]);
     expect(parsePeriods("6m,6m", ids)).toEqual(["3m", "ytd"]);
-    const tiles = ["taiex", "tpex", "vix", "spx"];
-    expect(parseTiles(null, tiles)).toEqual(["taiex", "spx", "vix"]);
+    const tiles = ["taiex", "tpex", "vix", "spx", "sox"];
+    expect(parseTiles(null, tiles)).toEqual(["taiex", "spx", "sox"]);
     expect(parseTiles("tpex,spx,vix", tiles)).toEqual(["tpex", "spx", "vix"]);
-    expect(parseTiles("tpex,tpex,vix", tiles)).toEqual(["taiex", "spx", "vix"]);
+    expect(parseTiles("tpex,tpex,vix", tiles)).toEqual(["taiex", "spx", "sox"]);
     expect(parseTiles(null, ["taiex", "tpex", "spx"])).toEqual(["taiex", "spx", "tpex"]);
   });
 });
@@ -47,7 +47,7 @@ const market = {
   us: [{ symbol: "^GSPC", name: "標普 500", close: 7393.4, change_1d: -0.0034 }],
   vix: { close: 15.55, change_1d: 0.0078 },
   vix_position: { percentile: 0.18, since: "2025-01-02", year_ends: [{ year: 2025, date: "2025-12-31", value: 14.95 }] },
-  week: { taiex: { to: 39075.91, change: 0.027 }, vix: { to: 15.55, change: 0.049 }, spx: { to: 7393.4, change: -0.005 } },
+  week: { taiex: { to: 39075.91, change: 0.027 }, vix: { to: 15.55, change: 0.049 }, spx: { to: 7393.4, change: -0.005 }, sox: { to: 9634.8, change: -0.011 } },
   cycle: { month: "2026-11", score: 39, signal: "紅", history: [{ month: "2025-12", score: 38, signal: "紅" }] },
   valuation: { pe: { current: 19.02, percentile: 0.53, windows: [], year_ends: [{ year: 2025, date: "2025-12-31", value: 21.63 }] }, pb: null },
   thermometer: { median: 0.385, zones: { low: 47, mid: 85, high: 19 } },

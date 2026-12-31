@@ -309,7 +309,7 @@ export function defaultPicks(m: MarketDoc): Record<FigureModule, string[]> {
     .slice(0, 3);
   return {
     report: ["taiex", "^GSPC", "cycle"],
-    week: ["taiex", "spx", "vix"],
+    week: ["taiex", "spx", "sox"],
     move: ["taiex:5", "taiex:20", "taiex:60"],
     attribution: ["up:1", "down:1", "advancers"],
     position: ["pe", "thermo", "cycle"],
