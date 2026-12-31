@@ -57,7 +57,7 @@ export const FLOW_KEYS: readonly Flow[] = ["foreign", "trust", "dealer", "margin
 export type { Flow as FlowKey };
 
 /** The indices of 本週事件, by their key in market.week. */
-export const WEEK_INDICES = ["taiex", "tpex", "vix", "spx", "dji", "ixic"] as const;
+export const WEEK_INDICES = ["taiex", "tpex", "vix", "spx", "dji", "ixic", "sox"] as const;
 export type WeekIndex = (typeof WEEK_INDICES)[number];
 
 export interface FlowWeek {

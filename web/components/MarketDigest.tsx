@@ -166,12 +166,12 @@ function TaiwanBlock({ market }: { market: MarketDoc }) {
   );
 }
 
-// S&P 500, Dow, Nasdaq and VIX as four tiles: the latest price and the day's change only (spec M13)
+// S&P 500, Dow, Nasdaq, PHLX Semiconductor and VIX as tiles: the latest price and the day's change only (spec M13)
 function GlobalBlock({ market }: { market: MarketDoc }) {
   const vix = market.vix;
   if (!market.us.length && !vix) return null;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2 *:last:odd:col-span-2">
       {market.us.map((u) => (
         <div key={u.symbol} className={CELL}>
           <CellHead label={u.name} />

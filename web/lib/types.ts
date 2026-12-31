@@ -498,6 +498,7 @@ export interface MarketDoc {
     tpex?: WeekChange | null;
     dji?: WeekChange | null;
     ixic?: WeekChange | null;
+    sox?: WeekChange | null;
     vix: WeekChange | null;
     foreign_streak: { days: number; side: "buy" | "sell"; total: number; end: string } | null;
   };

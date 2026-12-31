@@ -73,7 +73,7 @@ market:
 periods:
   days: [5, 10, 20, 30, 60]   # trading days
   history_years: 10
-us_indices: {"^GSPC": 標普 500, "^DJI": 道瓊工業, "^IXIC": 那斯達克}
+us_indices: {"^GSPC": 標普 500, "^DJI": 道瓊工業, "^IXIC": 那斯達克, "^SOX": 費城半導體}
 us_vix: "^VIX"
 events:
   streak_min_days: 3           # mention a foreign buy / sell streak from this length

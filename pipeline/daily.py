@@ -39,7 +39,7 @@ NOT_NEW = 3
 FUTURES_START = "2025-01-01"  # enough for the 60-day chart and 20-day changes
 LONG_START = "2015-06-01"  # 10 years of TAIEX history plus the longest period, for period positions
 US_START = "2025-01-01"
-US_SYMBOLS = ("^GSPC", "^DJI", "^IXIC", "^VIX")
+US_SYMBOLS = ("^GSPC", "^DJI", "^IXIC", "^SOX", "^VIX")
 # full-market P/E and P/B, one row per trading day; history only exists from when this started
 MARKET_VALUATION_HISTORY = Path(__file__).resolve().parent / ".cache" / "exchange" / "market_valuation_history.json"
 

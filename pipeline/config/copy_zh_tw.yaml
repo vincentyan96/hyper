@@ -755,6 +755,7 @@ ui:
   week_index_spx: 標普 500
   week_index_dji: 道瓊工業
   week_index_ixic: 那斯達克
+  week_index_sox: 費城半導體
   week_flow_foreign: 外資買賣超
   week_flow_trust: 投信買賣超
   week_flow_dealer: 自營商買賣超

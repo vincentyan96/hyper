@@ -1643,7 +1643,6 @@ function ReportSection({
       k="report"
       title={t(copy, "report_title")}
       summary={gist}
-      preview={gist && <p className="line-clamp-3 text-[17px] font-medium leading-snug tracking-tight text-ink">{gist}</p>}
       picks="report"
       date={report.as_of}
       note={

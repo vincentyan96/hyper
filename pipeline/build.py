@@ -807,7 +807,7 @@ def market_facts(client: FinMindClient, th: dict, doc: dict) -> dict[str, Any]:
     except (FinMindError, IndexError) as exc:
         log.warning("TPEx index not built: %s", exc)
         out["tpex"], tp = None, None
-    others = {"tpex": tp, "dji": us.get("^DJI"), "ixic": us.get("^IXIC")}
+    others = {"tpex": tp, "dji": us.get("^DJI"), "ixic": us.get("^IXIC"), "sox": us.get("^SOX")}
     out["week"] = week_facts(**weeks, foreign_streak=foreign_streak, streak_min=streak_min,
                              others={k: week_change(s) if s is not None else None for k, s in others.items()})
     # every data date on the page, so readers can see which source is how fresh
