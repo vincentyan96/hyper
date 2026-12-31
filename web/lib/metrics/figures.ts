@@ -3,6 +3,7 @@
 // Pure functions: the caller passes the copy lookup in, and numbers come from market.json as they are.
 import { SIGNAL_FILL } from "@/lib/cycle";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
+import { isMainPeriod, periodKey } from "@/lib/periods";
 import { type Mood, mood } from "@/lib/status/moodRules";
 import type { BalanceSummary, GroupTile, MarketDoc, ValuationPosition } from "@/lib/types";
 
@@ -21,6 +22,8 @@ export interface Figure {
   mood?: Mood | null;
   /** a colour dot before the value (business-cycle signal) */
   dot?: string;
+  /** no longer offered in the pickers; still shown to a reader who picked it earlier */
+  retired?: boolean;
 }
 
 /** Copy lookup: a key in copy_zh_tw.yaml (ui section) with optional {placeholders}. */
@@ -108,11 +111,12 @@ export function weekTiles(m: MarketDoc, tr: Tr): WeekTile[] {
 }
 
 const PERIOD_ORDER = [5, 10, 20, 30, 60];
+const retired = (days: number) => (days === 1 || isMainPeriod(days) ? {} : { retired: true });
 
 function indexPeriods(prefix: string, items: { days: number; change: number }[] | undefined, tr: Tr): Item[] {
   return PERIOD_ORDER.map((n) => {
     const p = items?.find((x) => x.days === n);
-    return p && { id: `${prefix}:${n}`, label: tr("fig_index_days", { name: tr(`fig_name_${prefix}`), days: n }), value: pct(p.change), sign: p.change };
+    return p && { id: `${prefix}:${n}`, label: tr("fig_index_days", { name: tr(`fig_name_${prefix}`), period: tr(periodKey(n)) }), value: pct(p.change), sign: p.change, ...retired(n) };
   });
 }
 
@@ -238,7 +242,7 @@ function positionFigures(m: MarketDoc, tr: Tr): Figure[] {
 
 function flowsFigures(m: MarketDoc, tr: Tr): Figure[] {
   const balance = (key: "margin" | "short", b: BalanceSummary | null | undefined): Item[] =>
-    (b?.periods ?? []).map((p) => ({ id: `${key}:${p.days}`, label: tr(`week_flow_${key}`), value: flowFormat(key)(p.change), unit: flowUnit(key, tr), sign: p.change, sub: tr("fig_change_days", { days: p.days }) }));
+    (b?.periods ?? []).map((p) => ({ id: `${key}:${p.days}`, label: tr(`week_flow_${key}`), value: flowFormat(key)(p.change), unit: flowUnit(key, tr), sign: p.change, sub: tr("fig_change_days", { period: tr(periodKey(p.days)) }), ...retired(p.days) }));
   return FLOW_KEYS.flatMap((key) => {
     const name = tr(`week_flow_${key}`);
     const latest = flowLatest(m, key, tr);
@@ -247,9 +251,9 @@ function flowsFigures(m: MarketDoc, tr: Tr): Figure[] {
       key === "margin" || key === "short"
         ? balance(key, m[key])
         : key === "futures"
-          ? (m.futures?.periods ?? []).map((p) => ({ id: `${key}:${p.days}`, label: name, value: int(p.change), unit: flowUnit(key, tr), sign: p.change, sub: tr("fig_change_days", { days: p.days }) }))
+          ? (m.futures?.periods ?? []).map((p) => ({ id: `${key}:${p.days}`, label: name, value: int(p.change), unit: flowUnit(key, tr), sign: p.change, sub: tr("fig_change_days", { period: tr(periodKey(p.days)) }), ...retired(p.days) }))
           // one day is the latest value above
-          : (m[key]?.periods ?? []).filter((p) => p.days > 1).map((p) => ({ id: `${key}:${p.days}`, label: name, value: yi(p.net), unit: flowUnit(key, tr), sign: p.net, sub: tr("fig_sum_days", { days: p.days }) }));
+          : (m[key]?.periods ?? []).filter((p) => p.days > 1).map((p) => ({ id: `${key}:${p.days}`, label: name, value: yi(p.net), unit: flowUnit(key, tr), sign: p.net, sub: tr("fig_sum_days", { period: tr(periodKey(p.days)) }), ...retired(p.days) }));
     return section(name, [latest, ...periods]);
   });
 }
@@ -303,7 +307,7 @@ export function defaultPicks(m: MarketDoc): Record<FigureModule, string[]> {
   return {
     report: ["taiex", "^GSPC", "cycle"],
     week: ["taiex", "spx", "vix"],
-    move: ["taiex:5", "taiex:30", "taiex:60"],
+    move: ["taiex:5", "taiex:20", "taiex:60"],
     attribution: ["up:1", "down:1", "advancers"],
     position: ["pe", "thermo", "cycle"],
     flows: ["foreign", "trust", "dealer"],

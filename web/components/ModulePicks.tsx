@@ -99,7 +99,7 @@ export function PicksEditor({ id, figures, defaults, slots = false, text }: Prop
         </div>
       )}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {figures.filter((f) => f.section === section).map((f) => {
+        {figures.filter((f) => f.section === section && (!f.retired || picks.includes(f.id))).map((f) => {
           const at = picks.indexOf(f.id);
           const on = slots ? picks[slot] === f.id : at >= 0;
           return (

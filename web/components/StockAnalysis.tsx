@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import Collapsible from "@/components/Collapsible";
+import More from "@/components/More";
 import Donut, { DONUT_COLORS, type DonutPart } from "@/components/Donut";
 import { AmountBars, DivergingBars, ShareBar } from "@/components/MiniBars";
 import { MoodTitle } from "@/components/Mood";
@@ -384,26 +385,6 @@ export function ChipsPanel({
 
   const instView = (
     <div className="space-y-5">
-      <ChipsChart
-        title={t(copy, "chips_chart_title", { days: dates.length })}
-        dates={dates}
-        bars={inst}
-        prices={dates.map(priceOf)}
-        copy={copy}
-      />
-      <DailyTable
-        dates={dates}
-        copy={copy}
-        columns={[
-          ...inst.map((b) => ({ key: b.key, label: b.label, color: b.color, values: b.values, signed: true })),
-          {
-            key: "total",
-            label: t(copy, "chips_total"),
-            values: s.map((p) => KINDS.reduce((sum, k) => sum + p[k], 0)),
-            signed: true,
-          },
-        ]}
-      />
       <div>
         <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_inst_title")}</h3>
         <table className="mt-2 w-full text-sm tabular-nums">
@@ -434,28 +415,33 @@ export function ChipsPanel({
           </tbody>
         </table>
       </div>
+      <ChipsChart
+        title={t(copy, "chips_chart_title", { days: dates.length })}
+        dates={dates}
+        bars={inst}
+        prices={dates.map(priceOf)}
+        copy={copy}
+      />
+      <More label={t(copy, "chips_daily")}>
+        <DailyTable
+          dates={dates}
+          copy={copy}
+          columns={[
+            ...inst.map((b) => ({ key: b.key, label: b.label, color: b.color, values: b.values, signed: true })),
+            {
+              key: "total",
+              label: t(copy, "chips_total"),
+              values: s.map((p) => KINDS.reduce((sum, k) => sum + p[k], 0)),
+              signed: true,
+            },
+          ]}
+        />
+      </More>
     </div>
   );
 
   const marginView = m && (
     <div className="space-y-5">
-      <ChipsChart
-        title={t(copy, "chips_margin_chart_title", { days: marginDates.length })}
-        dates={marginDates}
-        bars={[{ key: "margin", label: t(copy, "chips_margin_change_label"), color: MARGIN_COLOR, values: marginChange }]}
-        prices={marginDates.map(priceOf)}
-        copy={copy}
-      />
-      {marginDates.length > 0 && (
-        <DailyTable
-          dates={marginDates}
-          copy={copy}
-          columns={[
-            { key: "balance", label: t(copy, "chips_margin_balance"), values: marginDays.map((r) => r.p.margin), signed: false },
-            { key: "change", label: t(copy, "chips_margin_change"), values: marginChange, signed: true },
-          ]}
-        />
-      )}
       <div>
         <h3 className="text-sm font-semibold text-ink">{t(copy, "chips_margin_title")}</h3>
         <dl>
@@ -472,6 +458,25 @@ export function ChipsPanel({
           {m.usage !== null && <Row label={t(copy, "chips_margin_usage")} value={formatPercent(m.usage)} />}
         </dl>
       </div>
+      <ChipsChart
+        title={t(copy, "chips_margin_chart_title", { days: marginDates.length })}
+        dates={marginDates}
+        bars={[{ key: "margin", label: t(copy, "chips_margin_change_label"), color: MARGIN_COLOR, values: marginChange }]}
+        prices={marginDates.map(priceOf)}
+        copy={copy}
+      />
+      {marginDates.length > 0 && (
+        <More label={t(copy, "chips_daily")}>
+        <DailyTable
+          dates={marginDates}
+          copy={copy}
+          columns={[
+            { key: "balance", label: t(copy, "chips_margin_balance"), values: marginDays.map((r) => r.p.margin), signed: false },
+            { key: "change", label: t(copy, "chips_margin_change"), values: marginChange, signed: true },
+          ]}
+        />
+        </More>
+      )}
     </div>
   );
 
@@ -484,6 +489,7 @@ export function ChipsPanel({
       addon={
         <StarNote label={t(copy, "source_note_label")}>
           <span className="block">{t(copy, "chips_note", { date: chips.date })}</span>
+          <span className="block">{t(copy, "period_note")}</span>
         </StarNote>
       }
     >
@@ -534,6 +540,7 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
           <span className="block">
             {t(copy, "holders_note", { date: holders.date, month: directors?.date ?? "—", chips_date: chipsDate })}
           </span>
+          <span className="block">{t(copy, "holders_flows_body")}</span>
         </StarNote>
       }
     >
@@ -591,18 +598,6 @@ export function HoldersPanel({ holders, chips, copy, fold }: { holders: Holders 
             ))}
           </tbody>
         </table>
-        <div className="rounded-xl bg-paper px-4 py-3">
-          <h3 className="text-sm font-semibold text-ink">{t(copy, "holders_flows_title")}</h3>
-          <p className="mt-1 text-xs leading-relaxed text-ink-soft">{t(copy, "holders_flows_body", { days: holders.change_days })}</p>
-          <dl className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
-            {(["trust", "dealer"] as const).map((k) => (
-              <div key={k} className="flex justify-between">
-                <dt className="text-ink-soft">{t(copy, `chips_${k}`)}</dt>
-                <dd>{holders.flows[k] === null ? "—" : <Signed value={holders.flows[k]} text={formatSigned(holders.flows[k]!)} />}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
       </div>
     </Collapsible>
   );

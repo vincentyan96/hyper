@@ -20,8 +20,9 @@ import * as Art from "@/components/market/CardArt";
 import ModulePicks, { PicksEditor } from "@/components/ModulePicks";
 import WeekBoard from "@/components/WeekBoard";
 import { ReportDigest } from "@/components/MarketDigest";
-import PeriodRows from "@/components/PeriodRows";
+import PeriodStrip from "@/components/PeriodStrip";
 import { signBar, signTone } from "@/lib/tone";
+import { isMainPeriod, periodKey, signSentence } from "@/lib/periods";
 import PercentileBar from "@/components/PercentileBar";
 import { getContent, summary } from "@/lib/content";
 import { SIGNAL_FILL, SIGNALS } from "@/lib/cycle";
@@ -1184,6 +1185,7 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
       preview={foreign && <Art.Columns values={foreign.series.slice(-20).map((p) => p.value)} label={t(copy, "art_flows")} />}
       note={
         <>
+          <span className="block">{t(copy, "period_note")}</span>
           <span className="block">{t(copy, "flows_note")}</span>
           <span className="block">{t(copy, "futures_note")}</span>
           <span className="block">{t(copy, "mood_note")}</span>
@@ -1200,10 +1202,47 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   );
 }
 
-const periodLabel = (days: number) => (days === 1 ? t(copy, "periods_prev") : t(copy, "periods_row", { days }));
+const periodLabel = (days: number) => t(copy, periodKey(days));
 
-// One investor group's net buy: the latest day and where it falls among past days, then the totals of
-// every period side by side; the past range of each total and the daily chart are one tap further
+/** The main periods as cells, and the line that sums them up. */
+function strip<P extends { days: number }>(periods: P[], value: (p: P) => number, words: [string, string], cell: (p: P) => { text: string; sub?: string; detail?: React.ReactNode }) {
+  const cells = periods.filter((p) => isMainPeriod(p.days)).map((p) => ({ days: p.days, label: periodLabel(p.days), value: value(p), ...cell(p) }));
+  const lead = signSentence(cells, {
+    up: t(copy, words[0]), down: t(copy, words[1]), all: t(copy, "periods_all"), part: t(copy, "periods_part"), join: "、", between: "；", end: "。",
+  });
+  return { cells, lead, hint: t(copy, "periods_choose") };
+}
+
+/** Every period of one amount, folded: the main ones already stand above. */
+function PeriodTable({ caption, columns, rows }: { caption: string; columns: string[]; rows: { days: number; cells: React.ReactNode[] }[] }) {
+  return (
+    <table className="w-full text-sm tabular-nums">
+      <caption className="pb-1.5 text-left text-xs leading-relaxed text-muted">{caption}</caption>
+      <thead>
+        <tr className="border-b border-rule text-xs text-muted">
+          {[t(copy, "periods_col"), ...columns].map((c, i) => (
+            <th key={c} scope="col" className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}>{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.days} className="border-b border-rule last:border-b-0">
+            <th scope="row" className="py-1.5 text-left font-normal text-ink-soft">{periodLabel(r.days)}</th>
+            {r.cells.map((c, i) => (
+              <td key={i} className="py-1.5 text-right">{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const toned = (v: number, text: string) => <span className={signTone(v)}>{text}</span>;
+
+// One investor group's net buy: the latest day and where it falls among past days, the totals of the
+// three main periods, and the daily chart; every period with its past range is one tap further
 function NetCard({
   flow,
   copy,
@@ -1213,7 +1252,6 @@ function NetCard({
   copy: Copy;
   k: "foreign_net" | "trust_net" | "dealer_net";
 }) {
-  const max = Math.max(...flow.series.map((p) => Math.abs(p.value)), 1);
   const yi = (v: number) => `${signedHundredMillion(v)} ${t(copy, "flows_unit_yi")}`;
   const day = flow.periods?.find((p) => p.days === 1);
   const sums = flow.periods?.filter((p) => p.days > 1) ?? [];
@@ -1243,63 +1281,34 @@ function NetCard({
         />
       )}
       {/* the day itself is the big number above, so the sums start at 5 days */}
-      <PeriodRows
-        title={t(copy, "periods_sum")}
-        rows={sums.map((p) => ({ label: t(copy, "periods_row", { days: p.days }), value: p.net, text: yi(p.net) }))}
+      <PeriodStrip
+        title={t(copy, "periods_sum", { unit: t(copy, "margin_unit") })}
+        {...strip(sums, (p) => p.net, ["mkt_buy", "mkt_sell"], (p) => ({
+          text: signedHundredMillion(p.net),
+          detail: (
+            <div className="space-y-1">
+              <p className="text-xs text-muted">{t(copy, "periods_past", { period: periodLabel(p.days), years: flow.years ?? 5 })}</p>
+              <RangeBar low={p.low} high={p.high} current={p.net} text={{ low: yi(p.low), high: yi(p.high), current: yi(p.net) }} labels={rangeLabels} quiet />
+            </div>
+          ),
+        }))}
+        days={{
+          label: t(copy, "periods_daily", { unit: t(copy, "margin_unit") }),
+          points: flow.series.map((x) => ({ ...x, text: `${x.value > 0 ? "+" : ""}${formatOneDecimal(x.value)}` })),
+        }}
       />
-      <More label={t(copy, "more_trend")}>
-        {sums.length > 0 && (
-          <table className="w-full text-sm tabular-nums">
-            <caption className="pb-1.5 text-left text-xs text-muted">{t(copy, "periods_range", { years: flow.years ?? 5 })}</caption>
-            <thead>
-              <tr className="border-b border-rule text-xs text-muted">
-                {["periods_col", "range_low", "range_high"].map((c, i) => (
-                  <th key={c} scope="col" className={`py-1.5 font-normal ${i ? "text-right" : "text-left"}`}>
-                    {t(copy, c)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sums.map((p) => (
-                <tr key={p.days} className="border-b border-rule last:border-b-0">
-                  <th scope="row" className="py-1.5 text-left font-normal text-ink-soft">{t(copy, "periods_row", { days: p.days })}</th>
-                  <td className="py-1.5 text-right">{yi(p.low)}</td>
-                  <td className="py-1.5 text-right">{yi(p.high)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <figure className="space-y-2">
-          <div
-            className="relative flex h-28 items-stretch gap-px"
-            role="img"
-            aria-label={t(copy, "foreign_chart_aria", { days: flow.days })}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 h-px bg-rule"
-            />
-            {flow.series.map((p) => (
-              <span
-                key={p.date}
-                title={`${p.date} ${p.value > 0 ? "+" : ""}${formatOneDecimal(p.value)} 億元`}
-                className="relative flex-1"
-              >
-                <span
-                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2" : "top-1/2"} ${signBar(p.value)}`}
-                  style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
-                />
-              </span>
-            ))}
-          </div>
-          <div className="flex justify-between text-xs tabular-nums text-muted">
-            <span>{flow.series[0]?.date}</span>
-            <span>{flow.series[flow.series.length - 1]?.date}</span>
-          </div>
-        </figure>
-      </More>
+      {sums.length > 0 && (
+        <More label={t(copy, "periods_more")}>
+          <PeriodTable
+            caption={t(copy, "periods_range", { years: flow.years ?? 5, unit: t(copy, "margin_unit") })}
+            columns={[t(copy, "periods_total"), t(copy, "range_low"), t(copy, "range_high")]}
+            rows={sums.map((p) => ({
+              days: p.days,
+              cells: [toned(p.net, signedHundredMillion(p.net)), signedHundredMillion(p.low), signedHundredMillion(p.high)],
+            }))}
+          />
+        </More>
+      )}
     </div>
   );
 }
@@ -1417,7 +1426,6 @@ function FuturesBlock({
   copy: Copy;
 }) {
   const foreign = futures.investors.find((i) => i.key === "foreign");
-  const max = Math.max(...futures.series.map((p) => Math.abs(p.value)), 1);
   const lots = (v: number) =>
     `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatNumber(Math.abs(v), 0)}`;
   return (
@@ -1455,9 +1463,13 @@ function FuturesBlock({
         </div>
       )}
       {foreign && (
-        <PeriodRows
-          title={t(copy, "periods_futures")}
-          rows={(futures.periods ?? []).map((p) => ({ label: periodLabel(p.days), value: p.change, text: `${lots(p.change)} ${t(copy, "futures_unit")}` }))}
+        <PeriodStrip
+          title={t(copy, "periods_futures", { unit: t(copy, "futures_unit") })}
+          {...strip(futures.periods ?? [], (p) => p.change, ["periods_more_of", "periods_less_of"], (p) => ({ text: lots(p.change) }))}
+          days={{
+            label: t(copy, "periods_daily_level", { unit: t(copy, "futures_unit") }),
+            points: futures.series.map((x) => ({ ...x, text: lots(x.value) })),
+          }}
         />
       )}
       <table className="w-full text-sm">
@@ -1473,7 +1485,7 @@ function FuturesBlock({
               {t(copy, "futures_col_1d")}
             </th>
             <th scope="col" className="py-1.5 text-right font-normal">
-              {t(copy, "futures_col_recent", { days: futures.recent_days })}
+              {t(copy, "futures_col_recent", { period: periodLabel(futures.recent_days) })}
             </th>
           </tr>
         </thead>
@@ -1515,39 +1527,13 @@ function FuturesBlock({
             />
           </figure>
         )}
-        <figure className="space-y-2">
-          <figcaption className="text-xs text-muted">
-            {t(copy, "futures_chart", { days: futures.series.length })}
-          </figcaption>
-          <div
-            className="relative flex h-28 items-stretch gap-px"
-            role="img"
-            aria-label={t(copy, "futures_chart", {
-              days: futures.series.length,
-            })}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 h-px bg-rule"
-            />
-            {futures.series.map((p) => (
-              <span
-                key={p.date}
-                title={`${p.date} ${lots(p.value)}`}
-                className="relative flex-1"
-              >
-                <span
-                  className={`absolute inset-x-0 ${p.value >= 0 ? "bottom-1/2" : "top-1/2"} ${signBar(p.value)}`}
-                  style={{ height: `${(Math.abs(p.value) / max) * 50}%` }}
-                />
-              </span>
-            ))}
-          </div>
-          <div className="flex justify-between text-xs tabular-nums text-muted">
-            <span>{futures.series[0]?.date}</span>
-            <span>{futures.series[futures.series.length - 1]?.date}</span>
-          </div>
-        </figure>
+        {(futures.periods ?? []).length > 0 && (
+          <PeriodTable
+            caption={t(copy, "periods_futures", { unit: t(copy, "futures_unit") })}
+            columns={[t(copy, "periods_diff")]}
+            rows={(futures.periods ?? []).map((p) => ({ days: p.days, cells: [toned(p.change, lots(p.change))] }))}
+          />
+        )}
       </More>
     </div>
   );
@@ -1566,8 +1552,8 @@ function BalanceCard({
     kind === "margin"
       ? `${hundredMillion(v)} ${t(copy, "margin_unit")}`
       : `${formatNumber(v, 0)} ${t(copy, "lots_unit")}`;
-  const signedFmt = (v: number) =>
-    `${v > 0 ? "+" : v < 0 ? "-" : ""}${fmt(Math.abs(v))}`;
+  const signedNumber = (v: number) =>
+    kind === "margin" ? signedHundredMillion(v) : `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatNumber(Math.abs(v), 0)}`;
   return (
     <div className="min-w-0 space-y-4 pt-2">
       <PanelHead k={kind} date={b.as_of} status={b.status}>
@@ -1590,17 +1576,26 @@ function BalanceCard({
         labels={rangeLabels}
         quiet
       />
-      <PeriodRows
-        title={t(copy, "periods_change")}
-        rows={b.periods.map((p) => ({
-          label: periodLabel(p.days),
-          value: p.change,
-          text: signedFmt(p.change),
-          sub: signed(p.pct),
-          mark: <Mood level={mood(kind, p.percentile)} compact />,
+      <PeriodStrip
+        title={t(copy, "periods_change", { unit: t(copy, kind === "margin" ? "margin_unit" : "lots_unit") })}
+        {...strip(b.periods, (p) => p.change, ["periods_more_of", "periods_less_of"], (p) => ({ text: signedNumber(p.change), sub: signed(p.pct),
+          detail: (
+            <p className="flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
+              {t(copy, "periods_rank", { period: periodLabel(p.days), years: b.years, pct: formatPercent(p.percentile) })}
+              <Mood level={mood(kind, p.percentile)} />
+            </p>
+          ),
         }))}
       />
       <More label={t(copy, "more")}>
+        <PeriodTable
+          caption={t(copy, "periods_change", { unit: t(copy, kind === "margin" ? "margin_unit" : "lots_unit") })}
+          columns={[t(copy, "periods_diff"), t(copy, "periods_pct"), t(copy, "periods_mood")]}
+          rows={b.periods.map((p) => ({
+            days: p.days,
+            cells: [toned(p.change, signedNumber(p.change)), toned(p.change, signed(p.pct)), <Mood key="m" level={mood(kind, p.percentile)} compact />],
+          }))}
+        />
         <figure
           aria-label={t(
             copy,
@@ -1660,6 +1655,7 @@ function ReportSection({
                 : "report_source_template",
             )}
           </span>
+          <span className="block">{t(copy, "period_note")}</span>
           {/* folded behind the ★, never removed (PLAN.md section 2) */}
           <span className="block">{t(copy, "report_disclaimer")}</span>
         </>

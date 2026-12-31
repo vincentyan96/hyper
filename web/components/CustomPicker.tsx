@@ -101,7 +101,7 @@ function ModuleRow({ path, title, figures, items, toggle, tr }: { path: string; 
             <section key={s}>
               {sections.length > 1 && <h3 className="mb-1.5 px-1 text-xs font-medium text-muted">{s}</h3>}
               <ul className="grid grid-cols-2 gap-1.5">
-                {figures.filter((f) => f.section === s).map((f) => (
+                {figures.filter((f) => f.section === s && (!f.retired || items.includes(`${path}/${f.id}`))).map((f) => (
                   <Choice key={f.id} id={`${path}/${f.id}`} figure={f} items={items} toggle={toggle} tr={tr} />
                 ))}
               </ul>
