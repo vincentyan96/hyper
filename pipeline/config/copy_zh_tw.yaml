@@ -756,7 +756,6 @@ ui:
   hero_link: K線圖
   hero_ytd: 今年以來
   hero_high: 一年最高
-  hero_low: 一年最低
   hero_since_3m: 近 3 個月
   glance_cycle_score: "{score} 分"
   glance_rising_stocks: 上漲家數

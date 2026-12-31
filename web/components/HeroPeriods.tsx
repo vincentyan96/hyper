@@ -49,7 +49,7 @@ export default function HeroPeriods({ periods, change }: { periods: HeroPeriod[]
                 setPair(next);
                 writeSetting(KEY, next.join(","));
               }}
-              className="block min-h-11 w-full text-left"
+              className="flex min-h-11 w-full flex-col items-start text-left"
             >
               <span className="flex items-center gap-0.5 text-xs text-muted">
                 <span className="truncate">{p.label}</span>
@@ -57,7 +57,7 @@ export default function HeroPeriods({ periods, change }: { periods: HeroPeriod[]
                   <path d="M1 5l3-3 3 3M1 9l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
-              <span className={`block truncate text-[15px] font-semibold tracking-tight tabular-nums sm:text-[17px] ${figureTone(p.sign)}`}>{p.value}</span>
+              <span className={`block max-w-full truncate text-[15px] font-semibold tracking-tight tabular-nums sm:text-[17px] ${figureTone(p.sign)}`}>{p.value}</span>
             </button>
           </div>
         );

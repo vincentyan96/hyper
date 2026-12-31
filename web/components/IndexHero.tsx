@@ -3,7 +3,7 @@ import { formatNumber, formatPercent } from "@/lib/format";
 const tone = (v: number) => (!v ? "text-price-flat" : v > 0 ? "text-price-up" : "text-price-down");
 const arrow = (v: number) => (v > 0 ? "▲" : v < 0 ? "▼" : "—");
 
-// Top of the market page: the index close in large type, the day's change, and four key numbers.
+// Top of the market page: the index close in large type, the day's change, and three key numbers.
 // No line chart here (Vincent 2026-12-29); the K-line page is one tap away.
 export default function IndexHero({
   name,

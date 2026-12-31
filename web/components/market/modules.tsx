@@ -439,7 +439,6 @@ export function MarketHero({ market }: { market: MarketDoc }) {
         periods={<HeroPeriods periods={periods} change={t(copy, "hero_change")} />}
         stats={[
           { label: t(copy, "hero_high"), value: formatNumber(idx.high_52w, 0) },
-          { label: t(copy, "hero_low"), value: formatNumber(idx.low_52w, 0) },
         ]}
         link={
           <Link key="link" href="/market/index/" aria-label={t(copy, "index_link")} className="inline-flex min-h-9 items-center text-[15px] text-brand hover:underline">
