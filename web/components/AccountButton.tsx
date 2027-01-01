@@ -93,7 +93,7 @@ function Account({ text }: { text: AccountText }) {
           <button type="button" onClick={() => {
               close();
               openGate();
-            }} className="h-11 shrink-0 rounded-full bg-brand px-4 font-medium text-white">
+            }} className="h-11 shrink-0 rounded-full bg-brand px-4 font-medium text-on-brand">
             {text.sign_in}
           </button>
         </div>

@@ -4,7 +4,7 @@ import { animate, type MotionValue, motionValue } from "motion/react";
 
 import { SWITCH_EASE, SWITCH_S } from "@/components/eclipse/EclipseToggle";
 import { applyTheme } from "@/lib/colorScheme";
-import { clamp01, darkness, isHex, mixHex } from "@/lib/eclipse";
+import { clamp01, copperLight, darkness, isHex, mixHex } from "@/lib/eclipse";
 
 // The page's colours follow the theme switch: between light (0) and dark (1) the surfaces of
 // globals.css are set on <html> part of the way, and at either end the inline values are dropped again
@@ -41,9 +41,11 @@ function paint(value: number) {
   const root = document.documentElement;
   const p = clamp01(value);
   const moving = root.dataset.themeMoving !== undefined;
+  const silk = (theme: string) => document.querySelector<HTMLElement>(`.silk-${theme}`);
   if (p === 0 || p === 1) {
     if (!moving) return;
     mixes?.forEach((m) => root.style.removeProperty(m.prop));
+    for (const theme of ["light", "dark"]) silk(theme)?.style.removeProperty("opacity");
     delete root.dataset.themeMoving;
     // set even when unchanged: charts that read colours once watch this attribute
     applyTheme(p === 1 ? "dark" : "light");
@@ -55,6 +57,8 @@ function paint(value: number) {
   const theme = night >= 0.5 ? "dark" : "light";
   if (root.dataset.theme !== theme) applyTheme(theme);
   for (const m of mixes) root.style.setProperty(m.prop, mixHex(m.light, m.dark, night));
+  silk("light")?.style.setProperty("opacity", (1 - night).toFixed(3));
+  silk("dark")?.style.setProperty("opacity", (night * copperLight(p)).toFixed(3));
 }
 
 /** One value for every switch on the page. Browser only. */

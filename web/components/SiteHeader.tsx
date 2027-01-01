@@ -124,7 +124,7 @@ export default function SiteHeader({
             </button>
             {/* narrower screens have it in the account panel */}
             <span className="mx-2.5 hidden md:flex">
-              <ThemeSwitch label={themeLabels.dark_mode} trackHeight={24} />
+              <ThemeSwitch label={themeLabels.dark_mode} trackHeight={25} />
             </span>
             <ColorGuide
               text={guide}

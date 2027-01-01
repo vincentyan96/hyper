@@ -156,7 +156,7 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
               placeholder={text.email_placeholder}
               className="h-12 w-full rounded-xl border border-rule bg-surface px-3 text-base text-ink placeholder:text-muted"
             />
-            <button type="submit" disabled={busy !== ""} className={`${button} bg-accent text-white`}>
+            <button type="submit" disabled={busy !== ""} className={`${button} bg-accent text-on-brand`}>
               {text.email_send}
             </button>
           </form>

@@ -21,11 +21,11 @@ export type TrackerQuote = Quote & { name: string; href: string | null };
 // Everything stays in this browser: prices come from the site's own JSON.
 const MAX_SLICES = 5;
 const SLICE_COLOURS = [
-  "var(--color-brand)",
+  "var(--color-market)",
   "var(--color-etf)",
   "var(--color-portfolio)",
   "var(--color-gold)",
-  "#5e5ce6",
+  "var(--color-stock)",
 ];
 const OTHER_COLOUR = "var(--color-muted)";
 

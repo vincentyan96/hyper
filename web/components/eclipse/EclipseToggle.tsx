@@ -3,7 +3,7 @@
 import { animate, cubicBezier, type MotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { darkness, nearest, rubberBand } from "@/lib/eclipse";
+import { darkness, eclipseFrame, nearest, rubberBand, SWITCH_W, THUMB_H, THUMB_W, TRACK_W, trackInLens } from "@/lib/eclipse";
 
 import EclipseSky from "./EclipseSky";
 import "./eclipse.css";
@@ -34,6 +34,7 @@ export default function EclipseToggle({
 }) {
   const reduce = useReducedMotion();
   const root = useRef<HTMLButtonElement>(null);
+  const band = useRef<SVGPathElement>(null);
   const drag = useRef<Drag | null>(null);
   const skipClick = useRef(false);
   const running = useRef<{ stop: () => void; to: 0 | 1 } | null>(null);
@@ -42,6 +43,8 @@ export default function EclipseToggle({
   const paint = (p: number) => {
     root.current?.style.setProperty("--p", p.toFixed(4));
     root.current?.style.setProperty("--night", darkness(p).toFixed(4));
+    root.current?.style.setProperty("--gold", eclipseFrame(p).corona.toFixed(4));
+    band.current?.setAttribute("d", trackInLens(p));
   };
   useMotionValueEvent(progress, "change", (p) => {
     paint(p);
@@ -96,7 +99,18 @@ export default function EclipseToggle({
       aria-checked={dark}
       aria-label={label}
       className="eclipse-toggle"
-      style={{ fontSize: trackHeight, "--p": progress.get(), "--night": darkness(progress.get()) } as React.CSSProperties}
+      style={
+        {
+          fontSize: trackHeight,
+          "--w": `${SWITCH_W}em`,
+          "--track": `${TRACK_W}em`,
+          "--thumb": `${THUMB_W}em`,
+          "--tall": `${THUMB_H}em`,
+          "--p": progress.get(),
+          "--night": darkness(progress.get()),
+          "--gold": eclipseFrame(progress.get()).corona,
+        } as React.CSSProperties
+      }
       onClick={() => {
         if (skipClick.current) return;
         // mid-way, turn back from where it was heading
@@ -139,6 +153,9 @@ export default function EclipseToggle({
         <span>Dark</span>
       </span>
       <span className="eclipse-thumb" aria-hidden="true">
+        <svg viewBox={`0 0 ${THUMB_W * 100} ${THUMB_H * 100}`} className="eclipse-band">
+          <path ref={band} d={trackInLens(progress.get())} />
+        </svg>
         <EclipseSky progress={progress} />
       </span>
     </button>

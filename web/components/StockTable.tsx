@@ -383,7 +383,7 @@ export default function StockTable({ stocks, text, zones, mode = "all", onAdded 
             type="button"
             onClick={() => addFromPress(press.code)}
             style={{ position: "fixed", top: press.top, right: press.right + 8, transform: "translateY(-50%)" }}
-            className={`z-50 flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg transition-transform ${over ? "scale-110 bg-brand text-white" : "bg-navy text-white"}`}
+            className={`z-50 flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold shadow-lg transition-transform ${over ? "scale-110 bg-brand text-on-brand" : "bg-navy text-white"}`}
           >
             <span aria-hidden="true">★</span>
             {watch.includes(press.code) ? text.long_press_open : text.long_press_add}

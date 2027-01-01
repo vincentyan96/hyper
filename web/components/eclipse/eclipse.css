@@ -1,13 +1,14 @@
-/* Eclipse theme switch. 1em = height of the track; --p is progress (0 light, 1 dark) and may run a
-   little past either end; --night is how dark the surroundings are (0–1). */
+/* Eclipse theme switch. 1em = height of the track. Set from script: --p is progress (0 light, 1 dark)
+   and may run a little past either end; --night is how dark the surroundings are; --gold is the light
+   of the corona (1 only at the eclipse). The measures come from lib/eclipse.ts. */
 .eclipse-toggle {
-  --w: 4.3em;
-  --thumb: 1.7em;
   --x: calc((var(--w) - var(--thumb)) * var(--p));
+  --pad: calc((var(--w) - var(--track)) / 2);
+  --band: color-mix(in oklab, #222126 calc(var(--night) * 100%), #b3afb7);
   position: relative;
-  display: inline-block;
+  display: block;
   width: var(--w);
-  height: var(--thumb);
+  height: var(--tall);
   cursor: pointer;
   touch-action: pan-y;
   user-select: none;
@@ -15,52 +16,53 @@
   -webkit-tap-highlight-color: transparent;
   outline: none;
 }
-.eclipse-track {
-  position: absolute;
-  inset: 0.35em 0;
-  border-radius: 1em;
-  /* recessed: shade along the top edge, light along the bottom one */
-  background: color-mix(in srgb, #2b2c33 calc(var(--night) * 100%), #e9e1d2);
-  box-shadow:
-    inset 0 0.03em 0.09em rgb(calc(60 * (1 - var(--night))) calc(40 * (1 - var(--night))) calc(10 * (1 - var(--night))) / calc(0.2 + 0.35 * var(--night))),
-    inset 0 0 0 max(0.5px, 0.008em) rgb(90 70 40 / calc(0.1 * (1 - var(--night)))),
-    0 max(1px, 0.014em) 0 rgb(255 255 255 / calc(0.85 - 0.77 * var(--night)));
-}
-.eclipse-toggle:focus-visible .eclipse-track {
-  outline: max(2px, 0.03em) solid var(--color-accent, #0066cc);
-  outline-offset: max(2px, 0.04em);
-}
-
-/* A word is there only where the slider is not: the box is cut at the slider's edge, and the word
-   tucks itself under the slider as it comes, so nothing is left at the half-way point. */
+.eclipse-track,
 .eclipse-word {
   position: absolute;
-  inset: 0.35em 0;
+  inset: calc((var(--tall) - 1em) / 2) var(--pad);
+  border-radius: 0.5em;
+}
+.eclipse-track {
+  background: linear-gradient(color-mix(in oklab, var(--band) 92%, #000), var(--band) 45%);
+  box-shadow:
+    inset 0 0 0 max(1px, 0.012em) rgb(255 255 255 / calc(0.85 - 0.73 * var(--night))),
+    inset 0 0 0.12em rgb(232 226 255 / calc(0.55 - 0.43 * var(--night))),
+    0 0 0.16em rgb(255 255 255 / calc(0.8 * (1 - var(--night)))),
+    0 0.16em 0.34em -0.04em rgb(40 28 28 / calc(0.34 + 0.3 * var(--night)));
+}
+.eclipse-toggle:focus-visible .eclipse-track {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* A word is there only where the lens is not: the box is cut at the lens's edge, and the word tucks
+   itself under as it comes, so nothing is left at the half-way point. */
+.eclipse-word {
   overflow: hidden;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: "Avenir Next", Avenir, var(--font-sans);
+  font-weight: 500;
 }
 .eclipse-word > span {
   position: absolute;
   top: 50%;
-  font-size: 0.42em;
+  font-size: 0.425em;
   line-height: 1;
 }
 .eclipse-word-light {
-  color: #4a3a1c;
-  clip-path: inset(0 0 0 calc(var(--x) + var(--thumb)));
+  color: #fbf9fc;
+  clip-path: inset(0 0 0 calc(var(--x) + var(--thumb) - var(--pad)));
 }
 .eclipse-word-light > span {
-  left: 7.05em;
-  transform: translate(calc(-50% - 1.93em * min(1, var(--p) * 2)), -50%);
+  left: 4.56em;
+  transform: translate(calc(-50% - 1.1em * min(1, var(--p) * 2)), -50%);
 }
 .eclipse-word-dark {
-  color: #eceef6;
-  clip-path: inset(0 calc(var(--w) - var(--x)) 0 0);
+  color: #b1aeb6;
+  clip-path: inset(0 calc(var(--track) + var(--pad) - var(--x)) 0 0);
 }
 .eclipse-word-dark > span {
-  left: 3.19em;
-  transform: translate(calc(-50% + 1.93em * min(1, (1 - var(--p)) * 2)), -50%);
+  left: 1.79em;
+  transform: translate(calc(-50% + 1.1em * min(1, (1 - var(--p)) * 2)), -50%);
 }
 
 .eclipse-thumb {
@@ -68,37 +70,76 @@
   left: 0;
   top: 0;
   width: var(--thumb);
-  height: var(--thumb);
-  border-radius: 0.5em;
+  height: var(--tall);
+  border-radius: 50% / 39%;
+  overflow: hidden;
   transform: translateX(var(--x));
-  background:
-    radial-gradient(120% 80% at 22% 0%, rgb(255 255 255 / calc(0.7 - 0.56 * var(--night))), transparent 62%),
-    linear-gradient(
-      165deg,
-      rgb(255 255 255 / calc(0.5 - 0.4 * var(--night))),
-      rgb(255 255 255 / calc(0.24 - 0.21 * var(--night)))
-    );
-  -webkit-backdrop-filter: blur(0.13em) saturate(1.5);
-  backdrop-filter: blur(0.13em) saturate(1.5);
-  box-shadow:
-    0 0.05em 0.1em rgb(calc(60 * (1 - var(--night))) calc(40 * (1 - var(--night))) calc(10 * (1 - var(--night))) / calc(0.1 + 0.3 * var(--night))),
-    0 0.22em 0.5em -0.08em rgb(calc(70 * (1 - var(--night))) calc(48 * (1 - var(--night))) calc(14 * (1 - var(--night))) / calc(0.24 + 0.4 * var(--night))),
-    inset 0 -0.06em 0.16em rgb(255 255 255 / calc(0.5 - 0.42 * var(--night)));
+  /* the glass above and below the track: what lies behind, a shade deeper */
+  background: linear-gradient(
+    color-mix(in oklab, #3d3534 calc(var(--night) * 100%), #dbd3cf),
+    color-mix(in oklab, #2a2625 calc(var(--night) * 100%), #cfc5c4) 55%,
+    color-mix(in oklab, #1c1a1a calc(var(--night) * 100%), #c9bec0)
+  );
 }
-/* the lit edge of the glass: bright top left, a fainter return bottom right */
+/* drawn on the switch, under the lens, because the lens clips its own content */
+.eclipse-toggle::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--thumb);
+  height: var(--tall);
+  border-radius: 50% / 39%;
+  transform: translateX(var(--x));
+  z-index: 1;
+  box-shadow:
+    0 0.04em 0.1em rgb(40 28 28 / calc(0.16 + 0.3 * var(--night))),
+    0 0.24em 0.5em -0.06em rgb(40 28 28 / calc(0.36 + 0.3 * var(--night)));
+}
+.eclipse-thumb {
+  z-index: 2;
+}
+/* the track through the lens */
+.eclipse-band {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.eclipse-band path {
+  fill: color-mix(in oklab, #43342a calc(var(--gold) * 45%), color-mix(in oklab, #2f2d33 calc(var(--night) * 100%), #b0acb4));
+  stroke: color-mix(in oklab, rgb(168 160 196 / 0.34) calc(var(--night) * 100%), rgb(255 255 255 / 0.95));
+  stroke-width: max(1px, 0.014em);
+  vector-effect: non-scaling-stroke;
+}
+/* the lamp in the top of the glass, by day only */
 .eclipse-thumb::before {
   content: "";
   position: absolute;
+  z-index: 1;
+  left: 22%;
+  top: 2%;
+  width: 56%;
+  height: 15%;
+  background: radial-gradient(closest-side, #fffdf8, rgb(255 246 230 / 0.55) 35%, transparent);
+  opacity: calc(1 - var(--night));
+}
+/* the rim: white by day, a grey line by night, gold at the lower right during the eclipse */
+.eclipse-thumb::after {
+  content: "";
+  position: absolute;
   inset: 0;
+  z-index: 2;
   border-radius: inherit;
-  padding: max(1px, 0.018em);
-  background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / calc(1 - 0.35 * var(--night))),
-    rgb(255 255 255 / calc(0.35 - 0.27 * var(--night))) 38%,
-    rgb(255 255 255 / calc(0.2 - 0.14 * var(--night))) 64%,
-    rgb(255 255 255 / calc(0.9 - 0.52 * var(--night)))
-  );
+  padding: max(1px, 0.016em);
+  background:
+    linear-gradient(315deg, rgb(255 214 156 / calc(0.95 * var(--gold))) 14%, transparent 42%),
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / calc(1 - 0.72 * var(--night))),
+      rgb(255 255 255 / calc(0.85 - 0.63 * var(--night))) 45%,
+      rgb(255 255 255 / calc(1 - 0.5 * var(--night)))
+    );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
@@ -107,17 +148,12 @@
     linear-gradient(#000 0 0);
   pointer-events: none;
 }
+/* one em square in the middle of the lens */
 .eclipse-sky {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: calc((var(--thumb) - 1em) / 2);
+  top: calc((var(--tall) - 1em) / 2);
+  width: 1em;
+  height: 1em;
   overflow: visible;
-}
-@media (prefers-reduced-transparency: reduce) {
-  .eclipse-thumb {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: color-mix(in srgb, #3a3b43 calc(var(--night) * 100%), #fffdf8);
-  }
 }

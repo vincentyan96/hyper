@@ -6,6 +6,7 @@ import CloudSync from "@/components/CloudSync";
 import InstallPrompt from "@/components/InstallPrompt";
 import ServiceWorker from "@/components/ServiceWorker";
 import SearchPanel from "@/components/SearchPanel";
+import Silk from "@/components/Silk";
 import SiteHeader from "@/components/SiteHeader";
 import Splash from "@/components/Splash";
 import Toaster from "@/components/Toaster";
@@ -60,8 +61,8 @@ export const viewport: Viewport = {
   // the background runs under the notch and home indicator; .page-edge and the bars keep clear of them
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf5eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f4eeec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
   ],
 };
 
@@ -83,6 +84,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-dvh antialiased">
+        <Silk />
         <AuthProvider>
         <ServiceWorker />
         <CloudSync />

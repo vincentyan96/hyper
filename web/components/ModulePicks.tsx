@@ -84,7 +84,7 @@ export function PicksEditor({ id, figures, defaults, slots = false, text }: Prop
           <button type="button" onClick={() => { setFull(0); save(defaults); }} className="min-h-9 px-2 text-sm text-muted hover:text-ink">
             {text.reset}
           </button>
-          <button type="button" onClick={finish} className="min-h-9 rounded-full bg-brand px-4 text-sm font-semibold text-white">
+          <button type="button" onClick={finish} className="min-h-9 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand">
             {text.done}
           </button>
         </span>
@@ -113,7 +113,7 @@ export function PicksEditor({ id, figures, defaults, slots = false, text }: Prop
                   </span>
                   {f.sub && <span className="block truncate text-xs tabular-nums text-muted">{f.sub}</span>}
                 </span>
-                <span key={at >= 0 ? "on" : "off"} aria-hidden="true" className={`${at >= 0 ? "pop-in " : ""}mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${at >= 0 ? "bg-brand text-white" : "ring-1 ring-inset ring-rule"}`}>
+                <span key={at >= 0 ? "on" : "off"} aria-hidden="true" className={`${at >= 0 ? "pop-in " : ""}mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${at >= 0 ? "bg-brand text-on-brand" : "ring-1 ring-inset ring-rule"}`}>
                   {at >= 0 ? (slots ? text.slots[at][0] : at + 1) : ""}
                 </span>
               </button>

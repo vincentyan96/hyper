@@ -11,45 +11,47 @@
     "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Neutrals take their tone from the theme switch (components/eclipse): daylight here, warm white
-     pages and brown-black text; moonlight in the dark set below, near-black with a blue cast.
+  /* Tones of the theme switch's own world (components/eclipse, tools/silk.py). Light: pearl white
+     with a touch of rose, greige and lilac grey. Dark: charcoal and graphite lit by copper. Links and
+     buttons are bronze / copper;
      colour is kept for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #faf5eb;
-  --color-surface: #fffdf8;
-  --color-ink: #241d12;
-  --color-ink-soft: #4d4334;
-  --color-muted: #6f634d;
-  --color-rule: #eae1d0;
-  --color-bar: #d9cdb7; /* past bars beside a highlighted one */
-  --color-accent: #0066cc;
-  --color-brand: #0066cc;
-  --color-navy: #2b2316;
-  --color-gold: #e8b85a;
+  --color-paper: #f4eeec;
+  --color-surface: #fdfaf8;
+  --color-ink: #1f1b1a;
+  --color-ink-soft: #433c3a;
+  --color-muted: #5a5250;
+  --color-rule: #e0d8d4;
+  --color-bar: #c4bbb6; /* past bars beside a highlighted one */
+  --color-accent: #6e4327;
+  --color-brand: #6e4327;
+  --color-on-brand: #ffffff; /* text on a brand-coloured button */
+  --color-navy: #3a3536;
+  --color-gold: #c99a52;
 
   /* section hues: market, stocks, ETFs, portfolio */
-  --color-market: #0066cc;
-  --color-stock: #0b7a6f;
-  --color-etf: #6941c6;
-  --color-portfolio: #b45309;
+  --color-market: #4f5b85;
+  --color-stock: #2f625d;
+  --color-etf: #744670;
+  --color-portfolio: #94481f;
 
   /* Two colour sets that never mix (spec 2.2):
      price change, Taiwan convention red up / green down, always with ▲ ▼ —;
      status = historical position, always as a badge (tint + words), never on the number itself.
      Status follows the colour guide (readability spec article 3): green = historically low or
      normal, yellow = middle, red = historically high. */
-  --color-price-up: #c62828;
-  --color-price-down: #11804f;
-  --color-price-flat: #646b7a;
-  --color-status-low: #15803d;
-  --color-status-mid: #a16207;
-  --color-status-high: #c0352b;
-  --color-status-none: #646b7a;
+  --color-price-up: #b3211f;
+  --color-price-down: #0a6340;
+  --color-price-flat: #555a66;
+  --color-status-low: #12652f;
+  --color-status-mid: #7d4b00;
+  --color-status-high: #a5281f;
+  --color-status-none: #555a66;
 
   /* good / fair / poor: error text and legacy threshold tones; never price or status */
-  --color-good: #15803d;
-  --color-fair: #a16207;
-  --color-poor: #c0352b;
+  --color-good: #12652f;
+  --color-fair: #7d4b00;
+  --color-poor: #a5281f;
 
   --radius-card: 1.375rem;
   /* Headings and big numbers use the system sans with tabular figures (no serif display face) */
@@ -79,7 +81,7 @@ html {
   --status-high: var(--color-status-high);
   --status-none: var(--color-status-none);
   --card-shadow:
-    0 1px 2px rgb(70 48 14 / 0.05), 0 12px 32px -18px rgb(70 48 14 / 0.24);
+    0 1px 2px rgb(64 50 46 / 0.06), 0 12px 32px -18px rgb(64 50 46 / 0.3);
 }
 
 /* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
@@ -87,20 +89,22 @@ html {
    >= 4.5:1 on paper and surface. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #09090b;
-  --color-surface: #17181d;
-  --color-ink: #f1f2f8;
-  --color-ink-soft: #cdd0dc;
-  --color-muted: #9fa3b3;
-  --color-rule: #2a2c36;
-  --color-bar: #474a58;
-  --color-accent: #2997ff;
-  --color-brand: #2997ff;
-  --color-navy: #2b2d38;
-  --color-market: #2997ff;
-  --color-stock: #4fc9b6;
-  --color-etf: #bba6ff;
-  --color-portfolio: #f2ad66;
+  --color-paper: #0f0f0f;
+  --color-surface: #1b1a1b;
+  --color-ink: #f4efec;
+  --color-ink-soft: #d3ccc9;
+  --color-muted: #a5a0a3;
+  --color-rule: #312d2d;
+  --color-bar: #4b4543;
+  --color-accent: #f0c3a0;
+  --color-brand: #f0c3a0;
+  --color-on-brand: #1d1310;
+  --color-gold: #e9c48a;
+  --color-navy: #38373c;
+  --color-market: #a9b4d9;
+  --color-stock: #8fc4bb;
+  --color-etf: #d0a6cc;
+  --color-portfolio: #ee9f74;
   --color-good: #5fd08f;
   --color-fair: #e6bf55;
   --color-poor: #ff8a80;
@@ -185,6 +189,41 @@ body::before {
   pointer-events: none;
   background: var(--color-paper);
 }
+/* On it, folds of fine fibres (components/Silk.tsx): one picture per theme, and only their opacity
+   changes, so the switch can move them every frame. The pictures stand clear beside the content on a
+   wide screen and are thinned behind it, which keeps text above 4.5:1. */
+.silk {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background: url(/bg/silk-light.webp) 42% 0 / cover no-repeat;
+  opacity: 0;
+  will-change: opacity;
+}
+.silk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--veil) 22%, var(--veil) 78%, transparent);
+}
+.silk-light {
+  --veil: rgb(244 238 236 / 0.55);
+}
+.silk-dark {
+  --veil: rgb(15 15 15 / 0.35);
+  background-image: url(/bg/silk-dark.webp);
+}
+@media (width < 64rem) {
+  .silk::after {
+    background: var(--veil);
+  }
+}
+[data-theme="light"] .silk-light,
+[data-theme="dark"] .silk-dark {
+  opacity: 1;
+}
 
 /* Avoid a single CJK character dangling on the last line on narrow screens.
    text-wrap-style (not the text-wrap shorthand, which would also reset
@@ -204,6 +243,8 @@ h3 {
 /* Every page section is a glass card (components/GlassCard.tsx); anchors clear the sticky bars */
 .glass-section {
   scroll-margin-top: 7.5rem; /* clear the sticky header and section chips */
+  /* a trace of the backdrop comes through; no blur, which would be redrawn on every scroll step */
+  background: color-mix(in srgb, var(--color-surface) 86%, transparent);
 }
 
 /* Big numbers: the display stack with tight tracking and tabular figures */
@@ -758,10 +799,10 @@ main:has(> .wide-page) {
   background: color-mix(in srgb, var(--color-paper) 72%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-color: rgb(70 48 14 / 0.12);
+  border-color: rgb(64 50 46 / 0.12);
 }
 [data-theme="dark"] .glass {
-  border-color: rgb(205 214 255 / 0.11);
+  border-color: rgb(255 240 230 / 0.11);
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass {
@@ -793,7 +834,12 @@ main:has(> .wide-page) {
 
 /* a hairline keeps dark cards from melting into the black page */
 [data-theme="dark"] :is(.glass-section, .bento, .intro-stage) {
-  box-shadow: inset 0 0 0 1px rgb(205 214 255 / 0.07);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 230 / 0.07),
+    inset 0 1px 0 rgb(255 240 230 / 0.07);
+}
+[data-theme="light"] :is(.glass-section, .bento, .intro-stage) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75);
 }
 .float {
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);
@@ -931,8 +977,8 @@ main:has(> .landing) {
 }
 [data-theme="light"] .landing {
   /* the stages are a shade deeper than the page here, not lighter */
-  --color-paper: #fffdf8;
-  --color-surface: #f7f0e2;
+  --color-paper: #fdfaf8;
+  --color-surface: #efe8e4;
 }
 main .landing :is(.intro-h1, .intro-h2) {
   font-weight: 700;
@@ -1000,15 +1046,15 @@ main .landing :is(.intro-h1, .intro-h2) {
   padding: 0 1.75rem;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: #fff;
-  background: #0071e3;
+  color: var(--color-on-brand);
+  background: var(--color-brand);
   transition:
     scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 200ms ease-out;
 }
 .intro-button:hover {
   scale: 1.02;
-  background: #0077ed;
+  background: color-mix(in srgb, var(--color-brand) 90%, var(--color-ink));
 }
 .intro-button:active:active {
   scale: 0.96;

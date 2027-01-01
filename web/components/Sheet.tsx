@@ -149,7 +149,7 @@ export default function Sheet({
               aria-label={text.edit}
               title={text.edit}
               onClick={() => setEditing(!editing)}
-              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${editing ? "bg-brand text-white" : "bg-ink/[0.07] text-ink-soft dark:bg-white/[0.12]"}`}
+              className={`flex size-9 shrink-0 items-center justify-center rounded-full ${editing ? "bg-brand text-on-brand" : "bg-ink/[0.07] text-ink-soft dark:bg-white/[0.12]"}`}
             >
               <SlidersHorizontal size={17} aria-hidden="true" />
             </button>

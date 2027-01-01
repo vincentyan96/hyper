@@ -46,11 +46,24 @@ export default function AnalysisTabs({
     return () => window.removeEventListener("hashchange", onHash);
   }, [tabs, moved]);
 
+  // glass only while the bar is stuck under the header; at rest it stands on the page like the rest
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(e.intersectionRatio < 1 && e.boundingClientRect.top < 60), {
+      rootMargin: "-57px 0px 0px 0px",
+      threshold: [1],
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className="space-y-5">
       <div
         ref={bar}
-        className="sticky top-14 z-30 -mx-5 glass scroll-mt-14 border-0 px-5 py-2.5 sm:-mx-8 sm:px-8"
+        className={`sticky top-14 z-30 -mx-5 ${stuck ? "glass" : ""} scroll-mt-14 border-0 px-5 py-2.5 sm:-mx-8 sm:px-8`}
       >
         <div role="tablist" aria-label={label} className="relative grid grid-cols-3 gap-2 sm:grid-cols-6">
           <SlideThumb active={active} className="z-[1] rounded-full bg-ink" />

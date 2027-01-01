@@ -109,7 +109,7 @@ export default function CustomBoard({ catalogue, text }: { catalogue: Catalogue;
             <p key={full} aria-live="polite" className={`text-sm ${full ? "nudge " : ""}${full ? "font-semibold text-brand" : "text-ink-soft"}`}>
               {tr(full ? "custom_full" : "custom_count", { n: items.length, max: MAX_ITEMS })}
             </p>
-            <button type="button" onClick={close} className="min-h-11 rounded-full bg-brand px-5 text-sm font-semibold text-white">
+            <button type="button" onClick={close} className="min-h-11 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand">
               {tr("custom_done")}
             </button>
           </div>

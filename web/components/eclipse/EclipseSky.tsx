@@ -10,22 +10,20 @@ const RAYS = Array.from({ length: 8 }, (_, i) => i * 45);
 /** Attributes per part for one frame; used for the first render and for every update after it. */
 function parts(f: EclipseFrame) {
   const shadow = { cx: f.shadowX, cy: f.shadowY, r: f.shadowR };
-  const rayFrom = f.bodyR + 5 * f.rays - 2 * (1 - f.rays);
+  const rayFrom = f.bodyR + 9 * f.rays - 1.5 * (1 - f.rays);
   return {
     sunGlow: { opacity: f.sunGlow },
     moonGlow: { opacity: f.moonGlow },
     corona: { opacity: f.corona, transform: `rotate(${f.coronaDeg} ${C} ${C})` },
     rays: {
-      transform: `rotate(${f.raysDeg} ${C} ${C})`,
-      "stroke-dasharray": `${5.5 * f.rays} 100`,
+      "stroke-dasharray": `${5 * f.rays} 100`,
       "stroke-dashoffset": -rayFrom,
       opacity: f.rays > 0.02 ? 1 : 0,
     },
     bodyClip: { r: f.bodyR },
     cut: shadow,
     shade: { ...shadow, opacity: f.shadeOpacity },
-    sun: { r: f.bodyR },
-    moon: { r: f.bodyR, opacity: f.moonlight },
+    body: { r: f.bodyR },
     glowBody: { r: f.bodyR },
     rim: { r: f.bodyR + 0.3, opacity: f.corona },
     arc: {
@@ -35,7 +33,7 @@ function parts(f: EclipseFrame) {
     },
     diamond: {
       opacity: f.diamond,
-      transform: `translate(${f.diamondX} ${f.diamondY}) scale(${0.6 + 0.4 * f.diamond})`,
+      transform: `translate(${f.diamondX} ${f.diamondY}) rotate(${f.diamondDeg}) scale(${0.6 + 0.4 * f.diamond})`,
     },
   };
 }
@@ -68,33 +66,24 @@ export default function EclipseSky({ progress }: { progress: MotionValue<number>
   const url = (name: string) => `url(#${id}${name})`;
 
   return (
-    <svg viewBox="7 7 86 86" aria-hidden="true" className="eclipse-sky">
+    <svg viewBox="0 0 100 100" aria-hidden="true" className="eclipse-sky">
       <defs>
-        <radialGradient id={`${id}sun`} cx="0.38" cy="0.32" r="0.8">
-          <stop offset="0" stopColor="#ffe08a" />
-          <stop offset="0.55" stopColor="#ffb92e" />
-          <stop offset="1" stopColor="#f59300" />
-        </radialGradient>
-        <radialGradient id={`${id}moon`} cx="0.25" cy="0.75" r="0.9">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.6" stopColor="#eef1fb" />
-          <stop offset="1" stopColor="#c3cbe4" />
-        </radialGradient>
         <radialGradient id={`${id}halo`}>
-          <stop offset="0.2" stopColor="#ffb52e" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#ffb52e" stopOpacity="0" />
+          <stop offset="0.25" stopColor="#fff" stopOpacity="0.75" />
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}corona`}>
-          <stop offset="0.4" stopColor="#fff0c2" stopOpacity="0.95" />
-          <stop offset="0.48" stopColor="#ffc247" stopOpacity="0.62" />
-          <stop offset="0.68" stopColor="#f08a12" stopOpacity="0.2" />
-          <stop offset="1" stopColor="#e07400" stopOpacity="0" />
+          <stop offset="0.42" stopColor="#ffe9c4" stopOpacity="0.95" />
+          <stop offset="0.48" stopColor="#ffcf8c" stopOpacity="0.8" />
+          <stop offset="0.62" stopColor="#d99a58" stopOpacity="0.36" />
+          <stop offset="1" stopColor="#8a5f3c" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}flash`}>
           <stop offset="0" stopColor="#fff" />
-          <stop offset="0.16" stopColor="#fff8e0" stopOpacity="0.95" />
-          <stop offset="0.42" stopColor="#ffd77a" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#ffb52e" stopOpacity="0" />
+          <stop offset="0.16" stopColor="#fff6e6" stopOpacity="0.95" />
+          <stop offset="0.42" stopColor="#f7cd93" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#e0a868" stopOpacity="0" />
         </radialGradient>
         <filter id={`${id}soft`} x="-100%" y="-100%" width="300%" height="300%">
           <feGaussianBlur stdDeviation="1.1" />
@@ -111,17 +100,13 @@ export default function EclipseSky({ progress }: { progress: MotionValue<number>
         </mask>
       </defs>
 
-      <circle cx={C} cy={C} r="40" fill={url("halo")} {...bind("sunGlow")} />
+      <circle cx={C} cy={C} r="34" fill={url("halo")} {...bind("sunGlow")} />
 
       <g {...bind("corona")}>
         <circle cx={C} cy={C} r="49" fill={url("corona")} />
-        {/* longer streamers along one axis, as the real corona has */}
-        <g filter={url("wide")} fill="#ffc04a" opacity="0.34">
-          <ellipse cx={C} cy={C} rx="36" ry="21" transform={`rotate(-24 ${C} ${C})`} />
-        </g>
       </g>
 
-      <g stroke="#f8a51b" strokeWidth="3.6" strokeLinecap="round" {...bind("rays")}>
+      <g stroke="#fff" strokeWidth="3.6" strokeLinecap="round" {...bind("rays")}>
         {RAYS.map((deg) => (
           <line key={deg} x1={C} y1={C} x2={C + 48} y2={C} transform={`rotate(${deg} ${C} ${C})`} />
         ))}
@@ -131,20 +116,19 @@ export default function EclipseSky({ progress }: { progress: MotionValue<number>
       <g {...bind("moonGlow")}>
         <g filter={url("wide")}>
           <g mask={url("lit")}>
-            <circle cx={C} cy={C} fill="#c9d6ff" {...bind("glowBody")} />
+            <circle cx={C} cy={C} fill="#fff" {...bind("glowBody")} />
           </g>
         </g>
       </g>
 
       <g clipPath={url("clip")}>
-        <circle fill="#050506" {...bind("shade")} />
+        <circle fill="#151414" {...bind("shade")} />
       </g>
       <g mask={url("lit")}>
-        <circle cx={C} cy={C} fill={url("sun")} {...bind("sun")} />
-        <circle cx={C} cy={C} fill={url("moon")} {...bind("moon")} />
+        <circle cx={C} cy={C} fill="#fff" {...bind("body")} />
       </g>
 
-      <circle cx={C} cy={C} fill="none" stroke="#ffe3a1" strokeWidth="0.9" {...bind("rim")} />
+      <circle cx={C} cy={C} fill="none" stroke="#ffedcf" strokeWidth="1.1" {...bind("rim")} />
       {/* the rim is brightest around the flash */}
       <circle
         cx={C}
@@ -159,10 +143,10 @@ export default function EclipseSky({ progress }: { progress: MotionValue<number>
         {...bind("arc")}
       />
       <g {...bind("diamond")}>
-        <circle r="17" fill={url("flash")} />
-        <ellipse rx="19" ry="0.55" fill="#fff" opacity="0.8" filter={url("soft")} />
-        <ellipse rx="0.55" ry="13" fill="#fff" opacity="0.8" filter={url("soft")} />
-        <circle r="2.7" fill="#fff" />
+        <circle r="13" fill={url("flash")} />
+        <ellipse rx="32" ry="0.5" fill="#ffeed6" opacity="0.75" filter={url("soft")} />
+        <ellipse rx="0.45" ry="20" fill="#ffeed6" opacity="0.45" filter={url("soft")} />
+        <circle r="2.1" fill="#fff" />
       </g>
     </svg>
   );

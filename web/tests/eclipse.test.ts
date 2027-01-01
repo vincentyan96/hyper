@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { C, eclipseFrame, darkness, isHex, mixHex, nearest, rubberBand } from "@/lib/eclipse";
+import { C, copperLight, eclipseFrame, darkness, isHex, mixHex, nearest, rubberBand, trackInLens } from "@/lib/eclipse";
 
 const gap = (p: number) => {
   const f = eclipseFrame(p);
@@ -22,13 +22,13 @@ describe("eclipseFrame", () => {
     const f = eclipseFrame(1);
     expect(gap(1) + f.bodyR).toBeGreaterThan(f.shadowR);
     expect(gap(1)).toBeLessThan(f.bodyR);
-    expect(f).toMatchObject({ corona: 0, diamond: 0, moonlight: 1, moonGlow: 1 });
+    expect(f).toMatchObject({ corona: 0, diamond: 0, shadeOpacity: 0, moonGlow: 1 });
   });
   it("never jumps between neighbouring frames", () => {
     for (let i = 0; i < 1000; i++) {
       const a = eclipseFrame(i / 1000);
       const b = eclipseFrame((i + 1) / 1000);
-      for (const k of ["bodyR", "shadowR", "shadowX", "shadowY", "corona", "diamond", "rays", "moonlight"] as const)
+      for (const k of ["bodyR", "shadowR", "shadowX", "shadowY", "corona", "diamond", "rays", "shadeOpacity"] as const)
         expect(Math.abs(a[k] - b[k]), `${k} at ${i}`).toBeLessThan(0.25);
     }
   });
@@ -49,4 +49,18 @@ it("snaps to the nearer end and gives a little past it", () => {
   expect(rubberBand(0.4)).toBe(0.4);
   expect(rubberBand(5)).toBeLessThan(1.07);
   expect(rubberBand(-5)).toBeGreaterThan(-0.07);
+});
+
+it("is darkest at the eclipse, and the copper light comes back with the moon", () => {
+  expect(darkness(0.5)).toBe(1);
+  expect(copperLight(0.5)).toBeLessThan(0.4);
+  expect(copperLight(1)).toBe(1);
+});
+it("keeps the track's round end under the lens and bends it where it runs on", () => {
+  const start = trackInLens(0);
+  // left end: both corner curves meet in one point on the middle line, 25.5 in from the lens's side
+  expect(start).toContain("25.50 92.00L25.50 92.00L25.50 92.00L25.50 92.00");
+  // right side: bent outwards, past the lens
+  expect(start).toContain("159.00 18.00");
+  expect(trackInLens(1)).toContain("125.50 92.00L125.50 92.00");
 });

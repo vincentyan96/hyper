@@ -1,5 +1,5 @@
-// Panel used for every page section and stat tile: a white surface on the light grey page (Apple
-// style), large radius, no border, no shadow and no blur; dark relies on the same tone step.
+// Panel used for every page section and stat tile: a pearl or graphite surface on the page,
+// large radius, no blur. Sections let a trace of the backdrop through (.glass-section in globals.css).
 // Text colours stay >= 4.5:1.
 export const GLASS = "rounded-[28px] bg-surface";
 

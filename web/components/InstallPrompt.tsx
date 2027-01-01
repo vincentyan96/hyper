@@ -60,7 +60,7 @@ export default function InstallPrompt({ text }: { text: Record<"title" | "lead" 
     await event?.prompt();
     close();
   };
-  const button = "flex min-h-11 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white";
+  const button = "flex min-h-11 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-semibold text-on-brand";
   return (
     <aside aria-label={text.title} className="fixed inset-x-3 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md glass rounded-3xl border p-4 shadow-xl sm:bottom-6">
       <div className="flex items-start gap-3">

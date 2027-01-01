@@ -180,7 +180,7 @@ export default function PhotoImport({
       <div className="grid grid-cols-2 items-center gap-x-2.5 gap-y-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
       <label
         htmlFor={inputId}
-        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-3 text-[17px] font-semibold text-white ${phase.kind === "reading" ? "pointer-events-none bg-[#0071e3]/60" : "bg-[#0071e3] hover:bg-[#0077ed]"}`}
+        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full px-3 py-3 text-[17px] font-semibold text-on-brand ${phase.kind === "reading" ? "pointer-events-none bg-brand/60" : "bg-brand hover:bg-brand/90"}`}
       >
         {phase.kind === "reading" ? text.pf_reading : text.pf_upload}
       </label>

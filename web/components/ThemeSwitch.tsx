@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import EclipseToggle from "@/components/eclipse/EclipseToggle";
 import { loadThemePref, resolveTheme, saveThemePref, systemDark, type ThemePref } from "@/lib/colorScheme";
+import { SWITCH_W, THUMB_H } from "@/lib/eclipse";
 import { moveTheme, themeProgress } from "@/lib/themeProgress";
 
 export type ThemeText = Record<"title" | "dark_mode" | "following" | "follow", string>;
@@ -23,7 +24,7 @@ export function ThemeSwitch({ label, trackHeight }: { label: string; trackHeight
   const [progress, setProgress] = useState<MotionValue<number> | null>(null);
   useEffect(() => setProgress(themeProgress()), []);
   return (
-    <span className="block shrink-0" style={{ width: trackHeight * 4.3, height: trackHeight * 1.7 }}>
+    <span className="block shrink-0" style={{ width: trackHeight * SWITCH_W, height: trackHeight * THUMB_H }}>
       {progress && <EclipseToggle progress={progress} label={label} trackHeight={trackHeight} onSettle={(dark) => choose(dark ? "dark" : "light")} />}
     </span>
   );
