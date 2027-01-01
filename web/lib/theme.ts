@@ -6,9 +6,10 @@ export const THEME = {
   muted: "var(--color-muted)",
   rule: "var(--color-rule)",
   grid: "var(--color-rule)",
-  brand: "var(--color-brand)",
-  brandSoft: "color-mix(in srgb, var(--color-brand) 35%, transparent)",
-  brandFaint: "color-mix(in srgb, var(--color-brand) 15%, transparent)",
+  /** the main line of a chart, and its softer fills */
+  line: "var(--color-line)",
+  lineSoft: "color-mix(in srgb, var(--color-line) 35%, transparent)",
+  lineFaint: "color-mix(in srgb, var(--color-line) 15%, transparent)",
   stock: "var(--color-stock)",
   etf: "var(--color-etf)",
   portfolio: "var(--color-portfolio)",

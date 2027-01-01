@@ -59,7 +59,7 @@ export default function HistoryBars({ history }: { history: History }) {
                 rx={2}
                 className={p.value >= 0 ? "grow-y" : "grow-y-down"}
                 style={{ "--i": i } as React.CSSProperties}
-                fill={p.value >= 0 ? THEME.brand : THEME.neutral}
+                fill={p.value >= 0 ? THEME.line : THEME.neutral}
                 opacity={i === history.points.length - 1 ? 1 : 0.55}
               />
               {shown.has(i) && (

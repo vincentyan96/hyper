@@ -46,9 +46,9 @@ function toRows(series: SeriesPoint[]): Row[] {
 
 // Muted blue-grey bands, ink price line: reads as data, not decoration.
 const COLORS = {
-  outer: THEME.brandFaint,
-  inner: THEME.brandSoft,
-  median: THEME.brand,
+  outer: THEME.lineFaint,
+  inner: THEME.lineSoft,
+  median: THEME.line,
   price: THEME.ink,
   grid: THEME.grid,
   axis: THEME.muted,

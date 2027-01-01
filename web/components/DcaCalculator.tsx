@@ -28,7 +28,7 @@ const PROJ_YEARS = { min: 1, max: 100, initial: 10 };
 const PROJ_RATE = { min: 1, max: 200, step: 0.5, initial: 5 };
 const COLORS = {
   invested: THEME.neutral,
-  stock: THEME.brand,
+  stock: THEME.line,
   value: THEME.stock,
 };
 

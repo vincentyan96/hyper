@@ -21,19 +21,22 @@
   --color-ink: #1f1b1a;
   --color-ink-soft: #433c3a;
   --color-muted: #5a5250;
-  --color-rule: #e0d8d4;
-  --color-bar: #c4bbb6; /* past bars beside a highlighted one */
+  --color-rule: #cedfea;
+  --color-bar: #b2c8d5; /* past bars beside a highlighted one */
   --color-accent: #6e4327;
   --color-brand: #6e4327;
+  /* lines: dividers (rule), the main line of a chart (line), fibres of the backdrop. By day a mist
+     blue (hue 235, opposite the bronze at 53; Vincent asked for light blue, 2027-01-01), copper by night; text, links and buttons stay bronze */
+  --color-line: #2f86b5;
   --color-on-brand: #ffffff; /* text on a brand-coloured button */
   --color-navy: #3a3536;
   --color-gold: #c99a52;
 
   /* section hues: market, stocks, ETFs, portfolio */
-  --color-market: #4f5b85;
+  --color-market: #1f6f9e;
   --color-stock: #2f625d;
-  --color-etf: #744670;
-  --color-portfolio: #94481f;
+  --color-etf: #7b2d6e;
+  --color-portfolio: #a84b14;
 
   /* Two colour sets that never mix (spec 2.2):
      price change, Taiwan convention red up / green down, always with ▲ ▼ —;
@@ -98,6 +101,7 @@ html {
   --color-bar: #4b4543;
   --color-accent: #f0c3a0;
   --color-brand: #f0c3a0;
+  --color-line: #f0c3a0;
   --color-on-brand: #1d1310;
   --color-gold: #e9c48a;
   --color-navy: #38373c;
@@ -227,6 +231,12 @@ body::before {
   background:
     radial-gradient(60vmax 36vmax at -8% 4%, rgb(232 160 112 / 0.2), transparent 70%),
     radial-gradient(64vmax 40vmax at 108% 98%, rgb(220 138 88 / 0.22), transparent 70%),
+    var(--color-paper);
+}
+[data-theme="light"] .main-screen {
+  background:
+    radial-gradient(60vmax 36vmax at -8% 4%, rgb(232 160 112 / 0.16), transparent 70%),
+    radial-gradient(64vmax 40vmax at 108% 98%, rgb(140 188 216 / 0.38), transparent 70%),
     var(--color-paper);
 }
 [data-theme="light"] .silk-light,
@@ -800,7 +810,7 @@ main:has(> .wide-page) {
   background: color-mix(in srgb, var(--color-paper) 72%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-color: rgb(64 50 46 / 0.12);
+  border-color: rgb(88 150 184 / 0.32);
 }
 [data-theme="dark"] .glass {
   border-color: rgb(255 240 230 / 0.11);
@@ -840,7 +850,7 @@ main:has(> .wide-page) {
     inset 0 1px 0 rgb(255 240 230 / 0.07);
 }
 [data-theme="light"] :is(.glass-section, .bento, .intro-stage) {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75);
+  box-shadow: inset 0 0 0 1px rgb(126 176 204 / 0.34);
 }
 .float {
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);

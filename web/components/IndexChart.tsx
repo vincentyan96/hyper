@@ -15,7 +15,7 @@ import {
 import { formatNumber, formatOneDecimal } from "@/lib/format";
 import { THEME } from "@/lib/theme";
 
-const COLORS = { line: THEME.brand, grid: THEME.grid, axis: THEME.muted };
+const COLORS = { line: THEME.line, grid: THEME.grid, axis: THEME.muted };
 
 export default function IndexChart({
   series,

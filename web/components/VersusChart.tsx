@@ -8,7 +8,7 @@ const W = 320;
 const H = 116;
 const PAD = 8;
 const MARKET = "var(--color-muted)";
-const MINE = "var(--color-brand)";
+const MINE = "var(--color-line)";
 
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatPercent(Math.abs(v))}`;
 

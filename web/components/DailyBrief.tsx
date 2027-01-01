@@ -328,7 +328,7 @@ function Spark({ closes }: { closes?: (number | null)[] }) {
   return (
     <svg viewBox="0 0 62 28" className="h-7 w-full" aria-hidden="true">
       <polyline points={pts.map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ")} fill="none" stroke="var(--color-muted)" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={end[0]} cy={end[1]} r="2.5" fill="var(--color-brand)" />
+      <circle cx={end[0]} cy={end[1]} r="2.5" fill="var(--color-line)" />
     </svg>
   );
 }
@@ -339,7 +339,7 @@ function YearSpot({ at, low, high }: { at: number | null; low: string; high: str
   return (
     <span aria-hidden="true" className="block">
       <span className="relative mx-1 block h-1.5 rounded-full bg-bar">
-        <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand" style={{ left: `${Math.min(1, Math.max(0, at)) * 100}%` }} />
+        <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-line" style={{ left: `${Math.min(1, Math.max(0, at)) * 100}%` }} />
       </span>
       <span className="mt-1.5 flex justify-between text-[10px] leading-none text-muted">
         <span>{low}</span>

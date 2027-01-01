@@ -192,7 +192,7 @@ function Bento({ href, title, text, open, order = 0, className = "", children }:
 }
 
 const ARCS = [
-  { len: 46, color: "var(--color-brand)" },
+  { len: 46, color: "var(--color-line)" },
   { len: 30, color: "var(--color-stock)" },
   { len: 18, color: "var(--color-gold)" },
 ];

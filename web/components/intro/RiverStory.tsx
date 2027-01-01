@@ -80,8 +80,8 @@ export default function RiverStory({
           <div role="img" aria-label={`${caption}。${finding}`} className="relative h-[34svh] min-h-52 sm:h-[42svh]">
             <m.div className="absolute inset-0" style={still ? undefined : { clipPath }}>
               <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="size-full overflow-visible" aria-hidden="true">
-                <path d={shape.outer} fill="var(--color-brand)" fillOpacity="0.16" />
-                <path d={shape.inner} fill="var(--color-brand)" fillOpacity="0.3" />
+                <path d={shape.outer} fill="var(--color-line)" fillOpacity="0.16" />
+                <path d={shape.inner} fill="var(--color-line)" fillOpacity="0.3" />
                 <path d={shape.price} fill="none" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </svg>
             </m.div>
