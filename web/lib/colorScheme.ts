@@ -4,7 +4,7 @@
 export type ThemePref = "system" | "light" | "dark";
 export const THEME_KEY = "hyper:theme";
 /** browser bar colour per theme: the top of the page backdrop */
-const THEME_COLOR = { light: "#f5f5f7", dark: "#000000" } as const;
+const THEME_COLOR = { light: "#faf5eb", dark: "#09090b" } as const;
 
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
 

@@ -104,7 +104,7 @@ export default function AllocationView({
             <p className="font-display text-[28px] font-semibold leading-tight tabular-nums text-ink">{yuan(value)}</p>
           </div>
           <div role="radiogroup" aria-label={text.home_alloc_profile_pick} className="relative grid grid-cols-3 gap-1 rounded-xl bg-ink/[0.05] p-1 dark:bg-white/[0.08]">
-            <SlideThumb active={PROFILES.indexOf(profile)} className="rounded-lg bg-surface shadow-sm dark:bg-[#48484a]" />
+            <SlideThumb active={PROFILES.indexOf(profile)} className="rounded-lg bg-surface shadow-sm dark:bg-bar" />
             {PROFILES.map((p) => (
               <button
                 key={p}

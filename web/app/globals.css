@@ -11,19 +11,20 @@
     "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Apple-style neutrals: light grey page, white cards, near-black text and one link blue;
+  /* Neutrals take their tone from the theme switch (components/eclipse): daylight here, warm white
+     pages and brown-black text; moonlight in the dark set below, near-black with a blue cast.
      colour is kept for meaning (price change, status) rather than decoration.
      Every text colour is >= 4.5:1 on paper and surface (WCAG AA). */
-  --color-paper: #f5f5f7;
-  --color-surface: #ffffff;
-  --color-ink: #1d1d1f;
-  --color-ink-soft: #424245;
-  --color-muted: #6a6a6f;
-  --color-rule: #e5e5ea;
-  --color-bar: #d1d1d6; /* past bars beside a highlighted one */
+  --color-paper: #faf5eb;
+  --color-surface: #fffdf8;
+  --color-ink: #241d12;
+  --color-ink-soft: #4d4334;
+  --color-muted: #6f634d;
+  --color-rule: #eae1d0;
+  --color-bar: #d9cdb7; /* past bars beside a highlighted one */
   --color-accent: #0066cc;
   --color-brand: #0066cc;
-  --color-navy: #1d1d1f;
+  --color-navy: #2b2316;
   --color-gold: #e8b85a;
 
   /* section hues: market, stocks, ETFs, portfolio */
@@ -78,7 +79,7 @@ html {
   --status-high: var(--color-status-high);
   --status-none: var(--color-status-none);
   --card-shadow:
-    0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.18);
+    0 1px 2px rgb(70 48 14 / 0.05), 0 12px 32px -18px rgb(70 48 14 / 0.24);
 }
 
 /* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
@@ -86,16 +87,16 @@ html {
    >= 4.5:1 on paper and surface. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #000000;
-  --color-surface: #161617;
-  --color-ink: #f5f5f7;
-  --color-ink-soft: #d1d1d6;
-  --color-muted: #a1a1a6;
-  --color-rule: #2c2c2e;
-  --color-bar: #48484a;
+  --color-paper: #09090b;
+  --color-surface: #17181d;
+  --color-ink: #f1f2f8;
+  --color-ink-soft: #cdd0dc;
+  --color-muted: #9fa3b3;
+  --color-rule: #2a2c36;
+  --color-bar: #474a58;
   --color-accent: #2997ff;
   --color-brand: #2997ff;
-  --color-navy: #2c2c2e;
+  --color-navy: #2b2d38;
   --color-market: #2997ff;
   --color-stock: #4fc9b6;
   --color-etf: #bba6ff;
@@ -757,10 +758,10 @@ main:has(> .wide-page) {
   background: color-mix(in srgb, var(--color-paper) 72%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
-  border-color: rgb(0 0 0 / 0.08);
+  border-color: rgb(70 48 14 / 0.12);
 }
 [data-theme="dark"] .glass {
-  border-color: rgb(255 255 255 / 0.1);
+  border-color: rgb(205 214 255 / 0.11);
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass {
@@ -792,7 +793,7 @@ main:has(> .wide-page) {
 
 /* a hairline keeps dark cards from melting into the black page */
 [data-theme="dark"] :is(.glass-section, .bento, .intro-stage) {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.055);
+  box-shadow: inset 0 0 0 1px rgb(205 214 255 / 0.07);
 }
 .float {
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);
@@ -925,15 +926,13 @@ main:has(> .landing) {
   padding: 0;
 }
 .landing {
-  --intro-sub: #6e6e73; /* apple.com's grey for text on white; #86868b is under 4.5:1 there */
+  --intro-sub: var(--color-muted);
   background: var(--color-paper);
 }
 [data-theme="light"] .landing {
-  --color-paper: #ffffff;
-  --color-surface: #f5f5f7;
-}
-[data-theme="dark"] .landing {
-  --intro-sub: #86868b;
+  /* the stages are a shade deeper than the page here, not lighter */
+  --color-paper: #fffdf8;
+  --color-surface: #f7f0e2;
 }
 main .landing :is(.intro-h1, .intro-h2) {
   font-weight: 700;

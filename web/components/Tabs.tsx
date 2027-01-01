@@ -34,7 +34,7 @@ export default function Tabs({
         style={{ "--seg-max": `${labels.length * 9}rem` } as React.CSSProperties}
         className="relative flex gap-1 sm:max-w-[var(--seg-max)] overflow-x-auto rounded-xl bg-ink/[0.05] p-1 dark:bg-white/[0.08]"
       >
-        <SlideThumb active={active} className="rounded-lg bg-surface shadow-sm dark:bg-[#48484a]" />
+        <SlideThumb active={active} className="rounded-lg bg-surface shadow-sm dark:bg-bar" />
         {labels.map((label, i) => (
           <button
             key={label}

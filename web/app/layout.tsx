@@ -60,8 +60,8 @@ export const viewport: Viewport = {
   // the background runs under the notch and home indicator; .page-edge and the bars keep clear of them
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#faf5eb" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
   ],
 };
 
