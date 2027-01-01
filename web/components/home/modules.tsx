@@ -109,7 +109,9 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
         k.startsWith("track_") || k.startsWith("pf_"),
     ),
   );
-  const briefText = Object.fromEntries(Object.entries(ui).filter(([k]) => k.startsWith("assistant_brief_")));
+  const BRIEF = "assistant_brief_";
+  const briefText = Object.fromEntries(Object.entries(ui).flatMap(([k, v]) => (k.startsWith(BRIEF) ? [[k.slice(BRIEF.length), v]] : [])));
+  const ex = Object.fromEntries(Object.entries(meta).flatMap(([code, m]) => (m.ex ? [[code, m.ex]] : [])));
   const asOf = (market.index?.as_of ?? market.generated_at)
     .slice(0, 10)
     .replaceAll("-", "/");
@@ -166,7 +168,7 @@ export function homeModules(): { items: ModuleItem[]; parts: ModuleItem[]; quote
         />
   );
   const brief = (
-        <DailyBrief quotes={quotes} text={briefText} disclaimer={copy.disclaimer} />
+        <DailyBrief quotes={quotes} ex={ex} text={briefText} disclaimer={copy.disclaimer} />
   );
   const holdingsModule = (
     <GlassCard aria-labelledby="holdings" className="space-y-3">

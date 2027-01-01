@@ -3,7 +3,7 @@ from pathlib import Path
 
 import yaml
 
-from compute.brief import etf_brief, fmt_price, stock_brief
+from compute.brief import chart_facts, etf_brief, fmt_price, recent_closes, stock_brief
 
 CONFIG = Path(__file__).resolve().parents[1] / "config"
 TH = yaml.safe_load((CONFIG / "thresholds.yaml").read_text(encoding="utf-8"))["brief"]
@@ -88,3 +88,16 @@ def test_etf_has_close_and_ex_dividend_only():
         "name": "元大高股息", "href": None, "date": "2026-10-22", "price": "收盤 36.12 元",
         "events": [{"kind": "ex", "text": "10/24 除息，現金 0.866 元"}],
     }
+
+
+def test_recent_closes_carry_over_days_without_trading():
+    history = {"dates": ["2026-10-19", "2026-10-21", "2026-10-22"], "close": [10.0, 11.0, 12.345]}
+    assert recent_closes(history, ["2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23"]) == [10.0, 11.0, 12.35, 12.35]
+    assert recent_closes({"dates": ["2026-10-22"], "close": [5.0]}, ["2026-10-21", "2026-10-22"]) == [None, 5.0]
+    assert recent_closes(None, ["2026-10-22"]) == [None]
+
+
+def test_chart_facts_leave_out_what_is_unknown():
+    d = doc(technical={"year_position": 0.6}, chips={"net": {"foreign": {"5": -8426.4}, "trust": {"5": None}}})
+    assert chart_facts(d, None, []) == {"closes": [], "year": 0.6, "chips": {"foreign": -8426}}
+    assert chart_facts({"code": "0056"}, None, []) == {"closes": [], "year": None, "chips": None}

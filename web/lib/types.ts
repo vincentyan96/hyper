@@ -759,11 +759,22 @@ export interface StockBrief {
   events: BriefEvent[];
   /** the day's shared AI summary, 1-3 sentences; empty when none passed the checks (stocks only) */
   ai?: string[];
+  chart?: {
+    /** one close per entry of DailyBrief.days, current share basis */
+    closes: (number | null)[];
+    /** 0 = one-year low, 1 = one-year high */
+    year: number | null;
+    /** net buy over five trading days, lots */
+    chips: Partial<Record<"foreign" | "trust" | "dealer", number>> | null;
+  };
 }
 
 export interface DailyBrief {
   generated_at: string;
   as_of: string | null;
+  /** trading days of the charts, oldest first, and the TAIEX close on each (absent in older files) */
+  days?: string[];
+  index?: number[];
   stocks: Record<string, StockBrief>;
 }
 

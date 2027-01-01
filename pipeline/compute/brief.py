@@ -85,6 +85,32 @@ def range_event(technical: dict[str, Any] | None, th: dict[str, Any], copy: dict
     return None
 
 
+def recent_closes(history: dict[str, Any] | None, days: list[str]) -> list[float | None]:
+    """Closes on the given trading days, on the current share basis; a day without trading carries the
+    close before it, and days before the first price stay empty."""
+    if not history:
+        return [None] * len(days)
+    by_day = dict(zip(history["dates"], history["close"]))
+    last = next((c for d, c in zip(reversed(history["dates"]), reversed(history["close"])) if days and d < days[0]), None)
+    out: list[float | None] = []
+    for d in days:
+        last = by_day.get(d, last)
+        out.append(None if last is None else round(last, 2))
+    return out
+
+
+def chart_facts(doc: dict[str, Any], history: dict[str, Any] | None, days: list[str]) -> dict[str, Any]:
+    """Numbers the home page draws for one holding: recent closes, where the close stands between the
+    one-year low (0) and high (1), and each institution's net buy over five trading days in lots."""
+    net = (doc.get("chips") or {}).get("net") or {}
+    chips = {k: round(net[k]["5"]) for k in KINDS if (net.get(k) or {}).get("5") is not None}
+    return {
+        "closes": recent_closes(history, days),
+        "year": (doc.get("technical") or {}).get("year_position"),
+        "chips": chips or None,
+    }
+
+
 def stock_brief(doc: dict[str, Any], ex: dict[str, Any] | None, today: date, th: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
     """Brief for one stock document (web/public/data/{code}.json before writing)."""
     price = doc.get("price") or {}

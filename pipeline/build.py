@@ -43,7 +43,7 @@ from compute.scenario import scenario_inputs
 from summarize import company_report, industry_outlook, product_mix, stock_daily
 from compute.technical import risk_summary, technical_summary
 from compute.chips import chip_summary, daily_net
-from compute.brief import etf_brief, stock_brief
+from compute.brief import chart_facts, etf_brief, stock_brief
 from chips import load_chips, load_holders
 from sources.logos import OUT_DIR as LOGO_DIR
 from compute.market_flows import DEALER, FOREIGN, TRUST, foreign_summary, futures_summary, margin_and_short, year_ends
@@ -979,10 +979,11 @@ def write_brief(holdings: dict[str, dict[str, Any]], th: dict, copy: dict) -> No
     today = date.today()
     out: dict[str, dict[str, Any]] = {}
     sources: dict[str, tuple[str, str]] = {}
+    docs: dict[str, dict[str, Any]] = {}
     for s in load_universe():
         path = OUT_DIR / f"{s['code']}.json"
         if path.exists():
-            doc = json.loads(path.read_text(encoding="utf-8"))
+            doc = docs[s["code"]] = json.loads(path.read_text(encoding="utf-8"))
             brief = out[s["code"]] = stock_brief(doc, holdings.get(s["code"], {}).get("ex"), today, th["brief"], copy["brief"])
             if brief["date"]:
                 sources[s["code"]] = (brief["date"], json.dumps(stock_daily.facts(doc, brief), ensure_ascii=False))
@@ -996,9 +997,19 @@ def write_brief(holdings: dict[str, dict[str, Any]], th: dict, copy: dict) -> No
         out[code]["ai"] = stock_daily.points_for(code, out[code]["date"])
     for path in sorted(ETF_DIR.glob("*.json")):
         doc = json.loads(path.read_text(encoding="utf-8"))
+        docs[doc["code"]] = doc
         out[doc["code"]] = etf_brief(doc, holdings.get(doc["code"], {}).get("ex"), today, th["brief"], copy["brief"])
     dates = [b["date"] for b in out.values() if b["date"]]
-    body = {"generated_at": datetime.now().isoformat(timespec="minutes"), "as_of": max(dates) if dates else None, "stocks": out}
+    as_of = max(dates) if dates else None
+    # the charts share one set of trading days: the index's, up to the day of the stock prices
+    index = json.loads((KLINE_DIR / f"{MARKET_INDEX}.json").read_text(encoding="utf-8"))
+    days = [(d, c) for d, c in zip(index["date"], index["close"]) if as_of and d <= as_of][-(th["brief"]["chart_days"] + 1):]
+    for code, doc in docs.items():
+        path = DCA_DIR / f"{code}.json"
+        history = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        out[code]["chart"] = chart_facts(doc, history, [d for d, _ in days])
+    body = {"generated_at": datetime.now().isoformat(timespec="minutes"), "as_of": as_of,
+            "days": [d for d, _ in days], "index": [c for _, c in days], "stocks": out}
     (OUT_DIR / "daily_brief.json").write_text(json.dumps(body, ensure_ascii=False), encoding="utf-8")
 
 

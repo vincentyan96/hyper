@@ -648,15 +648,49 @@ ui:
   assistant_brief_empty: 新增持股後，這裡會整理每檔的重點
   assistant_brief_empty_link: 前往持股追蹤 ↑
   assistant_brief_failed: 重點整理暫時無法載入，請稍後再試。
-  assistant_brief_best: 今日漲最多
-  assistant_brief_best_none: 今天沒有上漲的持股
-  assistant_brief_worst: 今日拖累最多
-  assistant_brief_worst_none: 今天沒有下跌的持股
-  assistant_brief_more: 其他 {n} 檔的重點
+  assistant_brief_vs: 和大盤比
+  assistant_brief_today: "{date} 收盤"
+  assistant_brief_mine: 我的持股
+  assistant_brief_market: 加權指數
+  assistant_brief_more_than: 比大盤多 {n} 個百分點
+  assistant_brief_less_than: 比大盤少 {n} 個百分點
+  assistant_brief_same: 和大盤相同
+  assistant_brief_days: 近 {n} 個交易日
+  assistant_brief_until: 到 {date}
+  assistant_brief_contrib: 今天的損益來自哪幾檔
+  assistant_brief_contrib_pct: 今天各檔漲跌
+  assistant_brief_contrib_rest: 其他 {n} 檔
+  assistant_brief_flat: 今天持股價格都沒有變動
+  assistant_brief_dividend: 接下來的除權息
+  assistant_brief_dividend_amount: 約 {amount} 元
+  assistant_brief_dividend_share: 每股 {cash} 元
+  assistant_brief_dividend_stock: 配發股票
+  assistant_brief_scan: 每檔一眼看
+  assistant_brief_scan_hint: 點開看 AI 重點
+  assistant_brief_col_trend: 近 {n} 日
+  assistant_brief_col_year: 一年高低
+  assistant_brief_col_chips: 法人 5 日
+  assistant_brief_low: 低
+  assistant_brief_high: 高
+  assistant_brief_foreign: 外
+  assistant_brief_trust: 投
+  assistant_brief_dealer: 自
+  assistant_brief_foreign_full: 外資
+  assistant_brief_trust_full: 投信
+  assistant_brief_dealer_full: 自營商
+  assistant_brief_has_news: 有新的重大訊息
+  assistant_brief_has_ex: 近期除權息
+  assistant_brief_year_text: 收盤在近一年最低到最高價的 {p} 位置
+  assistant_brief_lots: 近 5 個交易日買賣超（張）
+  assistant_brief_open: 看個股頁
+  assistant_brief_nothing: 今天沒有其他重點。
+  assistant_brief_more: 其他 {n} 檔
   assistant_brief_missing: "{n} 檔持股本站沒有資料，未列入。"
   assistant_brief_ai: AI 摘要
   assistant_brief_note_label: 說明與免責聲明
-  assistant_brief_note: 漲最多＝最近一個交易日漲幅最大的持股；拖累最多＝當日市值減少最多的持股（股數 × 股價變動，未填股數時依跌幅比較）。各檔重點由 AI 依本站資料整理，每日更新一次，數字已和原始資料比對；持股只在這支手機比對，不會上傳。
+  assistant_brief_note_vs: 和大盤比：以你目前的持股回頭計算每天收盤的總市值變化，不含買賣、股利和手續費，和實際損益不同；沒有填股數的持股不列入，全部都沒填時以每檔相同金額計算。
+  assistant_brief_note_scan: 一年高低：圓點是收盤價在近一年最低與最高價之間的位置。法人 5 日：往上是買超、往下是賣超，長度只在同一檔股票內比較。除權息金額＝股數 × 每股現金股利，未扣稅費。
+  assistant_brief_note: 各檔重點由 AI 依本站資料整理，每日更新一次，數字已和原始資料比對；持股只在這支手機比對，不會上傳。
   assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。
   home_brief_tab: AI 助理
   theme_title: 外觀

@@ -139,6 +139,8 @@ brief:
   streak_days: 5
   # close within this share of the one-year range from the high or the low
   year_edge: 0.05
+  # closes drawn on the home page: this many trading days of change, so one more close
+  chart_days: 20
 
 # Reference cash / Taiwan-stock split on the home page and 我的持股 (deviation approved by Vincent,
 # BASIC_APP_PLAN progress log 2026-10-23, 2026-11-11 and 2026-11-18). Input: how far the TAIEX
