@@ -169,14 +169,10 @@ h3 {
   letter-spacing: -0.012em;
 }
 
-/* Theme switch (lib/colorScheme.ts switchTheme): a screen-sized layer in the old theme's
-   colour covers the page, which has already switched underneath, and fades out over two
-   seconds. One opacity animation, so it runs the same on every browser. */
-.theme-fade {
-  position: fixed;
-  inset: -20vh 0;
-  z-index: 2147483647;
-  pointer-events: none;
+/* While the theme switch moves (lib/themeProgress.ts) the colours change every frame: a colour
+   transition on top would only make each element trail behind the page */
+[data-theme-moving] :not(.eclipse-toggle, .eclipse-toggle *) {
+  transition-property: none !important;
 }
 
 /* Page backdrop on a fixed layer (background-attachment: fixed does not work on iOS); flat, no glow */

@@ -660,10 +660,10 @@ ui:
   assistant_brief_note: 漲最多＝最近一個交易日漲幅最大的持股；拖累最多＝當日市值減少最多的持股（股數 × 股價變動，未填股數時依跌幅比較）。各檔重點由 AI 依本站資料整理，每日更新一次，數字已和原始資料比對；持股只在這支手機比對，不會上傳。
   assistant_brief_sources: 資料來源：臺灣證券交易所、證券櫃檯買賣中心、公開資訊觀測站、FinMind。
   home_brief_tab: AI 助理
-  theme_toggle: 深淺色
-  theme_system: 跟隨系統
-  theme_light: 淺色
-  theme_dark: 深色
+  theme_title: 外觀
+  theme_dark_mode: 深色模式
+  theme_following: 目前跟隨手機或電腦的設定
+  theme_follow: 改回跟隨系統
   snapshot_thermo: 估值百分位中位數
   snapshot_date: 資料日期 {date}
   stocks_title: 個股分析
@@ -1064,6 +1064,7 @@ ui:
   auth_confirm: 完成登入
   auth_back_home: 回首頁
   auth_account: 帳號
+  account_panel: 帳號與外觀
   auth_signed_in_as: 已登入：{name}
   auth_signed_out: 尚未登入
   auth_sign_in: 登入／註冊

@@ -7,23 +7,24 @@ import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { FinishContext, useFinish } from "@/components/ModuleCard";
 import Sheet from "@/components/Sheet";
+import { ThemeRow, type ThemeText } from "@/components/ThemeSwitch";
 import { clearAuthSeen } from "@/lib/auth/config";
 
-export type AccountText = Record<"close" | "account" | "signed_in_as" | "signed_out" | "sign_in" | "sign_out" | "sync_working" | "sync_ok" | "sync_failed" | "sign_out_note" | "sign_out_failed" | "privacy", string>;
+export type AccountText = Record<"close" | "account" | "panel" | "signed_in_as" | "signed_out" | "sign_in" | "sign_out" | "sync_working" | "sync_ok" | "sync_failed" | "sign_out_note" | "sign_out_failed" | "privacy", string>;
 
 // The account at the end of the top bar: a small portrait that opens who is signed in, or a way back to
-// the sign-in screen for someone who chose "browse first". Hidden when login is not configured.
-export default function AccountButton({ text }: { text: AccountText }) {
+// the sign-in screen for someone who chose "browse first". The light / dark switch is here too, which is
+// its only place on a phone, so the button stays when login is not configured.
+export default function AccountButton({ text, theme }: { text: AccountText; theme: ThemeText }) {
   const { enabled, user } = useAuth();
-  if (!enabled) return null;
   return (
     <Sheet
       id="account"
-      title={text.account}
+      title={enabled ? text.panel : theme.title}
       text={{ close: text.close, edit: "" }}
       wrap={(content, close) => <FinishContext.Provider value={close}>{content}</FinishContext.Provider>}
       trigger={(open) => (
-        <button type="button" aria-haspopup="dialog" aria-label={text.account} title={text.account} onClick={open} className="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink">
+        <button type="button" aria-haspopup="dialog" aria-label={enabled ? text.panel : theme.title} title={enabled ? text.panel : theme.title} onClick={open} className="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink">
           {user?.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.photo} alt="" className="size-6 rounded-full" referrerPolicy="no-referrer" />
@@ -33,7 +34,10 @@ export default function AccountButton({ text }: { text: AccountText }) {
         </button>
       )}
     >
-      <Account text={text} />
+      <div className="space-y-5">
+        {enabled && <Account text={text} />}
+        <ThemeRow text={theme} divided={enabled} />
+      </div>
     </Sheet>
   );
 }

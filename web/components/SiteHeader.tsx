@@ -10,7 +10,7 @@ import HeaderTitle from "@/components/HeaderTitle";
 import HyMark from "@/components/HyMark";
 import { openSearch } from "@/components/SearchPanel";
 import StocksTab from "@/components/StocksTab";
-import ThemeToggle from "@/components/ThemeToggle";
+import { ThemeSwitch, type ThemeText } from "@/components/ThemeSwitch";
 import {
   EtfIcon,
   HomeIcon,
@@ -80,7 +80,7 @@ export default function SiteHeader({
   guide: ColorGuideText;
   account: AccountText;
   searchLabel: string;
-  themeLabels: React.ComponentProps<typeof ThemeToggle>["labels"];
+  themeLabels: ThemeText;
 }) {
   const path = usePathname();
   const flags = useFlags();
@@ -122,12 +122,15 @@ export default function SiteHeader({
             <button type="button" onClick={openSearch} aria-label={searchLabel} title={`${searchLabel}（⌘K）`} className="hidden size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:flex">
               <Search size={19} aria-hidden="true" />
             </button>
-            <ThemeToggle labels={themeLabels} />
+            {/* narrower screens have it in the account panel */}
+            <span className="mx-2.5 hidden md:flex">
+              <ThemeSwitch label={themeLabels.dark_mode} trackHeight={24} />
+            </span>
             <ColorGuide
               text={guide}
               buttonClass="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
             />
-            <AccountButton text={account} />
+            <AccountButton text={account} theme={themeLabels} />
           </span>
         </nav>
       </header>

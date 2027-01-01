@@ -123,6 +123,7 @@ export default function RootLayout({
           account={{
             close: t(copy, "sheet_close"),
             account: t(copy, "auth_account"),
+            panel: t(copy, "account_panel"),
             signed_in_as: t(copy, "auth_signed_in_as"),
             signed_out: t(copy, "auth_signed_out"),
             sign_in: t(copy, "auth_sign_in"),
@@ -136,10 +137,10 @@ export default function RootLayout({
           }}
           searchLabel={t(copy, "search_open")}
           themeLabels={{
-            toggle: t(copy, "theme_toggle"),
-            system: t(copy, "theme_system"),
-            light: t(copy, "theme_light"),
-            dark: t(copy, "theme_dark"),
+            title: t(copy, "theme_title"),
+            dark_mode: t(copy, "theme_dark_mode"),
+            following: t(copy, "theme_following"),
+            follow: t(copy, "theme_follow"),
           }}
         />
         {/* bottom padding clears the phone tab bar */}

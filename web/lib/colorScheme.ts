@@ -2,7 +2,6 @@
 // The resolved theme is written to <html data-theme>, which globals.css and dark: utilities read.
 
 export type ThemePref = "system" | "light" | "dark";
-export const THEME_PREFS: ThemePref[] = ["system", "light", "dark"];
 export const THEME_KEY = "hyper:theme";
 /** browser bar colour per theme: the top of the page backdrop */
 const THEME_COLOR = { light: "#f5f5f7", dark: "#000000" } as const;
@@ -31,31 +30,10 @@ export function systemDark(): MediaQueryList {
   return window.matchMedia(SYSTEM_DARK);
 }
 
-/** How long the theme fade lasts. */
-const FADE_MS = 2000;
+export const resolveTheme = (pref: ThemePref): "light" | "dark" =>
+  pref === "system" ? (systemDark().matches ? "dark" : "light") : pref;
 
-/** Switch with a two-second fade: the old theme's backdrop colour covers the screen and
- *  fades out, so the new theme comes up gradually instead of all at once. Instant when the
- *  viewer asks for less motion. */
-export function switchTheme(pref: ThemePref) {
-  const root = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const from = getComputedStyle(root).getPropertyValue("--color-paper").trim();
-  applyTheme(pref);
-  if (reduce || !from) return;
-  document.querySelectorAll(".theme-fade").forEach((el) => el.remove());
-  const veil = document.createElement("div");
-  veil.className = "theme-fade";
-  veil.style.background = from;
-  document.body.appendChild(veil);
-  veil
-    .animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, easing: "ease-in-out" })
-    .finished.finally(() => veil.remove());
-}
-
-export function applyTheme(pref: ThemePref) {
-  const theme =
-    pref === "system" ? (systemDark().matches ? "dark" : "light") : pref;
+export function applyTheme(theme: "light" | "dark") {
   document.documentElement.dataset.theme = theme;
   document
     .querySelectorAll('meta[name="theme-color"]')
