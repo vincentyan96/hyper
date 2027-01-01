@@ -76,7 +76,7 @@ function Swatches({ k, text }: { k: string; text: ColorGuideText }) {
 }
 
 // Site-wide "how to read the colours" bottom sheet (readability spec article 3). Opens from the
-// header ⓘ at any time, and by itself once on the first visit to the market page (after the splash).
+// header ⓘ at any time, and by itself once on the first visit to the market page (after the main screen).
 export default function ColorGuide({
   text,
   buttonClass,

@@ -93,8 +93,6 @@ function compile(gl: WebGLRenderingContext): WebGLProgram | null {
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
-/** the opening animation still covers the screen */
-const covered = () => document.getElementById("splash")?.classList.contains("opacity-100") ?? false;
 const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 /** `className` sizes the space the mark stands in; the particles themselves may fly over the whole screen. */
@@ -152,15 +150,21 @@ export default function LogoParticles({ className }: { className?: string }) {
     let yaw = 0;
     let pitch = 0;
     let clock = 0;
-    let started = -1; // seconds on the clock when the galaxy appeared
+    let started = 0; // seconds on the clock when the galaxy appeared
+    // where the mark stands; it glides there when the screen around it is laid out anew
+    let place: { x: number; y: number; scale: number } | null = null;
     let last = 0;
     let frame = 0;
 
     function draw(dt: number) {
       if (!gl || !box) return;
       const r = box.getBoundingClientRect();
-      const centre = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      const scale = Math.min(r.height * 0.84, r.width * 0.84);
+      const goal = { x: r.left + r.width / 2, y: r.top + r.height / 2, scale: Math.min(r.height * 0.84, r.width * 0.84) };
+      const glide = place && !still ? 1 - Math.exp(-dt * 5) : 1;
+      const from = place ?? goal;
+      place = { x: from.x + (goal.x - from.x) * glide, y: from.y + (goal.y - from.y) * glide, scale: from.scale + (goal.scale - from.scale) * glide };
+      const centre = place;
+      const scale = place.scale;
       const t = clock - started;
       const ready = ease((t - GALAXY_S - GATHER_S * 0.7) / 1.5);
       const follow = 1 - Math.exp(-dt * 7);
@@ -189,10 +193,6 @@ export default function LogoParticles({ className }: { className?: string }) {
       frame = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (started < 0) {
-        if (covered()) return;
-        started = 0;
-      }
       clock += dt;
       draw(dt);
     };

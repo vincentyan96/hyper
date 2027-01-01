@@ -1,21 +1,20 @@
 import type { Metadata, Viewport } from "next";
 
-import AuthGate from "@/components/AuthGate";
 import AuthProvider from "@/components/AuthProvider";
 import CloudSync from "@/components/CloudSync";
 import InstallPrompt from "@/components/InstallPrompt";
+import MainScreen from "@/components/MainScreen";
 import ServiceWorker from "@/components/ServiceWorker";
 import SearchPanel from "@/components/SearchPanel";
 import Silk from "@/components/Silk";
 import SiteHeader from "@/components/SiteHeader";
-import Splash from "@/components/Splash";
 import Toaster from "@/components/Toaster";
 import { authErrors } from "@/lib/auth/copy";
+import { ENTERED_SCRIPT } from "@/lib/entry";
 import { getContent } from "@/lib/content";
 import { getCopy, t } from "@/lib/data";
 import { FIRST_VISIT_SCRIPT } from "@/lib/firstVisit";
 import { MoveArrival } from "@/lib/sharedMove";
-import { SPLASH_SEEN_KEY } from "@/lib/splash";
 import { THEME_SCRIPT } from "@/lib/colorScheme";
 
 import "./globals.css";
@@ -76,25 +75,24 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT_SCRIPT }} />
         {/* light or dark before first paint (lib/theme.ts) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {/* runs before paint so the splash does not flash on later page loads in the session */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem("${SPLASH_SEEN_KEY}"))document.documentElement.classList.add("${SPLASH_SEEN_KEY}")}catch(e){}`,
-          }}
-        />
+        {/* the main screen stays hidden on later page loads in the session (lib/entry.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: ENTERED_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">
         <Silk />
         <AuthProvider>
         <ServiceWorker />
         <CloudSync />
-        <Splash
-          alt={t(copy, "splash_alt")}
-          tagline={t(copy, "splash_tagline")}
-        />
-        {/* sign-in / sign-up on a first visit, revealed when the splash fades */}
-        <AuthGate
+        <MainScreen
           text={{
+            site: t(copy, "site_name"),
+            tagline: t(copy, "splash_tagline"),
+            enter: t(copy, "auth_enter"),
+            welcome: t(copy, "auth_signed_in_as"),
+            failed: t(copy, "auth_load_failed"),
+            retry: t(copy, "auth_retry"),
+            in_app: t(copy, "auth_in_app"),
+            open: t(copy, "install_open"),
             title: t(copy, "auth_title"),
             lead: t(copy, "auth_lead"),
             google: t(copy, "auth_google"),
@@ -105,8 +103,6 @@ export default function RootLayout({
             email_send: t(copy, "auth_email_send"),
             email_sent: t(copy, "auth_email_sent"),
             privacy: t(copy, "auth_privacy"),
-            skip: t(copy, "auth_skip"),
-            skip_hint: t(copy, "auth_skip_hint"),
             errors: authErrors(copy),
           }}
         />

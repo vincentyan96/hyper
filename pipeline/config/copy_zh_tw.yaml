@@ -413,7 +413,6 @@ ui:
   peer_line_tied: "{group} {count} 檔中位數 {median}，有 {share} 的公司與它相同。"
   peer_insufficient: 同產業樣本不足，不做比較。
   peer_median: 同業中位數
-  splash_alt: HYGROUP 標誌動畫
   splash_tagline: HYGROUP
   nav_market: 大盤分析
   nav_stocks: 個股分析
@@ -1045,7 +1044,7 @@ ui:
   custom_v_debt_ratio: 負債比
   custom_v_current_ratio: 流動比率
   custom_v_positive_quarters: EPS 為正的季數
-  # sign-in / sign-up (web/components/AuthGate.tsx, AuthFinish.tsx, AccountCard.tsx)
+  # sign-in / sign-up (web/components/MainScreen.tsx, AuthFinish.tsx, AccountCard.tsx)
   auth_title: 登入／註冊
   auth_lead: 第一次登入會自動建立帳號。登入後，持股、自選股和客製化內容會存到你的帳號，換手機也看得到。
   auth_google: 用 Google 繼續
@@ -1055,8 +1054,10 @@ ui:
   auth_email_placeholder: name@example.com
   auth_email_send: 寄送登入連結
   auth_email_sent: 登入連結已寄到 {email}，請到信箱點連結完成登入。沒收到的話，看看垃圾郵件匣。
-  auth_skip: 先逛逛
-  auth_skip_hint: 之後可以點右上角的人像登入。
+  auth_enter: 進入 HYalpha
+  auth_load_failed: 登入服務暫時連不上，請確認網路後再試一次。
+  auth_retry: 再試一次
+  auth_in_app: 你正在其他 App 的內建瀏覽器裡，Google 登入可能無法使用。請改用手機的瀏覽器開啟這個網址，或用 Email 登入。
   auth_finishing: 正在完成登入…
   auth_done: 登入完成，正在回到首頁。
   auth_nothing: 這個網址沒有待完成的登入。
@@ -1106,7 +1107,7 @@ ui:
   intro_news_text: AI 只摘要原文，不加評論，並附上原始公告。
   intro_news_label: "AI 摘要，{name}，{date}"
   intro_holdings_title: 持股一起追蹤
-  intro_holdings_text: 不登入時，持股清單只存在你的裝置。
+  intro_holdings_text: 持股清單只存在你的裝置和你的帳號裡。
   intro_holdings_art: 示意圖，非真實持股
   intro_end_1: 我們整理事實。
   intro_end_2: 決定，留給你。
@@ -1115,7 +1116,7 @@ ui:
   intro_link: 認識 HYalpha
   privacy_title: 隱私權說明
   privacy_what_title: 我們會存什麼
-  privacy_what: 沒有登入時，持股、自選股和客製化內容只存在你的手機或電腦，不會傳給我們。登入後，會存你的 Email、登入帳號的名稱，以及你輸入的持股（代號、股數、付款總額）、手續費折扣、自選股和客製化內容。
+  privacy_what: 使用本站需要登入。登入後，會存你的 Email、登入帳號的名稱，以及你輸入的持股（代號、股數、付款總額）、手續費折扣、自選股和客製化內容。
   privacy_why_title: 用來做什麼
   privacy_why: 只用來讓你換手機或重新安裝後，還能看到自己的內容，以及在需要時和你聯絡。不會賣給別人，也不會用來推銷股票。
   privacy_where_title: 存在哪裡、誰看得到

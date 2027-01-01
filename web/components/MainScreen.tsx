@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import LogoParticles from "@/components/LogoParticles";
-import { lineEnabled, markAuthSeen } from "@/lib/auth/config";
+import { authSeen, lineEnabled } from "@/lib/auth/config";
+import { externalUrl, installWay } from "@/lib/install";
 
-// Welcome screen with sign-in / sign-up, shown under the splash on a first visit (AuthProvider
-// decides when). Every method creates the account on first use, so there is no separate sign-up form.
-// "Browse first" closes it for good on this device; the 客製化 page can open it again.
-export type AuthGateText = Record<
+// The main screen, in front of the site at every visit (lib/entry.ts): the mark gathers out of
+// particles, and below it the way in. Someone signed in gets one button; everyone else signs in here,
+// and there is no way round it. Every method creates the account on first use, so there is no separate
+// sign-up form. It is part of the server HTML, so the page behind never shows first.
+export type MainScreenText = Record<
+  | "site"
+  | "tagline"
+  | "enter"
+  | "welcome"
   | "title"
   | "lead"
   | "google"
@@ -21,42 +27,80 @@ export type AuthGateText = Record<
   | "email_send"
   | "email_sent"
   | "privacy"
-  | "skip"
-  | "skip_hint",
+  | "failed"
+  | "retry"
+  | "in_app"
+  | "open",
   string
 > & { errors: Record<string, string> };
 
+/** the screen opens up and lets the site through */
+const LEAVE_MS = 650;
+
 type Busy = "" | "google" | "line" | "email";
 
-export default function AuthGate({ text }: { text: AuthGateText }) {
-  const { gateOpen, closeGate, load } = useAuth();
+export default function MainScreen({ text }: { text: MainScreenText }) {
+  const { enabled, ready, failed, user, gateOpen, closeGate, load } = useAuth();
   const [busy, setBusy] = useState<Busy>("");
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
-  const dialog = useRef<HTMLDivElement>(null);
+  const [leaving, setLeaving] = useState(false);
+  // inside another app's browser Google refuses to sign in: offer the phone's own browser
+  const [inApp, setInApp] = useState<"" | "line" | "other">("");
+  const screen = useRef<HTMLDivElement>(null);
+  const signingIn = useRef(false);
 
+  // the page behind can be neither scrolled nor reached with the keyboard
   useEffect(() => {
-    if (!gateOpen) return;
-    dialog.current?.focus();
+    const el = screen.current;
+    if (!gateOpen || !el) return;
+    setLeaving(false);
+    el.focus({ preventScroll: true });
+    const behind = [...(el.parentElement?.children ?? [])].filter((x): x is HTMLElement => x instanceof HTMLElement && x !== el && !x.inert);
+    behind.forEach((x) => (x.inert = true));
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      behind.forEach((x) => (x.inert = false));
       document.body.style.overflow = prev;
     };
   }, [gateOpen]);
 
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    if (installWay(ua, { standalone: false, canPrompt: false, touchPoints: navigator.maxTouchPoints }) === "in-app") setInApp(/\bLine\//.test(ua) ? "line" : "other");
+  }, []);
+
+  const enter = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return closeGate();
+    setLeaving(true);
+    window.setTimeout(closeGate, LEAVE_MS);
+  }, [closeGate]);
+
+  // signing in on this screen is the way in: no second tap
+  useEffect(() => {
+    if (!user || !signingIn.current) return;
+    signingIn.current = false;
+    enter();
+  }, [user, enter]);
+
   if (!gateOpen) return null;
 
   const fail = async (e: unknown) => {
-    const api = await load();
-    setError(text.errors[api.errorKey(e)] ?? text.errors.generic);
+    signingIn.current = false;
+    const key = await load().then(
+      (api) => api.errorKey(e),
+      () => "network",
+    );
+    setError(text.errors[key] ?? text.errors.generic);
     setBusy("");
   };
 
   const google = async () => {
     setError("");
     setBusy("google");
+    signingIn.current = true;
     try {
       await (await load()).signInGoogle();
       setBusy("");
@@ -93,32 +137,69 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
     }
   };
 
-  const skip = () => {
-    markAuthSeen();
-    closeGate();
-  };
+  // known on this device, but the sign-in service cannot be reached (offline): let them in
+  const known = failed && authSeen();
+  const mayEnter = !enabled || Boolean(user) || known;
+  const askSignIn = enabled && ready && !user;
 
   const button =
     "flex h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-medium transition-opacity disabled:opacity-50";
 
   return (
     <div
-      ref={dialog}
+      ref={screen}
+      id="main-screen"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="auth-title"
+      aria-labelledby="main-screen-title"
       tabIndex={-1}
-      onKeyDown={(e) => e.key === "Escape" && skip()}
       data-theme="dark"
-      className="night fixed inset-0 z-[45] overflow-y-auto outline-none"
+      className={`night fixed inset-0 z-[55] overflow-y-auto outline-none ${leaving ? "main-screen-leaving pointer-events-none" : ""}`}
     >
-      <div className="mx-auto grid min-h-dvh max-w-sm content-center px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-[72rem] lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-16 lg:px-10">
-      <LogoParticles className="h-[clamp(180px,33dvh,340px)] lg:h-[min(72dvh,40rem)]" />
+      <div className={`mx-auto grid min-h-dvh max-w-sm content-center px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] ${askSignIn ? "lg:max-w-[72rem] lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-16 lg:px-10" : ""}`}>
+      <LogoParticles className={askSignIn ? "h-[clamp(190px,36dvh,360px)] lg:h-[min(72dvh,40rem)]" : "h-[clamp(240px,48dvh,480px)]"} />
+      {!askSignIn ? (
+        <div className="relative text-center">
+          <h1 id="main-screen-title" className="text-[34px] font-semibold tracking-tight text-ink">
+            {text.site}
+          </h1>
+          <p className="mt-1 pl-[0.32em] text-[13px] tracking-[0.32em] text-muted">{text.tagline}</p>
+          {/* room is kept, so nothing moves when the button arrives */}
+          <div className="mx-auto mt-10 min-h-24 max-w-72">
+            {mayEnter ? (
+              <>
+                <button type="button" onClick={enter} className={`${button} pop-in !rounded-full bg-accent text-on-brand`}>
+                  {text.enter}
+                </button>
+                {user && <p className="mt-3 truncate text-[13px] text-muted">{text.welcome.replace("{name}", user.name || user.email)}</p>}
+              </>
+            ) : failed ? (
+              <>
+                <p role="alert" className="text-sm text-ink-soft">{text.failed}</p>
+                <button type="button" onClick={() => window.location.reload()} className={`${button} mt-4 !rounded-full bg-accent text-on-brand`}>
+                  {text.retry}
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>
+      ) : (
       <div className="relative">
-        <h1 id="auth-title" className="text-center text-[28px] font-semibold tracking-tight text-ink">
+        <h1 id="main-screen-title" className="text-center text-[28px] font-semibold tracking-tight text-ink">
           {text.title}
         </h1>
         <p className="mt-2 text-center text-sm text-muted">{text.lead}</p>
+
+        {inApp && (
+          <div className="mt-5 space-y-3 rounded-xl border border-white/15 bg-white/[0.06] p-4 text-sm text-ink-soft">
+            <p>{text.in_app}</p>
+            {inApp === "line" && (
+              <a href={externalUrl(window.location.href)} className="inline-flex min-h-11 items-center font-semibold text-accent">
+                {text.open}
+              </a>
+            )}
+          </div>
+        )}
 
         <div className="mt-6 space-y-3">
           <button type="button" onClick={google} disabled={busy !== ""} className={`${button} border border-white/15 bg-white/[0.08] text-ink backdrop-blur-md`}>
@@ -170,14 +251,11 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
           </p>
         )}
 
-        <button type="button" onClick={skip} className="mt-5 block h-11 w-full text-center text-base text-accent">
-          {text.skip}
-        </button>
-        <p className="text-center text-[13px] text-muted">{text.skip_hint}</p>
-        <Link href="/privacy/" onClick={closeGate} className="mt-1 flex min-h-11 items-center justify-center text-[13px] text-muted underline underline-offset-4">
+        <Link href="/privacy/" className="mt-4 flex min-h-11 items-center justify-center text-[13px] text-muted underline underline-offset-4">
           {text.privacy}
         </Link>
       </div>
+      )}
       </div>
     </div>
   );

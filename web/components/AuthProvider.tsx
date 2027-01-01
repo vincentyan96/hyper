@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-import { authEnabled, authSeen, markAuthSeen } from "@/lib/auth/config";
+import { authEnabled, markAuthSeen } from "@/lib/auth/config";
+import { hasEntered, isOpenPage, setEntered } from "@/lib/entry";
 
 // Site-wide login state. The Firebase SDK is loaded after the page is up (dynamic import), so
 // pages that never touch login do not pay for it on first paint.
@@ -25,6 +26,8 @@ interface AuthState {
   ready: boolean;
   user: AuthUser | null;
   /** the welcome / sign-in screen is showing */
+  /** the sign-in service could not be loaded */
+  failed: boolean;
   gateOpen: boolean;
   openGate: () => void;
   closeGate: () => void;
@@ -33,10 +36,17 @@ interface AuthState {
   setSync: (s: SyncState) => void;
 }
 
+/** how long to wait for the sign-in service */
+const ANSWER_MS = 10_000;
+
 const Ctx = createContext<AuthState | null>(null);
 
 let apiPromise: Promise<AuthApi> | null = null;
-const loadApi = () => (apiPromise ??= import("@/lib/auth/firebase"));
+const loadApi = () =>
+  (apiPromise ??= import("@/lib/auth/firebase").catch((e) => {
+    apiPromise = null; // may be asked for again
+    throw e;
+  }));
 
 export function useAuth(): AuthState {
   const v = useContext(Ctx);
@@ -47,17 +57,18 @@ export function useAuth(): AuthState {
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!authEnabled);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [gateAsked, setGateOpen] = useState(false);
-  // pages meant to be read before signing in
-  const free = /^\/(intro|privacy)\//.test(`${usePathname()}/`);
-  const gateOpen = gateAsked && !free;
+  const [failed, setFailed] = useState(false);
+  // the main screen is in the server HTML and stays until it is passed (lib/entry.ts)
+  const [passed, setPassed] = useState(false);
+  const path = usePathname();
+  const gateOpen = !passed && !isOpenPage(path);
   const [sync, setSync] = useState<SyncState>("working");
 
   useEffect(() => {
     if (!authEnabled) return;
     let unsub: (() => void) | undefined;
     let cancelled = false;
-    loadApi().then(async (api) => {
+    const start = async (api: AuthApi) => {
       const a = api.getAuthClient();
       if (!a || cancelled) return;
       const { onAuthStateChanged } = await import("firebase/auth");
@@ -75,30 +86,44 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
         );
         setReady(true);
       });
-    });
+    };
+    loadApi()
+      .then(start)
+      .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
       unsub?.();
     };
   }, []);
 
-  // first visit: offer sign-in once the session check says nobody is signed in
-  // (/auth/finish handles its own flow)
+  // no answer at all (a very slow connection): offer a way on instead of an empty screen. A late answer still counts.
   useEffect(() => {
-    if (!ready || user || !authEnabled) return;
-    if (window.location.pathname.startsWith("/auth/")) return;
-    if (!authSeen()) setGateOpen(true);
+    if (ready) return;
+    const timer = window.setTimeout(() => setFailed(true), ANSWER_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
+  // already passed in this session: the class on <html> has kept the screen out of sight so far
+  useEffect(() => setPassed(hasEntered()), []);
+
+  // nobody is signed in (first visit, signed out, session expired): the main screen, whatever was passed before
+  useEffect(() => {
+    if (!authEnabled || !ready || user) return;
+    setEntered(false);
+    setPassed(false);
   }, [ready, user]);
 
-  useEffect(() => {
-    if (user) setGateOpen(false);
-  }, [user]);
-
-  const openGate = useCallback(() => setGateOpen(true), []);
-  const closeGate = useCallback(() => setGateOpen(false), []);
+  const openGate = useCallback(() => {
+    setEntered(false);
+    setPassed(false);
+  }, []);
+  const closeGate = useCallback(() => {
+    setEntered(true);
+    setPassed(true);
+  }, []);
 
   return (
-    <Ctx.Provider value={{ enabled: authEnabled, ready, user, gateOpen, openGate, closeGate, load: loadApi, sync, setSync }}>
+    <Ctx.Provider value={{ enabled: authEnabled, ready, failed, user, gateOpen, openGate, closeGate, load: loadApi, sync, setSync }}>
       {children}
     </Ctx.Provider>
   );
