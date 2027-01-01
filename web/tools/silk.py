@@ -75,10 +75,10 @@ save("silk-dark", dark, 88)
 light = np.broadcast_to(col("#f4eeec"), (N, N, 3)).copy()
 light = over(light, "#dcd8d7", 0.7 * haze)
 light = over(light, "#d3d2d3", 0.78 * under)
-# the fibres are mist blue, as the lines of the light theme are
-light = over(light, "#93bed8", 0.6 * np.clip(1.5 * (0.72 - fib1), 0, 1) * under)
+# the fibres are blue, as the lines of the light theme are
+light = over(light, "#5fa3dc", 0.68 * np.clip(1.5 * (0.72 - fib1), 0, 1) * under)
 for lit, fibres, g in ((l1, f1, g1), (l2, f2, g2)):
-    light = over(light, "#dce9f1", 0.7 * fibres * g)
-    light = over(light, "#86b5d1", 0.5 * np.exp(-((np.log(np.clip(lit, 1e-6, 1)) + 1.6) ** 2) / 0.5) * np.clip(1.6 * g, 0.15, 1))
+    light = over(light, "#d3e5f5", 0.7 * fibres * g)
+    light = over(light, "#3f8fd6", 0.6 * np.exp(-((np.log(np.clip(lit, 1e-6, 1)) + 1.6) ** 2) / 0.5) * np.clip(1.6 * g, 0.15, 1))
     light = over(light, "#fff9f5", lit * np.clip(1.6 * g, 0, 1))
-save("silk-light", light, 88)
+save("silk-light", light, 80)

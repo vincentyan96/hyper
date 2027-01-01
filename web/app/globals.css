@@ -21,16 +21,17 @@
   --color-ink: #1f1b1a;
   --color-ink-soft: #433c3a;
   --color-muted: #5a5250;
-  --color-rule: #cedfea;
-  --color-bar: #b2c8d5; /* past bars beside a highlighted one */
-  /* links and other small things to tap: the same mist blue, deep enough to read as text */
-  --color-accent: #1f627f;
-  --color-brand: #1f627f;
-  /* lines: dividers (rule), the main line of a chart (line), fibres of the backdrop. By day a mist
-     blue (hue 235, opposite the bronze at 53; Vincent asked for light blue, 2027-01-01), copper by night */
-  --color-line: #2f86b5;
-  --color-button: #a9cfe3; /* filled buttons: light blue by day, copper by night */
-  --color-on-button: #12303e;
+  --color-rule: #a5c8e6;
+  --color-bar: #93bbda; /* past bars beside a highlighted one */
+  /* links and other small things to tap: the same blue, deep enough to read as text */
+  --color-accent: #0f5296;
+  --color-brand: #0f5296;
+  --color-mark: #1460ab; /* the HY mark: blue by day, pearl by night */
+  /* lines: dividers (rule), the main line of a chart (line), fibres of the backdrop. By day a clear
+     blue (Vincent asked for a deeper, plainer one than the first mist blue, 2027-01-01), copper by night */
+  --color-line: #0f6fc2;
+  --color-button: #9cc9ee; /* filled buttons: light blue by day, copper by night */
+  --color-on-button: #0c2c4a;
   --color-navy: #3a3536;
   --color-gold: #c99a52;
 
@@ -103,6 +104,7 @@ html {
   --color-bar: #4b4543;
   --color-accent: #f0c3a0;
   --color-brand: #f0c3a0;
+  --color-mark: #f4efec;
   --color-line: #f0c3a0;
   --color-button: #f0c3a0;
   --color-on-button: #1d1310;
@@ -216,7 +218,7 @@ body::before {
   background: linear-gradient(90deg, transparent, var(--veil) 22%, var(--veil) 78%, transparent);
 }
 .silk-light {
-  --veil: rgb(244 238 236 / 0.55);
+  --veil: rgb(244 238 236 / 0.6);
 }
 .silk-dark {
   --veil: rgb(15 15 15 / 0.35);
@@ -227,7 +229,7 @@ body::before {
     background: var(--veil);
   }
 }
-/* Main screen: the page colour with two soft copper lights in opposite corners. It follows the theme
+/* Main screen: the page colour with two soft lights in opposite corners, blue by day and copper by night. It follows the theme
    switch like the rest of the site, and the particles with it (LogoParticles.tsx) */
 .main-screen {
   color: var(--color-ink);
@@ -238,8 +240,8 @@ body::before {
 }
 [data-theme="light"] .main-screen {
   background:
-    radial-gradient(60vmax 36vmax at -8% 4%, rgb(232 160 112 / 0.16), transparent 70%),
-    radial-gradient(64vmax 40vmax at 108% 98%, rgb(140 188 216 / 0.38), transparent 70%),
+    radial-gradient(60vmax 36vmax at -8% 4%, rgb(112 176 236 / 0.3), transparent 70%),
+    radial-gradient(64vmax 40vmax at 108% 98%, rgb(84 156 226 / 0.34), transparent 70%),
     var(--color-paper);
 }
 [data-theme="light"] .silk-light,

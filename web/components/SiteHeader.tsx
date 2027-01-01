@@ -96,7 +96,7 @@ export default function SiteHeader({
             className="flex shrink-0 items-center gap-2 text-ink"
             aria-label={siteName}
           >
-            <HyMark className="h-6 w-auto" />
+            <HyMark className="h-6 w-auto text-mark" />
             <span className="brand-word text-[17px] font-semibold tracking-tight">
               {siteName}
             </span>

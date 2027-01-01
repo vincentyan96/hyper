@@ -13,9 +13,9 @@ import { themeProgress } from "@/lib/themeProgress";
 // chip. Without WebGL the flat mark is shown; with reduced motion the finished mark stands still.
 
 /** top, middle and bottom of the mark: light on a dark page (pearl, copper, deep copper), and on a light
- *  page grains of bronze instead, darkest at the foot */
+ *  page grains of blue instead (the --color-mark of globals.css in the middle), darkest at the foot */
 const NIGHT = [1.0, 0.93, 0.86, 0.95, 0.68, 0.48, 0.66, 0.33, 0.2];
-const DAY = [0.66, 0.42, 0.25, 0.5, 0.28, 0.14, 0.27, 0.14, 0.08];
+const DAY = [0.16, 0.56, 0.9, 0.08, 0.38, 0.71, 0.03, 0.18, 0.42];
 
 const GALAXY_S = 1.5;
 const GATHER_S = 2.3;
@@ -64,7 +64,7 @@ void main() {
   shade += m * .9 * exp(-band * band * 90.) * step(0., facing);
   float h = clamp(mix(.5 + g.y * 1.2 - length(galaxy) * .55 + .35, mark.y + .5, m), 0., 1.);
   tone = h > .5 ? mix(middle, top, h * 2. - 1.) : mix(bottom, middle, h * 2.);
-  tone = mix(tone, mix(vec3(1., .97, .93), vec3(.86, .42, .14), day), min(1., near * .9));
+  tone = mix(tone, mix(vec3(1., .97, .93), vec3(0., .66, 1.), day), min(1., near * .9));
   float core = (1. - m) * exp(-dot(galaxy, galaxy) * 60.);
   alpha = fade * (rnd.y * shade * .74 + near * .8 + core * .4);
   alpha = mix(alpha, fade * (.35 + .3 * sin(time + r * 5000.)), dust);
@@ -312,7 +312,7 @@ export default function LogoParticles({
     <>
       {!flat && <canvas ref={canvas} aria-hidden="true" className="pointer-events-none fixed inset-0 h-full w-full" />}
       <div ref={stage} aria-hidden="true" className={`flex items-center justify-center ${className ?? ""}`}>
-        {flat && <HyMark className="h-3/5 w-auto text-accent" />}
+        {flat && <HyMark className="h-3/5 w-auto text-mark" />}
       </div>
     </>
   );
