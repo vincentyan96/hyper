@@ -86,6 +86,7 @@ export default function RootLayout({
         <MainScreen
           text={{
             site: t(copy, "site_name"),
+            dark_mode: t(copy, "theme_dark_mode"),
             tagline: t(copy, "splash_tagline"),
             enter: t(copy, "auth_enter"),
             welcome: t(copy, "auth_signed_in_as"),

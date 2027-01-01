@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import LogoParticles from "@/components/LogoParticles";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { authSeen, lineEnabled } from "@/lib/auth/config";
 import { externalUrl, installWay } from "@/lib/install";
 
@@ -14,6 +15,7 @@ import { externalUrl, installWay } from "@/lib/install";
 // sign-up form. It is part of the server HTML, so the page behind never shows first.
 export type MainScreenText = Record<
   | "site"
+  | "dark_mode"
   | "tagline"
   | "enter"
   | "welcome"
@@ -155,15 +157,18 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
       aria-modal="true"
       aria-labelledby="main-screen-title"
       tabIndex={-1}
-      data-theme="dark"
-      className={`night fixed inset-0 z-[55] overflow-y-auto outline-none ${leaving ? "main-screen-leaving pointer-events-none" : ""}`}
+      className={`main-screen fixed inset-0 z-[55] overflow-y-auto outline-none ${leaving ? "main-screen-leaving pointer-events-none" : ""}`}
     >
+      {/* light or dark can be chosen before signing in; on the right, as on the site */}
+      <div className="absolute right-5 top-[max(0.75rem,env(safe-area-inset-top))] z-10 sm:right-8 sm:top-6">
+        <ThemeSwitch label={text.dark_mode} trackHeight={28} />
+      </div>
       <div className={`mx-auto grid min-h-dvh max-w-sm content-center px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] ${askSignIn ? "lg:max-w-[72rem] lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-16 lg:px-10" : ""}`}>
       <LogoParticles
         play={play}
         leaving={leaving}
         onGathered={() => welcome && user && !leaving && enter()}
-        className={askSignIn ? "h-[clamp(190px,36dvh,360px)] lg:h-[min(72dvh,40rem)]" : "h-[clamp(240px,48dvh,480px)]"} />
+        className={askSignIn ? "mt-10 h-[clamp(190px,34dvh,360px)] lg:mt-0 lg:h-[min(72dvh,40rem)]" : "h-[clamp(240px,48dvh,480px)]"} />
       {!askSignIn ? (
         <div className="relative text-center">
           <h1 id="main-screen-title" className="text-[34px] font-semibold tracking-tight text-ink">
@@ -197,7 +202,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
         <p className="mt-2 text-center text-sm text-muted">{text.lead}</p>
 
         {inApp && (
-          <div className="mt-5 space-y-3 rounded-xl border border-white/15 bg-white/[0.06] p-4 text-sm text-ink-soft">
+          <div className="mt-5 space-y-3 rounded-xl border border-ink/15 bg-surface/70 p-4 text-sm text-ink-soft">
             <p>{text.in_app}</p>
             {inApp === "line" && (
               <a href={externalUrl(window.location.href)} className="inline-flex min-h-11 items-center font-semibold text-accent">
@@ -208,7 +213,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
         )}
 
         <div className="mt-6 space-y-3">
-          <button type="button" onClick={google} disabled={busy !== ""} className={`${button} border border-white/15 bg-white/[0.08] text-ink backdrop-blur-md`}>
+          <button type="button" onClick={google} disabled={busy !== ""} className={`${button} border border-ink/15 bg-surface/70 text-ink backdrop-blur-md`}>
             <GoogleIcon />
             {text.google}
           </button>
@@ -243,7 +248,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={text.email_placeholder}
-              className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-base backdrop-blur-md text-ink placeholder:text-muted"
+              className="h-12 w-full rounded-xl border border-ink/15 bg-surface/70 px-3 text-base backdrop-blur-md text-ink placeholder:text-muted"
             />
             <button type="submit" disabled={busy !== ""} className={`${button} bg-accent text-on-brand`}>
               {text.email_send}

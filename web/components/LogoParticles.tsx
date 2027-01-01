@@ -3,15 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 
 import HyMark from "@/components/HyMark";
+import { darkness } from "@/lib/eclipse";
 import { buildParticles, STRIDE } from "@/lib/markParticles";
+import { themeProgress } from "@/lib/themeProgress";
 
 // The HY mark in particles, for the sign-in screen: a turning galaxy bursts and settles into the mark
 // as a solid, which then sways slowly. Particles near the pointer light up and give way; a tap sends
 // them through the galaxy once more. Plain WebGL, one draw call, positions worked out on the graphics
 // chip. Without WebGL the flat mark is shown; with reduced motion the finished mark stands still.
 
-/** top, middle and bottom of the mark, as light is added: pearl, copper, deep copper */
-const COLOURS = [1.0, 0.93, 0.86, 0.95, 0.68, 0.48, 0.66, 0.33, 0.2];
+/** top, middle and bottom of the mark: light on a dark page (pearl, copper, deep copper), and on a light
+ *  page grains of bronze instead, darkest at the foot */
+const NIGHT = [1.0, 0.93, 0.86, 0.95, 0.68, 0.48, 0.66, 0.33, 0.2];
+const DAY = [0.66, 0.42, 0.25, 0.5, 0.28, 0.14, 0.27, 0.14, 0.08];
 
 const GALAXY_S = 1.5;
 const GATHER_S = 2.3;
@@ -24,7 +28,7 @@ precision highp float;
 attribute vec3 mark, normal, galaxy, away;
 attribute vec2 rnd;
 uniform vec2 res, centre, pointer;
-uniform float scale, time, morph, yaw, pitch, dpr, lit, fade;
+uniform float scale, time, morph, yaw, pitch, dpr, lit, fade, day;
 uniform vec3 top, middle, bottom;
 varying vec3 tone;
 varying float alpha;
@@ -60,10 +64,11 @@ void main() {
   shade += m * .9 * exp(-band * band * 90.) * step(0., facing);
   float h = clamp(mix(.5 + g.y * 1.2 - length(galaxy) * .55 + .35, mark.y + .5, m), 0., 1.);
   tone = h > .5 ? mix(middle, top, h * 2. - 1.) : mix(bottom, middle, h * 2.);
-  tone = mix(tone, vec3(1., .97, .93), min(1., near * .9));
+  tone = mix(tone, mix(vec3(1., .97, .93), vec3(.86, .42, .14), day), min(1., near * .9));
   float core = (1. - m) * exp(-dot(galaxy, galaxy) * 60.);
   alpha = fade * (rnd.y * shade * .74 + near * .8 + core * .4);
   alpha = mix(alpha, fade * (.35 + .3 * sin(time + r * 5000.)), dust);
+  alpha *= 1.25 + .1 * day;
   gl_Position = vec4(px / res * 2. - 1., 0., 1.);
   gl_Position.y *= -1.;
   gl_PointSize = dpr * persp * (1.15 + .75 * rnd.y + near * 1.6 + burst * r * 2. + dust * 2.) * clamp(scale / 300., .8, 1.35);
@@ -71,13 +76,16 @@ void main() {
 
 const FRAGMENT = `
 precision mediump float;
+uniform mediump float shine;
 varying vec3 tone;
 varying float alpha;
 void main() {
   float d = length(gl_PointCoord - .5);
-  vec3 light = min(tone * alpha * smoothstep(.5, .12, d), 1.);
+  float a = min(alpha, 1.3) * smoothstep(.5, .12, d);
+  vec3 light = min(tone * min(a, mix(1., 1.3, shine)), 1.);
   // a premultiplied colour may never exceed its alpha: Safari draws such pixels in wrong colours or not at all
-  gl_FragColor = vec4(light, max(light.r, max(light.g, light.b)));
+  // light: only as opaque as it is bright; grains: opaque
+  gl_FragColor = vec4(light, mix(min(a, 1.), max(light.r, max(light.g, light.b)), shine));
 }`;
 
 function compile(gl: WebGLRenderingContext): WebGLProgram | null {
@@ -153,12 +161,23 @@ export default function LogoParticles({
       at += size;
     }
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    const names = ["res", "centre", "pointer", "scale", "time", "morph", "yaw", "pitch", "dpr", "lit", "fade", "top", "middle", "bottom"] as const;
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const names = ["res", "centre", "pointer", "scale", "time", "morph", "yaw", "pitch", "dpr", "lit", "fade", "day", "shine", "top", "middle", "bottom"] as const;
     const u = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
-    gl.uniform3fv(u.top, COLOURS.slice(0, 3));
-    gl.uniform3fv(u.middle, COLOURS.slice(3, 6));
-    gl.uniform3fv(u.bottom, COLOURS.slice(6, 9));
+    // the theme switch on this screen changes the page under the mark, and the mark with it
+    const theme = themeProgress();
+    let painted = -1;
+    const colour = () => {
+      const day = 1 - darkness(theme.get());
+      if (day === painted) return;
+      painted = day;
+      const mix = NIGHT.map((v, i) => v + (DAY[i] - v) * day);
+      gl.uniform3fv(u.top, mix.slice(0, 3));
+      gl.uniform3fv(u.middle, mix.slice(3, 6));
+      gl.uniform3fv(u.bottom, mix.slice(6, 9));
+      gl.uniform1f(u.day, day);
+      gl.uniform1f(u.shine, 1 - day);
+    };
 
     let w = 0;
     let h = 0;
@@ -208,6 +227,7 @@ export default function LogoParticles({
       const aimY = light.on * Math.max(-1, Math.min(1, (light.y - centre.y) / (h / 2)));
       yaw = still ? -0.42 : -0.1 + 0.5 * Math.sin(clock * 0.55) * ready + 0.45 * aimX - (1 - ease((t - GALAXY_S) / (GATHER_S + 0.9))) * 5.2;
       pitch = still ? 0.16 : 0.12 + 0.07 * Math.sin(clock * 0.4) + 0.25 * aimY;
+      colour();
       gl.uniform2f(u.centre, centre.x, centre.y);
       gl.uniform2f(u.pointer, light.x, light.y);
       gl.uniform1f(u.lit, light.on);
@@ -257,7 +277,9 @@ export default function LogoParticles({
 
     const ro = new ResizeObserver(resize);
     ro.observe(el);
+    ro.observe(box); // the still mark is drawn again when its place changes
     resize();
+    const offTheme = theme.on("change", () => still && draw(0));
     el.addEventListener("webglcontextlost", onLost);
     if (!still) {
       frame = requestAnimationFrame((now) => {
@@ -274,6 +296,7 @@ export default function LogoParticles({
     return () => {
       cancelAnimationFrame(frame);
       ro.disconnect();
+      offTheme();
       el.removeEventListener("webglcontextlost", onLost);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onMove);

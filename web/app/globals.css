@@ -87,8 +87,7 @@ html {
 /* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
    viewer's choice, or the system setting when they have not chosen). Every text colour is
    >= 4.5:1 on paper and surface. */
-:root[data-theme="dark"],
-.night {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --color-paper: #0f0f0f;
   --color-surface: #1b1a1b;
@@ -221,14 +220,14 @@ body::before {
     background: var(--veil);
   }
 }
-/* The sign-in screen is always night, so the particles have something to shine on: it carries the dark
-   set itself (.night) and two soft copper lights in opposite corners */
-.night {
+/* Main screen: the page colour with two soft copper lights in opposite corners. It follows the theme
+   switch like the rest of the site, and the particles with it (LogoParticles.tsx) */
+.main-screen {
   color: var(--color-ink);
   background:
-    radial-gradient(60vmax 36vmax at -8% 4%, rgb(240 170 120 / 0.2), transparent 70%),
-    radial-gradient(64vmax 40vmax at 108% 98%, rgb(226 138 84 / 0.22), transparent 70%),
-    #0a0909;
+    radial-gradient(60vmax 36vmax at -8% 4%, rgb(232 160 112 / 0.2), transparent 70%),
+    radial-gradient(64vmax 40vmax at 108% 98%, rgb(220 138 88 / 0.22), transparent 70%),
+    var(--color-paper);
 }
 [data-theme="light"] .silk-light,
 [data-theme="dark"] .silk-dark {
@@ -488,7 +487,7 @@ html:not(.entered):has(#main-screen:not(.main-screen-leaving)) :is(.hero-in, .ca
   transform: none;
 }
 
-/* On a phone the page's title takes the room of the site's name, beside the mark and the theme switch */
+/* On a phone the page's title takes the room of the site's name, between the mark and the theme switch */
 .brand-word {
   overflow: hidden;
   max-width: 6rem;

@@ -90,7 +90,7 @@ export default function SiteHeader({
   return (
     <>
       <header className="glass sticky top-0 z-40 border-b text-ink">
-        <nav className="relative mx-auto flex h-14 page-edge max-w-[66rem] items-center gap-2.5 sm:gap-4">
+        <nav className="relative mx-auto flex h-14 page-edge max-w-[66rem] items-center gap-2.5 sm:gap-6">
           <Link
             href="/"
             className="flex shrink-0 items-center gap-2 text-ink"
@@ -101,7 +101,6 @@ export default function SiteHeader({
               {siteName}
             </span>
           </Link>
-          <ThemeSwitch label={themeLabels.dark_mode} trackHeight={25} />
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
             {sections.slice(1).map((s) => {
               const active = s.match(path);
@@ -123,6 +122,9 @@ export default function SiteHeader({
             <button type="button" onClick={openSearch} aria-label={searchLabel} title={`${searchLabel}（⌘K）`} className="hidden size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:flex">
               <Search size={19} aria-hidden="true" />
             </button>
+            <span className="mr-1.5 sm:mx-2">
+              <ThemeSwitch label={themeLabels.dark_mode} trackHeight={25} />
+            </span>
             <ColorGuide
               text={guide}
               buttonClass="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"

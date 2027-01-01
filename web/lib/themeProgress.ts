@@ -43,12 +43,14 @@ function paint(value: number) {
   const moving = root.dataset.themeMoving !== undefined;
   const silk = (theme: string) => document.querySelector<HTMLElement>(`.silk-${theme}`);
   if (p === 0 || p === 1) {
-    if (!moving) return;
+    const theme = p === 1 ? "dark" : "light";
+    // also reached in one step, without moving, when the viewer asks for less motion
+    if (!moving && root.dataset.theme === theme) return;
     mixes?.forEach((m) => root.style.removeProperty(m.prop));
     for (const theme of ["light", "dark"]) silk(theme)?.style.removeProperty("opacity");
     delete root.dataset.themeMoving;
     // set even when unchanged: charts that read colours once watch this attribute
-    applyTheme(p === 1 ? "dark" : "light");
+    applyTheme(theme);
     return;
   }
   mixes ??= readMixes(root);
