@@ -295,7 +295,7 @@ html:not(.entered):has(#main-screen) dialog {
   visibility: hidden;
 }
 .main-screen-leaving {
-  animation: main-screen-leave 650ms cubic-bezier(0.5, 0, 0.3, 1) forwards;
+  animation: main-screen-leave 800ms cubic-bezier(0.5, 0, 0.3, 1) forwards;
 }
 @keyframes main-screen-leave {
   to {

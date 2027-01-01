@@ -31,6 +31,9 @@ interface AuthState {
   gateOpen: boolean;
   openGate: () => void;
   closeGate: () => void;
+  /** just signed in: the main screen plays the mark once, then opens by itself */
+  welcome: boolean;
+  setWelcome: (on: boolean) => void;
   load: () => Promise<AuthApi>;
   sync: SyncState;
   setSync: (s: SyncState) => void;
@@ -38,6 +41,8 @@ interface AuthState {
 
 /** how long to wait for the sign-in service */
 const ANSWER_MS = 10_000;
+/** time in the background after which the main screen shows again */
+const AWAY_MS = 30 * 60_000;
 
 const Ctx = createContext<AuthState | null>(null);
 
@@ -60,6 +65,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const [failed, setFailed] = useState(false);
   // the main screen is in the server HTML and stays until it is passed (lib/entry.ts)
   const [passed, setPassed] = useState(false);
+  const [welcome, setWelcome] = useState(false);
   const path = usePathname();
   const gateOpen = !passed && !isOpenPage(path);
   const [sync, setSync] = useState<SyncState>("working");
@@ -103,7 +109,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  // already passed in this session: the class on <html> has kept the screen out of sight so far
+  // coming back to a page already opened: the class on <html> has kept the screen out of sight so far
   useEffect(() => setPassed(hasEntered()), []);
 
   // nobody is signed in (first visit, signed out, session expired): the main screen, whatever was passed before
@@ -120,10 +126,22 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   const closeGate = useCallback(() => {
     setEntered(true);
     setPassed(true);
+    setWelcome(false);
   }, []);
 
+  // an app on the home screen is not loaded again when it is brought back: after a while away that counts as a new visit
+  useEffect(() => {
+    let hidden = 0;
+    const onChange = () => {
+      if (document.visibilityState === "hidden") hidden = Date.now();
+      else if (hidden && Date.now() - hidden > AWAY_MS) openGate();
+    };
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, [openGate]);
+
   return (
-    <Ctx.Provider value={{ enabled: authEnabled, ready, failed, user, gateOpen, openGate, closeGate, load: loadApi, sync, setSync }}>
+    <Ctx.Provider value={{ enabled: authEnabled, ready, failed, user, gateOpen, openGate, closeGate, welcome, setWelcome, load: loadApi, sync, setSync }}>
       {children}
     </Ctx.Provider>
   );

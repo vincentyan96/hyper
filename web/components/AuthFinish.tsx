@@ -16,7 +16,7 @@ type Text = Record<"finishing" | "done" | "confirm_email" | "confirm" | "email_p
 type Step = "working" | "ask_email" | "done" | "error" | "nothing";
 
 export default function AuthFinish({ text }: { text: Text }) {
-  const { enabled, load, closeGate } = useAuth();
+  const { enabled, load, setWelcome } = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<Step>("working");
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export default function AuthFinish({ text }: { text: Text }) {
 
   const done = () => {
     setStep("done");
-    closeGate(); // just signed in: straight on to the home page
+    setWelcome(true);
     window.setTimeout(() => router.replace("/"), 800);
   };
 

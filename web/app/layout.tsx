@@ -75,7 +75,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT_SCRIPT }} />
         {/* light or dark before first paint (lib/theme.ts) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {/* the main screen stays hidden on later page loads in the session (lib/entry.ts) */}
+        {/* the main screen stays hidden when coming back from another site (lib/entry.ts) */}
         <script dangerouslySetInnerHTML={{ __html: ENTERED_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">

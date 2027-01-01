@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import Floating from "./Floating";
@@ -53,12 +54,12 @@ export default function GlossaryPopover({
         >
           <span className="block font-semibold text-ink">{term}</span>
           <span className="block">{what}</span>
-          <a
+          <Link
             href={`/glossary/#${k}`}
             className="block text-xs text-brand underline-offset-2 hover:underline"
           >
             {linkLabel} →
-          </a>
+          </Link>
         </Floating>
       )}
     </span>

@@ -15,6 +15,9 @@ const COLOURS = [1.0, 0.93, 0.86, 0.95, 0.68, 0.48, 0.66, 0.33, 0.2];
 
 const GALAXY_S = 1.5;
 const GATHER_S = 2.3;
+/** the finished mark is looked at for a moment before `onGathered` */
+const REST_S = 0.7;
+const SCATTER_S = 0.75;
 
 const VERTEX = `
 precision highp float;
@@ -72,8 +75,9 @@ varying vec3 tone;
 varying float alpha;
 void main() {
   float d = length(gl_PointCoord - .5);
-  // alpha 0 out: light is added to whatever the page shows behind the canvas
-  gl_FragColor = vec4(tone * alpha * smoothstep(.5, .12, d), 0.);
+  vec3 light = min(tone * alpha * smoothstep(.5, .12, d), 1.);
+  // a premultiplied colour may never exceed its alpha: Safari draws such pixels in wrong colours or not at all
+  gl_FragColor = vec4(light, max(light.r, max(light.g, light.b)));
 }`;
 
 function compile(gl: WebGLRenderingContext): WebGLProgram | null {
@@ -96,10 +100,34 @@ function compile(gl: WebGLRenderingContext): WebGLProgram | null {
 const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
 
 /** `className` sizes the space the mark stands in; the particles themselves may fly over the whole screen. */
-export default function LogoParticles({ className }: { className?: string }) {
+export default function LogoParticles({
+  className,
+  play = 0,
+  leaving = false,
+  onGathered,
+}: {
+  className?: string;
+  /** a new number sends the particles through the galaxy again */
+  play?: number;
+  /** the mark comes apart as the screen opens */
+  leaving?: boolean;
+  /** the mark stands complete, once per play */
+  onGathered?: () => void;
+}) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [flat, setFlat] = useState(false);
+  const wish = useRef({ play, leaving, onGathered });
+  useEffect(() => {
+    wish.current = { play, leaving, onGathered };
+  });
+  // nothing moves (reduced motion, no WebGL): the mark is complete from the start
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    if (!still && !flat) return;
+    const timer = window.setTimeout(() => wish.current.onGathered?.(), 1400);
+    return () => window.clearTimeout(timer);
+  }, [still, flat, play]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -112,6 +140,7 @@ export default function LogoParticles({ className }: { className?: string }) {
       return;
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setStill(still);
     const count = window.innerWidth < 768 ? 34000 : 56000;
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -155,6 +184,9 @@ export default function LogoParticles({ className }: { className?: string }) {
     let place: { x: number; y: number; scale: number } | null = null;
     let last = 0;
     let frame = 0;
+    let played = wish.current.play;
+    let told = false;
+    let left = -1; // when it began to come apart
 
     function draw(dt: number) {
       if (!gl || !box) return;
@@ -181,7 +213,7 @@ export default function LogoParticles({ className }: { className?: string }) {
       gl.uniform1f(u.lit, light.on);
       gl.uniform1f(u.scale, scale);
       gl.uniform1f(u.time, still ? 1 : clock);
-      gl.uniform1f(u.morph, still ? 1 : Math.max(0, Math.min(1, (t - GALAXY_S) / GATHER_S)));
+      gl.uniform1f(u.morph, still ? 1 : Math.max(0, Math.min(1, (t - GALAXY_S) / GATHER_S)) * (left < 0 ? 1 : 1 - 0.45 * ease((clock - left) / SCATTER_S)));
       gl.uniform1f(u.yaw, yaw);
       gl.uniform1f(u.pitch, pitch);
       gl.uniform1f(u.fade, still ? 1 : ease(clock / 0.9));
@@ -194,6 +226,16 @@ export default function LogoParticles({ className }: { className?: string }) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       clock += dt;
+      if (wish.current.play !== played) {
+        played = wish.current.play;
+        started = clock - GALAXY_S * 0.45;
+        told = false;
+      }
+      if (wish.current.leaving !== left >= 0) left = wish.current.leaving ? clock : -1;
+      if (!told && clock - started > GALAXY_S + GATHER_S + REST_S) {
+        told = true;
+        wish.current.onGathered?.();
+      }
       draw(dt);
     };
 

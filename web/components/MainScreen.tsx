@@ -35,12 +35,12 @@ export type MainScreenText = Record<
 > & { errors: Record<string, string> };
 
 /** the screen opens up and lets the site through */
-const LEAVE_MS = 650;
+const LEAVE_MS = 800;
 
 type Busy = "" | "google" | "line" | "email";
 
 export default function MainScreen({ text }: { text: MainScreenText }) {
-  const { enabled, ready, failed, user, gateOpen, closeGate, load } = useAuth();
+  const { enabled, ready, failed, user, gateOpen, closeGate, welcome, setWelcome, load } = useAuth();
   const [busy, setBusy] = useState<Busy>("");
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -50,6 +50,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
   const [inApp, setInApp] = useState<"" | "line" | "other">("");
   const screen = useRef<HTMLDivElement>(null);
   const signingIn = useRef(false);
+  const [play, setPlay] = useState(0);
 
   // the page behind can be neither scrolled nor reached with the keyboard
   useEffect(() => {
@@ -78,12 +79,13 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
     window.setTimeout(closeGate, LEAVE_MS);
   }, [closeGate]);
 
-  // signing in on this screen is the way in: no second tap
+  // signed in on this screen: the mark forms once more as a welcome, and then the way is open (onGathered)
   useEffect(() => {
     if (!user || !signingIn.current) return;
     signingIn.current = false;
-    enter();
-  }, [user, enter]);
+    setWelcome(true);
+    setPlay((n) => n + 1);
+  }, [user, setWelcome]);
 
   if (!gateOpen) return null;
 
@@ -157,7 +159,11 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
       className={`night fixed inset-0 z-[55] overflow-y-auto outline-none ${leaving ? "main-screen-leaving pointer-events-none" : ""}`}
     >
       <div className={`mx-auto grid min-h-dvh max-w-sm content-center px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] ${askSignIn ? "lg:max-w-[72rem] lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-16 lg:px-10" : ""}`}>
-      <LogoParticles className={askSignIn ? "h-[clamp(190px,36dvh,360px)] lg:h-[min(72dvh,40rem)]" : "h-[clamp(240px,48dvh,480px)]"} />
+      <LogoParticles
+        play={play}
+        leaving={leaving}
+        onGathered={() => welcome && user && !leaving && enter()}
+        className={askSignIn ? "h-[clamp(190px,36dvh,360px)] lg:h-[min(72dvh,40rem)]" : "h-[clamp(240px,48dvh,480px)]"} />
       {!askSignIn ? (
         <div className="relative text-center">
           <h1 id="main-screen-title" className="text-[34px] font-semibold tracking-tight text-ink">
