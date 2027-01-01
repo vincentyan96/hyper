@@ -30,7 +30,7 @@ export function ThemeSwitch({ label, trackHeight }: { label: string; trackHeight
   );
 }
 
-/** The switch in the account panel, with the way back to following the device. */
+/** In the account panel: whether the theme follows the device, and the way back to that. The switch itself is in the top bar. */
 export function ThemeRow({ text, divided }: { text: ThemeText; divided: boolean }) {
   const [pref, setPref] = useState<ThemePref | null>(null);
 
@@ -51,8 +51,7 @@ export function ThemeRow({ text, divided }: { text: ThemeText; divided: boolean 
   }, [pref]);
 
   return (
-    <div className={`flex items-center justify-between gap-4 ${divided ? "border-t border-rule pt-5" : ""}`}>
-      <div className="min-w-0">
+    <div className={divided ? "border-t border-rule pt-5" : ""}>
         <p className="text-[17px] font-semibold text-ink">{text.title}</p>
         {pref === "system" && <p className="text-[13px] leading-snug text-muted">{text.following}</p>}
         {pref && pref !== "system" && (
@@ -67,8 +66,6 @@ export function ThemeRow({ text, divided }: { text: ThemeText; divided: boolean 
             {text.follow}
           </button>
         )}
-      </div>
-      <ThemeSwitch label={text.dark_mode} trackHeight={36} />
     </div>
   );
 }

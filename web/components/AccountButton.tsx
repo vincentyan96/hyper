@@ -13,8 +13,8 @@ import { clearAuthSeen } from "@/lib/auth/config";
 export type AccountText = Record<"close" | "account" | "panel" | "signed_in_as" | "signed_out" | "sign_in" | "sign_out" | "sync_working" | "sync_ok" | "sync_failed" | "sign_out_note" | "sign_out_failed" | "privacy", string>;
 
 // The account at the end of the top bar: a small portrait that opens who is signed in, or a way back to
-// the sign-in screen for someone who chose "browse first". The light / dark switch is here too, which is
-// its only place on a phone, so the button stays when login is not configured.
+// the sign-in screen for someone who chose "browse first". Going back to the device's own light / dark setting
+// is here too, so the button stays when login is not configured.
 export default function AccountButton({ text, theme }: { text: AccountText; theme: ThemeText }) {
   const { enabled, user } = useAuth();
   return (

@@ -25,7 +25,7 @@ export default function HeaderTitle({ path }: { path: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`header-title pointer-events-none absolute left-1/2 max-w-[42%] truncate text-[15px] font-semibold text-ink sm:hidden ${shown ? "header-title-on" : ""}`}
+      className={`header-title pointer-events-none min-w-0 flex-1 truncate text-center text-[15px] font-semibold text-ink sm:hidden ${shown ? "header-title-on" : ""}`}
     >
       {title}
     </span>

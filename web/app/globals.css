@@ -478,14 +478,29 @@ html:not(.entered):has(#main-screen:not(.main-screen-leaving)) :is(.hero-in, .ca
 /* Page title in the top bar (HeaderTitle.tsx) */
 .header-title {
   opacity: 0;
-  transform: translate(-50%, 10px);
+  transform: translateY(10px);
   transition:
     opacity 220ms ease-out,
     transform 360ms var(--ease-out);
 }
 .header-title-on {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: none;
+}
+
+/* On a phone the page's title takes the room of the site's name, beside the mark and the theme switch */
+.brand-word {
+  overflow: hidden;
+  max-width: 6rem;
+  transition:
+    max-width 360ms var(--ease-out),
+    opacity 220ms ease-out;
+}
+@media (width < 40rem) {
+  header:has(.header-title-on) .brand-word {
+    max-width: 0;
+    opacity: 0;
+  }
 }
 
 /* Bottom bar: the icon of the section just entered settles into place */
@@ -648,7 +663,8 @@ html:has(.module-sheet[open]) {
     animation: none;
   }
   .slide-thumb,
-  .header-title {
+  .header-title,
+  .brand-word {
     transition: none;
   }
   :where(button, [role="button"], a.press, main a[class*="rounded"]):active:not(:disabled) {

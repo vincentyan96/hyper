@@ -90,17 +90,18 @@ export default function SiteHeader({
   return (
     <>
       <header className="glass sticky top-0 z-40 border-b text-ink">
-        <nav className="relative mx-auto flex h-14 page-edge max-w-[66rem] items-center gap-6">
+        <nav className="relative mx-auto flex h-14 page-edge max-w-[66rem] items-center gap-2.5 sm:gap-4">
           <Link
             href="/"
-            className="flex items-center gap-2 text-ink"
+            className="flex shrink-0 items-center gap-2 text-ink"
             aria-label={siteName}
           >
             <HyMark className="h-6 w-auto" />
-            <span className="text-[17px] font-semibold tracking-tight">
+            <span className="brand-word text-[17px] font-semibold tracking-tight">
               {siteName}
             </span>
           </Link>
+          <ThemeSwitch label={themeLabels.dark_mode} trackHeight={25} />
           <ul className="hidden flex-1 items-center gap-1 sm:flex">
             {sections.slice(1).map((s) => {
               const active = s.match(path);
@@ -118,14 +119,10 @@ export default function SiteHeader({
             })}
           </ul>
           <HeaderTitle path={path} />
-          <span className="-mr-2.5 ml-auto flex items-center sm:ml-0">
+          <span className="-mr-2.5 ml-auto flex shrink-0 items-center sm:ml-0">
             <button type="button" onClick={openSearch} aria-label={searchLabel} title={`${searchLabel}（⌘K）`} className="hidden size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink sm:flex">
               <Search size={19} aria-hidden="true" />
             </button>
-            {/* narrower screens have it in the account panel */}
-            <span className="mx-2.5 hidden md:flex">
-              <ThemeSwitch label={themeLabels.dark_mode} trackHeight={25} />
-            </span>
             <ColorGuide
               text={guide}
               buttonClass="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
