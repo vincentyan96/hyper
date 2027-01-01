@@ -23,12 +23,14 @@
   --color-muted: #5a5250;
   --color-rule: #cedfea;
   --color-bar: #b2c8d5; /* past bars beside a highlighted one */
-  --color-accent: #6e4327;
-  --color-brand: #6e4327;
+  /* links and other small things to tap: the same mist blue, deep enough to read as text */
+  --color-accent: #1f627f;
+  --color-brand: #1f627f;
   /* lines: dividers (rule), the main line of a chart (line), fibres of the backdrop. By day a mist
-     blue (hue 235, opposite the bronze at 53; Vincent asked for light blue, 2027-01-01), copper by night; text, links and buttons stay bronze */
+     blue (hue 235, opposite the bronze at 53; Vincent asked for light blue, 2027-01-01), copper by night */
   --color-line: #2f86b5;
-  --color-on-brand: #ffffff; /* text on a brand-coloured button */
+  --color-button: #a9cfe3; /* filled buttons: light blue by day, copper by night */
+  --color-on-button: #12303e;
   --color-navy: #3a3536;
   --color-gold: #c99a52;
 
@@ -102,7 +104,8 @@ html {
   --color-accent: #f0c3a0;
   --color-brand: #f0c3a0;
   --color-line: #f0c3a0;
-  --color-on-brand: #1d1310;
+  --color-button: #f0c3a0;
+  --color-on-button: #1d1310;
   --color-gold: #e9c48a;
   --color-navy: #38373c;
   --color-market: #a9b4d9;
@@ -1057,15 +1060,15 @@ main .landing :is(.intro-h1, .intro-h2) {
   padding: 0 1.75rem;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--color-on-brand);
-  background: var(--color-brand);
+  color: var(--color-on-button);
+  background: var(--color-button);
   transition:
     scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 200ms ease-out;
 }
 .intro-button:hover {
   scale: 1.02;
-  background: color-mix(in srgb, var(--color-brand) 90%, var(--color-ink));
+  background: color-mix(in srgb, var(--color-button) 90%, var(--color-ink));
 }
 .intro-button:active:active {
   scale: 0.96;

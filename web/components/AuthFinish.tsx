@@ -104,7 +104,7 @@ export default function AuthFinish({ text }: { text: Text }) {
             placeholder={text.email_placeholder}
             className="h-12 w-full rounded-xl border border-rule bg-surface px-3 text-base text-ink placeholder:text-muted"
           />
-          <button type="submit" className="h-12 w-full rounded-xl bg-accent text-base font-medium text-on-brand">
+          <button type="submit" className="h-12 w-full rounded-xl bg-button text-base font-medium text-on-button">
             {text.confirm}
           </button>
         </form>

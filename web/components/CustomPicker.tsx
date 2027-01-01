@@ -46,7 +46,7 @@ type Shared = { items: string[]; toggle: (id: string) => void; tr: Tr };
 
 function Mark({ on }: { on: boolean }) {
   return (
-    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full ${on ? "bg-brand text-on-brand" : "text-muted ring-1 ring-inset ring-rule"}`}>
+    <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full ${on ? "bg-button text-on-button" : "text-muted ring-1 ring-inset ring-rule"}`}>
       {on ? <Check size={14} /> : <Plus size={14} />}
     </span>
   );

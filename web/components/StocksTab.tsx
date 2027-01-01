@@ -96,7 +96,7 @@ export default function StocksTab({
           role="button"
           tabIndex={-1}
           onClick={go}
-          className={`absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold shadow-lg transition-colors ${over ? "bg-brand text-on-brand" : "bg-navy text-white"}`}
+          className={`absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold shadow-lg transition-colors ${over ? "bg-button text-on-button" : "bg-navy text-white"}`}
         >
           <WatchIcon size={15} />
           {watchLabel}

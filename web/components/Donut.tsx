@@ -17,9 +17,9 @@ export const DONUT_COLORS = [
   "var(--color-gold)",
   "var(--color-etf)",
   "var(--color-stock)",
-  "var(--color-accent)",
+  "color-mix(in srgb, var(--color-portfolio) 50%, var(--color-ink))",
   "var(--color-navy)",
-  "var(--color-brand)",
+  "color-mix(in srgb, var(--color-market) 45%, var(--color-surface))",
 ];
 
 /** A donut with its legend; every slice's share is written in the legend. */

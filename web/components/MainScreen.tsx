@@ -179,7 +179,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
           <div className="mx-auto mt-10 min-h-24 max-w-72">
             {mayEnter ? (
               <>
-                <button type="button" onClick={enter} className={`${button} pop-in !rounded-full bg-accent text-on-brand`}>
+                <button type="button" onClick={enter} className={`${button} pop-in !rounded-full bg-button text-on-button`}>
                   {text.enter}
                 </button>
                 {user && <p className="mt-3 truncate text-[13px] text-muted">{text.welcome.replace("{name}", user.name || user.email)}</p>}
@@ -187,7 +187,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
             ) : failed ? (
               <>
                 <p role="alert" className="text-sm text-ink-soft">{text.failed}</p>
-                <button type="button" onClick={() => window.location.reload()} className={`${button} mt-4 !rounded-full bg-accent text-on-brand`}>
+                <button type="button" onClick={() => window.location.reload()} className={`${button} mt-4 !rounded-full bg-button text-on-button`}>
                   {text.retry}
                 </button>
               </>
@@ -250,7 +250,7 @@ export default function MainScreen({ text }: { text: MainScreenText }) {
               placeholder={text.email_placeholder}
               className="h-12 w-full rounded-xl border border-ink/15 bg-surface/70 px-3 text-base backdrop-blur-md text-ink placeholder:text-muted"
             />
-            <button type="submit" disabled={busy !== ""} className={`${button} bg-accent text-on-brand`}>
+            <button type="submit" disabled={busy !== ""} className={`${button} bg-button text-on-button`}>
               {text.email_send}
             </button>
           </form>
