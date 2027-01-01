@@ -1,0 +1,254 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import HyMark from "@/components/HyMark";
+import { buildParticles, STRIDE } from "@/lib/markParticles";
+
+// The HY mark in particles, for the sign-in screen: a turning galaxy bursts and settles into the mark
+// as a solid, which then sways slowly. Particles near the pointer light up and give way; a tap sends
+// them through the galaxy once more. Plain WebGL, one draw call, positions worked out on the graphics
+// chip. Without WebGL the flat mark is shown; with reduced motion the finished mark stands still.
+
+/** top, middle and bottom of the mark, as light is added: pearl, copper, deep copper */
+const COLOURS = [1.0, 0.93, 0.86, 0.95, 0.68, 0.48, 0.66, 0.33, 0.2];
+
+const GALAXY_S = 1.5;
+const GATHER_S = 2.3;
+
+const VERTEX = `
+precision highp float;
+attribute vec3 mark, normal, galaxy, away;
+attribute vec2 rnd;
+uniform vec2 res, centre, pointer;
+uniform float scale, time, morph, yaw, pitch, dpr, lit, fade;
+uniform vec3 top, middle, bottom;
+varying vec3 tone;
+varying float alpha;
+mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); }
+mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
+void main() {
+  float r = rnd.x;
+  // everyone sets off at a slightly different moment
+  float m = clamp(morph * 1.55 - r * .55, 0., 1.);
+  m = m * m * (3. - 2. * m);
+  float dust = step(r, .012);          // a few never join and drift about
+  mat3 turn = rotX(pitch) * rotY(yaw);
+  vec3 g = rotX(.36) * rotY(time * .55 + 1.2 / (.25 + length(galaxy.xz))) * galaxy;
+  vec3 p = mix(g, turn * mark, m);
+  float burst = sin(m * 3.14159);
+  p += away * burst * (.25 + 1.15 * r);
+  p += .05 * burst * sin(p.yzx * 9. + time * 2.);
+  p += .0035 * sin(time * 1.3 + r * 90. + mark.yzx * 14.);
+  p = mix(p, away * (1.1 + .5 * sin(r * 999.)) + .05 * sin(time * .3 + r * 4000. + away), dust);
+
+  float persp = 1. / (1. - p.z * .42);
+  vec2 px = centre + vec2(p.x, -p.y) * persp * scale; // screen pixels, y down
+  // the pointer: light, and a little room around it
+  vec2 off = px - pointer;
+  float d = length(off) / (scale * .17);
+  float near = exp(-d * d) * lit;
+  px += normalize(off + .001) * near * scale * .016;
+
+  float facing = (turn * normal).z;
+  float shade = mix(1., .16 + .95 * smoothstep(-.15, 1., facing), m);
+  // a band of light passes over the finished mark now and then
+  float band = mark.x * .8 + mark.y * .6 - (mod(time * .42, 3.4) - 1.2);
+  shade += m * .9 * exp(-band * band * 90.) * step(0., facing);
+  float h = clamp(mix(.5 + g.y * 1.2 - length(galaxy) * .55 + .35, mark.y + .5, m), 0., 1.);
+  tone = h > .5 ? mix(middle, top, h * 2. - 1.) : mix(bottom, middle, h * 2.);
+  tone = mix(tone, vec3(1., .97, .93), min(1., near * .9));
+  float core = (1. - m) * exp(-dot(galaxy, galaxy) * 60.);
+  alpha = fade * (rnd.y * shade * .74 + near * .8 + core * .4);
+  alpha = mix(alpha, fade * (.35 + .3 * sin(time + r * 5000.)), dust);
+  gl_Position = vec4(px / res * 2. - 1., 0., 1.);
+  gl_Position.y *= -1.;
+  gl_PointSize = dpr * persp * (1.15 + .75 * rnd.y + near * 1.6 + burst * r * 2. + dust * 2.) * clamp(scale / 300., .8, 1.35);
+}`;
+
+const FRAGMENT = `
+precision mediump float;
+varying vec3 tone;
+varying float alpha;
+void main() {
+  float d = length(gl_PointCoord - .5);
+  // alpha 0 out: light is added to whatever the page shows behind the canvas
+  gl_FragColor = vec4(tone * alpha * smoothstep(.5, .12, d), 0.);
+}`;
+
+function compile(gl: WebGLRenderingContext): WebGLProgram | null {
+  const program = gl.createProgram();
+  if (!program) return null;
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+}
+
+/** the opening animation still covers the screen */
+const covered = () => document.getElementById("splash")?.classList.contains("opacity-100") ?? false;
+const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
+
+/** `className` sizes the space the mark stands in; the particles themselves may fly over the whole screen. */
+export default function LogoParticles({ className }: { className?: string }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [flat, setFlat] = useState(false);
+
+  useEffect(() => {
+    const el = canvas.current;
+    const box = stage.current;
+    if (!el || !box) return;
+    const gl = el.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+    const program = gl && compile(gl);
+    if (!gl || !program) {
+      setFlat(true);
+      return;
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const count = window.innerWidth < 768 ? 34000 : 56000;
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, buildParticles(count), gl.STATIC_DRAW);
+    let at = 0;
+    for (const [name, size] of [["mark", 3], ["normal", 3], ["galaxy", 3], ["away", 3], ["rnd", 2]] as const) {
+      const loc = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, STRIDE * 4, at * 4);
+      at += size;
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    const names = ["res", "centre", "pointer", "scale", "time", "morph", "yaw", "pitch", "dpr", "lit", "fade", "top", "middle", "bottom"] as const;
+    const u = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
+    gl.uniform3fv(u.top, COLOURS.slice(0, 3));
+    gl.uniform3fv(u.middle, COLOURS.slice(3, 6));
+    gl.uniform3fv(u.bottom, COLOURS.slice(6, 9));
+
+    let w = 0;
+    let h = 0;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const resize = () => {
+      w = el.clientWidth;
+      h = el.clientHeight;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round(h * dpr);
+      gl.viewport(0, 0, el.width, el.height);
+      gl.uniform2f(u.res, w, h);
+      gl.uniform1f(u.dpr, dpr);
+      if (still) draw(0);
+    };
+
+    // where the light is, and where it is heading
+    const light = { x: 0, y: 0, on: 0, toX: 0, toY: 0, to: 0 };
+    let yaw = 0;
+    let pitch = 0;
+    let clock = 0;
+    let started = -1; // seconds on the clock when the galaxy appeared
+    let last = 0;
+    let frame = 0;
+
+    function draw(dt: number) {
+      if (!gl || !box) return;
+      const r = box.getBoundingClientRect();
+      const centre = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const scale = Math.min(r.height * 0.84, r.width * 0.84);
+      const t = clock - started;
+      const ready = ease((t - GALAXY_S - GATHER_S * 0.7) / 1.5);
+      const follow = 1 - Math.exp(-dt * 7);
+      light.x += (light.toX - light.x) * follow;
+      light.y += (light.toY - light.y) * follow;
+      light.on += (light.to - light.on) * follow;
+      // sways by itself, and turns towards the pointer; arrives out of a full turn
+      const aimX = light.on * Math.max(-1, Math.min(1, (light.x - centre.x) / (w / 2)));
+      const aimY = light.on * Math.max(-1, Math.min(1, (light.y - centre.y) / (h / 2)));
+      yaw = still ? -0.42 : -0.1 + 0.5 * Math.sin(clock * 0.55) * ready + 0.45 * aimX - (1 - ease((t - GALAXY_S) / (GATHER_S + 0.9))) * 5.2;
+      pitch = still ? 0.16 : 0.12 + 0.07 * Math.sin(clock * 0.4) + 0.25 * aimY;
+      gl.uniform2f(u.centre, centre.x, centre.y);
+      gl.uniform2f(u.pointer, light.x, light.y);
+      gl.uniform1f(u.lit, light.on);
+      gl.uniform1f(u.scale, scale);
+      gl.uniform1f(u.time, still ? 1 : clock);
+      gl.uniform1f(u.morph, still ? 1 : Math.max(0, Math.min(1, (t - GALAXY_S) / GATHER_S)));
+      gl.uniform1f(u.yaw, yaw);
+      gl.uniform1f(u.pitch, pitch);
+      gl.uniform1f(u.fade, still ? 1 : ease(clock / 0.9));
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.POINTS, 0, count);
+    }
+
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (started < 0) {
+        if (covered()) return;
+        started = 0;
+      }
+      clock += dt;
+      draw(dt);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (light.on < 0.02) Object.assign(light, { x: e.clientX, y: e.clientY });
+      Object.assign(light, { toX: e.clientX, toY: e.clientY, to: 1 });
+    };
+    const onLeave = () => (light.to = 0);
+    const onUp = (e: PointerEvent) => e.pointerType !== "mouse" && onLeave();
+    const again = () => {
+      // only once the mark is complete
+      if (clock - started > GALAXY_S + GATHER_S) started = clock - GALAXY_S * 0.45;
+    };
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(frame);
+      setFlat(true);
+    };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(el);
+    resize();
+    el.addEventListener("webglcontextlost", onLost);
+    if (!still) {
+      frame = requestAnimationFrame((now) => {
+        last = now;
+        tick(now);
+      });
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("pointerdown", onMove, { passive: true });
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onLeave);
+      document.documentElement.addEventListener("pointerleave", onLeave);
+      box.addEventListener("click", again);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      el.removeEventListener("webglcontextlost", onLost);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onLeave);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      box.removeEventListener("click", again);
+      gl.deleteProgram(program);
+    };
+  }, []);
+
+  return (
+    <>
+      {!flat && <canvas ref={canvas} aria-hidden="true" className="pointer-events-none fixed inset-0 h-full w-full" />}
+      <div ref={stage} aria-hidden="true" className={`flex items-center justify-center ${className ?? ""}`}>
+        {flat && <HyMark className="h-3/5 w-auto text-accent" />}
+      </div>
+    </>
+  );
+}

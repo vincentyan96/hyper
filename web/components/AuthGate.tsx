@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
-import HyMark from "@/components/HyMark";
+import LogoParticles from "@/components/LogoParticles";
 import { lineEnabled, markAuthSeen } from "@/lib/auth/config";
 
 // Welcome screen with sign-in / sign-up, shown under the splash on a first visit (AuthProvider
@@ -109,17 +109,19 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
       aria-labelledby="auth-title"
       tabIndex={-1}
       onKeyDown={(e) => e.key === "Escape" && skip()}
-      className="fixed inset-0 z-[45] overflow-y-auto bg-paper outline-none"
+      data-theme="dark"
+      className="night fixed inset-0 z-[45] overflow-y-auto outline-none"
     >
-      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-10">
-        <HyMark className="mx-auto h-14 w-auto text-ink" />
-        <h1 id="auth-title" className="mt-6 text-center text-[26px] font-semibold tracking-tight text-ink">
+      <div className="mx-auto grid min-h-dvh max-w-sm content-center px-5 pb-8 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-[72rem] lg:grid-cols-[1.35fr_1fr] lg:items-center lg:gap-16 lg:px-10">
+      <LogoParticles className="h-[clamp(180px,33dvh,340px)] lg:h-[min(72dvh,40rem)]" />
+      <div className="relative">
+        <h1 id="auth-title" className="text-center text-[28px] font-semibold tracking-tight text-ink">
           {text.title}
         </h1>
         <p className="mt-2 text-center text-sm text-muted">{text.lead}</p>
 
-        <div className="mt-8 space-y-3">
-          <button type="button" onClick={google} disabled={busy !== ""} className={`${button} border border-rule bg-surface text-ink`}>
+        <div className="mt-6 space-y-3">
+          <button type="button" onClick={google} disabled={busy !== ""} className={`${button} border border-white/15 bg-white/[0.08] text-ink backdrop-blur-md`}>
             <GoogleIcon />
             {text.google}
           </button>
@@ -131,7 +133,7 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
           )}
         </div>
 
-        <div className="my-6 flex items-center gap-3 text-[13px] text-muted" aria-hidden="true">
+        <div className="my-5 flex items-center gap-3 text-[13px] text-muted" aria-hidden="true">
           <span className="h-px flex-1 bg-rule" />
           {text.or}
           <span className="h-px flex-1 bg-rule" />
@@ -154,7 +156,7 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={text.email_placeholder}
-              className="h-12 w-full rounded-xl border border-rule bg-surface px-3 text-base text-ink placeholder:text-muted"
+              className="h-12 w-full rounded-xl border border-white/15 bg-white/[0.06] px-3 text-base backdrop-blur-md text-ink placeholder:text-muted"
             />
             <button type="submit" disabled={busy !== ""} className={`${button} bg-accent text-on-brand`}>
               {text.email_send}
@@ -168,13 +170,14 @@ export default function AuthGate({ text }: { text: AuthGateText }) {
           </p>
         )}
 
-        <button type="button" onClick={skip} className="mt-8 h-11 text-center text-base text-accent">
+        <button type="button" onClick={skip} className="mt-5 block h-11 w-full text-center text-base text-accent">
           {text.skip}
         </button>
         <p className="text-center text-[13px] text-muted">{text.skip_hint}</p>
-        <Link href="/privacy/" onClick={closeGate} className="mt-2 inline-flex min-h-11 items-center justify-center text-[13px] text-muted underline underline-offset-4">
+        <Link href="/privacy/" onClick={closeGate} className="mt-1 flex min-h-11 items-center justify-center text-[13px] text-muted underline underline-offset-4">
           {text.privacy}
         </Link>
+      </div>
       </div>
     </div>
   );

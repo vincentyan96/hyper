@@ -87,7 +87,8 @@ html {
 /* Dark scheme: set on <html data-theme="dark"> by the inline script in layout.tsx (the
    viewer's choice, or the system setting when they have not chosen). Every text colour is
    >= 4.5:1 on paper and surface. */
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.night {
   color-scheme: dark;
   --color-paper: #0f0f0f;
   --color-surface: #1b1a1b;
@@ -219,6 +220,15 @@ body::before {
   .silk::after {
     background: var(--veil);
   }
+}
+/* The sign-in screen is always night, so the particles have something to shine on: it carries the dark
+   set itself (.night) and two soft copper lights in opposite corners */
+.night {
+  color: var(--color-ink);
+  background:
+    radial-gradient(60vmax 36vmax at -8% 4%, rgb(240 170 120 / 0.2), transparent 70%),
+    radial-gradient(64vmax 40vmax at 108% 98%, rgb(226 138 84 / 0.22), transparent 70%),
+    #0a0909;
 }
 [data-theme="light"] .silk-light,
 [data-theme="dark"] .silk-dark {
