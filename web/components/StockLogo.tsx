@@ -28,9 +28,11 @@ export default function StockLogo({
         style={box}
       />
     );
-  const label = abbr || name.slice(0, 2);
+  // a longer short name would be too small to read
+  const word = abbr && abbr.length <= 6 ? abbr : null;
+  const label = word ?? name.slice(0, 2);
   // shrink longer names so they fit inside the tile
-  const scale = abbr ? Math.min(0.4, 1.45 / Math.max(label.length, 1)) : label.length > 1 ? 0.36 : 0.46;
+  const scale = word ? Math.min(0.36, 1.2 / label.length) : label.length > 1 ? 0.36 : 0.46;
   return (
     <span
       aria-hidden="true"

@@ -541,8 +541,10 @@ export function HoldersPanel({ holders, copy, fold }: { holders: Holders | null 
   ];
   // donut arcs as dashes on one circle (circumference 100)
   let offset = 25;
+  // a foreign company on the board counts twice, so the shares can add up to more than the whole
+  const whole = Math.max(1, parts.reduce((s, p) => s + p.ratio, 0));
   const arcs = parts.map((p) => {
-    const len = Math.max(0, p.ratio * 100);
+    const len = Math.max(0, (p.ratio / whole) * 100);
     const arc = { ...p, len, offset };
     offset -= len;
     return arc;
