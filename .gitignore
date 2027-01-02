@@ -38,3 +38,6 @@ screenshots/
 
 .taste-skill/
 pipeline/.cache_backfill/
+
+# Customer list (pipeline/tools/customers.py): personal data, never commit
+/customers/

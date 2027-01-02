@@ -119,5 +119,7 @@
 - 同一台裝置第一次登入時，本機和雲端的內容會合併；兩邊都有的股票以雲端為準，不會相加。登出時先存到雲端再清除本機，存不成功就不登出。
 - 權限規則在 `firestore.rules`：每個帳號只能讀寫自己的那一份。改了要貼到 Firebase 主控台「Firestore Database」→「規則」→「發布」。
 - 客戶清單：Firebase 主控台「Authentication」→「使用者」，或「Firestore Database」的 `users`。
+- 匯出客戶清單：在 Mac 執行 `uv run pipeline/tools/customers.py`，產生 `customers/customers-<日期>.xlsx`（Email、名稱、登入方式、註冊時間、最近登入、最近使用，不含持股）。第一次要先到 Firebase 主控台「專案設定」→「服務帳戶」→「產生新的私密金鑰」，把下載的檔案改名放到 `secrets/firebase-admin.json`。這把金鑰能讀寫全部客戶資料，不要傳給別人，也不要寫進 `.env`（`deploy.sh` 會把那裡指定的金鑰傳到 Vercel）。`customers/` 和 `secrets/` 都不會進公開 repo。逐次登入紀錄經 Vincent 決定先不做（2027-01-02）。
+- 客戶要求刪除帳號時，也要刪除之前匯出的 Excel 檔。
 - 開啟登入：在 GitHub repo 的 Settings → Secrets and variables → Actions → Variables 設定四個 `NEXT_PUBLIC_FIREBASE_*`（都是公開值），下次更新時生效；刪除這四個變數就會關閉。在 Mac 執行 `./deploy.sh` 時讀的是 `.env`，那裡已有四個值，會直接開啟登入。
 - 開啟前要先完成：貼上規則、確認隱私權說明（`/privacy/`，文字在 `copy_zh_tw.yaml` 的 `privacy_*`）並填入 `privacy_contact`、用兩支手機實際登入測試。
