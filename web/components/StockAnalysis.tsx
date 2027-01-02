@@ -643,10 +643,7 @@ export function CompanyReportPanel({
   if (!report)
     return (
       <Collapsible id={id} title={title} {...fold}>
-        <div className="space-y-4">
-          {chart}
-          <p className="text-sm text-ink-soft">{t(copy, "cr_pending")}</p>
-        </div>
+        {chart}
       </Collapsible>
     );
   const data = report[kind] as Record<string, string[]>;

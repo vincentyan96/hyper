@@ -37,6 +37,7 @@ import Change from "@/components/Change";
 import Footnote from "@/components/Footnote";
 import GroupPeers from "@/components/GroupPeers";
 import GroupTable from "@/components/GroupTable";
+import { hasModule } from "@/lib/modules/available";
 import { metricRows, nearRows, rankGroup, stockGroups } from "@/lib/industry/groups";
 import { rankingText } from "@/lib/industry/text";
 import {
@@ -151,6 +152,7 @@ export default async function StockPage({ params }: Params) {
 
       <AnalysisTabs moved={MOVED_TABS} label={t(copy, "tabs_label")} tabs={TABS.map((id) => ({ id, label: t(copy, `tab_${id}`) }))}>
         <Modules
+          stock={stock}
           page="stock-fundamental"
           copy={copy}
           nodes={{
@@ -216,10 +218,11 @@ export default async function StockPage({ params }: Params) {
                 />
               </Collapsible>
             ),
-            events: (stock.share_events.length > 0 || stock.warnings.length > 0) && <ShareEvents stock={stock} copy={copy} />,
+            events: <ShareEvents stock={stock} copy={copy} />,
           }}
         />
         <Modules
+          stock={stock}
           page="stock-technical"
           copy={copy}
           nodes={{
@@ -273,6 +276,7 @@ export default async function StockPage({ params }: Params) {
           }}
         />
         <Modules
+          stock={stock}
           page="stock-chips"
           copy={copy}
           nodes={{
@@ -304,6 +308,7 @@ export default async function StockPage({ params }: Params) {
           }}
         />
         <Modules
+          stock={stock}
           page="stock-industry"
           copy={copy}
           nodes={{
@@ -333,8 +338,9 @@ export default async function StockPage({ params }: Params) {
             ),
           }}
         />
-        <Modules page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
+        <Modules stock={stock} page="stock-news" copy={copy} nodes={{ news: <NewsSection stock={stock} copy={copy} /> }} />
         <Modules
+          stock={stock}
           page="stock-dca"
           copy={copy}
           nodes={{
@@ -416,10 +422,12 @@ function returnsSummary(stock: Stock, copy: Copy): string {
 
 /** One analysis tab: its modules in the reader's saved order (long press to rearrange). */
 function Modules({
+  stock,
   page,
   nodes,
   copy,
 }: {
+  stock: Stock;
   page: ModulePage;
   nodes: Record<string, React.ReactNode>;
   copy: Copy;
@@ -428,7 +436,7 @@ function Modules({
     <ModuleList
       page={page}
       items={MODULES[page]
-        .filter((m) => nodes[m.id])
+        .filter((m) => nodes[m.id] && hasModule(stock, m.id))
         .map((m) => ({ id: m.id, title: t(copy, m.title), node: nodes[m.id], wide: "wide" in m }))}
       bento
       labels={{

@@ -3,6 +3,7 @@
 import { stockHref } from "@/lib/custom/links";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import type { Figure, Tr } from "@/lib/metrics/figures";
+import { hasModule } from "@/lib/modules/available";
 import { MODULES } from "@/lib/modules/registry";
 import type { Stock } from "@/lib/types";
 
@@ -133,19 +134,12 @@ function moduleLine(s: Stock, id: string): string | undefined {
   return undefined;
 }
 
-/** The stock page leaves these two out when there is nothing in them. */
-function onStockPage(s: Stock, id: string): boolean {
-  if (id === "events") return s.share_events.length > 0 || s.warnings.length > 0;
-  if (id === "margin") return Boolean(s.chips?.margin);
-  return true;
-}
-
 /** Every module of the stock page, in page order. */
 export function stockModules(s: Stock, tr: Tr): StockModule[] {
   return (Object.keys(MODULES) as (keyof typeof MODULES)[])
     .filter((p) => p.startsWith("stock-"))
     .flatMap((page) =>
-      MODULES[page].filter((m) => onStockPage(s, m.id)).map((m) => {
+      MODULES[page].filter((m) => hasModule(s, m.id)).map((m) => {
         const title = tr(m.title);
         const line = moduleLine(s, m.id);
         return {

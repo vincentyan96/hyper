@@ -95,3 +95,14 @@ def test_margin_and_foreign_tables():
     assert margin_rows(payload, date(2026, 12, 31), TPEX_MARGIN_HEAD, TPEX_MARGIN_COLUMNS) == [
         {"date": "2026-12-31", "stock_id": "6488", "MarginPurchaseTodayBalance": 1234, "MarginPurchaseLimit": 9999, "ShortSaleTodayBalance": 56}]
     assert foreign_rows({"fields": ["代號"], "data": [["1"]]}, date(2026, 12, 31), ("代號", "a", "b")) == []
+
+
+def test_no_stock_is_listed_twice():
+    import yaml
+
+    from backfill import load_pending
+    from fetch import ETF_UNIVERSE, load_universe
+    etfs = yaml.safe_load(ETF_UNIVERSE.read_text(encoding="utf-8"))["etfs"]
+    codes = [s["code"] for s in load_universe() + load_pending() + etfs]
+    names = [s["name"].rstrip("*") for s in load_universe() + load_pending()]
+    assert len(codes) == len(set(codes)) and len(names) == len(set(names))

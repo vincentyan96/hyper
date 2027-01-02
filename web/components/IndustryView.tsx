@@ -111,9 +111,7 @@ export function LifecyclePanel({
             )}
             <ReportItems items={report.lifecycle} copy={copy} />
           </div>
-        ) : (
-          <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
-        )}
+        ) : null}
         <Notes copy={copy}>
           {life && (
             <span className="block">
@@ -225,9 +223,7 @@ export function MoatPanel({ view, copy, fold }: { view: IndustryView | null | un
             <ReportHead report={report} copy={copy} />
             <ReportItems items={report.moat} copy={copy} />
           </section>
-        ) : (
-          <p className="text-sm text-ink-soft">{t(copy, "iv_report_none")}</p>
-        )}
+        ) : null}
         <Notes copy={copy}>
           {m && <span className="block">{t(copy, "iv_axis_note")}</span>}
           {w?.now && <span className="block">{t(copy, "iv_days_note")}</span>}

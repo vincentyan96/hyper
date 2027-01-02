@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_ITEMS, isTile, layout, parseItem, parseItems, toggleItem } from "@/lib/custom/items";
 import { marketHref, stockHref } from "@/lib/custom/links";
+import { hasModule } from "@/lib/modules/available";
 import { stockModules } from "@/lib/custom/stockFigures";
 import type { Stock } from "@/lib/types";
 
@@ -104,5 +105,16 @@ describe("dividend dates", () => {
     const events = [{ ...event, ex_date: "2027-01-05", upcoming: true }, { ...event, ex_date: "2026-07-07", upcoming: false }];
     const s = { ...stock, dividends: { ...stock.dividends, events } } as unknown as Stock;
     expect(stockModules(s, (k) => k).find((m) => m.id === "dividends")?.figures.find((f) => f.id === "last")?.value).toBe("26/07/07");
+  });
+});
+
+describe("modules without data", () => {
+  const stock = JSON.parse(readFileSync(path.resolve(__dirname, "../public/data/2303.json"), "utf8")) as Stock;
+  it("are left out on the stock page and in the picker", () => {
+    const bare = { ...stock, company_report: null, capex_history: null, credit: null, holders: null, share_events: [], warnings: [] } as unknown as Stock;
+    for (const id of ["position", "outlook", "credit", "holders", "events"]) expect(hasModule(bare, id), id).toBe(false);
+    for (const id of ["health", "peers", "valuation", "kline", "news", "dca"]) expect(hasModule(bare, id), id).toBe(true);
+    expect(stockModules(bare, (k) => k).map((m) => m.id)).not.toContain("position");
+    expect(hasModule({ ...bare, capex_history: [{}] } as unknown as Stock, "outlook")).toBe(true);
   });
 });
