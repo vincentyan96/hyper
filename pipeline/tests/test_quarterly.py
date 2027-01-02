@@ -3,6 +3,7 @@ import math
 import pandas as pd
 import pytest
 
+from transform.adjust import ShareEvent
 from transform.quarterly import fix_q4_eps, pivot_statements, quarter_of, ttm, ytd_to_quarterly
 
 # TSMC operating cash flow, year-to-date, NTD. 2024 values are from FinMind and
@@ -104,3 +105,7 @@ def test_q4_eps_is_worked_out_again_when_the_source_mixed_periods_or_share_count
         ([0.9, 0.96, 1.18, -1.05], [145.0, 158.4, 210.2, 144.0], 0.81),  # 8932: the year restated for a split
     ]:
         assert fix_q4_eps(_quarters(eps), _quarters(net)).iloc[3] == pytest.approx(q4, abs=0.02)
+    # 8422: split 1-for-10 inside the fourth quarter, so the quarter is on the new share count
+    split = [ShareEvent(pd.Timestamp("2024-11-17"), 10.0, "split", "t")]
+    out = fix_q4_eps(_quarters([3.97, 4.03, 2.48, -9.18]), _quarters([444.7, 452.9, 281.7, 279.5]), None, split)
+    assert out.iloc[3] == pytest.approx(0.25, abs=0.01)

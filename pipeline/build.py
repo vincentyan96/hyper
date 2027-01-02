@@ -16,6 +16,7 @@ import json
 import os
 import logging
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -80,6 +81,7 @@ from transform.adjust import (
     resolve_reductions,
     split_events,
     stock_dividend_events,
+    supplementary_splits,
     eps_to_current_basis,
     to_current_basis,
 )
@@ -135,8 +137,13 @@ def series(rows: list[dict], value: str, positive_only: bool = False) -> pd.Seri
     return s[s > 0] if positive_only else s
 
 
+@lru_cache
+def extra_splits() -> list[dict]:
+    return yaml.safe_load((PIPELINE / "config" / "share_events.yaml").read_text(encoding="utf-8"))["splits"]
+
+
 def share_events(client: FinMindClient, code: str, splits_all: list[dict], ordinary_share: pd.Series) -> tuple[list[ShareEvent], list[dict]]:
-    splits = split_events(splits_all, code)
+    splits = split_events(splits_all, code) + supplementary_splits(extra_splits(), code)
     reductions, unresolved = reduction_events(client.capital_reductions(code, EVENTS_START))
     derived, unresolved = resolve_reductions(unresolved, ordinary_share)
     dividends = stock_dividend_events(dividend_rows_for(client, code), splits)
@@ -284,7 +291,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
 
     events, unresolved = share_events(client, code, splits_all, balance.get("OrdinaryShare", pd.Series(dtype=float)))
     net_income = income.get("EquityAttributableToOwnersOfParent", income.get("IncomeAfterTaxes", pd.Series(dtype=float)))
-    eps_q = eps_to_current_basis(fix_q4_eps(income["EPS"].dropna(), net_income, balance.get("OrdinaryShare")), net_income, events)
+    eps_q = eps_to_current_basis(fix_q4_eps(income["EPS"].dropna(), net_income, balance.get("OrdinaryShare"), events), net_income, events)
     prices = to_current_basis(series(price_rows, "close", positive_only=True), events)
     vp = th["volume_profile"]
     traded = [r for r in price_rows if r.get("Trading_Volume") is not None]

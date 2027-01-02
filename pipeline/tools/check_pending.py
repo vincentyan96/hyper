@@ -17,10 +17,12 @@ import sys
 from datetime import date
 from typing import Any
 
+import pandas as pd
 import yaml
 
 from backfill import PENDING, load_pending
 from fetch import UNIVERSE
+from transform.adjust import suspicious_gaps
 
 TOLERANCE = 0.1
 
@@ -50,6 +52,9 @@ def check(stock: dict[str, Any], doc: dict[str, Any], last: dict[str, Any], mops
         out.append("health check incomplete")
     if not doc.get("chips"):
         out.append("no chips")
+    dca = doc.get("_dca") or {"close": [], "dates": []}
+    for day_back, change in suspicious_gaps(pd.Series(dca["close"], index=pd.to_datetime(dca["dates"]), dtype=float)):
+        out.append(f"price gap {change:+.0%} on {day_back.date()}")
     return out
 
 

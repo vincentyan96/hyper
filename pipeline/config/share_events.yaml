@@ -1,0 +1,6 @@
+# Share splits that FinMind's TaiwanStockSplitPrice does not have (mostly from a stock's time on the
+# emerging board). Found by tools/check_pending.py ("price gap"); add one only with evidence of the ratio.
+splits:
+  # par value 10 -> 5: 484.5 on 2024-03-20, 257.0 on 2024-03-29; 2024Q1 net income / EPS = 139M shares
+  # on NT$697M of share capital, that is NT$5 a share
+  - {code: '6919', date: 2024-03-29, ratio: 2.0}

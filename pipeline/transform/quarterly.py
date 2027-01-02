@@ -7,10 +7,13 @@ statement is year-to-date, so it must go through `ytd_to_quarterly`.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from typing import Any
 
 import pandas as pd
+
+from transform.adjust import ShareEvent
 
 QUARTER_END_MONTH_DAY = {(3, 31): 1, (6, 30): 2, (9, 30): 3, (12, 31): 4}
 
@@ -55,7 +58,8 @@ def ytd_to_quarterly(ytd: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def fix_q4_eps(eps: pd.Series, net_income: pd.Series, share_capital: pd.Series | None = None) -> pd.Series:
+def fix_q4_eps(eps: pd.Series, net_income: pd.Series, share_capital: pd.Series | None = None,
+               events: Iterable[ShareEvent] = ()) -> pd.Series:
     """Q4 EPS that the source did not work out as full year - Q1..Q3.
 
     FinMind rows seen: the whole year's EPS (2474 in 2024: 19.4), the year less the first half only (3583 in
@@ -63,7 +67,8 @@ def fix_q4_eps(eps: pd.Series, net_income: pd.Series, share_capital: pd.Series |
     1.85 - 2.90 = -1.05 in a quarter with a profit). The quarter's net income, which is right in all of these,
     tells them apart: a row is changed only when its EPS is far from that profit at every share count the
     quarter can have: that of Q1..Q3, that of Q3 alone (2327 in 2025, split in the third quarter), and the
-    share capital at the quarter's end (2603 in 2022, after a capital reduction)."""
+    share capital at the quarter's end (2603 in 2022, after a capital reduction). An event inside the fourth
+    quarter puts the worked-out EPS on the new share count (8422 in 2025, split 1-for-10 in November)."""
     out = eps.copy()
     capital = share_capital if share_capital is not None else pd.Series(dtype=float)
     by_key = {quarter_of(ts): ts for ts in eps.index}
@@ -82,12 +87,14 @@ def fix_q4_eps(eps: pd.Series, net_income: pd.Series, share_capital: pd.Series |
         ]
         if not expected:
             continue
+        ratio = math.prod(ev.ratio for ev in events if before[-1] < ev.date <= ts)
         at_end = capital.get(ts)
-        possible = expected + ([net_q4 / (at_end / 10)] if at_end and not pd.isna(at_end) else [])
+        possible = expected + [e / ratio for e in expected] + ([net_q4 / (at_end / 10)] if at_end and not pd.isna(at_end) else [])
         value = eps.loc[ts]
         if all(abs(value - e) > max(0.1, 0.5 * abs(e)) for e in possible):
             single = value - eps_9m
-            out.loc[ts] = round(single if any(abs(single - e) <= 0.1 * abs(e) for e in expected) else expected[0], 2)
+            exact = ratio == 1 and any(abs(single - e) <= 0.1 * abs(e) for e in expected)
+            out.loc[ts] = round(single if exact else expected[0] / ratio, 2)
     return out
 
 

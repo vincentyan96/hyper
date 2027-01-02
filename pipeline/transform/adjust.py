@@ -53,6 +53,11 @@ def split_events(rows: Iterable[dict[str, Any]], code: str) -> list[ShareEvent]:
     return events
 
 
+def supplementary_splits(entries: Iterable[dict[str, Any]], code: str) -> list[ShareEvent]:
+    """Splits missing from FinMind, from config/share_events.yaml."""
+    return [ShareEvent(pd.Timestamp(e["date"]), float(e["ratio"]), "split", "config:share_events") for e in entries if e["code"] == code]
+
+
 def reduction_events(rows: Iterable[dict[str, Any]]) -> tuple[list[ShareEvent], list[dict[str, Any]]]:
     """Capital reductions. Returns (usable events, unresolved rows).
 
@@ -168,3 +173,11 @@ def eps_to_current_basis(eps: pd.Series, net_income: pd.Series, events: Iterable
                     continue
             factor.loc[ts] *= ev.ratio
     return eps / factor
+
+
+def suspicious_gaps(prices: pd.Series, move: float = 0.25, days: int = 5) -> list[tuple[pd.Timestamp, float]]:
+    """Trading halts after which the adjusted price is far from where it stopped: a split or reduction
+    that is missing or has the wrong ratio. Returns (first day back, change)."""
+    p = prices.dropna().sort_index()
+    change, gap = p.pct_change(), p.index.to_series().diff().dt.days
+    return [(d, float(change[d])) for d in p.index[1:] if gap[d] >= days and abs(change[d]) > move]

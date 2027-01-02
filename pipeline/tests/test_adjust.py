@@ -9,6 +9,8 @@ from transform.adjust import (
     resolve_reductions,
     split_events,
     stock_dividend_events,
+    supplementary_splits,
+    suspicious_gaps,
     to_current_basis,
 )
 
@@ -123,3 +125,11 @@ def test_eps_that_the_report_already_restated_is_not_adjusted_again():
     net = pd.Series([955.6, 990.0, 867.6, 1015.7], index=idx)
     out = eps_to_current_basis(pd.Series([8.98, 9.3, 8.15, 0.95], index=idx), net, event)
     assert out.tolist() == pytest.approx([0.898, 0.93, 0.815, 0.95])
+
+
+def test_a_split_that_finmind_does_not_have_shows_as_a_gap_until_it_is_added():
+    # 6919 on the emerging board, par value 10 -> 5
+    prices = pd.Series([484.0, 484.5, 257.0, 276.5], index=pd.to_datetime(["2024-03-19", "2024-03-20", "2024-03-29", "2024-04-01"]))
+    assert [(d.date().isoformat(), round(c, 2)) for d, c in suspicious_gaps(prices)] == [("2024-03-29", -0.47)]
+    events = supplementary_splits([{"code": "6919", "date": "2024-03-29", "ratio": 2.0}, {"code": "1", "date": "2024-01-01", "ratio": 3}], "6919")
+    assert suspicious_gaps(to_current_basis(prices, events)) == []
