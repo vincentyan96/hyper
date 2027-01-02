@@ -38,4 +38,19 @@ export function applyTheme(theme: "light" | "dark") {
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((m) => m.setAttribute("content", THEME_COLOR[theme]));
+  repaintStatusBar(THEME_COLOR[theme]);
+}
+
+/** Make the iPhone's status bar (the strip with the clock) take the theme's colour.
+ * From iOS 26 on it ignores theme-color: WebKit samples an opaque fixed element at the top edge, and
+ * only when the page loads or such an element is added or removed, so a mere change of colour leaves the
+ * old one standing. A strip in the new colour for two frames makes it look again, and the colour stays
+ * (found by open-webui/open-webui#36024 on a device). */
+function repaintStatusBar(color: string) {
+  if (!document.body || !("standalone" in navigator)) return; // only Safari on iPhone and iPad has it
+  const strip = document.createElement("div");
+  strip.setAttribute("aria-hidden", "true");
+  strip.style.cssText = `position:fixed;top:0;left:0;right:0;height:16px;z-index:2147483647;pointer-events:none;background:${color}`;
+  document.body.appendChild(strip);
+  requestAnimationFrame(() => requestAnimationFrame(() => strip.remove()));
 }
