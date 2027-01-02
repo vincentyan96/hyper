@@ -24,7 +24,7 @@ export default function GroupPeers({
   options: PeerOption[];
   self: string;
   limit: number;
-  text: GroupRankingText & { switch_label: string; primary: string; open_group: string };
+  text: GroupRankingText & { switch_label: string; primary: string; open_group: string; show_group: string };
 }) {
   const [i, setI] = useState(0);
   const g = options[i];
@@ -47,12 +47,11 @@ export default function GroupPeers({
           ))}
         </div>
       )}
-      <GroupRanking key={g.key} rows={g.rows} self={self} limit={limit} text={text} />
-      <p className="text-sm">
-        <Link href={`/industry/${g.key}/`} className="text-brand hover:underline">
-          {text.open_group.replace("{name}", g.name)}
-        </Link>
-      </p>
+      <GroupRanking key={g.key} rows={g.rows} self={self} limit={limit} text={text} partial />
+      {/* the whole group is on its own page */}
+      <Link href={`/industry/${g.key}/`} aria-label={text.open_group.replace("{name}", g.name)} className="block w-full rounded-xl bg-paper py-2.5 text-center text-sm font-medium text-brand hover:bg-brand/10">
+        {text.show_group.replace("{count}", g.count.toLocaleString("zh-TW"))}
+      </Link>
     </div>
   );
 }

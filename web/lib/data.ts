@@ -123,6 +123,12 @@ export function uiStrings(copy: Copy): Record<string, string> {
   return Object.fromEntries(Object.entries(copy.ui).filter((e): e is [string, string] => typeof e[1] === "string"));
 }
 
+/** The strings whose key starts with one of the prefixes: what a client component on thousands of pages
+ * needs, instead of all of them (about 50 KB a copy). */
+export function uiText(copy: Copy, ...prefixes: string[]): Record<string, string> {
+  return Object.fromEntries(Object.entries(uiStrings(copy)).filter(([k]) => prefixes.some((p) => k.startsWith(p))));
+}
+
 /** Fill "{name}" placeholders in a copy template. */
 export function fill(template: string, values: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? `{${key}}`));

@@ -132,12 +132,15 @@ export default function GroupRanking({
   text,
   limit,
   self,
+  partial = false,
 }: {
   rows: RankedRow[];
   text: GroupRankingText;
   limit: number;
   /** the stock page's own stock: outlined, and kept in the list when it ranks below the limit */
   self?: string;
+  /** the rows are only part of the group (lib/industry/groups.ts nearRows): nothing more to unfold */
+  partial?: boolean;
 }) {
   const [all, setAll] = useState(false);
   const d = text.defs;
@@ -202,7 +205,7 @@ export default function GroupRanking({
                 <Medal place={r.place} />
               ) : (
                 <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-paper text-xs tabular-nums text-muted">
-                  {r.missing < 2 ? rows.indexOf(r) + 1 : "–"}
+                  {r.missing < 2 ? (r.position ?? rows.indexOf(r) + 1) : "–"}
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate">
@@ -246,7 +249,7 @@ export default function GroupRanking({
           </li>
         ))}
       </ol>
-      {rows.length > limit && (
+      {!partial && rows.length > limit && (
         <button
           type="button"
           onClick={() => setAll((a) => !a)}

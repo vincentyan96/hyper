@@ -78,6 +78,8 @@ export interface RankedRow extends MetricRow {
   total: number;
   /** 1, 2 or 3 for the top three, else null */
   place: 1 | 2 | 3 | null;
+  /** order in the whole group, when the list holds only part of it */
+  position?: number;
 }
 
 /** Members in market-value order with the five metrics (missing fields read as null). */
@@ -119,6 +121,12 @@ function ranksOf(values: (number | null)[], higherFirst: boolean): number[] {
  * counts as last; a stock missing two or more metrics is listed but cannot take a top-three place.
  * Ties keep market-value order. Returns rows in combined order, eligible stocks first.
  */
+/** What a stock page carries of a ranking: the first `limit` rows and the stock's own, each with its
+ * position, not the whole group (an industry can have 200 companies). The industry page has them all. */
+export function nearRows(ranked: RankedRow[], self: string, limit: number): RankedRow[] {
+  return ranked.map((r, i) => ({ ...r, position: i + 1 })).filter((r, i) => i < limit || r.code === self);
+}
+
 export function rankGroup(rows: MetricRow[]): RankedRow[] {
   const n = rows.length;
   const om = ranksOf(rows.map((r) => r.operating_margin), true);

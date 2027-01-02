@@ -37,7 +37,7 @@ import Change from "@/components/Change";
 import Footnote from "@/components/Footnote";
 import GroupPeers from "@/components/GroupPeers";
 import GroupTable from "@/components/GroupTable";
-import { metricRows, rankGroup, stockGroups } from "@/lib/industry/groups";
+import { metricRows, nearRows, rankGroup, stockGroups } from "@/lib/industry/groups";
 import { rankingText } from "@/lib/industry/text";
 import {
   getCopy,
@@ -48,6 +48,7 @@ import {
   hasStock,
   t,
   uiStrings,
+  uiText,
 } from "@/lib/data";
 import { getContent, summary } from "@/lib/content";
 import { formatNumber, formatOneDecimal, formatPercent, formatPrice, formatSigned, formatSignedPercent } from "@/lib/format";
@@ -231,7 +232,7 @@ export default async function StockPage({ params }: Params) {
                 info={<Info k="kline" date={stock.as_of} />}
                 defaultOpen
               >
-                <KChart code={stock.code} text={uiStrings(copy)} foreignDays={CHIPS_STORE_DAYS} />
+                <KChart code={stock.code} text={uiText(copy, "kline_")} foreignDays={CHIPS_STORE_DAYS} />
               </Collapsible>
             ),
             returns: stock.technical && (
@@ -349,7 +350,7 @@ export default async function StockPage({ params }: Params) {
                 <DcaCalculator
                   code={stock.code}
                   name={stock.name}
-                  text={uiStrings(copy)}
+                  text={uiText(copy, "dca_")}
                   initialSeries={getDcaSeries(stock.code)}
                 />
               </Collapsible>
@@ -902,13 +903,14 @@ function peerRankingText(copy: Copy) {
     switch_label: t(copy, "peer_switch_label"),
     primary: t(copy, "peer_primary"),
     open_group: t(copy, "peer_open_group"),
+    show_group: t(copy, "peer_show_all"),
   };
 }
 
 /** The stock's groups, each ranked on the industry page's five metrics. */
 function peerOptions(code: string) {
   const doc = getGroups();
-  return stockGroups(doc, code).map((g) => ({ key: g.key, name: g.name, count: g.count, rows: rankGroup(metricRows(doc, g)) }));
+  return stockGroups(doc, code).map((g) => ({ key: g.key, name: g.name, count: g.count, rows: nearRows(rankGroup(metricRows(doc, g)), code, PEER_ROWS) }));
 }
 
 function PeerTable({ stock, copy }: { stock: Stock; copy: Copy }) {

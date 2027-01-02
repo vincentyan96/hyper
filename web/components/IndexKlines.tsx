@@ -1,7 +1,7 @@
 import KChart from "@/components/KChart";
 import { signTone } from "@/lib/tone";
 import { formatNumber, formatPercent } from "@/lib/format";
-import { t, uiStrings } from "@/lib/data";
+import { t, uiText } from "@/lib/data";
 import type { Copy, MarketDoc } from "@/lib/types";
 
 // indicators on the index chart, in the order of the title ⓘ note
@@ -10,7 +10,7 @@ export const INDEX_HELP = ["ma", "vol", "macd", "dmi", "rsi", "bias", "obv", "fo
 /** K-line labels for the TAIEX and TPEx charts (index wording for volume, bias, OBV, foreign). */
 export function indexKlineText(copy: Copy) {
   const text = {
-    ...uiStrings(copy),
+    ...uiText(copy, "kline_"),
     kline_ind_vol: t(copy, "index_kline_vol"),
     kline_desc_vol: t(copy, "index_kline_vol_desc"),
     kline_ind_bias: t(copy, "index_kline_bias"),
