@@ -1,3 +1,4 @@
+import { formatPercent } from "@/lib/format";
 import { THEME } from "@/lib/theme";
 import type { HealthItem } from "@/lib/types";
 
@@ -6,7 +7,7 @@ type History = NonNullable<HealthItem["history"]>;
 const LINE_COLOR = { green: THEME.good, red: THEME.poor, zero: THEME.muted };
 
 function fmt(kind: History["kind"], v: number): string {
-  if (kind === "pct") return `${(v * 100).toFixed(1)}%`;
+  if (kind === "pct") return formatPercent(v);
   return v.toFixed(2);
 }
 

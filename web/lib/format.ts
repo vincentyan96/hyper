@@ -21,7 +21,8 @@ export function formatPrice(value: number | null | undefined): string {
 
 export function formatPercent(fraction: number | null | undefined): string {
   if (fraction === null || fraction === undefined || Number.isNaN(fraction)) return "—";
-  return `${(fraction * 100).toFixed(1)}%`;
+  const v = (fraction * 100).toFixed(1);
+  return `${v === "-0.0" ? "0.0" : v}%`; // a tiny loss rounds to zero, without a sign
 }
 
 /** Amounts in NTD shown in 億 (100 million) for readability. */

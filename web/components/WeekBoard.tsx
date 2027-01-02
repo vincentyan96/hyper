@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { figureTone } from "@/components/FigureCell";
 import { DivergingBars } from "@/components/MiniBars";
+import { formatSignedPercent } from "@/lib/format";
 import type { FlowWeek, WeekTile } from "@/lib/metrics/figures";
 import { onSettingsChange, readSetting, writeSetting } from "@/lib/settings";
 
@@ -55,7 +56,7 @@ export default function WeekBoard({ tiles, flows, text }: {
                   </svg>
                 </p>
                 <p className={`text-lg font-semibold tabular-nums ${t.price ? figureTone(t.change) : "text-ink"}`}>
-                  {`${t.change > 0 ? "+" : ""}${(t.change * 100).toFixed(1)}%`}
+                  {formatSignedPercent(t.change)}
                 </p>
                 <p className="truncate text-xs tabular-nums text-ink-soft">{t.level}</p>
                 {/* the phone's own list over the whole tile; a tile already shown changes places */}
