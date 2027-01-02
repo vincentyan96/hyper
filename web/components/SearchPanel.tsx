@@ -4,6 +4,7 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useAuth } from "@/components/AuthProvider";
 import StockLogo from "@/components/StockLogo";
 import { type SearchDoc, SEARCH_EVENT, search } from "@/lib/search";
 import { loadWatchlist } from "@/lib/watchlist/store";
@@ -27,6 +28,7 @@ export const openSearch = () => window.dispatchEvent(new Event(SEARCH_EVENT));
 export default function SearchPanel({ text, pages }: { text: SearchText; pages: { href: string; title: string }[] }) {
   const router = useRouter();
   const path = usePathname();
+  const { gateOpen } = useAuth();
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [doc, setDoc] = useState<SearchDoc | "failed" | null>(null);
@@ -50,6 +52,11 @@ export default function SearchPanel({ text, pages }: { text: SearchText; pages: 
   }, []);
 
   useEffect(() => {
+    // not over the main screen: a modal <dialog> would lock it
+    if (gateOpen) {
+      ref.current?.close();
+      return;
+    }
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as Element | null)?.closest?.("input, textarea, [contenteditable]");
       if ((e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) {
@@ -63,7 +70,7 @@ export default function SearchPanel({ text, pages }: { text: SearchText; pages: 
       window.removeEventListener(SEARCH_EVENT, open);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, gateOpen]);
   useEffect(() => ref.current?.close(), [path]);
 
   const sections = useMemo(() => {

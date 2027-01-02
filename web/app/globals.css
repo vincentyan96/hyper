@@ -304,7 +304,7 @@ main [class*="text-[52px]"] {
 .entered #main-screen {
   display: none;
 }
-/* a link may open a sheet by itself: it waits behind the main screen (dialogs are always on top) */
+/* dialogs are always on top: one still open when the main screen comes back is closed by its component a moment later */
 html:not(.entered):has(#main-screen) dialog {
   visibility: hidden;
 }

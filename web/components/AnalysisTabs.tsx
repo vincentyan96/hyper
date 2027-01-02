@@ -38,7 +38,8 @@ export default function AnalysisTabs({
       const panel = target?.closest<HTMLElement>("[data-panel]");
       if (!panel) return;
       setActive(Number(panel.dataset.panel));
-      requestAnimationFrame(() => target?.scrollIntoView({ block: "start" }));
+      // after the panel has rendered: a hidden one has no place to scroll to
+      window.setTimeout(() => target?.scrollIntoView({ block: "start" }), 60);
     };
     open(false);
     const onHash = () => open(true);

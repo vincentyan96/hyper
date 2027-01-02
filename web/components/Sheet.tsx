@@ -3,6 +3,8 @@
 import { SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useAuth } from "@/components/AuthProvider";
+
 const CLOSE_MS = 260;
 const EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 /** how far the sheet has to be pulled down to close when let go */
@@ -13,6 +15,8 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 // inert, focus stays inside and Esc closes it; its content is in the server HTML all along. The back
 // button (or back swipe) closes it too, through a history entry of its own.
 // It opens by itself when the page is reached at #id, or at #… of something inside it.
+// A modal <dialog> makes everything else on the page inert, the main screen included, so no sheet is
+// open while that screen shows: it waits, or steps aside and comes back afterwards.
 export default function Sheet({
   id,
   title,
@@ -38,6 +42,9 @@ export default function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const { gateOpen } = useAuth();
+  /** closed only because the main screen came up */
+  const steppedAside = useRef(false);
   const pull = useRef<{ y: number; dy: number } | null>(null);
 
   const show = useCallback(() => {
@@ -53,6 +60,11 @@ export default function Sheet({
   // slide away, then close for real
   const hide = useCallback(() => {
     const el = ref.current;
+    if (steppedAside.current) {
+      steppedAside.current = false;
+      setOpen(false);
+      return;
+    }
     if (!el?.open || el.dataset.closing !== undefined) return;
     const done = () => {
       el.close();
@@ -80,6 +92,19 @@ export default function Sheet({
   }, [open, hide]);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (gateOpen && el.open) {
+      steppedAside.current = true;
+      el.close();
+    } else if (!gateOpen && steppedAside.current) {
+      steppedAside.current = false;
+      el.showModal();
+    }
+  }, [gateOpen]);
+
+  useEffect(() => {
+    if (gateOpen) return;
     const check = () => {
       const hash = decodeURIComponent(window.location.hash.slice(1));
       if (!hash) return;
@@ -100,7 +125,7 @@ export default function Sheet({
       window.clearTimeout(timer);
       window.removeEventListener("hashchange", later);
     };
-  }, [id, show]);
+  }, [id, show, gateOpen]);
 
   // pulling the header down drags the sheet along
   const onPointerDown = (e: React.PointerEvent) => {
