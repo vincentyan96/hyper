@@ -1,13 +1,12 @@
-"""Fetch per-stock institutional buy / sell and margin balances into a rolling store.
+"""Per-stock institutional trades, margin balances and holdings in a rolling store.
 
-Usage (from pipeline/): uv run python chips.py [codes...]
-Two FinMind requests per stock (~1 hour for the universe without a token), so update.sh runs it
-in the morning job Tuesday to Saturday, after the previous trading day is published.
-Store: pipeline/.cache/chips/{code}.json with the last `chips.store_days` trading days.
+Every evening daily.py --flows calls update_from_exchange(): the exchanges publish one table a day for the
+whole market. `chips.py --directors` (weekly) adds the monthly director holdings.
 
-With --holders (the weekly run) it also fetches each stock's foreign holdings (one more FinMind
-request per stock) into .cache/holders/{code}.json, and the monthly director holdings of every
-company (sources/directors.py), for the holder distribution (compute/holders.py).
+Usage (from pipeline/): uv run python chips.py codes...   re-fetches stocks from FinMind, 2 requests each
+(3 with --holders): for repairs, no longer part of a schedule.
+Store: pipeline/.cache/chips/{code}.json with the last `chips.store_days` trading days, and
+.cache/holders/{code}.json for the holder distribution (compute/holders.py).
 """
 
 from __future__ import annotations
@@ -77,27 +76,63 @@ def update(client: FinMindClient, code: str, keep_days: int) -> dict[str, Any]:
     return {"institutional": len(inst), "margin": len(margin)}
 
 
-def update_institutional_from_exchange(day: date, keep_days: int | None = None) -> int:
-    """Merge one day's per-stock institutional rows from the exchange websites (T86 and TPEx, two
-    requests for every stock) into the stores, so the stock pages have them the same evening;
-    the morning FinMind run later overwrites them with the same figures. Returns stocks updated."""
-    from sources.exchange_web import fetch_stock_institutional
+# days looked back for tables that were missed, and enough foreign holdings for the 5-day change
+CATCH_UP_DAYS = 6
+DAYS_DONE = STORE.parent / "exchange" / "chips_days.json"
 
-    keep = keep_days or yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))["chips"]["store_days"]
-    by_code = fetch_stock_institutional(day)
-    if not by_code:
-        return 0
-    n = 0
-    for s in load_universe():
-        rows = by_code.get(s["code"])
-        if not rows:
-            continue
-        store = load_chips(s["code"])
-        store["institutional"] = merge(store["institutional"], rows, ("date", "name"), keep)
-        STORE.mkdir(parents=True, exist_ok=True)
-        (STORE / f"{s['code']}.json").write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
-        n += 1
-    return n
+
+def missing_days(trading_days: list[str], done: list[str], days: int = CATCH_UP_DAYS) -> list[str]:
+    """The last `days` trading days not stored yet, oldest first."""
+    return [d for d in sorted(trading_days)[-days:] if d not in done]
+
+
+def update_from_exchange(today: date, trading_days: list[str]) -> dict[str, list[str]]:
+    """Institutional trades, margin balances and foreign holdings of every covered stock from the
+    exchange websites: two requests a day and table for the whole market, however many stocks there are.
+    Days a run missed are caught up; a table not published yet is tried again by the next run.
+    Returns the days stored per table."""
+    from sources import exchange_web as web
+
+    keep = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))["chips"]["store_days"]
+    done: dict[str, list[str]] = json.loads(DAYS_DONE.read_text(encoding="utf-8")) if DAYS_DONE.exists() else {}
+    codes = [s["code"] for s in load_universe()]
+    # stocks added since the last run have none of the days yet
+    if set(codes) - set(done.pop("codes", codes)):
+        done = {}
+    days = sorted({*trading_days, today.isoformat()} if today.weekday() < 5 else set(trading_days))
+    tables = {"institutional": (web.fetch_stock_institutional, ("date", "name")),
+              "margin": (web.fetch_stock_margin, ("date",)),
+              "foreign": (web.fetch_foreign_holdings, ("date",))}
+    stored: dict[str, list[str]] = {}
+    for table, (fetch, key) in tables.items():
+        for day in missing_days(days, done.get(table, [])):
+            try:
+                by_code = fetch(date.fromisoformat(day))
+            except Exception as exc:  # noqa: BLE001 - the other tables and days still count
+                log.warning("%s %s failed, tried again by the next run: %s", table, day, exc)
+                continue
+            finally:
+                time.sleep(web.PAUSE_S)
+            if not by_code:
+                continue
+            for code in codes:
+                rows = by_code.get(code)
+                if not rows:
+                    continue
+                if table == "foreign":
+                    HOLDERS.mkdir(parents=True, exist_ok=True)
+                    (HOLDERS / f"{code}.json").write_text(
+                        json.dumps(merge(load_holders(code), rows, key, HOLDER_DAYS), ensure_ascii=False), encoding="utf-8")
+                else:
+                    store = load_chips(code)
+                    store[table] = merge(store[table], rows, key, keep)
+                    STORE.mkdir(parents=True, exist_ok=True)
+                    (STORE / f"{code}.json").write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+            done[table] = sorted({*done.get(table, []), day})[-60:]
+            stored.setdefault(table, []).append(day)
+            DAYS_DONE.parent.mkdir(parents=True, exist_ok=True)
+            DAYS_DONE.write_text(json.dumps({**done, "codes": codes}), encoding="utf-8")
+    return stored
 
 
 def main() -> None:
@@ -106,16 +141,19 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("codes", nargs="*")
     parser.add_argument("--holders", action="store_true", help="also fetch foreign and director holdings")
+    parser.add_argument("--directors", action="store_true", help="only the monthly director holdings (one request a market)")
     args = parser.parse_args()
     keep = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))["chips"]["store_days"]
     client = FinMindClient()
     stocks = [s for s in load_universe() if not args.codes or s["code"] in args.codes]
     t0, failed = time.monotonic(), []
-    if args.holders:
+    if args.holders or args.directors:
         try:
             log.info("director holdings: month %s", fetch_directors())
         except Exception as exc:  # the stock loop still runs; build keeps the last saved month
             log.error("director holdings: %s", exc)
+    if args.directors:
+        return
     for i, s in enumerate(stocks, 1):
         try:
             got = update(client, s["code"], keep)

@@ -1252,7 +1252,11 @@ def main() -> None:
         doc["news"] = news.get(code, [])
         (DCA_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_dca"), ensure_ascii=False), encoding="utf-8")
         (KLINE_DIR / f"{code}.json").write_text(json.dumps(doc.pop("_kline"), separators=(",", ":")), encoding="utf-8")
-        agg.append(doc.pop("_agg"))
+        totals = doc.pop("_agg")
+        # the market P/E is defined on the index constituents (docs/data-sources.md A.8); the other
+        # covered stocks would change its meaning and its five-year position
+        if doc["index"]:
+            agg.append(totals)
         (OUT_DIR / f"{code}.json").write_text(json.dumps(to_json(doc), ensure_ascii=False), encoding="utf-8")
         v = doc["valuation"]
         built.append({

@@ -17,7 +17,7 @@ import argparse
 import json
 import logging
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -30,6 +30,10 @@ from transform.dividends import zero_cash_dates
 ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE = ROOT / "config" / "universe.yaml"
 ETF_UNIVERSE = ROOT / "config" / "etfs.yaml"
+# when each dataset of each stock was last refreshed, so a refresh cut short goes on where it stopped
+REFRESHED = Path(__file__).resolve().parent / ".cache" / "refreshed.json"
+# refreshed within these days counts as done: the Sunday run only takes what Saturday's did not reach
+REFRESH_DAYS = 5
 REPORT = Path(__file__).resolve().parent / ".cache" / "fetch_report.json"
 
 PRICES_START = "2021-01-01"
@@ -85,6 +89,13 @@ def fetch_stock(client: FinMindClient, code: str, refresh: bool, only: set[str] 
     return result
 
 
+def due(stocks: list[dict], jobs: set[str], refreshed: dict[str, dict[str, str]], today: date) -> list[tuple[dict, set[str]]]:
+    """(stock, jobs not refreshed in the last REFRESH_DAYS), the longest waiting first."""
+    fresh = (today - timedelta(days=REFRESH_DAYS)).isoformat()
+    out = [(s, {j for j in jobs if refreshed.get(s["code"], {}).get(j, "") <= fresh}) for s in stocks]
+    return sorted(((s, j) for s, j in out if j), key=lambda x: min(refreshed.get(x[0]["code"], {}).get(j, "") for j in x[1]))
+
+
 def fill_dividend_gaps(client: FinMindClient, codes: list[str]) -> None:
     """Fetch the TWSE ex-dividend results of months where a cached FinMind row has no amount."""
     today = date.today().isoformat()
@@ -103,6 +114,7 @@ def main() -> None:
     parser.add_argument("codes", nargs="*")
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--only", help=f"comma-separated subset of {','.join(ALL_JOBS)}")
+    parser.add_argument("--minutes", type=float, help="with --refresh: stop after this long; the next run goes on with the rest")
     args = parser.parse_args()
     only = set(args.only.split(",")) if args.only else None
     if only and not only <= set(ALL_JOBS):
@@ -145,9 +157,19 @@ def main() -> None:
         log.error("market index: %s", exc)
 
     t0 = time.monotonic()
-    for i, stock in enumerate(stocks, 1):
-        report["stocks"][stock["code"]] = fetch_stock(client, stock["code"], args.refresh, only)
-        log.info("[%d/%d] %s %s done (%.0f min elapsed)", i, len(stocks), stock["code"], stock["name"], (time.monotonic() - t0) / 60)
+    refreshed = json.loads(REFRESHED.read_text(encoding="utf-8")) if REFRESHED.exists() else {}
+    # named stocks are always refreshed; the whole list only where it is due
+    work = (due(stocks, only or set(ALL_JOBS), refreshed, date.today()) if args.refresh and not args.codes
+            else [(s, only) for s in stocks])
+    for i, (stock, todo) in enumerate(work, 1):
+        if args.minutes and (time.monotonic() - t0) / 60 > args.minutes:
+            log.info("time is up: %d stocks left for the next run", len(work) - i + 1)
+            break
+        result = report["stocks"][stock["code"]] = fetch_stock(client, stock["code"], args.refresh, todo)
+        if args.refresh:
+            refreshed.setdefault(stock["code"], {}).update({k: date.today().isoformat() for k, v in result.items() if "error" not in v})
+            REFRESHED.write_text(json.dumps(refreshed), encoding="utf-8")
+        log.info("[%d/%d] %s %s done (%.0f min elapsed)", i, len(work), stock["code"], stock["name"], (time.monotonic() - t0) / 60)
         REPORT.parent.mkdir(parents=True, exist_ok=True)
         REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
 

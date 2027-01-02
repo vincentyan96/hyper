@@ -68,7 +68,7 @@ ui:
   search_placeholder: 搜尋代號或名稱
   search_label: 搜尋股票
   search_empty: 查無「{query}」
-  search_hint: 臺灣 50 與中型 100 成分股，共 {count} 檔
+  search_hint: 市值較大的上市櫃公司，共 {count} 檔
   table_code: 代號
   table_name: 名稱
   table_health: 健檢
@@ -390,7 +390,7 @@ ui:
   about_link: 計算方式
   home_link: 回首頁
   not_found_title: 查無此股票
-  not_found_body: 目前收錄臺灣 50 與中型 100 成分股。
+  not_found_body: 找不到這個頁面。可以用搜尋輸入股票代號或公司名稱。
   share_events_title: 股本調整
   share_events_body: 歷史股價與 EPS 已依下列事件換算為目前股數。
   share_event_kinds:
@@ -518,7 +518,7 @@ ui:
     other: 不固定
   home_button: 回首頁
   home_search_placeholder: 輸入代號或名稱
-  home_search_empty: 未收錄「{query}」。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
+  home_search_empty: 未收錄「{query}」。目前收錄市值較大的上市櫃公司與熱門 ETF。
   home_valuation: 目前估值：{zone}
   home_valuation_how: 估值怎麼看？
   home_valuation_tip: 收錄的 {count} 檔股票，各自和自己過去 5 年的本益比比較，位置的中位數是 {median}；低於 {low} 為歷史偏低、高於 {high} 為歷史偏高。
@@ -1014,7 +1014,7 @@ ui:
   dca_proj_dividends: 累計領取股息
   pf_add_title: 加入持股
   pf_add_placeholder: 輸入代號或名稱
-  pf_add_none: 未收錄。目前收錄臺灣 50、中型 100 成分股與熱門 ETF。
+  pf_add_none: 未收錄。目前收錄市值較大的上市櫃公司與熱門 ETF。
   pf_add: 加入
   pf_added: 已加入
   pf_no_shares: 填股數

@@ -6,15 +6,15 @@
 #                          when both markets' closes are out (exchange websites around 14:30-15:00,
 #                          else the OpenAPI a day later; otherwise exits quietly)
 #   ./update.sh --news     every day 07:30 incl. weekends: announcements + AI summaries, and the previous
-#                          trading day's TWSE data if it was published overnight; Tue-Fri also the
-#                          per-stock institutional and margin data (chips.py, ~1 hour without a token)
+#                          trading day's TWSE data if it was published overnight
 #   ./update.sh --evening  Mon-Fri 17:00 and 21:30: institutional totals and per-stock rows (from the
 #                          exchange websites, around 15:00-16:30), futures, and margin (around 21:00);
 #                          also the day's P/E, P/B and yield tables once they are out
 #   ./update.sh --weekly-fetch  only the FinMind refresh of --weekly (GitHub Actions runs the rest separately)
 #   ./update.sh --weekly   also re-fetch FinMind prices, valuation, dividends and capital
 #                          reductions for every stock; in reporting months also statements; and
-#                          Friday's per-stock institutional and margin data
+#                          the monthly director holdings. Stops after 310 minutes; the Sunday run
+#                          takes the stocks Saturday's did not reach
 #
 # Run by launchd (see scheduling/). Logs go to logs/update-YYYY-MM-DD.log; every run also appends
 # one line to logs/runs.jsonl (task, start, end, ok, exit code, failed step), and the last result
@@ -142,28 +142,19 @@ if [ "${1:-}" = "--weekly" ] || [ "${1:-}" = "--weekly-fetch" ]; then
   # on GitHub the refresh runs as its own job before this one (a job may last at most 6 hours)
   if [ -z "${SKIP_WEEKLY_FETCH:-}" ]; then
     echo "weekly FinMind refresh: $JOBS"
-    uv run python fetch.py --refresh --only "$JOBS"
+    uv run python fetch.py --refresh --only "$JOBS" --minutes 310
   fi
   # GitHub Actions: the refresh alone, the rest of the weekly run follows as the next job
   [ "${1:-}" = "--weekly-fetch" ] && exit 0
-  # --holders: foreign and director holdings for 籌碼分布; 3 requests a stock at 300 an hour without
-  # a FinMind token is about 1.5 hours
-  limit 9000 uv run python chips.py --holders || echo "chips step failed; keeping the saved data"
+  # monthly director holdings for 籌碼分布; everything else there comes with the evening runs
+  limit 600 uv run python chips.py --directors || echo "director holdings step failed; keeping the saved data"
 fi
 STEP="fetch"
 if [ "${1:-}" = "--news" ]; then
   limit 1200 uv run python news.py
-  # Saturday's copy comes with the weekly run, which starts at 09:00 and must not find this run's lock
-  # Only before noon: it takes about an hour, and a run that starts late (GitHub delays, a manual run)
-  # would hold back the after-close update; the next morning's run refetches the last 7 days anyway.
-  if [ "$(date +%H)" -lt 12 ]; then
-    case "$(date +%u)" in 2|3|4|5) limit 5400 uv run python chips.py || echo "chips step failed; keeping the saved data" ;; esac
-  else
-    echo "past noon: per-stock chips left to the next morning run"
-  fi
   # MOPS income summaries for the industry groups: only the quarter still being filed (~4 min a market)
   limit 3600 uv run python -m sources.mops_summary || echo "MOPS summary step failed; keeping the saved quarters"
-  # second chance for the flows if the evening run missed them
+  # second chance for the flows, and for the per-stock tables an evening run missed
   limit 1200 uv run python daily.py --flows || echo "flows step failed; keeping the cached copy"
   # the TWSE OpenAPI often publishes the previous trading day only overnight: pick it up before the open
   status=0

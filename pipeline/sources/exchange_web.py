@@ -276,3 +276,68 @@ def fetch_stock_institutional(day: date, timeout_s: float = 120.0) -> dict[str, 
     for r in rows:
         out.setdefault(r["stock_id"], []).append(r)
     return out
+
+
+# per-stock margin balances (around 21:00) and foreign holdings (the evening) -----------------------
+
+TWSE_MARGIN = "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN"
+TPEX_MARGIN = "https://www.tpex.org.tw/www/zh-tw/margin/balance"
+TWSE_FOREIGN = "https://www.twse.com.tw/rwd/zh/fund/MI_QFIIS"
+TPEX_FOREIGN = "https://www.tpex.org.tw/www/zh-tw/insti/qfii"
+
+# the TWSE table repeats its column names for 融資 and 融券, so both tables are read by position
+MARGIN_FIELDS = ("MarginPurchaseTodayBalance", "MarginPurchaseLimit", "ShortSaleTodayBalance")
+TWSE_MARGIN_COLUMNS = (6, 7, 12)
+TWSE_MARGIN_HEAD = ["代號", "名稱", "買進", "賣出", "現金償還", "前日餘額", "今日餘額", "次一營業日限額",
+                    "買進", "賣出", "現券償還", "前日餘額", "今日餘額"]
+TPEX_MARGIN_COLUMNS = (6, 9, 14)
+TPEX_MARGIN_HEAD = ["代號", "名稱", "前資餘額(張)", "資買", "資賣", "現償", "資餘額", "資屬證金", "資使用率(%)", "資限額",
+                    "前券餘額(張)", "券賣", "券買", "券償", "券餘額"]
+
+
+def margin_rows(payload: dict, day: date, head: list[str], columns: tuple[int, ...]) -> list[dict]:
+    """Per-stock margin table -> FinMind TaiwanStockMarginPurchaseShortSale rows (lots)."""
+    if not _ok(payload):
+        return []
+    return [{"date": day.isoformat(), "stock_id": str(row[0]).strip(), **{f: _int(row[i]) for f, i in zip(MARGIN_FIELDS, columns)}}
+            for t in payload.get("tables") or [] if (t.get("fields") or [])[: len(head)] == head for row in t.get("data") or []]
+
+
+def foreign_rows(table: dict, day: date, names: tuple[str, str, str]) -> list[dict]:
+    """Foreign holdings table -> FinMind TaiwanStockShareholding rows (shares); `names` are the
+    columns of the code, the issued shares and the foreign holdings."""
+    fields = table.get("fields") or []
+    if any(n not in fields for n in names):
+        return []
+    code, issued, held = (fields.index(n) for n in names)
+    return [{"date": day.isoformat(), "stock_id": str(r[code]).strip(), "NumberOfSharesIssued": _int(r[issued]),
+             "ForeignInvestmentShares": _int(r[held])} for r in table.get("data") or []]
+
+
+def _by_code(twse: list[dict], tpex: list[dict]) -> dict[str, list[dict]]:
+    """{} unless both markets are out, so that a day is never kept half."""
+    out: dict[str, list[dict]] = {}
+    for r in twse + tpex if twse and tpex else []:
+        out.setdefault(r["stock_id"], []).append(r)
+    return out
+
+
+def fetch_stock_margin(day: date, timeout_s: float = 120.0) -> dict[str, list[dict]]:
+    with _client(timeout_s) as c:
+        twse = margin_rows(get_json(c, TWSE_MARGIN, {"date": f"{day:%Y%m%d}", "selectType": "ALL", "response": "json"}),
+                           day, TWSE_MARGIN_HEAD, TWSE_MARGIN_COLUMNS)
+        time.sleep(PAUSE_S)
+        tpex = margin_rows(get_json(c, TPEX_MARGIN, {"date": f"{day:%Y/%m/%d}", "response": "json"}),
+                           day, TPEX_MARGIN_HEAD, TPEX_MARGIN_COLUMNS)
+    return _by_code(twse, tpex)
+
+
+def fetch_foreign_holdings(day: date, timeout_s: float = 120.0) -> dict[str, list[dict]]:
+    with _client(timeout_s) as c:
+        a = get_json(c, TWSE_FOREIGN, {"date": f"{day:%Y%m%d}", "selectType": "ALLBUT0999", "response": "json"})
+        time.sleep(PAUSE_S)
+        b = get_json(c, TPEX_FOREIGN, {"date": f"{day:%Y/%m/%d}", "response": "json"})
+    twse = foreign_rows(a, day, ("證券代號", "發行股數", "全體外資及陸資持有股數")) if _ok(a) else []
+    tpex = [r for t in (b.get("tables") or [] if _ok(b) else [])
+            for r in foreign_rows(t, day, ("代號", "發行股數(A)", "僑外資及陸資持有股數(C)"))]
+    return _by_code(twse, tpex)

@@ -9,6 +9,7 @@ on:
     - cron: "37 10 * * 1-5"     # daily    Mon-Fri 18:37 fallback
     - cron: "37 13 * * 1-5"     # evening  Mon-Fri 21:37 margin
     - cron: "7 1 * * 6"         # weekly   Sat 09:07
+    - cron: "7 1 * * 0"         # weekly   Sun 09:07: the stocks Saturday's refresh did not reach
     - cron: "17 3 1 * *"        # keepalive: GitHub disables schedules after 60 days without commits
   workflow_dispatch:
     inputs:
@@ -49,7 +50,7 @@ jobs:
             "*/15 6-10 * * 1-5") t=poll ;;
             "7 9 * * 1-5"|"37 13 * * 1-5") t=evening ;;
             "37 10 * * 1-5") t=daily ;;
-            "7 1 * * 6") t=weekly ;;
+            "7 1 * * 6"|"7 1 * * 0") t=weekly ;;
             "17 3 1 * *") t=keepalive ;;
             *) t="$INPUT" ;;
           esac

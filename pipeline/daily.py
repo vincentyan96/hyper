@@ -22,12 +22,12 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
-from chips import update_institutional_from_exchange
+from chips import update_from_exchange
 from fetch import MARKET_INDEX, PRICES_START
 from compute.market_valuation import full_market_day
 from compute.shares import shares_by_code
 from sources import exchange_web
-from sources.daily_quotes import fetch_daily_quotes, is_complete, is_priced, latest_saved_date, load_day
+from sources.daily_quotes import fetch_daily_quotes, is_complete, is_priced, latest_saved_date, load_day, saved_dates
 from sources.exchange import fetch_ex_dividend_preview
 from sources.finmind import FinMindClient
 from sources.holidays import fetch_holidays
@@ -74,7 +74,7 @@ def fetch_flows(client: FinMindClient, today: date | None = None) -> None:
     optional("institutional totals from TWSE (new rows)", lambda: client.merge_cached(
         "TaiwanStockTotalInstitutionalInvestors", None, PRICES_START,
         exchange_web.fetch_total_institutional(day), ("date", "name")))
-    optional("per-stock institutional from TWSE/TPEx (stocks)", lambda: update_institutional_from_exchange(day))
+    optional("per-stock institutional, margin and foreign holdings from TWSE/TPEx (days stored)", lambda: update_from_exchange(day, saved_dates()))
     optional("TX futures institutional rows", lambda: len(client.futures_institutional(FUTURES_START, refresh=True)))
 
 

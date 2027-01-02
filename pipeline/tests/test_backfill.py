@@ -39,3 +39,59 @@ def test_cache_keys_are_the_ones_build_reads(tmp_path):
     for p in asked:
         assert DATASETS[p["dataset"]] == p["start_date"]
     assert last_days([], 5) == []
+
+
+def test_refresh_goes_on_where_it_stopped():
+    from datetime import date
+
+    from fetch import due
+    stocks = [{"code": c} for c in ("1", "2", "3")]
+    refreshed = {"1": {"prices": "2027-01-02", "dividends": "2027-01-02"}, "2": {"prices": "2026-12-26", "dividends": "2027-01-02"}}
+    out = due(stocks, {"prices", "dividends"}, refreshed, date(2027, 1, 3))
+    assert [(s["code"], sorted(j)) for s, j in out] == [("3", ["dividends", "prices"]), ("2", ["prices"])]
+
+
+def test_exchange_tables_catch_up_and_notice_new_stocks(tmp_path, monkeypatch):
+    from datetime import date
+
+    import chips
+    from sources import exchange_web as web
+    monkeypatch.setattr(chips, "STORE", tmp_path / "chips")
+    monkeypatch.setattr(chips, "HOLDERS", tmp_path / "holders")
+    monkeypatch.setattr(chips, "DAYS_DONE", tmp_path / "days.json")
+    monkeypatch.setattr(web, "PAUSE_S", 0)
+    universe = [{"code": "1"}]
+    monkeypatch.setattr(chips, "load_universe", lambda: universe)
+    asked = []
+
+    def table(kind):
+        def fetch(day):
+            asked.append((kind, day.isoformat()))
+            if kind == "margin" and day.day == 30:
+                return {}
+            return {c: [{"date": day.isoformat(), "name": "x", "stock_id": c}] for c in ("1", "2")}
+        return fetch
+
+    for name, kind in (("fetch_stock_institutional", "inst"), ("fetch_stock_margin", "margin"), ("fetch_foreign_holdings", "foreign")):
+        monkeypatch.setattr(web, name, table(kind))
+    days = ["2026-12-29", "2026-12-30"]
+    chips.update_from_exchange(date(2027, 1, 2), days)
+    assert len(asked) == 6 and len(chips.load_chips("1")["margin"]) == 1 and len(chips.load_holders("1")) == 2
+    # only the table that was not out yet is asked for again
+    asked.clear()
+    chips.update_from_exchange(date(2027, 1, 2), days)
+    assert asked == [("margin", "2026-12-30")]
+    universe.append({"code": "2"})
+    chips.update_from_exchange(date(2027, 1, 2), days)
+    assert len(chips.load_chips("2")["institutional"]) == 2
+
+
+def test_margin_and_foreign_tables():
+    from datetime import date
+
+    from sources.exchange_web import TPEX_MARGIN_COLUMNS, TPEX_MARGIN_HEAD, foreign_rows, margin_rows
+    row = ["6488", "環球晶", "1", "2", "3", "4", "1,234", "0", "5", "9,999", "6", "7", "8", "9", "56"]
+    payload = {"stat": "ok", "tables": [{"fields": ["項目"], "data": [["x"]]}, {"fields": TPEX_MARGIN_HEAD, "data": [row]}]}
+    assert margin_rows(payload, date(2026, 12, 31), TPEX_MARGIN_HEAD, TPEX_MARGIN_COLUMNS) == [
+        {"date": "2026-12-31", "stock_id": "6488", "MarginPurchaseTodayBalance": 1234, "MarginPurchaseLimit": 9999, "ShortSaleTodayBalance": 56}]
+    assert foreign_rows({"fields": ["代號"], "data": [["1"]]}, date(2026, 12, 31), ("代號", "a", "b")) == []

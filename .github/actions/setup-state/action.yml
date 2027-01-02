@@ -42,6 +42,25 @@ runs:
         gh release download state-seed --repo "$GITHUB_REPOSITORY" --pattern 'seed.tar.gz.enc' --dir /tmp
         openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -pass env:SEED_KEY -in /tmp/seed.tar.gz.enc | tar -xz
         rm /tmp/seed.tar.gz.enc
+    # stocks added with config/universe_pending.yaml: once they are moved into universe.yaml (and the
+    # pending file is gone), their history from backfill.yml joins the state, one time
+    - id: added
+      shell: bash
+      run: |
+        [ -e config/universe_pending.yaml ] || [ -e pipeline/.cache/backfill_merged ] || echo "merge=true" >> "$GITHUB_OUTPUT"
+    - if: steps.added.outputs.merge == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: pipeline/.cache_backfill
+        key: backfill-${{ github.run_id }}
+        restore-keys: backfill-
+        fail-on-cache-miss: true
+    - if: steps.added.outputs.merge == 'true'
+      shell: bash
+      run: |
+        rsync -a --ignore-existing pipeline/.cache_backfill/finmind pipeline/.cache_backfill/chips pipeline/.cache/
+        cp pipeline/.cache_backfill/report.json pipeline/.cache/backfill_merged
+        rm -rf pipeline/.cache_backfill
     # macOS tar adds "._name" metadata files next to each file; the pipeline would read them as data
     - name: drop macOS metadata files
       shell: bash
