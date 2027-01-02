@@ -28,7 +28,7 @@ from compute.industry import PRIMARY_METRIC, TIED_SHARE, compare, peer_groups, p
 from compute.business_cycle import cycle_summary
 from compute.index_attribution import attribute
 from compute.industry_map import industry_map, theme_tiles
-from compute.groups import (KY_KEY, TRANSFORM_KEY, group_tiles, industry_metrics, memberships, official_key, stock_groups,
+from compute.groups import (KY_KEY, TRANSFORM_KEY, group_tiles, industry_metrics, memberships, official_key, own_figures, stock_groups,
                             ttm_from_ytd, ttm_metrics)
 from sources import mops_summary
 from compute.market import index_summary, industry_overview, thermometer
@@ -83,7 +83,7 @@ from transform.adjust import (
     to_current_basis,
 )
 from transform.dividends import clean_dividends
-from transform.quarterly import pivot_statements, ttm, ytd_to_quarterly
+from transform.quarterly import fix_full_year_eps, pivot_statements, ttm, ytd_to_quarterly
 from transform.roc_year import western_report, western_years
 
 PIPELINE = Path(__file__).resolve().parent
@@ -282,7 +282,8 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
         raise ValueError("沒有股價資料")
 
     events, unresolved = share_events(client, code, splits_all, balance.get("OrdinaryShare", pd.Series(dtype=float)))
-    eps_q = to_current_basis(income["EPS"].dropna(), events)
+    net_income = income.get("EquityAttributableToOwnersOfParent", income.get("IncomeAfterTaxes", pd.Series(dtype=float)))
+    eps_q = to_current_basis(fix_full_year_eps(income["EPS"].dropna(), net_income), events)
     prices = to_current_basis(series(price_rows, "close", positive_only=True), events)
     vp = th["volume_profile"]
     traded = [r for r in price_rows if r.get("Trading_Volume") is not None]
@@ -1172,6 +1173,7 @@ def write_groups(population: dict) -> None:
                         "fcf_period": fcf_label if fcf is not None else None,
                         **{k: (round(v) if k == "fcf" else round(v, 4)) if v is not None else None for k, v in im.items()},
                         "groups": stock_groups(code, rows), "covered": code in population}
+        stocks[code].update(own_figures(population.get(code), stocks[code]["period"]))
         values[code] = (last.get("close") or 0) * shares.get(code, 0)
     groups = [{"key": official_key(k), "name": v, "kind": "official"} for k, v in names.items()]
     groups += [{"key": t["key"], "name": t["name"], "note": t.get("note"), "kind": "ai"} for t in themes]

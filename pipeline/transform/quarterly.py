@@ -55,6 +55,28 @@ def ytd_to_quarterly(ytd: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def fix_full_year_eps(eps: pd.Series, net_income: pd.Series) -> pd.Series:
+    """Q4 EPS that the source filled with the full-year figure -> the single quarter (full year - Q1..Q3).
+
+    FinMind has this for 2474 in 2024Q4 (19.4, the year's EPS, beside a single-quarter net income).
+    The net income tells the two apart: a row is changed only when its EPS is far from what the quarter's
+    profit gives at the year's share count, and the full year minus three quarters is close to it."""
+    out = eps.copy()
+    by_key = {quarter_of(ts): ts for ts in eps.index}
+    for (year, q), ts in by_key.items():
+        before = [by_key.get((year, n)) for n in (1, 2, 3)]
+        if q != 4 or None in before:
+            continue
+        eps_9m, net_9m, net_q4 = eps.loc[before].sum(min_count=3), net_income.reindex(before).sum(min_count=3), net_income.get(ts)
+        if net_q4 is None or pd.isna([eps.loc[ts], eps_9m, net_9m, net_q4]).any() or not net_9m or not eps_9m:
+            continue
+        expected = net_q4 * eps_9m / net_9m
+        single = eps.loc[ts] - eps_9m
+        if abs(eps.loc[ts] - expected) > 0.5 * abs(expected) and abs(single - expected) <= 0.1 * abs(expected):
+            out.loc[ts] = round(single, 2)
+    return out
+
+
 def ttm(quarterly: pd.Series) -> pd.Series:
     """Trailing four-quarter sum; NaN unless four consecutive quarters exist."""
     s = quarterly.sort_index()

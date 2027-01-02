@@ -65,6 +65,36 @@ def average_pe(pes: Iterable[float | None]) -> tuple[float | None, int]:
     return (sum(used) / len(used) if used else None), len(used)
 
 
+def own_figures(doc: Mapping[str, Any] | None, period: str | None = None) -> dict[str, float | None]:
+    """P/E, trailing EPS, its growth, PEG and the annualised P/E of a stock the site covers, from its own page's document,
+    so that the industry pages and the stock page show the same number. The own figures are also the
+    right ones after a split or stock dividend: the MOPS summaries keep each quarter's EPS on the share
+    count of its time. Empty for other stocks; a figure the document lacks is left out.
+    `period` is the quarter the industry page names: while the document is still on another one (the two
+    sources take in a new report on different days), only the P/E is taken."""
+    out: dict[str, float | None] = {}
+    if not doc:
+        return out
+    v = doc.get("valuation") or {}
+    if v.get("available") and v.get("metric") == "pe" and v.get("current"):
+        out["pe"] = round(v["current"], 2)
+    if period and doc.get("financials_period") != period:
+        return out
+    if doc.get("eps_ttm") is not None:
+        out["eps"] = round(doc["eps_ttm"], 2)
+    health = {h["dimension"]: h for h in doc.get("health") or []}
+    quarters = ((health.get("stability") or {}).get("history") or {}).get("points") or []
+    if quarters and quarters[-1]["value"] is not None and doc.get("latest_close"):
+        eps_q = quarters[-1]["value"]
+        out["forward_pe"] = round(doc["latest_close"] / (eps_q * 4), 4) if eps_q > 0 else None
+    growth = ((health.get("growth") or {}).get("values") or {}).get("eps_ttm_yoy")
+    if growth is not None:
+        out["eps_ttm_yoy"] = round(growth, 4)
+        pe = out.get("pe")
+        out["peg"] = round(pe / (growth * 100), 4) if pe and growth > 0 else None
+    return out
+
+
 def group_tiles(
     groups: Iterable[Mapping[str, Any]],
     rows: Iterable[Mapping[str, Any]],
@@ -125,6 +155,18 @@ def single_quarter(ytd: Mapping[tuple[int, int], Mapping[str, float | None] | No
     return None if before is None else now - before
 
 
+def on_one_share_count(eps_q: float | None, net_q: float | None, ytd: Mapping[str, float | None]) -> float | None:
+    """The quarter's EPS, when the difference of two year-to-date figures cannot give it: after a split or
+    stock dividend the newer figure is on the new share count and the older one on the old (6949 in 2026Q3:
+    -0.20 less -2.54 gives +2.34 in a quarter with a loss). The quarter's net income on the share count of
+    the newer figure replaces a difference that is clearly off; small rounding gaps are left alone."""
+    eps, net = ytd.get("eps"), ytd.get("net_income")
+    if eps_q is None or net_q is None or not eps or not net or abs(eps) < 0.1:
+        return eps_q
+    expected = net_q * eps / net
+    return expected if abs(eps_q - expected) > 0.02 + 0.08 * abs(expected) else eps_q
+
+
 def industry_metrics(
     ytd: Mapping[tuple[int, int], Mapping[str, float | None] | None],
     period: tuple[int, int],
@@ -156,7 +198,7 @@ def industry_metrics(
         return single_quarter(ytd, field, p)
 
     revenue, op, net = ttm("revenue"), ttm("operating_income"), ttm("net_income")
-    eps_q = one("eps", period)
+    eps_q = on_one_share_count(one("eps", period), one("net_income", period), ytd.get(period) or {})
     eps_ttm, eps_ttm_ago = ttm("eps"), ttm("eps", (y - 1, q))
     eps_growth = _growth(eps_ttm, eps_ttm_ago)
     peg = (close / eps_ttm / (eps_growth * 100)

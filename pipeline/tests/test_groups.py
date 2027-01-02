@@ -139,3 +139,41 @@ def test_industry_metrics_peg_needs_growth():
     m = industry_metrics(ytd, (2026, 1), equity=None, close=30)
     assert m["eps_ttm_yoy"] == pytest.approx(1.5 / 3.5 - 1) and m["peg"] is None
     assert m["fcf_margin"] is None
+
+
+def test_own_figures_follow_the_stock_page():
+    from compute.groups import own_figures
+    # 6669 after its stock dividend: the MOPS summaries gave EPS 168.25 and a growth of -29.6%
+    doc = {"latest_close": 1580.0, "financials_period": "2026Q3", "eps_ttm": 118.7667, "valuation": {"available": True, "metric": "pe", "current": 13.3034},
+           "health": [{"dimension": "growth", "values": {"eps_ttm_yoy": 0.481997}},
+                      {"dimension": "stability", "values": {}, "history": {"points": [{"period": "2026Q3", "value": 41.46}]}}]}
+    assert own_figures(doc) == {"pe": 13.3, "eps": 118.77, "eps_ttm_yoy": 0.482, "peg": pytest.approx(13.3 / 48.2, abs=1e-4),
+                                "forward_pe": pytest.approx(1580 / 41.46 / 4, abs=1e-4)}
+
+
+def test_own_figures_keep_to_the_named_quarter():
+    from compute.groups import own_figures
+    doc = {"eps_ttm": 9.0, "financials_period": "2026Q2", "valuation": {"available": True, "metric": "pe", "current": 20.0}}
+    assert own_figures(doc, "2026Q3") == {"pe": 20.0}
+    assert own_figures(doc, "2026Q2") == {"pe": 20.0, "eps": 9.0}
+
+
+def test_own_figures_leave_out_what_the_page_lacks():
+    from compute.groups import own_figures
+    assert own_figures(None) == {}
+    # a loss: judged by P/B on the page, so no P/E of its own; growth negative, so no PEG
+    loss = {"latest_close": 20.0, "eps_ttm": -0.29, "valuation": {"available": True, "metric": "pb", "current": 2.0},
+            "health": [{"dimension": "growth", "values": {"eps_ttm_yoy": -8.25}},
+                       {"dimension": "stability", "values": {}, "history": {"points": [{"period": "2026Q3", "value": -0.1}]}}]}
+    assert own_figures(loss) == {"eps": -0.29, "eps_ttm_yoy": -8.25, "peg": None, "forward_pe": None}
+
+
+def test_quarter_eps_after_a_change_of_share_count():
+    from compute.groups import on_one_share_count
+    # 6949, 2026Q3 after a split: a loss-making quarter must not turn into +2.34
+    assert on_one_share_count(-0.20 + 2.54, -90.83, {"eps": -0.20, "net_income": -256.314}) == pytest.approx(-0.071, abs=1e-3)
+    # 1519, 2026Q3 after a 10% stock dividend: the company's own figure is 4.55
+    assert on_one_share_count(3.96, 1580.505, {"eps": 10.48, "net_income": 3640.268}) == pytest.approx(4.55, abs=5e-3)
+    # no change of share count, and nothing to compare with
+    assert on_one_share_count(2.45, 100.0, {"eps": 7.45, "net_income": 304.0}) == 2.45
+    assert on_one_share_count(1.0, None, {"eps": 2.0, "net_income": 5.0}) == 1.0

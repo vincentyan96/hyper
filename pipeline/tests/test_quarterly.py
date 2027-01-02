@@ -3,7 +3,7 @@ import math
 import pandas as pd
 import pytest
 
-from transform.quarterly import pivot_statements, quarter_of, ttm, ytd_to_quarterly
+from transform.quarterly import fix_full_year_eps, pivot_statements, quarter_of, ttm, ytd_to_quarterly
 
 # TSMC operating cash flow, year-to-date, NTD. 2024 values are from FinMind and
 # match MOPS XBRL; the 2025-03-31 value is illustrative, used to test the year boundary.
@@ -66,3 +66,27 @@ def test_ttm_nan_inside_window():
     idx = pd.to_datetime(["2024-03-31", "2024-06-30", "2024-09-30", "2024-12-31"])
     out = ttm(pd.Series([1.0, float("nan"), 3.0, 4.0], index=idx))
     assert math.isnan(out.iloc[3])
+
+
+def _quarters(values: list[float], start: str = "2024-03-31") -> pd.Series:
+    return pd.Series(values, index=pd.date_range(start, periods=len(values), freq="QE"), dtype=float)
+
+
+def test_full_year_eps_in_q4_becomes_the_single_quarter():
+    # 2474 as FinMind gives it: 19.4 is the EPS of the whole of 2024
+    eps = _quarters([6.73, 5.05, 2.1, 19.4, 4.46])
+    net = _quarters([4575.6, 3435.3, 1430.1, 3758.0, 2916.3])
+    assert list(fix_full_year_eps(eps, net)) == [6.73, 5.05, 2.1, 5.52, 4.46]
+
+
+def test_real_q4_eps_is_left_alone():
+    # a capital reduction (2603 in 2022), a strong fourth quarter, losses, and missing quarters
+    for eps, net in [
+        ([19.16, 19.33, 37.25, 18.19], [101359.6, 102293.2, 100698.0, 29849.8]),
+        ([1.0, 1.0, 1.0, 9.0], [100, 100, 100, 900]),
+        ([-4.0, 0.3, -1.57, -1.2], [-261, 20, -227, -218]),
+    ]:
+        assert list(fix_full_year_eps(_quarters(eps), _quarters(net))) == eps
+    short = _quarters([2.1, 19.4], "2024-09-30")
+    assert list(fix_full_year_eps(short, _quarters([1430, 3758], "2024-09-30"))) == [2.1, 19.4]
+    assert list(fix_full_year_eps(_quarters([1, 1, 1, 9]), pd.Series(dtype=float))) == [1, 1, 1, 9]
