@@ -28,6 +28,8 @@ HOURLY_LIMIT_ANONYMOUS = 300
 HOURLY_LIMIT_TOKEN = 600
 # FinMind answers 402 when the hourly quota is used up
 QUOTA_EXCEEDED_STATUS = 402
+# the quota is counted over an hour: waiting longer than that means something else is wrong
+MAX_QUOTA_WAITS = 15
 
 
 class FinMindError(RuntimeError):
@@ -43,12 +45,14 @@ class FinMindClient:
     quota_wait_s: float = 300.0
     # cache only: never call the API (used by build.py)
     offline: bool = False
+    # requests an hour to stay under; None = the plan's limit
+    hourly_limit: int | None = None
     _last_request_at: float = 0.0
     _client: httpx.Client | None = None
 
     @property
     def min_interval_s(self) -> float:
-        limit = HOURLY_LIMIT_TOKEN if self.token else HOURLY_LIMIT_ANONYMOUS
+        limit = self.hourly_limit or (HOURLY_LIMIT_TOKEN if self.token else HOURLY_LIMIT_ANONYMOUS)
         # 5% margin under the hourly quota
         return 3600 / limit * 1.05
 
@@ -188,7 +192,10 @@ class FinMindClient:
 
     def _request(self, params: dict[str, str]) -> list[dict[str, Any]]:
         backoff = 5.0
-        for attempt in range(1, self.max_retries + 1):
+        quota_waits = 0
+        attempt = 0
+        while attempt < self.max_retries:
+            attempt += 1
             self._throttle()
             try:
                 resp = self._http().get(API_URL, params=params)
@@ -199,6 +206,11 @@ class FinMindClient:
                 continue
 
             if resp.status_code == QUOTA_EXCEEDED_STATUS:
+                # not a failure of this request: another job may be using the same hourly quota
+                quota_waits += 1
+                if quota_waits > MAX_QUOTA_WAITS:
+                    break
+                attempt -= 1
                 log.warning("FinMind quota exceeded; waiting %.0f s", self.quota_wait_s)
                 time.sleep(self.quota_wait_s)
                 continue

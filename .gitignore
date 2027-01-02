@@ -37,3 +37,4 @@ logs/
 screenshots/
 
 .taste-skill/
+pipeline/.cache_backfill/

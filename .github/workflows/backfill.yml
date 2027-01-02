@@ -1,0 +1,50 @@
+name: backfill
+# History for the stocks waiting in config/universe_pending.yaml (pipeline/backfill.py), started by hand.
+# It keeps its own cache (backfill-*) and concurrency group, so the scheduled updates go on as usual,
+# and starts itself again until nothing is left: a job may last 6 hours, 450 stocks take about 10.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: time to fetch before saving and handing over
+        default: "300"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    concurrency:
+      group: backfill
+      cancel-in-progress: false
+    env:
+      FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache/restore@v4
+        with:
+          path: pipeline/.cache_backfill
+          key: backfill-${{ github.run_id }}
+          restore-keys: backfill-
+      - id: run
+        env:
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          cd pipeline
+          uv run python backfill.py --minutes "$MINUTES" | tee /tmp/out
+          echo "left=$(sed -n 's/^remaining: //p' /tmp/out)" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: pipeline/.cache_backfill
+          key: backfill-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.run.outputs.left != '' && steps.run.outputs.left != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run backfill.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
