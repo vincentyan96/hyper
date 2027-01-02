@@ -3,7 +3,7 @@ import math
 import pandas as pd
 import pytest
 
-from transform.quarterly import fix_full_year_eps, pivot_statements, quarter_of, ttm, ytd_to_quarterly
+from transform.quarterly import fix_q4_eps, pivot_statements, quarter_of, ttm, ytd_to_quarterly
 
 # TSMC operating cash flow, year-to-date, NTD. 2024 values are from FinMind and
 # match MOPS XBRL; the 2025-03-31 value is illustrative, used to test the year boundary.
@@ -76,17 +76,31 @@ def test_full_year_eps_in_q4_becomes_the_single_quarter():
     # 2474 as FinMind gives it: 19.4 is the EPS of the whole of 2024
     eps = _quarters([6.73, 5.05, 2.1, 19.4, 4.46])
     net = _quarters([4575.6, 3435.3, 1430.1, 3758.0, 2916.3])
-    assert list(fix_full_year_eps(eps, net)) == [6.73, 5.05, 2.1, 5.52, 4.46]
+    assert list(fix_q4_eps(eps, net)) == [6.73, 5.05, 2.1, 5.52, 4.46]
 
 
 def test_real_q4_eps_is_left_alone():
     # a capital reduction (2603 in 2022), a strong fourth quarter, losses, and missing quarters
+    reduced = fix_q4_eps(_quarters([19.16, 19.33, 37.25, 18.19]), _quarters([101359.6, 102293.2, 100698.0, 29849.8]),
+                         _quarters([52910, 52910, 21164, 21164]))
+    assert list(reduced) == [19.16, 19.33, 37.25, 18.19]
+    # 2327 in 2025: split 1-for-4 in the third quarter
+    split = [10.77, 9.74, 3.1, 3.29]
+    assert list(fix_q4_eps(_quarters(split), _quarters([5529.6, 4997.7, 6356.1, 6750.8]))) == split
     for eps, net in [
-        ([19.16, 19.33, 37.25, 18.19], [101359.6, 102293.2, 100698.0, 29849.8]),
         ([1.0, 1.0, 1.0, 9.0], [100, 100, 100, 900]),
         ([-4.0, 0.3, -1.57, -1.2], [-261, 20, -227, -218]),
     ]:
-        assert list(fix_full_year_eps(_quarters(eps), _quarters(net))) == eps
+        assert list(fix_q4_eps(_quarters(eps), _quarters(net))) == eps
     short = _quarters([2.1, 19.4], "2024-09-30")
-    assert list(fix_full_year_eps(short, _quarters([1430, 3758], "2024-09-30"))) == [2.1, 19.4]
-    assert list(fix_full_year_eps(_quarters([1, 1, 1, 9]), pd.Series(dtype=float))) == [1, 1, 1, 9]
+    assert list(fix_q4_eps(short, _quarters([1430, 3758], "2024-09-30"))) == [2.1, 19.4]
+    assert list(fix_q4_eps(_quarters([1, 1, 1, 9]), pd.Series(dtype=float))) == [1, 1, 1, 9]
+
+
+def test_q4_eps_is_worked_out_again_when_the_source_mixed_periods_or_share_counts():
+    for eps, net, q4 in [
+        ([3.2, 2.85, 3.66, 7.77], [257.3, 228.9, 293.9, 329.7], 4.11),  # 3583: the year less the first half
+        ([3.34, 3.42, 3.2, 7.01], [154.3, 158.0, 154.6, 187.0], 3.87),  # 6667: same
+        ([0.9, 0.96, 1.18, -1.05], [145.0, 158.4, 210.2, 144.0], 0.81),  # 8932: the year restated for a split
+    ]:
+        assert fix_q4_eps(_quarters(eps), _quarters(net)).iloc[3] == pytest.approx(q4, abs=0.02)

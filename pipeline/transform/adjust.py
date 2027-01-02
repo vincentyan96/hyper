@@ -13,6 +13,7 @@ retrospectively for splits).
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -142,3 +143,28 @@ def to_current_basis(values: pd.Series, events: Iterable[ShareEvent]) -> pd.Seri
     """Divide per-share values dated before each event by that event's ratio."""
     values = values.sort_index()
     return values / cumulative_factor(pd.DatetimeIndex(values.index), list(events))
+
+
+REPORT_LAG_DAYS = 100  # a report comes out up to three months after its quarter
+
+
+def eps_to_current_basis(eps: pd.Series, net_income: pd.Series, events: Iterable[ShareEvent]) -> pd.Series:
+    """Quarterly EPS on the current share basis, without adjusting a quarter that its report already restated.
+
+    An event between the quarter's end and its report is usually in the reported EPS (IAS 33): 6944 went
+    ex-rights 1.3 on 2026-07-23 and its 2026Q2 EPS is the profit over the new share count. Net income / EPS
+    gives the share count that was used; when it moved by the event's ratio against the quarter before, the
+    event is not applied again. Ratios under 10% cannot be told from rounding and are applied as before."""
+    eps = eps.sort_index()
+    shares = (net_income.reindex(eps.index) / eps).where(lambda s: (s > 0) & (eps.abs() >= 0.05))
+    factor = pd.Series(1.0, index=eps.index)
+    for ev in events:
+        for i, ts in enumerate(eps.index):
+            if ts >= ev.date:
+                continue
+            if i and abs(ev.ratio - 1) >= 0.1 and (ev.date - ts).days <= REPORT_LAG_DAYS:
+                moved = shares.iloc[i] / shares.iloc[i - 1]
+                if pd.notna(moved) and abs(math.log(moved / ev.ratio)) < 0.25 * abs(math.log(ev.ratio)):
+                    continue
+            factor.loc[ts] *= ev.ratio
+    return eps / factor

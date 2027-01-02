@@ -55,25 +55,39 @@ def ytd_to_quarterly(ytd: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def fix_full_year_eps(eps: pd.Series, net_income: pd.Series) -> pd.Series:
-    """Q4 EPS that the source filled with the full-year figure -> the single quarter (full year - Q1..Q3).
+def fix_q4_eps(eps: pd.Series, net_income: pd.Series, share_capital: pd.Series | None = None) -> pd.Series:
+    """Q4 EPS that the source did not work out as full year - Q1..Q3.
 
-    FinMind has this for 2474 in 2024Q4 (19.4, the year's EPS, beside a single-quarter net income).
-    The net income tells the two apart: a row is changed only when its EPS is far from what the quarter's
-    profit gives at the year's share count, and the full year minus three quarters is close to it."""
+    FinMind rows seen: the whole year's EPS (2474 in 2024: 19.4), the year less the first half only (3583 in
+    2025: 7.77 for 4.11), and the year on a new share count less nine months on the old one (8932 in 2025:
+    1.85 - 2.90 = -1.05 in a quarter with a profit). The quarter's net income, which is right in all of these,
+    tells them apart: a row is changed only when its EPS is far from that profit at every share count the
+    quarter can have: that of Q1..Q3, that of Q3 alone (2327 in 2025, split in the third quarter), and the
+    share capital at the quarter's end (2603 in 2022, after a capital reduction)."""
     out = eps.copy()
+    capital = share_capital if share_capital is not None else pd.Series(dtype=float)
     by_key = {quarter_of(ts): ts for ts in eps.index}
     for (year, q), ts in by_key.items():
         before = [by_key.get((year, n)) for n in (1, 2, 3)]
-        if q != 4 or None in before:
+        net_q4 = net_income.get(ts)
+        if q != 4 or None in before or net_q4 is None or pd.isna(net_q4) or pd.isna(eps.loc[ts]):
             continue
-        eps_9m, net_9m, net_q4 = eps.loc[before].sum(min_count=3), net_income.reindex(before).sum(min_count=3), net_income.get(ts)
-        if net_q4 is None or pd.isna([eps.loc[ts], eps_9m, net_9m, net_q4]).any() or not net_9m or not eps_9m:
+        eps_9m = eps.loc[before].sum(min_count=3)
+        # the quarter's profit at the share count of each period; an EPS near zero, or of the other sign
+        # than the profit, says nothing about the share count
+        expected = [
+            net_q4 * e / n
+            for e, n in [(eps.loc[before[-1]], net_income.get(before[-1])), (eps_9m, net_income.reindex(before).sum(min_count=3))]
+            if n is not None and not pd.isna([e, n]).any() and abs(e) >= 0.1 and e * n > 0
+        ]
+        if not expected:
             continue
-        expected = net_q4 * eps_9m / net_9m
-        single = eps.loc[ts] - eps_9m
-        if abs(eps.loc[ts] - expected) > 0.5 * abs(expected) and abs(single - expected) <= 0.1 * abs(expected):
-            out.loc[ts] = round(single, 2)
+        at_end = capital.get(ts)
+        possible = expected + ([net_q4 / (at_end / 10)] if at_end and not pd.isna(at_end) else [])
+        value = eps.loc[ts]
+        if all(abs(value - e) > max(0.1, 0.5 * abs(e)) for e in possible):
+            single = value - eps_9m
+            out.loc[ts] = round(single if any(abs(single - e) <= 0.1 * abs(e) for e in expected) else expected[0], 2)
     return out
 
 

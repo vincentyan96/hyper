@@ -3,6 +3,7 @@ import pytest
 
 from transform.adjust import (
     ShareEvent,
+    eps_to_current_basis,
     reduction_events,
     reduction_ratio_from_share_capital,
     resolve_reductions,
@@ -108,3 +109,17 @@ def test_restated_eps_is_close_after_stock_dividend():
     eps = pd.Series([13.02], index=pd.to_datetime(["2024-06-30"]))
     # MOPS 2025Q2 report restates 2024Q2 EPS as 10.81 (weighted shares differ slightly)
     assert to_current_basis(eps, events).iloc[0] == pytest.approx(10.81, abs=0.1)
+
+
+def test_eps_that_the_report_already_restated_is_not_adjusted_again():
+    idx = pd.to_datetime(["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"])
+    # 6944: ex-rights 1.3 on 2026-07-23, before the second-quarter report
+    event = [ShareEvent(pd.Timestamp("2026-07-23"), 1.3, "stock_dividend", "t")]
+    net = pd.Series([758.6, 773.1, 872.2, 869.8], index=idx)
+    out = eps_to_current_basis(pd.Series([10.03, 10.08, 8.75, 8.72], index=idx), net, event)
+    assert out.tolist() == pytest.approx([10.03 / 1.3, 10.08 / 1.3, 8.75, 8.72])
+    # reported on the old share count (5904, 1-for-10 on 2026-08-10): adjusted
+    event = [ShareEvent(pd.Timestamp("2026-08-10"), 10.0, "split", "t")]
+    net = pd.Series([955.6, 990.0, 867.6, 1015.7], index=idx)
+    out = eps_to_current_basis(pd.Series([8.98, 9.3, 8.15, 0.95], index=idx), net, event)
+    assert out.tolist() == pytest.approx([0.898, 0.93, 0.815, 0.95])

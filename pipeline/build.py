@@ -80,10 +80,11 @@ from transform.adjust import (
     resolve_reductions,
     split_events,
     stock_dividend_events,
+    eps_to_current_basis,
     to_current_basis,
 )
 from transform.dividends import clean_dividends
-from transform.quarterly import fix_full_year_eps, pivot_statements, ttm, ytd_to_quarterly
+from transform.quarterly import fix_q4_eps, pivot_statements, ttm, ytd_to_quarterly
 from transform.roc_year import western_report, western_years
 
 PIPELINE = Path(__file__).resolve().parent
@@ -283,7 +284,7 @@ def build_stock(stock: dict, client: FinMindClient, splits_all: list[dict], prev
 
     events, unresolved = share_events(client, code, splits_all, balance.get("OrdinaryShare", pd.Series(dtype=float)))
     net_income = income.get("EquityAttributableToOwnersOfParent", income.get("IncomeAfterTaxes", pd.Series(dtype=float)))
-    eps_q = to_current_basis(fix_full_year_eps(income["EPS"].dropna(), net_income), events)
+    eps_q = eps_to_current_basis(fix_q4_eps(income["EPS"].dropna(), net_income, balance.get("OrdinaryShare")), net_income, events)
     prices = to_current_basis(series(price_rows, "close", positive_only=True), events)
     vp = th["volume_profile"]
     traded = [r for r in price_rows if r.get("Trading_Volume") is not None]
