@@ -106,3 +106,13 @@ def test_no_stock_is_listed_twice():
     codes = [s["code"] for s in load_universe() + load_pending() + etfs]
     names = [s["name"].rstrip("*") for s in load_universe() + load_pending()]
     assert len(codes) == len(set(codes)) and len(names) == len(set(names))
+
+
+def test_check_points_out_what_differs():
+    from tools.check_pending import check, differs
+    assert not differs(10.0, 10.5) and differs(10.0, 12.0) and not differs(None, 3.0) and not differs(0.01, 0.04)
+    doc = {"as_of": "2026-12-31", "eps_ttm": 5.0, "supported": True, "share_events": [], "chips": {"date": "x"},
+           "valuation": {"available": True, "metric": "pe", "current": 20.0}, "health": [{"mood": "green"}] * 4}
+    stock = {"is_financial": False}
+    assert check(stock, doc, {"per": 20.5}, 5.0, "2026-12-31") == []
+    assert len(check(stock, {**doc, "chips": None}, {"per": 30.0}, 9.0, "2026-12-30")) == 4
