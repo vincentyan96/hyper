@@ -33,13 +33,13 @@ export default function HomeHoldings({
   const rows = codes.filter((c) => meta[c]);
   if (rows.length === 0)
     return (
-      <a
-        href="#tracking"
+      <Link
+        href="/#tracking"
         className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink"
       >
         {text.empty}
         <span className="mt-1 block text-brand">{text.empty_link}</span>
-      </a>
+      </Link>
     );
   return (
     <div className="space-y-3">
@@ -88,12 +88,12 @@ export default function HomeHoldings({
           );
         })}
       </ul>
-      <a
-        href="#tracking"
+      <Link
+        href="/#tracking"
         className="inline-block text-xs text-brand hover:underline"
       >
         {text.manage}
-      </a>
+      </Link>
     </div>
   );
 }

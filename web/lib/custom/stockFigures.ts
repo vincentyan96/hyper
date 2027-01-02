@@ -1,5 +1,6 @@
 // One stock's modules for the 客製化 page (spec C1): the figures of each module, or a short line for
 // modules without figures of their own. Read from /data/<code>.json as they are, nothing recalculated.
+import { stockHref } from "@/lib/custom/links";
 import { formatNumber, formatOneDecimal, formatPercent } from "@/lib/format";
 import type { Figure, Tr } from "@/lib/metrics/figures";
 import { MODULES } from "@/lib/modules/registry";
@@ -8,7 +9,7 @@ import type { Stock } from "@/lib/types";
 export interface StockModule {
   id: string;
   title: string;
-  /** opens the analysis tab the module is on */
+  /** opens the module on the stock page */
   href: string;
   figures: Figure[];
   /** shown when there are no figures */
@@ -57,7 +58,8 @@ function moduleItems(s: Stock, id: string, tr: Tr): Item[] {
     case "dividends": {
       const y = s.dividends.yield?.current ?? s.valuation.dividend_yield;
       const next = s.dividends.next;
-      const last = s.dividends.events?.[0];
+      // the newest entry may be an announced date still ahead, which is `next`
+      const last = s.dividends.events?.find((e) => !e.upcoming);
       return [
         isNumber(y) && { id: "yield", label: tr("conclusion_yield"), value: formatPercent(y), ...(s.dividends.yield && { sub: s.dividends.yield.label }) },
         next && { id: "next", label: tr("custom_v_next_ex"), value: next.ex_date.slice(5).replace("-", "/"), ...(next.cash !== null && { sub: tr("custom_cash", { cash: formatNumber(next.cash) }) }) },
@@ -131,18 +133,25 @@ function moduleLine(s: Stock, id: string): string | undefined {
   return undefined;
 }
 
+/** The stock page leaves these two out when there is nothing in them. */
+function onStockPage(s: Stock, id: string): boolean {
+  if (id === "events") return s.share_events.length > 0 || s.warnings.length > 0;
+  if (id === "margin") return Boolean(s.chips?.margin);
+  return true;
+}
+
 /** Every module of the stock page, in page order. */
 export function stockModules(s: Stock, tr: Tr): StockModule[] {
   return (Object.keys(MODULES) as (keyof typeof MODULES)[])
     .filter((p) => p.startsWith("stock-"))
     .flatMap((page) =>
-      MODULES[page].map((m) => {
+      MODULES[page].filter((m) => onStockPage(s, m.id)).map((m) => {
         const title = tr(m.title);
         const line = moduleLine(s, m.id);
         return {
           id: m.id,
           title,
-          href: `/stock/${s.code}/#tab-${page.slice("stock-".length)}`,
+          href: stockHref(s.code, m.id),
           figures: moduleItems(s, m.id, tr)
             .filter((i): i is Omit<Figure, "section"> => Boolean(i))
             .map((i) => ({ ...i, section: title })),

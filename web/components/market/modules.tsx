@@ -272,7 +272,8 @@ function modules(
       title:
         typeof copy.ui[m.title] === "string"
           ? t(copy, m.title)
-          : content.indicators[m.title].label,
+          // the name on the module itself
+          : (content.indicators[m.title].term ?? content.indicators[m.title].label),
       node: nodes[m.id],
     }));
 }
@@ -281,8 +282,9 @@ function PositionSection({ market }: { market: MarketDoc }) {
   const pe = market.valuation?.pe?.status;
   const thermo = market.thermometer?.status;
   // tabs without data are left out (spec 0: missing data is hidden)
-  const tabs: [string, React.ReactNode][] = [
+  const tabs: [string, string, React.ReactNode][] = [
     [
+      "valuation",
       t(copy, "tab_valuation"),
       market.valuation && (
         <MarketValuationSection
@@ -293,16 +295,18 @@ function PositionSection({ market }: { market: MarketDoc }) {
       ),
     ],
     [
+      "thermo",
       t(copy, "tab_thermo"),
       market.thermometer && <ThermometerSection market={market} copy={copy} />,
     ],
     [
+      "cycle",
       t(copy, "tab_cycle"),
       market.cycle && <CycleSection cycle={market.cycle} copy={copy} />,
     ],
-    [t(copy, "tab_vix"), <VixPanel key="vix" market={market} />],
+    ["vix", t(copy, "tab_vix"), <VixPanel key="vix" market={market} />],
   ];
-  const shown = tabs.filter(([, node]) => node);
+  const shown = tabs.filter(([, , node]) => node);
   return (
     <Fold
       id="position"
@@ -316,9 +320,10 @@ function PositionSection({ market }: { market: MarketDoc }) {
       picks="position"
       preview={market.valuation?.pe && <Art.Position pe={market.valuation.pe} label={t(copy, "art_position")} ends={[t(copy, "art_low", { value: formatOneDecimal(market.valuation.pe.low) }), t(copy, "art_high", { value: formatOneDecimal(market.valuation.pe.high) })]} />}
     >
-      <Tabs labels={shown.map(([label]) => label)}>
-        {shown.map(([label, node]) => (
-          <div key={label}>{node}</div>
+      <Tabs labels={shown.map(([, label]) => label)}>
+        {shown.map(([key, , node]) => (
+          // the 客製化 page links to the tab of one figure (lib/custom/links.ts)
+          <div key={key} id={`position-${key}`} className="scroll-mt-40">{node}</div>
         ))}
       </Tabs>
     </Fold>
@@ -1158,15 +1163,15 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
   const { margin, foreign, trust, futures } = market;
   const dealer = market.dealer;
   const marginBadge = margin?.status?.badge ?? "—";
-  const parts: [string, React.ReactNode][] = [
-    [t(copy, "futures_foreign"), foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />],
-    [t(copy, "futures_trust"), trust && <NetCard flow={trust} copy={copy} k="trust_net" />],
-    [t(copy, "futures_dealer"), dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />],
-    [t(copy, "flows_tab_margin"), margin && <BalanceCard b={margin} kind="margin" />],
-    [t(copy, "flows_tab_short"), market.short && <BalanceCard b={market.short} kind="short" />],
-    [t(copy, "flows_tab_futures"), futures && <FuturesBlock futures={futures} copy={copy} />],
+  const parts: [string, string, React.ReactNode][] = [
+    ["foreign", t(copy, "futures_foreign"), foreign && <NetCard flow={foreign} copy={copy} k="foreign_net" />],
+    ["trust", t(copy, "futures_trust"), trust && <NetCard flow={trust} copy={copy} k="trust_net" />],
+    ["dealer", t(copy, "futures_dealer"), dealer && <NetCard flow={dealer} copy={copy} k="dealer_net" />],
+    ["margin", t(copy, "flows_tab_margin"), margin && <BalanceCard b={margin} kind="margin" />],
+    ["short", t(copy, "flows_tab_short"), market.short && <BalanceCard b={market.short} kind="short" />],
+    ["futures", t(copy, "flows_tab_futures"), futures && <FuturesBlock futures={futures} copy={copy} />],
   ];
-  const shown = parts.filter(([, node]) => node);
+  const shown = parts.filter(([, , node]) => node);
   return (
     <Fold
       id="flows"
@@ -1194,9 +1199,10 @@ function FlowsSection({ market, copy }: { market: MarketDoc; copy: Copy }) {
       }
     >
       {/* choose whose money, then every period of it is on one screen */}
-      <Tabs labels={shown.map(([label]) => label)}>
-        {shown.map(([label, node]) => (
-          <div key={label}>{node}</div>
+      <Tabs labels={shown.map(([, label]) => label)}>
+        {shown.map(([key, , node]) => (
+          // the 客製化 page links to the tab of one figure (lib/custom/links.ts)
+          <div key={key} id={`flows-${key}`} className="scroll-mt-40">{node}</div>
         ))}
       </Tabs>
     </Fold>

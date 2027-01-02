@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MAX_ITEMS, isTile, layout, parseItem, parseItems, toggleItem } from "@/lib/custom/items";
+import { marketHref, stockHref } from "@/lib/custom/links";
 import { stockModules } from "@/lib/custom/stockFigures";
 import type { Stock } from "@/lib/types";
 
@@ -75,5 +76,33 @@ describe("stockModules", () => {
   it("gives 財報健康 as one figure", () => {
     const health = stockModules(load("1303"), tr).find((m) => m.id === "health");
     expect(health?.figures[0].id).toBe("overall");
+  });
+});
+
+describe("links of custom items", () => {
+  it("lead to the tab or page that shows the figure", () => {
+    expect(marketHref("week", "taiex")).toBe("/market/#events");
+    expect(marketHref("flows", "margin:20")).toBe("/market/#flows-margin");
+    expect(marketHref("position", "pb:five_years")).toBe("/market/#position-valuation");
+    expect(marketHref("position", "cycle:2025")).toBe("/market/#position-cycle");
+    expect(marketHref("industry_map", "zone:low")).toBe("/market/#industry-map");
+    expect(marketHref("industry_map", "ind_24")).toBe("/industry/ind_24/");
+    expect(marketHref("move", "tpex:20")).toBe("/market/#report");
+    expect(marketHref("move")).toBe("/market/#move");
+    expect(marketHref("industry_track", "val:光電業")).toBe("/market/#industry-track");
+  });
+  it("lead to the module itself on the stock page", () => {
+    expect(stockHref("2330", "position")).toBe("/stock/2330/#company-position");
+    expect(stockHref("2330", "margin")).toBe("/stock/2330/#margin");
+  });
+});
+
+describe("dividend dates", () => {
+  it("keeps an announced date ahead out of 最近除息日", () => {
+    const stock = JSON.parse(readFileSync(path.resolve(__dirname, "../public/data/2303.json"), "utf8")) as Stock;
+    const event = { cash: 1, stock: 0, pay_date: null, prev_close: null, reference_price: null, fill_days: null };
+    const events = [{ ...event, ex_date: "2027-01-05", upcoming: true }, { ...event, ex_date: "2026-07-07", upcoming: false }];
+    const s = { ...stock, dividends: { ...stock.dividends, events } } as unknown as Stock;
+    expect(stockModules(s, (k) => k).find((m) => m.id === "dividends")?.figures.find((f) => f.id === "last")?.value).toBe("26/07/07");
   });
 });

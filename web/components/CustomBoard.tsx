@@ -11,6 +11,7 @@ import GlassCard from "@/components/GlassCard";
 import type { ModuleItem } from "@/components/ModuleList";
 import ScopeArt from "@/components/ScopeArt";
 import { MAX_ITEMS, layout, parseItem, toggleItem } from "@/lib/custom/items";
+import { marketHref } from "@/lib/custom/links";
 import { stockModules } from "@/lib/custom/stockFigures";
 import { useCustom, useStock } from "@/lib/custom/useCustom";
 import { useFlags } from "@/lib/flags";
@@ -174,11 +175,8 @@ function Item({ id, catalogue, text, tr }: { id: string; catalogue: Catalogue; t
   if (!mod) return missing;
   if (!item.figure) return mod.node;
   const figure = catalogue.figures[item.module as FigureModule]?.find((f) => f.id === item.figure);
-  return <Tile href={`/market/#${MARKET_ANCHOR[item.module] ?? item.module}`} from={mod.title} figure={figure} empty={tr("custom_no_data")} />;
+  return <Tile href={marketHref(item.module, item.figure)} from={mod.title} figure={figure} empty={tr("custom_no_data")} />;
 }
-
-/** element ids on the market page that differ from the module id */
-const MARKET_ANCHOR: Record<string, string> = { week: "events", industry_map: "industry-map", industry_track: "industry-track" };
 
 export const quoteFigure = (q: Quote): Figure => ({
   id: q.code,
@@ -200,7 +198,12 @@ function StockItem({ code, module, figure, catalogue, text, tr }: { code: string
     );
   // 財務風險 was folded into 財報健檢, which has the same figures under the same ids
   const mod = stockModules(stock, tr).find((m) => m.id === (module === "finance" ? "health" : module));
-  if (!mod) return null;
+  if (!mod)
+    return (
+      <GlassCard tile className="p-4 text-sm text-muted">
+        {name}：{tr("custom_no_data")}
+      </GlassCard>
+    );
   if (figure) return <Tile href={mod.href} from={`${name}・${mod.title}`} figure={mod.figures.find((f) => f.id === figure)} empty={tr("custom_no_data")} />;
   return (
     <GlassCard aria-label={`${name} ${mod.title}`} className="space-y-3">

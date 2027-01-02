@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import SlideThumb from "@/components/SlideThumb";
 import { useEffect, useState } from "react";
 
@@ -132,10 +134,10 @@ export default function AllocationView({
           </div>
         </div>
       ) : (
-        <a href="#tracking" className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink">
+        <Link href="/#tracking" className="block rounded-xl bg-paper p-4 text-sm text-ink-soft hover:text-ink">
           {text.home_alloc_no_holdings}
           <span className="mt-1 block text-brand">{text.home_alloc_no_holdings_link}</span>
-        </a>
+        </Link>
       )}
 
       <details className="group space-y-2">
