@@ -13,7 +13,6 @@ import { authErrors } from "@/lib/auth/copy";
 import { ENTERED_SCRIPT } from "@/lib/entry";
 import { getContent } from "@/lib/content";
 import { getCopy, t } from "@/lib/data";
-import { FIRST_VISIT_SCRIPT } from "@/lib/firstVisit";
 import { MoveArrival } from "@/lib/sharedMove";
 import { THEME_SCRIPT } from "@/lib/colorScheme";
 
@@ -71,8 +70,6 @@ export default function RootLayout({
   return (
     <html lang="zh-Hant-TW" suppressHydrationWarning>
       <head>
-        {/* a first visit to the home page starts with the introduction */}
-        <script dangerouslySetInnerHTML={{ __html: FIRST_VISIT_SCRIPT }} />
         {/* light or dark before first paint (lib/theme.ts) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* the main screen stays hidden when coming back from another site (lib/entry.ts) */}

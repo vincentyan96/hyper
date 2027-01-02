@@ -318,11 +318,6 @@ html:not(.entered):has(#main-screen) dialog {
   }
 }
 
-/* A first visit to the home page is handed to the introduction (lib/firstVisit.ts) */
-.to-intro body {
-  visibility: hidden;
-}
-
 /* Stock list <-> watchlist switch (StocksView): the old view dims away, the new one rises in */
 .view-leave {
   opacity: 0;
